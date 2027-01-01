@@ -13,6 +13,7 @@ import 'bookings.dart';
 import 'guard.dart';
 import 'notices.dart';
 import 'persisted_notifier.dart';
+import 'room.dart';
 import 'treks.dart';
 import 'users.dart';
 import 'world.dart';
@@ -168,7 +169,9 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
   /// change in the same step, the new ones would mean nothing to them.
   void _handOver(Batch batch, String? leaderId, {required DateTime knownFrom}) {
     final leader = leaderId == null ? null : peek(userByIdProvider(leaderId));
-    _put(leaderId == null ? batch.withoutLeader() : batch.copyWith(leaderId: leaderId));
+    final after = leaderId == null ? batch.withoutLeader() : batch.copyWith(leaderId: leaderId);
+    _put(after);
+    BatchNews(this, batch, after).tellWhoLeads();
 
     final notices = peek(noticesProvider.notifier);
     final what = '${_trekName(batch)}, ${shortDate(batch.start)}';
@@ -182,6 +185,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
       );
     }
     if (batch.leaderId case final previous?) {
+      peek(roomMessagesProvider.notifier).takeDown(batch.id, previous);
       notices.send(
         to: previous,
         kind: NoticeKind.batch,

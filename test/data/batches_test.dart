@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/notices.dart';
+import 'package:trekperience/data/store/room.dart';
 import 'package:trekperience/data/store/roster.dart';
 import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/data/store/treks.dart';
@@ -270,6 +272,50 @@ void main() {
       phone.as(DemoAccounts.organiser);
       batches.assignLeader(batch.id, null);
       expect(now(batch).leaderId, isNull);
+    });
+
+    test('are named to everybody who has a seat, and so is the next one', () {
+      final first = phone.join('First Leader', role: Role.leader);
+      final second = phone.join('Second Leader', role: Role.leader);
+      final batch = phone.openBatch();
+      final stays = phone.join('Zara Ansari');
+      phone.book(batch);
+      final leaves = phone.join('Dev Malhotra');
+      phone.read(bookingsProvider.notifier).cancel(phone.book(batch).id);
+
+      String? told(AppUser user, String? leaderId) {
+        phone.as(user.id);
+        final before = phone.read(myNoticesProvider).length;
+        phone.as(DemoAccounts.organiser);
+        batches.assignLeader(batch.id, leaderId);
+        phone.as(user.id);
+        final notices = phone.read(myNoticesProvider);
+        if (notices.length == before) return null;
+        expect(notices.first.route, Routes.room(batch.id));
+        return '${notices.first.title}. ${notices.first.body}';
+      }
+
+      expect(told(stays, first.id), contains('is led by First Leader. You can call First'));
+      expect(told(stays, second.id), contains('Second Leader leads it, not First Leader.'));
+      expect(told(stays, null), contains('has no leader for now. Second Leader does not lead it'));
+      expect(told(leaves, first.id), isNull);
+    });
+
+    test('take their note from the top of the room when they go', () {
+      final first = phone.join('First Leader', role: Role.leader);
+      final second = phone.join('Second Leader', role: Role.leader);
+      final batch = phone.openBatch(leaderId: first.id);
+      final room = roomProvider(batch.id);
+      phone.read(room.notifier).sendPinned('Bring two litres of water.');
+      phone.as(first.id);
+      phone.read(room.notifier).sendPinned('I lead this one. We start at six.');
+
+      phone.as(DemoAccounts.organiser);
+      batches.assignLeader(batch.id, second.id);
+      expect(phone.read(room).map((message) => (message.text, message.pinned)), [
+        ('Bring two litres of water.', true),
+        ('I lead this one. We start at six.', false),
+      ]);
     });
 
     test('change along with the dates, or nothing changes at all', () {

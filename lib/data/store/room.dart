@@ -132,6 +132,17 @@ class RoomMessagesNotifier extends PersistedList<RoomMessage> with SeededState {
   @override
   Json writeItem(RoomMessage item) => item.toJson();
 
+  /// For [BatchesNotifier]: what [authorId] pinned in the room of [batchId]
+  /// comes down, since they no longer speak for the batch. It stays in the chat.
+  void takeDown(String batchId, String authorId) {
+    bool isTheirs(RoomMessage message) =>
+        message.pinned && message.batchId == batchId && message.authorId == authorId;
+    if (!state.any(isTheirs)) return;
+    state = [
+      for (final message in state) isTheirs(message) ? message.copyWith(pinned: false) : message,
+    ];
+  }
+
   /// For [RoomNotifier]: adds a message, or replaces the one with its id.
   void put(RoomMessage message) {
     final known = state.any((other) => other.id == message.id);

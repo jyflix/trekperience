@@ -7,6 +7,7 @@ import 'bookings.dart';
 import 'notices.dart';
 import 'store_access.dart';
 import 'treks.dart';
+import 'users.dart';
 
 /// Says what an organiser has changed on a batch: to the people who planned
 /// around it, and in the record. Always what it was beside what it is.
@@ -50,6 +51,43 @@ class BatchNews {
     }
     if (after.leaderId case final leaderId? when leaderToo) {
       send(leaderId, news.body, Routes.roster);
+    }
+  }
+
+  /// Tells everyone who booked who walks in front of them from now on. The
+  /// leaders themselves hear it from `Batches`.
+  void tellWhoLeads() {
+    AppUser? leading(Batch batch) => _store.peek(userByIdProvider(batch.leaderId ?? ''));
+    final (title, body) = switch ((leading(before), leading(after))) {
+      (null, null) => (null, ''),
+      (null, final now?) => (
+        '$_trek is led by ${now.name}',
+        'You can call ${now.firstName} from the batch room.',
+      ),
+      (final was?, final now?) => (
+        '$_trek has a new leader',
+        '${now.name} leads it, not ${was.name}. '
+            'You can call ${now.firstName} from the batch room.',
+      ),
+      (final was?, null) => (
+        '$_trek has no leader for now',
+        '${was.name} does not lead it any more, and you will hear who does. '
+            'Until then, ask the organiser in the batch room.',
+      ),
+    };
+    if (title == null) return;
+    for (final booking in _store.peek(batchBookingsProvider(after.id))) {
+      if (booking.isCancelled) continue;
+      _store
+          .peek(noticesProvider.notifier)
+          .send(
+            to: booking.userId,
+            kind: NoticeKind.batch,
+            title: title,
+            body: body,
+            route: Routes.room(after.id),
+            isSetback: after.leaderId == null,
+          );
     }
   }
 

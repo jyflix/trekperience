@@ -65,9 +65,10 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      # Without a graphics card the emulator would draw with a stand-in of its own,
-      # and that one falls over as soon as Impeller draws a landscape. On a screen
-      # it finds Mesa instead, which works everything out like a real card.
+      # There is no graphics card, and the stand-ins that the emulator brings along
+      # are not to be trusted: now and then one goes down at Impeller's first frame
+      # and takes the emulator with it, even if that frame is a single word. On a
+      # screen it finds Mesa instead, which works everything out like a real card.
       - name: Give the emulator a screen
         run: |
           Xvfb :9 -screen 0 1280x1024x24 > /dev/null 2>&1 &

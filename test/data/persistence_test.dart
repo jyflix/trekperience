@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // The fake for the plugin's platform side comes with the plugin.
@@ -7,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
 import 'package:trekperience/data/catalog/lessons_data.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
@@ -212,7 +215,25 @@ void main() {
       expect(store.read('posts'), isNull);
       expect(await SharedPreferencesAsync().getString('AppleLanguages'), 'hi');
     });
+
+    test('a damaged file does not keep the app from starting', () async {
+      SharedPreferencesAsyncPlatform.instance = _DamagedPreferences();
+      final store = await PrefsJsonStore.open();
+      store.write('session', {'userId': 'u-1'});
+      expect(store.read('session'), {'userId': 'u-1'});
+    });
   });
+}
+
+/// What a phone does when it cannot read its preferences any more.
+base class _DamagedPreferences extends InMemorySharedPreferencesAsync {
+  _DamagedPreferences() : super.empty();
+
+  @override
+  Future<Map<String, Object>> getPreferences(
+    GetPreferencesParameters parameters,
+    SharedPreferencesOptions options,
+  ) => throw PlatformException(code: 'CorruptionException');
 }
 
 const _sharedKeys = {

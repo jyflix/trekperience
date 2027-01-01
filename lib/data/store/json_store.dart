@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,11 +50,21 @@ class MemoryJsonStore implements JsonStore {
 class PrefsJsonStore implements JsonStore {
   PrefsJsonStore._(this._prefs);
 
-  static Future<PrefsJsonStore> open() async => PrefsJsonStore._(
-    await SharedPreferencesWithCache.create(
-      cacheOptions: const SharedPreferencesWithCacheOptions(),
-    ),
-  );
+  /// Opens what was saved. A phone that will not hand it over, because the file
+  /// is damaged or storage is blocked, still gets an app that starts: it then
+  /// remembers things only until it is closed.
+  static Future<JsonStore> open() async {
+    try {
+      return PrefsJsonStore._(
+        await SharedPreferencesWithCache.create(
+          cacheOptions: const SharedPreferencesWithCacheOptions(),
+        ),
+      );
+    } on Object catch (error) {
+      debugPrint('Saved data could not be opened, nothing will be kept: $error');
+      return MemoryJsonStore();
+    }
+  }
 
   /// Marks our keys: on iOS the same space also holds the system's.
   static const _prefix = 'trek.';

@@ -9,13 +9,13 @@ import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, smoothstep;
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/word_cache.dart';
 import '../../domain/models/trek.dart';
 import 'route_camera.dart';
 import 'route_land.dart';
 import 'route_marks.dart';
 import 'route_sheet.dart';
 import 'route_sketch.dart';
-import 'word_cache.dart';
 
 /// The map itself, as the camera sees it.
 class RoutePainter extends CustomPainter {

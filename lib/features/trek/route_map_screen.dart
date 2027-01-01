@@ -8,6 +8,7 @@ import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/word_cache.dart';
 import '../../data/store/treks.dart';
 import '../../domain/models/trek.dart';
 import 'route_bar.dart';
@@ -21,7 +22,6 @@ import 'route_sketch.dart';
 import 'route_stretch.dart';
 import 'trek_detail_screen.dart' show NoSuchTrek;
 import 'walk_plan.dart';
-import 'word_cache.dart';
 
 /// The route as a hand-drawn map that can be walked along with a finger.
 class RouteMapScreen extends ConsumerWidget {

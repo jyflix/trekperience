@@ -10,11 +10,11 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/scene_header.dart';
+import '../../core/ui/word_cache.dart';
 import '../../core/util/format.dart';
 import 'climb_painter.dart';
 import 'climb_shape.dart';
 import 'walk_reader.dart';
-import 'word_cache.dart';
 
 /// The whole climb, pinned under the bar while its days scroll by. Dragging
 /// along it or tapping it takes the page to that part of the walk.

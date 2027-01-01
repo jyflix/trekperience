@@ -8,10 +8,10 @@ import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/scenery/scene_spec.dart' show Air;
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/word_cache.dart';
 import '../../core/util/format.dart';
 import '../../data/weather/weather.dart';
 import 'sun_time.dart';
-import 'word_cache.dart';
 
 /// One day from midnight to midnight: its sky from left to right, and how the
 /// cold lets go and comes back. Sliding along it moves the light in the scene

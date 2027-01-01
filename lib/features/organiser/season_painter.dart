@@ -6,36 +6,11 @@ import '../../core/scenery/noise.dart' show clamp01, lerp, smoothstep;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/word_cache.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'departures.dart';
 import 'season_rows.dart';
-
-/// Words that have been laid out once, so that sliding through a year does not
-/// lay the same ones out on every frame.
-class WordStock {
-  final _made = <(String, TextStyle, double), TextPainter>{};
-
-  TextPainter lay(String text, TextStyle style, double scale) {
-    if (_made.length > 400) clear();
-    return _made.putIfAbsent(
-      (text, style, scale),
-      () => TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: TextScaler.linear(scale),
-        maxLines: 1,
-      )..layout(),
-    );
-  }
-
-  void clear() {
-    for (final painter in _made.values) {
-      painter.dispose();
-    }
-    _made.clear();
-  }
-}
 
 /// The weeks slide past a milestone that stands still: whatever it holds is
 /// the chosen week. Every trek has a line, washed yellow in its good months
@@ -66,7 +41,7 @@ class SeasonPainter extends CustomPainter {
   final String? chosen;
   final DateTime today;
   final Palette palette;
-  final WordStock words;
+  final WordCache words;
 
   static final _coat = Role.organiser.cap;
 
@@ -127,13 +102,18 @@ class SeasonPainter extends CustomPainter {
         if (bar.right > -20 && bar.left < size.width + 20) _bar(canvas, d, bar);
       }
     }
-    final name = words.lay(row.trek.name, Type.smallStrong.copyWith(color: palette.ink), _scale);
+    final name = words.of(
+      row.trek.name,
+      Type.smallStrong.copyWith(color: palette.ink),
+      scaler: _scaler,
+    );
     name.paint(canvas, Offset(Space.gutter, place.top + (layout.nameHeight - name.height) / 2 - 1));
     final next = layout.beyond(row, at);
     if (next != null) _beyond(canvas, size, place.top, next);
   }
 
   double get _scale => layout.scale;
+  late final _scaler = TextScaler.linear(_scale);
 
   /// The trek's year along its lane.
   void _season(Canvas canvas, Size size, Trek trek, Rect lane, double at) {
@@ -199,14 +179,18 @@ class SeasonPainter extends CustomPainter {
   /// room. Where neither has, on a slip over both.
   void _figure(Canvas canvas, Departure d, Rect bar, Rect painted) {
     final text = '${d.sold}/${d.batch.capacity}';
-    final dark = words.lay(text, Type.figure(13.5).copyWith(color: palette.ink), _scale);
+    final dark = words.of(text, Type.figure(13.5).copyWith(color: palette.ink), scaler: _scaler);
     final need = dark.width + 8;
     if (need > bar.width) return;
     final edge = bar.left + bar.width * d.share;
     Offset centred(double left, double right) =>
         Offset((left + right - dark.width) / 2, bar.center.dy - dark.height / 2);
     if (edge - bar.left >= need) {
-      final light = words.lay(text, Type.figure(13.5).copyWith(color: Colors.white), _scale);
+      final light = words.of(
+        text,
+        Type.figure(13.5).copyWith(color: Colors.white),
+        scaler: _scaler,
+      );
       // Comes to light with the paint while the bar fills.
       canvas
         ..save()
@@ -232,19 +216,19 @@ class SeasonPainter extends CustomPainter {
     canvas
       ..drawCircle(at, r + 1.5, Paint()..color = palette.surface)
       ..drawCircle(at, r, Paint()..color = palette.warn);
-    final glyph = words.lay(
+    final glyph = words.of(
       '!',
       Type.figure(13, weight: 800, width: 100).copyWith(color: palette.surface),
-      math.min(_scale, 1.2),
+      scaler: TextScaler.linear(math.min(_scale, 1.2)),
     );
     glyph.paint(canvas, at - Offset(glyph.width / 2, glyph.height / 2));
   }
 
   void _beyond(Canvas canvas, Size size, double top, Departure next) {
-    final text = words.lay(
+    final text = words.of(
       Format.range(next.batch.start, next.batch.start),
       Type.smallStrong.copyWith(color: palette.inkSoft),
-      _scale,
+      scaler: _scaler,
     );
     final y = top + layout.nameHeight / 2 - 1;
     final x = size.width - Space.gutter - 14;
@@ -311,17 +295,17 @@ class SeasonPainter extends CustomPainter {
       final start = layout.span.weekStart(week), end = start.plusDays(6);
       final x = layout.xOf(start, at) + BoardLayout.weekWidth / 2;
       if (x - BoardLayout.weekWidth > size.width) return;
-      final days = words.lay(
+      final days = words.of(
         '${start.day}–${end.day}',
         Type.figure(16 * grow).copyWith(color: color),
-        _scale,
+        scaler: _scaler,
       );
-      final month = words.lay(
+      final month = words.of(
         start.month == end.month
             ? Format.monthShort(start.month)
             : '${Format.monthShort(start.month)}–${Format.monthShort(end.month)}',
         Type.caption.copyWith(color: color),
-        _scale,
+        scaler: _scaler,
       );
       final base = lerp(layout.capHeight, 0, .1);
       month.paint(canvas, Offset(x - month.width / 2, base - month.height));

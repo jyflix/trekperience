@@ -10,6 +10,7 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/snug_text.dart';
+import '../../core/ui/word_cache.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'departures.dart';
@@ -62,7 +63,7 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
     duration: Motion.base,
     value: widget.trekId == null ? 0 : 1,
   );
-  final _words = WordStock();
+  final _words = WordCache();
 
   /// Stays while its light goes out.
   String? _lit;
@@ -96,7 +97,6 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _words.clear();
     if (_arrived) return;
     _arrived = true;
     final still = Motion.reduced(context);
@@ -137,7 +137,7 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
     _fill.dispose();
     _focus.dispose();
     _steady.dispose();
-    _words.clear();
+    _words.dispose();
     super.dispose();
   }
 

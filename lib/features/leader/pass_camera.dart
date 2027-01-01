@@ -58,6 +58,13 @@ class PhoneCamera implements PassCamera {
   @override
   final ValueNotifier<CameraState> state = ValueNotifier(const CameraState());
 
+  /// People leave while it is still starting.
+  bool _isClosed = false;
+
+  void _report(CameraTrouble trouble) {
+    if (!_isClosed) state.value = CameraState(trouble: trouble);
+  }
+
   void _follow() {
     final now = _scanner.value;
     state.value = CameraState(
@@ -92,10 +99,7 @@ class PhoneCamera implements PassCamera {
 
   @override
   Future<void> start() async {
-    if (!await _hasPlugin()) {
-      state.value = const CameraState(trouble: CameraTrouble.missing);
-      return;
-    }
+    if (!await _hasPlugin()) return _report(CameraTrouble.missing);
     try {
       await _scanner.start();
     } on MobileScannerException catch (error) {
@@ -105,9 +109,9 @@ class PhoneCamera implements PassCamera {
               MobileScannerErrorCode.controllerInitializing) {
         return;
       }
-      state.value = const CameraState(trouble: CameraTrouble.failed);
+      _report(CameraTrouble.failed);
     } on PlatformException {
-      state.value = const CameraState(trouble: CameraTrouble.failed);
+      _report(CameraTrouble.failed);
     }
   }
 
@@ -125,6 +129,7 @@ class PhoneCamera implements PassCamera {
 
   @override
   void dispose() {
+    _isClosed = true;
     _scanner
       ..removeListener(_follow)
       ..dispose();

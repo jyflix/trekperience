@@ -8,9 +8,9 @@ import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/word_cache.dart';
 import 'climb_shape.dart';
 import 'sky_bar.dart' show SkyBelow;
-import 'word_cache.dart';
 
 /// Where the reader is on the walk.
 typedef WalkSpot = ({

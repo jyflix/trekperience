@@ -6,10 +6,10 @@ import '../../common/units.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/word_cache.dart';
 import '../../core/util/format.dart';
 import 'climb_shape.dart';
 import 'walk_plan.dart';
-import 'word_cache.dart';
 
 /// The climb as the ridge where the map meets the page. Drag along it to walk.
 class RouteProfile extends ConsumerStatefulWidget {

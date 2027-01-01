@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:flutter_riverpod/misc.dart' show Override, ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/approvals.dart';
@@ -24,7 +24,7 @@ export 'package:trekperience/domain/domain.dart';
 /// The demo world is there, but tests open their own treks, batches and
 /// accounts, so they do not care which treks the app ships with.
 class Phone {
-  Phone({DateTime? at, MemoryJsonStore? storage})
+  Phone({DateTime? at, MemoryJsonStore? storage, this.overrides = const []})
     : now = at ?? DateTime(2026, 5, 15, 10),
       storage = storage ?? MemoryJsonStore() {
     _launch();
@@ -32,6 +32,7 @@ class Phone {
 
   DateTime now;
   final MemoryJsonStore storage;
+  final List<Override> overrides;
   late ProviderContainer _app;
   var _joined = 0;
 
@@ -39,6 +40,7 @@ class Phone {
     overrides: [
       jsonStoreProvider.overrideWithValue(storage),
       clockProvider.overrideWithValue(() => now),
+      ...overrides,
     ],
   );
 

@@ -48,12 +48,18 @@ class Batch {
   final BatchStatus status;
   final String meetingPoint;
 
-  /// When to report on the first morning, "06:30".
+  /// When to report on the first morning, "06:30". [reportsAt] is easier to use.
   final String reportAt;
   final String note;
 
   /// The last day on the trail.
   DateTime get end => start.plusDays(days - 1);
+
+  /// The moment everyone is expected at the meeting point.
+  DateTime get reportsAt {
+    final parts = [for (final part in reportAt.split(':')) int.tryParse(part) ?? 0];
+    return DateTime(start.year, start.month, start.day, parts[0], parts.length > 1 ? parts[1] : 0);
+  }
 
   /// Which day of the trek [when] is, or null before it starts and after it
   /// ends.

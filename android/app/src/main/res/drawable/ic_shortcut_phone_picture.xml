@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The picture is from Material Icons, Apache License 2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M64.83 58.92 61.03 58.43C60.12 58.36 59.2 58.64 58.57 59.34L55.83 62.09C51.54 59.91 48.09 56.46 45.91 52.17L48.73 49.43C49.36 48.8 49.64 47.88 49.57 46.97L49.15 43.17C48.94 41.62 47.67 40.5 46.12 40.5H43.52C41.84 40.5 40.43 41.91 40.57 43.59C41.34 56.46 51.61 66.66 64.41 67.43C66.09 67.57 67.5 66.16 67.5 64.48V61.88C67.5 60.33 66.38 59.06 64.83 58.92Z" android:fillColor="#FF1C5B7D"/>
+</vector>

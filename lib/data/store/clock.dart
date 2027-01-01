@@ -6,20 +6,18 @@ import '../../domain/dates.dart';
 import '../../domain/models/booking.dart';
 
 /// The only place the app asks what time it is, so tests and demos can choose.
-final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+///
+/// Invalidate it when the app comes back to the front: it is a new clock every
+/// time, so that whatever was worked out from the old one is worked out again.
+final clockProvider = Provider<DateTime Function()>((ref) => _Clock().now);
+
+class _Clock {
+  DateTime now() => DateTime.now();
+}
 
 /// Today's date, for everything that is worked out from it and then kept:
 /// which batches are still to come, which trip is next.
-final todayProvider = NotifierProvider<TodayNotifier, DateTime>(TodayNotifier.new);
-
-class TodayNotifier extends Notifier<DateTime> {
-  @override
-  DateTime build() => ref.watch(clockProvider)().dateOnly;
-
-  /// Call this whenever the app comes back to the front. A phone on a trek goes
-  /// days without starting the app afresh.
-  void refresh() => state = ref.read(clockProvider)().dateOnly;
-}
+final todayProvider = Provider<DateTime>((ref) => ref.watch(clockProvider)().dateOnly);
 
 final idsProvider = Provider<Ids>((ref) => Ids());
 

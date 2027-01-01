@@ -26,7 +26,7 @@ enum StepKind {
 
 /// The one thing for a leader to do now.
 class NextStep {
-  const NextStep(this.kind, this.title, this.why, {this.action, this.route});
+  const NextStep(this.kind, this.title, this.why, {this.action, this.route, this.orElse});
 
   final StepKind kind;
   final String title;
@@ -37,6 +37,10 @@ class NextStep {
 
   /// Where [action] leads. Null when it does its work on the spot.
   final String? route;
+
+  /// The other thing that can be done by now, for the days when the first one
+  /// never comes to an end.
+  final NextStep? orElse;
 }
 
 /// Everything the next step depends on, at one moment.
@@ -94,6 +98,8 @@ NextStep nextStep(LeaderMoment m) {
   }
   if (batch.status == BatchStatus.open) return _beforeSettingOff(m);
 
+  if (now.daysUntil(batch.end) < 0) return _close(m);
+
   // Someone flagged gets a second look before anything else. After that the
   // day goes on, and the next round starts with them.
   final unwell = m.round.toWatch.where((one) => !m.recheckedIds.contains(one.person.id));
@@ -130,6 +136,8 @@ NextStep nextStep(LeaderMoment m) {
 NextStep _beforeSettingOff(LeaderMoment m) {
   final startsToday = m.batch.dayNumberOn(m.now) != null;
   if (m.absent > 0 || !startsToday) {
+    // Not everybody who books turns up, and the others cannot wait for ever.
+    final isLate = startsToday && m.group > 0 && !m.now.isBefore(m.batch.reportsAt);
     return NextStep(
       StepKind.checkIn,
       startsToday ? 'Check people in' : 'Get to know the group',
@@ -139,6 +147,16 @@ NextStep _beforeSettingOff(LeaderMoment m) {
           : 'Everyone who has booked is on the roster, with what they told us about themselves.',
       action: startsToday ? 'Scan a pass' : 'Open the roster',
       route: startsToday ? Routes.scan : Routes.roster,
+      orElse: isLate
+          ? NextStep(
+              StepKind.setOff,
+              'Start the trek',
+              '',
+              action: m.group == 1
+                  ? 'Start with the one who is here'
+                  : 'Start with the ${m.group} who are here',
+            )
+          : null,
     );
   }
   return NextStep(
@@ -246,10 +264,8 @@ NextStep _round(LeaderMoment m) {
   );
 }
 
-/// The itinerary has nothing for this day: the dates have run out, or nobody
-/// wrote one.
-NextStep _afterTheDates(LeaderMoment m) =>
-    m.now.daysUntil(m.batch.end) < 0 || m.round.isComplete ? _close(m) : _round(m);
+/// The itinerary has nothing for this day: nobody wrote one.
+NextStep _afterTheDates(LeaderMoment m) => m.round.isComplete ? _close(m) : _round(m);
 
 NextStep _close(LeaderMoment m) => NextStep(
   StepKind.finish,

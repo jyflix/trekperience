@@ -204,7 +204,10 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
               enabled: !folded,
               child: IgnorePointer(
                 ignoring: !open,
-                child: ExcludeSemantics(excluding: !open, child: _stones(context, fold, bar)),
+                child: ExcludeSemantics(
+                  excluding: !open,
+                  child: _stones(context, fold, width: box.maxWidth, bar: bar),
+                ),
               ),
             ),
           ),
@@ -215,9 +218,12 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
     },
   );
 
-  Widget _stones(BuildContext context, Fold fold, double bar) {
+  /// The [width] comes from outside: a builder among the slivers would build every
+  /// stone in sight again with each frame of a scroll.
+  Widget _stones(BuildContext context, Fold fold, {required double width, required double bar}) {
     final treks = widget.treks;
     final sign = Signpost.heightFor(context, widget.arms.length);
+    final road = Roadside(width: width, signHeight: sign);
     final still = Motion.reduced(context);
     Widget fading(Widget child) => FadeTransition(opacity: _road, child: child);
     return CustomScrollView(
@@ -240,49 +246,44 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
             ),
           )
         else
-          SliverLayoutBuilder(
-            builder: (context, constraints) {
-              final road = Roadside(width: constraints.crossAxisExtent, signHeight: sign);
-              return DecoratedSliver(
-                decoration: RoadDecoration(signHeight: sign, palette: context.palette, fade: _road),
-                sliver: SliverGrid(
-                  key: _grid,
-                  gridDelegate: RoadsideDelegate(sign),
-                  delegate: SliverChildBuilderDelegate(
-                    childCount: treks.length + 1,
-                    findChildIndexCallback: (key) {
-                      final id = (key as ValueKey<String>).value;
-                      if (id == _signKey) return Roadside.signAt;
-                      final at = treks.indexWhere((trek) => trek.id == id);
-                      return at < 0 ? null : Roadside.childOf(at);
-                    },
-                    (context, i) {
-                      if (i == Roadside.signAt) {
-                        return KeyedSubtree(
-                          key: const ValueKey(_signKey),
-                          child: fading(Signpost(arms: widget.arms)),
-                        );
-                      }
-                      final n = Roadside.stoneAt(i);
-                      final stone = RoadsideStone(
-                        trek: treks[n],
-                        place: road.stone(n),
-                        order: n,
-                        month: widget.month,
-                        rises: !_arrived,
-                      );
-                      return KeyedSubtree(
-                        key: ValueKey(treks[n].id),
-                        // Without movement the road fades instead of folding.
-                        child: still
-                            ? fading(stone)
-                            : Folding(fold: fold, trek: treks[n], child: stone),
-                      );
-                    },
-                  ),
-                ),
-              );
-            },
+          DecoratedSliver(
+            decoration: RoadDecoration(signHeight: sign, palette: context.palette, fade: _road),
+            sliver: SliverGrid(
+              key: _grid,
+              gridDelegate: RoadsideDelegate(sign),
+              delegate: SliverChildBuilderDelegate(
+                childCount: treks.length + 1,
+                findChildIndexCallback: (key) {
+                  final id = (key as ValueKey<String>).value;
+                  if (id == _signKey) return Roadside.signAt;
+                  final at = treks.indexWhere((trek) => trek.id == id);
+                  return at < 0 ? null : Roadside.childOf(at);
+                },
+                (context, i) {
+                  if (i == Roadside.signAt) {
+                    return KeyedSubtree(
+                      key: const ValueKey(_signKey),
+                      child: fading(Signpost(arms: widget.arms)),
+                    );
+                  }
+                  final n = Roadside.stoneAt(i);
+                  final stone = RoadsideStone(
+                    trek: treks[n],
+                    place: road.stone(n),
+                    order: n,
+                    month: widget.month,
+                    rises: !_arrived,
+                  );
+                  return KeyedSubtree(
+                    key: ValueKey(treks[n].id),
+                    // Without movement the road fades instead of folding.
+                    child: still
+                        ? fading(stone)
+                        : Folding(fold: fold, trek: treks[n], child: stone),
+                  );
+                },
+              ),
+            ),
           ),
         SliverPadding(padding: EdgeInsets.only(bottom: bar + 76)),
       ],

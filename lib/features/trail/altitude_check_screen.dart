@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/motion/fade.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/light.dart';
 import '../../core/theme/space.dart';
@@ -66,10 +67,7 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
       _step = step;
       _question = question;
     });
-    if (!_scroll.hasClients || _scroll.offset == 0) return;
-    Motion.reduced(context)
-        ? _scroll.jumpTo(0)
-        : _scroll.animateTo(0, duration: Motion.base, curve: Motion.ascend);
+    _scroll.glideTo(0, duration: Motion.base, curve: Motion.ascend);
   }
 
   void _answer(int level) {

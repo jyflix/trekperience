@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/motion/fade.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/scene_spec.dart';
@@ -94,11 +95,7 @@ class _WeatherPageState extends ConsumerState<_WeatherPage> with TickerProviderS
   /// From the table further down, where the scene is out of sight.
   void _pickAndShow(WeatherDay day) {
     _pick(day);
-    if (Motion.reduced(context)) {
-      _scroll.jumpTo(0);
-    } else {
-      _scroll.animateTo(0, duration: Motion.settle, curve: Motion.cross);
-    }
+    _scroll.glideTo(0);
   }
 
   void _setSun(WeatherDay day) {

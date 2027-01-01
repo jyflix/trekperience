@@ -38,7 +38,7 @@ class ScanOutcome {
   bool get isHere => kind == ScanKind.here || kind == ScanKind.alreadyHere;
 }
 
-/// Reads passes for the batch that is out today. Everything happens on the
+/// Reads passes for one batch, see [scannedBatchProvider]. Everything happens on the
 /// phone: the pass carries its own check and the roster is already here.
 final scanDeskProvider = Provider<ScanDesk>(ScanDesk.new);
 
@@ -71,7 +71,7 @@ class ScanDesk {
   }
 
   ScanOutcome _check(BoardingPass pass) {
-    final today = _ref.read(currentBatchProvider);
+    final today = _ref.read(scannedBatchProvider);
     final result = _ref
         .read(bookingsProvider.notifier)
         // Without a batch today nobody can be checked in, so no batch matches.

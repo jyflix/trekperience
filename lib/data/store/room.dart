@@ -63,13 +63,22 @@ class RoomNotifier extends Notifier<List<RoomMessage>> with StoreAccess {
     return message;
   }
 
+  /// Writes [text] at the top of the room, where it takes the place of the pinned
+  /// messages in [insteadOf].
+  RoomMessage sendPinned(String text, {Iterable<String> insteadOf = const []}) {
+    _mayPin();
+    final message = send(text);
+    for (final old in state) {
+      if (old.pinned && insteadOf.contains(old.id)) pin(old.id);
+    }
+    pin(message.id);
+    return state.firstWhere((other) => other.id == message.id);
+  }
+
   /// Pins a message to the top of the room, or unpins it. For the leader and
   /// the organiser. Everyone who booked gets a notice of a new pin.
   void pin(String messageId) {
-    guard.require(Permission.briefBatch);
-    if (!peek(runsBatchProvider(batchId))) {
-      throw const StoreRefusal(Refusal.notYours, 'Only the leader and the organiser can pin here.');
-    }
+    _mayPin();
     final found = state.where((message) => message.id == messageId);
     if (found.isEmpty) return;
     final message = found.first.copyWith(pinned: !found.first.pinned);
@@ -90,6 +99,13 @@ class RoomNotifier extends Notifier<List<RoomMessage>> with StoreAccess {
         body: message.text,
         route: Routes.room(batchId),
       );
+    }
+  }
+
+  void _mayPin() {
+    guard.require(Permission.briefBatch);
+    if (!peek(runsBatchProvider(batchId))) {
+      throw const StoreRefusal(Refusal.notYours, 'Only the leader and the organiser can pin here.');
     }
   }
 }

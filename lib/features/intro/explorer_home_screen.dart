@@ -117,7 +117,8 @@ class _RoadToReady extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = this.me;
     final next = me == null ? ReadyStep.about : ReadyStep.nextFor(me);
-    void open() => context.push(Routes.trailReady);
+    void open(ReadyStep? step) =>
+        context.push(step == null ? Routes.trailReady : Routes.trailReadyAt(step.name));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -137,13 +138,18 @@ class _RoadToReady extends StatelessWidget {
           stone: 54,
           stops: [
             for (final step in ReadyStep.values)
-              RoadStop(step.short, done: done.contains(step), icon: step.icon, onTap: open),
+              RoadStop(
+                step.short,
+                done: done.contains(step),
+                icon: step.icon,
+                onTap: () => open(step),
+              ),
           ],
         ),
         const SizedBox(height: 20),
         SunButton(
           label: me == null || next == null ? 'Become a member' : readyAction(next, me),
-          onPressed: open,
+          onPressed: () => open(next),
         ),
       ],
     );

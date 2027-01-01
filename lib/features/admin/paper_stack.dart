@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
@@ -213,12 +214,8 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
   Future<void> _strike(T paper, {required bool yes}) async {
     final still = Motion.reduced(context);
     final scroll = _scrolls[widget.idOf(paper)];
-    if (scroll != null && scroll.hasClients && scroll.offset > 0) {
-      still
-          ? scroll.jumpTo(0)
-          : await scroll.animateTo(0, duration: Motion.base, curve: Motion.cross);
-      if (!mounted) return;
-    }
+    await scroll?.glideTo(0, duration: Motion.base);
+    if (!mounted) return;
     await _stamp.animateTo(
       1,
       duration: still ? Motion.base : const Duration(milliseconds: 130),

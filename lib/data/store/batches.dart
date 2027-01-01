@@ -127,7 +127,8 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
   @override
   Json writeItem(Batch item) => item.toJson();
 
-  /// Opens a new date. It is bookable as soon as this returns.
+  /// Opens a new date, with [leaderId] in charge if there is one. It is bookable
+  /// as soon as this returns.
   Batch create({
     required String trekId,
     required DateTime start,
@@ -138,8 +139,10 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     required String meetingPoint,
     String reportAt = '06:30',
     String note = '',
+    String? leaderId,
   }) {
     guard.require(Permission.manageBatches);
+    if (leaderId != null) guard.require(Permission.assignLeaders);
     final me = this.me;
     final trek = peek(trekByIdProvider(trekId));
     if (trek == null || trek.status != TrekStatus.live) {
@@ -161,13 +164,20 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     );
     _checkDate(batch, trek);
     _check(batch);
+    if (leaderId != null) _checkLeader(leaderId, batch);
     state = [...state, batch];
-    return batch;
+    if (leaderId == null) return batch;
+    assignLeader(batch.id, leaderId);
+    return _find(batch.id);
   }
 
   /// Changes a batch that has not started. Everyone who booked hears about a
   /// new date, time or meeting point. When the trek has been closed there is
   /// nothing left to change: cancel the batch instead.
+  ///
+  /// [leaderId] puts somebody else in charge in the same step, or nobody, so
+  /// that new dates only have to suit whoever comes, and nothing has changed
+  /// when they do not.
   void update(
     String id, {
     DateTime? start,
@@ -178,6 +188,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     String? meetingPoint,
     String? reportAt,
     String? note,
+    String? Function()? leaderId,
   }) {
     final before = _mine(id, Permission.manageBatches);
     if (before.status != BatchStatus.open) {
@@ -212,8 +223,10 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
         'already sold, so the batch cannot be smaller than that.',
       );
     }
-    final leaderId = after.leaderId;
-    if (leaderId != null) _checkFree(leaderId, after);
+    final leads = leaderId == null ? before.leaderId : leaderId();
+    final changesHands = leads != before.leaderId;
+    if (changesHands) guard.require(Permission.assignLeaders);
+    if (leads != null) changesHands ? _checkLeader(leads, after) : _checkFree(leads, after);
     _put(after);
 
     final moved =
@@ -227,8 +240,12 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
         body:
             'Report at ${after.meetingPoint} on ${shortDate(after.start)}, '
             '${after.reportAt}.',
+        // Whoever comes hears the whole plan below, and whoever goes does not
+        // need it.
+        leaderToo: !changesHands,
       );
     }
+    if (changesHands) assignLeader(id, leads);
   }
 
   /// Puts [leaderId] in charge, or nobody when it is null.
@@ -238,13 +255,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     if (batch.isOver) {
       throw const StoreRefusal(Refusal.tooLate, 'This batch is over.');
     }
-    final leader = leaderId == null ? null : peek(userByIdProvider(leaderId));
-    if (leaderId != null) {
-      if (leader == null || leader.role != Role.leader || leader.suspended) {
-        throw const StoreRefusal(Refusal.invalid, 'Pick someone who is an active trek leader.');
-      }
-      _checkFree(leaderId, batch);
-    }
+    final leader = leaderId == null ? null : _checkLeader(leaderId, batch);
     _put(leaderId == null ? batch.withoutLeader() : batch.copyWith(leaderId: leaderId));
 
     final notices = peek(noticesProvider.notifier);
@@ -383,6 +394,16 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     if (problem != null) throw StoreRefusal(Refusal.invalid, problem);
   }
 
+  /// Whoever [leaderId] is, if they can take [batch].
+  AppUser _checkLeader(String leaderId, Batch batch) {
+    final leader = peek(userByIdProvider(leaderId));
+    if (leader == null || leader.role != Role.leader || leader.suspended) {
+      throw const StoreRefusal(Refusal.invalid, 'Pick someone who is an active trek leader.');
+    }
+    _checkFree(leaderId, batch);
+    return leader;
+  }
+
   void _checkFree(String leaderId, Batch batch) {
     final clash = _clash(leaderId, batch, state);
     if (clash == null) return;
@@ -401,7 +422,12 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
 
   String _trekName(Batch batch) => peek(trekByIdProvider(batch.trekId))?.name ?? 'Your trek';
 
-  void _tellEveryone(Batch batch, {required String title, required String body}) {
+  void _tellEveryone(
+    Batch batch, {
+    required String title,
+    required String body,
+    bool leaderToo = true,
+  }) {
     final notices = peek(noticesProvider.notifier);
     for (final booking in peek(bookingsProvider)) {
       if (booking.batchId != batch.id || booking.isCancelled) continue;
@@ -413,7 +439,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
         route: Routes.pass(booking.id),
       );
     }
-    if (batch.leaderId case final leaderId?) {
+    if (batch.leaderId case final leaderId? when leaderToo) {
       notices.send(
         to: leaderId,
         kind: NoticeKind.batch,

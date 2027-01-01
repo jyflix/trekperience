@@ -63,7 +63,10 @@ class WholeApp {
     final container = ProviderContainer(
       overrides: [
         jsonStoreProvider.overrideWithValue(storage ?? MemoryJsonStore()),
-        clockProvider.overrideWithValue(clock ?? () => testNow),
+        clockProvider.overrideWith((ref) {
+          final tell = clock ?? () => testNow;
+          return () => tell();
+        }),
         httpClientProvider.overrideWithValue(
           MockClient((_) async => throw ClientException('No internet in tests')),
         ),

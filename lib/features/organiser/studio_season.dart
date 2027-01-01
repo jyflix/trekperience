@@ -85,7 +85,7 @@ class MonthsStep extends StatelessWidget {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    '${draft.nightTempC < 0 ? '−' : ''}${draft.nightTempC.abs()} °C',
+                    Format.celsius(draft.nightTempC),
                     textAlign: TextAlign.center,
                     style: Type.figure(34).ink(context),
                   ),

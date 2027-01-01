@@ -24,9 +24,9 @@ import 'package:trekperience/features/trail/compass_maths.dart';
 import 'package:trekperience/features/trail/compass_screen.dart';
 import 'package:trekperience/features/trail/compass_sensor.dart';
 import 'package:trekperience/features/trail/lantern_screen.dart';
+import 'package:trekperience/features/trail/recap_screen.dart';
 import 'package:trekperience/features/trail/sos_screen.dart';
 import 'package:trekperience/features/trail/trail_plan.dart';
-import 'package:trekperience/features/trail/recap_screen.dart';
 import 'package:trekperience/features/trail/trail_screen.dart';
 
 import '../support/app.dart';

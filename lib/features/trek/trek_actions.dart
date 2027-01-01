@@ -78,6 +78,7 @@ class CompareAction extends ConsumerWidget {
           showToast(context, '${trek.name} is out of the comparison.');
           return;
         }
+        final above = aboveThePages(context);
         final other = [
           for (final id in pair)
             if (id != trek.id) ref.read(trekByIdProvider(id)),
@@ -88,7 +89,7 @@ class CompareAction extends ConsumerWidget {
             'Pick one more trek to compare with ${trek.name}.',
             icon: Icons.compare_rounded,
             action: 'Explore',
-            onAction: () => openRoute(context, Routes.explore),
+            onAction: () => openRoute(above, Routes.explore),
           );
         } else {
           showToast(
@@ -96,7 +97,7 @@ class CompareAction extends ConsumerWidget {
             '${other.name} and ${trek.name}',
             icon: Icons.compare_rounded,
             action: 'Compare',
-            onAction: () => context.push(Routes.compare(other.id, trek.id)),
+            onAction: () => above.push(Routes.compare(other.id, trek.id)),
           );
         }
       },

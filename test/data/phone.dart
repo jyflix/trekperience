@@ -46,6 +46,9 @@ class Phone {
 
   T read<T>(ProviderListenable<T> provider) => _app.read(provider);
 
+  /// Comes back to the front, perhaps on another day than it left.
+  void wake() => _app.invalidate(todayProvider);
+
   /// Closes the app and opens it again.
   Future<void> restart() async {
     await pumpEventQueue();

@@ -156,16 +156,15 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
 
   void _back() {
     _breath.stop();
-    if (_matches == null && _step == _Step.values.first) {
-      context.canPop() ? context.pop() : context.go(Routes.home);
-      return;
-    }
+    if (_matches == null && _step == _Step.values.first) return _leave();
     _top();
     setState(() {
       _forward = false;
       _matches == null ? _step = _Step.values[_step.index - 1] : _matches = null;
     });
   }
+
+  void _leave() => context.canPop() ? context.pop() : context.go(Routes.home);
 
   void _again() {
     _top();
@@ -266,6 +265,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
                   : matches.firstOrNull?.trek.name ?? '',
               leaves: !done && _step == _Step.values.first,
               onBack: _back,
+              onLeave: _leave,
             ),
           ],
         ),
@@ -424,6 +424,7 @@ class _Bar extends StatelessWidget {
     required this.title,
     required this.leaves,
     required this.onBack,
+    required this.onLeave,
   });
 
   final ScrollController scroll;
@@ -435,6 +436,10 @@ class _Bar extends StatelessWidget {
   /// Whether going back leaves the quiz.
   final bool leaves;
   final VoidCallback onBack;
+
+  /// Straight out, for someone who would otherwise go back through every
+  /// question.
+  final VoidCallback onLeave;
 
   @override
   Widget build(BuildContext context) {
@@ -477,6 +482,13 @@ class _Bar extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (!leaves)
+                  RoundAction(
+                    icon: Icons.close_rounded,
+                    label: 'Close',
+                    onPressed: onLeave,
+                    onScene: t < .5,
+                  ),
               ],
             ),
           ),

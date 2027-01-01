@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -210,20 +211,11 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     FocusManager.instance.primaryFocus?.unfocus();
     // The card first, so that they see the pin land on it.
     if (_cardKey.currentContext case final card?) {
-      await Scrollable.ensureVisible(
-        card,
-        duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-        curve: Motion.cross,
-        alignment: .2,
-      );
+      await glideIntoView(card, duration: Motion.base, alignment: .2);
     }
     if (!mounted) return;
-    attemptDo(context, () {
-      final note = room.send(text);
-      // One plan at a time: yesterday's comes down when today's goes up.
-      old.forEach(room.pin);
-      room.pin(note.id);
-    });
+    // One plan at a time: yesterday's comes down when today's goes up.
+    attemptDo(context, () => room.sendPinned(text, insteadOf: old));
   }
 
   @override

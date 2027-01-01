@@ -789,7 +789,7 @@ const List<Trek> catalogTreks = [
       Permit(
         name: 'Kullu trek registration',
         where: 'trekking.hp.gov.in, then the check post at Jobri Nala on the Jobra road',
-        note: 'Kullu allows no trek without registration on the state portal (order reported in 2022). The post charged Rs 50 a person in July 2022; current rate not confirmed. Carry photo ID.',
+        note: 'Kullu allows no trek without registration on the state portal (order reported in 2022). The post charged ₹50 a person in July 2022; current rate not confirmed. Carry photo ID.',
       ),
       Permit(
         name: 'Forest Department permission',
@@ -891,7 +891,7 @@ const List<Trek> catalogTreks = [
       Permit(
         name: 'Triund entry slip',
         where: 'Forest Department check post at Gallu Devi',
-        note: 'Rs 100 a person for a day visit; photo ID is recorded. Slips stop at 1,000 people a day (October 2026).',
+        note: '₹100 a person for a day visit; photo ID is recorded. Slips stop at 1,000 people a day (October 2026).',
       ),
       Permit(
         name: 'Licensed guide and trip details',
@@ -901,7 +901,7 @@ const List<Trek> catalogTreks = [
       Permit(
         name: 'Camping permission',
         where: 'Forest Department check post at Gallu Devi',
-        note: 'Rs 275 a person (October 2026). The winter order allows trekking only between sunrise and sunset, so do not plan a night stay now.',
+        note: '₹275 a person (October 2026). The winter order allows trekking only between sunrise and sunset, so do not plan a night stay now.',
       ),
     ],
     flora: ['Oak', 'Rhododendron', 'Deodar', 'Pine'],
@@ -1011,7 +1011,7 @@ const List<Trek> catalogTreks = [
       Permit(
         name: 'Forest Department permission',
         where: 'Divisional Forest Officer, Kullu, or the forest check post at Gulaba',
-        note: 'Required between 9,000 and 15,000 ft under a 2022 order. Guides disagree: some report Rs 50-100 at Gulaba, one 2026 guide says nothing is needed on foot.',
+        note: 'Required between 9,000 and 15,000 ft under a 2022 order. Guides disagree: some report ₹50–100 at Gulaba, one 2026 guide says nothing is needed on foot.',
       ),
       Permit(
         name: 'Rohtang vehicle permit',
@@ -1147,7 +1147,7 @@ const List<Trek> catalogTreks = [
       Permit(
         name: 'Pin Valley National Park entry',
         where: 'Forest and wildlife staff on the Spiti side; DFO Kaza',
-        note: 'Rs 150 a day for Indians and Rs 500 for foreigners since June 2025. Older blogs say Rs 50 and Rs 200.',
+        note: '₹150 a day for Indians and ₹500 for foreigners since June 2025. Older blogs say ₹50 and ₹200.',
       ),
       Permit(
         name: 'Lahaul-Spiti trek registration',
@@ -1307,7 +1307,8 @@ const List<Trek> catalogTreks = [
       Permit(
         name: 'Forest entry and camping',
         where: 'Dhundi / Solang check post',
-        note: 'Operators report Rs 150-300 entry and Rs 200 a tent per night. Not confirmed officially.',
+        note:
+            'Operators report ₹150–300 entry and ₹200 a tent per night. Not confirmed officially.',
       ),
     ],
     flora: ['Himalayan birch (bhojpatra)', 'Blue pine', 'Walnut'],

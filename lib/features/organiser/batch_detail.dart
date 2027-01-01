@@ -6,7 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/outside.dart';
 import '../../core/motion/ascend.dart';
-import '../../core/motion/motion.dart';
+import '../../core/motion/glide.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -51,11 +51,7 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final panel = _callOffKey.currentContext;
       if (panel == null || !panel.mounted) return;
-      Scrollable.ensureVisible(
-        panel,
-        duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-        curve: Motion.cross,
-      );
+      glideIntoView(panel);
     });
   }
 

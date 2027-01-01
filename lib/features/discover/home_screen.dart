@@ -165,7 +165,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Future<void> _refresh(WidgetRef ref, Trip? trip) async {
-    ref.read(todayProvider.notifier).refresh();
+    ref.invalidate(clockProvider);
     if (trip == null) return;
     final weather = weatherProvider(trip.trek.id);
     ref.invalidate(weather);

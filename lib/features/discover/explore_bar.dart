@@ -117,7 +117,7 @@ class ExploreBar extends StatelessWidget {
       autocorrect: false,
       style: Type.body.ink(context),
       decoration: InputDecoration(
-        hintText: 'Name, state, lake, fort',
+        hintText: 'Name, town, lake, fort',
         hintMaxLines: 1,
         prefixIcon: const Icon(Icons.search_rounded),
         contentPadding: const EdgeInsets.symmetric(vertical: 14),

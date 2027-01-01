@@ -93,12 +93,17 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
   /// Whether the whole sheet is in view rather than the walker.
   bool _whole = true;
   bool _opened = false;
+
+  /// Whether the land is there. To paint it takes longer than a frame lasts, so
+  /// the page comes in with bare paper first.
+  bool _hasLand = false;
   double _from = 0, _to = 0;
   Size _view = Size.zero;
 
   RouteSheet? _sheet;
-  List<MapStone> _stones = const [];
   (bool, bool)? _look;
+  List<MapStone> _stones = const [];
+  bool? _inFeet;
 
   WalkPlan get _plan => widget.plan;
 
@@ -129,11 +134,12 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
   }
 
   /// The pictures follow the theme and the unit of height.
-  RouteSheet _sheetFor({required bool night, required bool feet}) {
+  RouteSheet? _sheetFor({required bool night, required bool feet}) {
+    if (_inFeet != feet) _stones = stonesOf(_sketch, widget.trek, feet: _inFeet = feet);
+    if (!_hasLand && !Motion.reduced(context)) return null;
     final sheet = _sheet;
     if (sheet != null && _look == (night, feet)) return sheet;
     _look = (night, feet);
-    _stones = stonesOf(_sketch, widget.trek, feet: feet);
     final painted = RouteSheet.paint(_land, night: night, feet: feet);
     if (sheet != null) WidgetsBinding.instance.addPostFrameCallback((_) => sheet.dispose());
     return _sheet = painted;
@@ -172,8 +178,12 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
       } else {
         _camera.jump(_wholeView, _wide);
         // After the page has come in, so that nobody misses it.
-        Future<void>.delayed(Motion.base, () {
-          if (mounted) _drawn.forward();
+        Future<void>.delayed(Motion.settle, () {
+          if (!mounted) return;
+          setState(() => _hasLand = true);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _drawn.value < 1) _drawn.forward();
+          });
         });
       }
     });
@@ -284,7 +294,7 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
     for (final layer in RouteLayer.values)
       if (switch (layer) {
         RouteLayer.camps => _stones.any((stone) => stone.layer == layer),
-        RouteLayer.water => _land.lakes.isNotEmpty || _land.streams.isNotEmpty,
+        RouteLayer.water => _sketch.places.any(RouteLand.isWet),
         RouteLayer.heights => true,
       })
         layer,
@@ -337,7 +347,6 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
                               child: CustomPaint(
                                 painter: RoutePainter(
                                   sketch: _sketch,
-                                  land: _land,
                                   sheet: sheet,
                                   ink: _ink,
                                   stones: _stones,

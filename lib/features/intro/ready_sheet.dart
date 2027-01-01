@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/attempt.dart';
 import '../../common/person_questions.dart';
 import '../../core/motion/confirm.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -79,12 +80,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
   void _show(ReadyField field) => WidgetsBinding.instance.addPostFrameCallback((_) {
     final place = _places[field]!.currentContext;
     if (place == null) return;
-    Scrollable.ensureVisible(
-      place,
-      duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-      curve: Motion.ascend,
-      alignment: .1,
-    );
+    glideIntoView(place, duration: Motion.base, curve: Motion.ascend, alignment: .1);
   });
 
   void _saveAndClose() {

@@ -21,7 +21,6 @@ import 'word_cache.dart';
 class RoutePainter extends CustomPainter {
   RoutePainter({
     required this.sketch,
-    required this.land,
     required this.sheet,
     required this.ink,
     required this.stones,
@@ -36,8 +35,9 @@ class RoutePainter extends CustomPainter {
   }) : super(repaint: Listenable.merge([camera, km, drawn, ...layers.values]));
 
   final RouteSketch sketch;
-  final RouteLand land;
-  final RouteSheet sheet;
+
+  /// The land, once it has been painted.
+  final RouteSheet? sheet;
   final TrailInk ink;
   final List<MapStone> stones;
   final RouteCamera camera;
@@ -87,9 +87,13 @@ class RoutePainter extends CustomPainter {
       ..scale(zoom)
       ..translate(-camera.centre.dx, -camera.centre.dy);
 
-    _sheet(canvas, sheet.relief, 1);
-    _water(canvas, layers[RouteLayer.water]!.value);
-    _sheet(canvas, sheet.lines, layers[RouteLayer.heights]!.value);
+    if (sheet case final sheet?) {
+      // The land comes up out of the paper before the trail runs over it.
+      final there = smoothstep(0, .16, drawn.value);
+      _sheet(canvas, sheet.relief, there);
+      _water(canvas, sheet.land, layers[RouteLayer.water]!.value * there);
+      _sheet(canvas, sheet.lines, layers[RouteLayer.heights]!.value * there);
+    }
     _trail(canvas, zoom, walked);
     canvas.restore();
 
@@ -108,7 +112,7 @@ class RoutePainter extends CustomPainter {
     );
   }
 
-  void _water(Canvas canvas, double alpha) {
+  void _water(Canvas canvas, RouteLand land, double alpha) {
     if (alpha <= 0) return;
     final blue = night ? const Color(0xFF3F7F9E) : const Color(0xFF4FA3BF);
     final pen = Paint()

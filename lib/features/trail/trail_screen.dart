@@ -13,7 +13,6 @@ import '../../domain/domain.dart';
 import 'before_walk.dart';
 import 'finish_sheet.dart';
 import 'flag_planting.dart';
-import 'trail_scene.dart';
 import 'walking_view.dart';
 
 /// The trail tab: what could be walked, the walk itself, and its end. The walk
@@ -33,7 +32,7 @@ class _TrailScreenState extends ConsumerState<TrailScreen> {
     final walk = ref.read(myLiveTrekProvider);
     final ending = walk.phase == LivePhase.arrived
         ? Ending.done
-        : await askEnding(overTabs(context), trek: trek, walk: walk);
+        : await askEnding(context, trek: trek, walk: walk);
     if (ending == null || !mounted) return;
     final live = ref.read(liveTrekProvider.notifier);
     if (ending == Ending.discarded) {

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/map/india_map.dart';
 import '../../core/map/india_shapes.dart';
-import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -42,7 +41,6 @@ class StudioMap extends StatefulWidget {
 }
 
 class _StudioMapState extends State<StudioMap> {
-  static const _pad = EdgeInsets.all(14);
   static const _closest = 9.0;
 
   /// Where the map looks. Null is all of India.
@@ -77,46 +75,18 @@ class _StudioMapState extends State<StudioMap> {
       indiaFrameWidth / (box.width * 1.25),
       indiaFrameHeight / (box.height * 1.25),
     );
-    final middle = _unproject(box.center);
+    final middle = IndiaGeometry.unproject(box.center);
     return (lat: middle.lat, lng: middle.lng, zoom: zoom.clamp(1.0, _closest));
   }
 
-  /// Map units back to the globe: [IndiaGeometry.project] the other way round.
-  static LatLng _unproject(Offset at) {
-    final origin = IndiaGeometry.project(0, 0);
-    final perLng = IndiaGeometry.project(0, 1).dx - origin.dx;
-    // One unit of latitude in Mercator, read off at a place well away from 0.
-    double merc(double lat) => math.log(math.tan(math.pi / 4 + lat * math.pi / 360));
-    final perMerc = (IndiaGeometry.project(30, 0).dy - origin.dy) / merc(30);
-    final y = (at.dy - origin.dy) / perMerc;
-    return (
-      lat: (math.atan(math.exp(y)) - math.pi / 4) * 360 / math.pi,
-      lng: (at.dx - origin.dx) / perLng,
-    );
-  }
-
-  void _tap(Offset at, Size size) {
-    final focus = _focus;
-    final fit = math.min(
-      (size.width - _pad.horizontal) / indiaFrameWidth,
-      (size.height - _pad.vertical) / indiaFrameHeight,
-    );
-    final centre = focus == null
-        ? const Offset(indiaFrameWidth / 2, indiaFrameHeight / 2)
-        : IndiaGeometry.project(focus.lat, focus.lng);
-    final on = centre + (at - size.center(Offset.zero)) / (fit * (focus?.zoom ?? 1));
-    final code = IndiaGeometry.states.entries
-        .where((state) => state.value.contains(on))
-        .firstOrNull
-        ?.key;
+  void _tap(LatLng place) {
+    final code = IndiaGeometry.stateAt(place.lat, place.lng);
     if (code == null) return;
-    Haptics.tap();
-    if (focus == null || code != _code) {
+    if (_focus == null || code != _code) {
       widget.onStates(statesAt(code));
       setState(() => _focus = _on(code));
       return;
     }
-    final place = _unproject(on);
     // Four decimals are eleven metres, and more than a finger can tell.
     double round(double v) => (v * 1e4).roundToDouble() / 1e4;
     widget.onPlace((lat: round(place.lat), lng: round(place.lng)));
@@ -147,42 +117,33 @@ class _StudioMapState extends State<StudioMap> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  LayoutBuilder(
-                    builder: (context, box) => Semantics(
-                      label: 'Map of India. $words You can also type the coordinates below.',
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        excludeFromSemantics: true,
-                        onTapUp: (d) => _tap(d.localPosition, box.biggest),
-                        child: AbsorbPointer(
-                          child: ExcludeSemantics(
-                            child: IndiaMap(
-                              interactive: false,
-                              padding: _pad,
-                              focus: _focus,
-                              lit: {?code},
-                              selected: widget.mark.name,
-                              pins: [
-                                if (draft.baseAt case final base?)
-                                  MapPin(
-                                    id: MapMark.base.name,
-                                    lat: base.lat,
-                                    lng: base.lng,
-                                    color: c.sun,
-                                    label: draft.baseName.isEmpty ? 'Trailhead' : draft.baseName,
-                                  ),
-                                if (draft.highAt case final high?)
-                                  MapPin(
-                                    id: MapMark.high.name,
-                                    lat: high.lat,
-                                    lng: high.lng,
-                                    color: c.danger,
-                                    label: draft.highest?.name ?? 'Highest point',
-                                  ),
-                              ],
+                  Semantics(
+                    label: 'Map of India. $words You can also type the coordinates below.',
+                    child: ExcludeSemantics(
+                      child: IndiaMap(
+                        focus: _focus,
+                        onLook: (focus) => setState(() => _focus = focus),
+                        onPlace: _tap,
+                        lit: {?code},
+                        selected: widget.mark.name,
+                        pins: [
+                          if (draft.baseAt case final base?)
+                            MapPin(
+                              id: MapMark.base.name,
+                              lat: base.lat,
+                              lng: base.lng,
+                              color: c.sun,
+                              label: draft.baseName.isEmpty ? 'Trailhead' : draft.baseName,
                             ),
-                          ),
-                        ),
+                          if (draft.highAt case final high?)
+                            MapPin(
+                              id: MapMark.high.name,
+                              lat: high.lat,
+                              lng: high.lng,
+                              color: c.danger,
+                              label: draft.highest?.name ?? 'Highest point',
+                            ),
+                        ],
                       ),
                     ),
                   ),

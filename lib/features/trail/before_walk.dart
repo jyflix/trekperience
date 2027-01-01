@@ -29,7 +29,6 @@ import 'night_sky_tile.dart';
 import 'sos_button.dart';
 import 'start_sheet.dart';
 import 'trail_plan.dart';
-import 'trail_scene.dart';
 
 /// The trail tab before a walk: what could be walked today, two ways to begin,
 /// and the things people reach for outdoors.
@@ -45,14 +44,14 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
   bool _asking = false;
 
   Future<void> _pick() async {
-    final trek = await pickTrek(overTabs(context), title: 'Which trek?');
+    final trek = await pickTrek(context, title: 'Which trek?');
     if (trek == null || !mounted) return;
     ref.read(liveTrekProvider.notifier).dismissTrouble();
     ref.read(chosenTrekProvider.notifier).choose(trek.id);
   }
 
   Future<void> _track(TrailOffer offer) async {
-    final from = await askStart(overTabs(context), offer);
+    final from = await askStart(context, offer);
     if (from == null || !mounted) return;
     await _start(offer.trek, startKm: from);
   }

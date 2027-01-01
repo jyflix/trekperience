@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/trek_picker.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
 import '../../data/store/clock.dart';
@@ -44,11 +45,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> with SingleTicker
     Haptics.land();
     setState(() => side == Side.a ? _a = trek.id : _b = trek.id);
     // The answer is at the top.
-    if (full && _scroll.hasClients && _scroll.offset > 0) {
-      Motion.reduced(context)
-          ? _scroll.jumpTo(0)
-          : _scroll.animateTo(0, duration: Motion.settle, curve: Motion.cross).ignore();
-    }
+    if (full) _scroll.glideTo(0).ignore();
   }
 
   Future<void> _choose(Side side) async {

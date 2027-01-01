@@ -263,42 +263,48 @@ class _YesAndNo extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) {
         final roomy = box.maxWidth > MediaQuery.textScalerOf(context).scale(280);
+        // Three in a row leave "Approve" too little on a small phone.
+        final stacked = more && box.maxWidth < MediaQuery.textScalerOf(context).scale(245);
         return ListenableBuilder(
           listenable: desk,
-          builder: (context, _) => IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: QuietButton(
-                    label: 'Refuse',
-                    icon: roomy ? Icons.close_rounded : null,
-                    danger: true,
-                    expand: true,
-                    onPressed: desk.busy ? null : () => desk.decide(yes: false),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                if (more) ...[
-                  Center(
-                    child: RoundAction(
-                      icon: Icons.low_priority_rounded,
-                      label: 'Put it under the others',
-                      onPressed: desk.busy ? null : desk.putUnder,
+          builder: (context, _) {
+            final later = RoundAction(
+              icon: Icons.low_priority_rounded,
+              label: 'Put it under the others',
+              onPressed: desk.busy ? null : desk.putUnder,
+            );
+            final answers = IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: QuietButton(
+                      label: 'Refuse',
+                      icon: roomy ? Icons.close_rounded : null,
+                      danger: true,
+                      expand: true,
+                      onPressed: desk.busy ? null : () => desk.decide(yes: false),
                     ),
                   ),
                   const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: SunButton(
-                    label: 'Approve',
-                    icon: roomy ? Icons.check_rounded : null,
-                    onPressed: desk.busy ? null : () => desk.decide(yes: true),
+                  if (more && !stacked) ...[Center(child: later), const SizedBox(width: 10)],
+                  Expanded(
+                    child: SunButton(
+                      label: 'Approve',
+                      icon: roomy ? Icons.check_rounded : null,
+                      onPressed: desk.busy ? null : () => desk.decide(yes: true),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+            return stacked
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [later, const SizedBox(height: 8), answers],
+                  )
+                : answers;
+          },
         );
       },
     ),

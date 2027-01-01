@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
-import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -87,12 +87,7 @@ class CheckupPageState extends ConsumerState<CheckupPage> {
   ]) {
     final target = key.currentContext;
     if (!mounted || target == null) return;
-    Scrollable.ensureVisible(
-      target,
-      duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-      curve: Motion.cross,
-      alignmentPolicy: policy,
-    );
+    glideIntoView(target, policy: policy);
   }
 
   @override

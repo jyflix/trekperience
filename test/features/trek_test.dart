@@ -22,6 +22,7 @@ import 'package:trekperience/features/trek/dock_plan.dart';
 import 'package:trekperience/features/trek/hour_ribbon.dart';
 import 'package:trekperience/features/trek/route_land.dart';
 import 'package:trekperience/features/trek/route_map_screen.dart';
+import 'package:trekperience/features/trek/route_painter.dart';
 import 'package:trekperience/features/trek/route_profile.dart';
 import 'package:trekperience/features/trek/route_sketch.dart';
 import 'package:trekperience/features/trek/sun_clock.dart';
@@ -329,6 +330,20 @@ void main() {
       }
     });
 
+    test('knows where there will be water before the land is there', () {
+      for (final trek in catalogTreks) {
+        final plan = WalkPlan.of(trek);
+        if (plan.stops.length < 2) continue;
+        final sketch = RouteSketch(plan, seed: trek.scene.seed);
+        final land = RouteLand(sketch, trek);
+        expect(
+          sketch.places.any(RouteLand.isWet),
+          land.lakes.isNotEmpty || land.streams.isNotEmpty,
+          reason: trek.id,
+        );
+      }
+    });
+
     test('knows which treks have a sea', () {
       RouteLand land(String id) {
         final trek = _trek(id);
@@ -360,6 +375,38 @@ void main() {
       await tester.dragFrom(Offset(hill.left + 30, hill.bottom - 20), Offset(hill.width - 50, 0));
       await letSettle(tester);
       expect(find.text(leg(plan.stops.length - 2)).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('comes in on bare paper, and the land after it', (tester) async {
+      final open = ValueNotifier(false);
+      addTearDown(open.dispose);
+      await pumpScreen(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: open,
+          builder: (_, now, _) => now ? const RouteMapScreen(trekId: 'goechala') : const SizedBox(),
+        ),
+      );
+      RoutePainter map() => tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((paint) => paint.painter)
+          .whereType<RoutePainter>()
+          .single;
+      open.value = true;
+      await tester.pump();
+      expect(map().sheet, isNull);
+      await letSettle(tester, 3);
+      expect(map().sheet, isNotNull);
+      expect(map().drawn.value, 1);
+    });
+
+    testWidgets('has the land at once where nothing may move', (tester) async {
+      await pumpScreen(tester, const RouteMapScreen(trekId: 'goechala'), still: true);
+      final paints = tester.widgetList<CustomPaint>(find.byType(CustomPaint));
+      expect(
+        paints.map((paint) => paint.painter).whereType<RoutePainter>().single.sheet,
+        isNotNull,
+      );
     });
 
     testWidgets('shows all of it and comes back', (tester) async {

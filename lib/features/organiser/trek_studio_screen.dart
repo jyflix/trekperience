@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/attempt.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -60,10 +61,7 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
     if (day != null) setState(() => _openDay = day);
     _store.go(step);
-    if (!_scroll.hasClients) return;
-    Motion.reduced(context)
-        ? _scroll.jumpTo(0)
-        : _scroll.animateTo(0, duration: Motion.settle, curve: Motion.ascend);
+    _scroll.glideTo(0, curve: Motion.ascend);
   }
 
   void _clear() {
@@ -330,14 +328,7 @@ class _StepsState extends State<_Steps> {
   void _reveal(Duration duration) => WidgetsBinding.instance.addPostFrameCallback((_) {
     final chip = _keys[widget.draft.step]?.currentContext;
     if (!mounted || chip == null) return;
-    final row = Scrollable.of(chip).position;
-    // Only this row may move, not the page around it.
-    row.ensureVisible(
-      chip.findRenderObject()!,
-      alignment: .5,
-      duration: Motion.reduced(context) ? Duration.zero : duration,
-      curve: Motion.ascend,
-    );
+    glideIntoView(chip, alignment: .5, duration: duration, curve: Motion.ascend);
   });
 
   @override

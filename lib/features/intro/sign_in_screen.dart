@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/account_switcher.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/fade.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
@@ -45,6 +46,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _number = TextEditingController();
   final _name = TextEditingController();
   final _city = TextEditingController();
+  final _numberFocus = FocusNode();
+  final _codeFocus = FocusNode();
+  final _nameFocus = FocusNode();
   final _cityFocus = FocusNode();
   _Stage _stage = _Stage.choose;
   String? _wrong;
@@ -56,8 +60,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     for (final controller in [_number, _name, _city]) {
       controller.dispose();
     }
+    for (final focus in [_numberFocus, _codeFocus, _nameFocus, _cityFocus]) {
+      focus.dispose();
+    }
     _scroll.dispose();
-    _cityFocus.dispose();
     super.dispose();
   }
 
@@ -67,6 +73,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     setState(() {
       _stage = next;
       _wrong = null;
+    });
+    // Handed over by hand: while the last field fades out it still has the
+    // focus, and a field that is only set to autofocus would not take it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      switch (next) {
+        case _Stage.number:
+          _numberFocus.requestFocus();
+        case _Stage.code:
+          _codeFocus.requestFocus();
+        case _Stage.name:
+          _nameFocus.requestFocus();
+        default:
+      }
     });
   }
 
@@ -79,11 +99,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final question = _questionKey.currentContext;
       if (question == null) return;
-      Scrollable.ensureVisible(
+      glideIntoView(
         question,
-        duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+        duration: Motion.base,
         curve: Motion.ascend,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        policy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
       );
     });
   }
@@ -123,10 +143,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   void _start() {
     final name = _name.text.trim();
     if (name.isEmpty) return _refuse('We need something to call you.');
-    final session = ref.read(sessionProvider.notifier), users = ref.read(usersProvider.notifier);
-    if (attempt(context, () => session.signInWithPhone(_digits, name)) == null) return;
-    final city = _city.text.trim();
-    if (city.isNotEmpty) users.updateMe((me) => me.copyWith(city: city));
+    final session = ref.read(sessionProvider.notifier);
+    if (attempt(context, () => session.signInWithPhone(_digits, name, _city.text)) == null) return;
     Haptics.land();
     context.go(Routes.home);
   }
@@ -325,7 +343,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Widget _question() => switch (_stage) {
-    _Stage.code => CodeBoxes(code: SignInScreen.demoCode, onRight: _codeWasRight),
+    _Stage.code => CodeBoxes(
+      code: SignInScreen.demoCode,
+      focusNode: _codeFocus,
+      onRight: _codeWasRight,
+    ),
     _Stage.name => AutofillGroup(
       child: Column(
         children: [
@@ -333,7 +355,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             label: 'Name',
             controller: _name,
             error: _wrong,
-            autofocus: true,
+            focusNode: _nameFocus,
             autofill: const [AutofillHints.name],
             action: TextInputAction.next,
             onChanged: (_) {
@@ -358,7 +380,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       label: 'Mobile number',
       controller: _number,
       error: _wrong,
-      autofocus: true,
+      focusNode: _numberFocus,
       isMine: true,
       onChanged: (_) => setState(() => _wrong = mobileProblem(_digits, typing: true)),
       onSubmitted: (_) => _askForCode(),

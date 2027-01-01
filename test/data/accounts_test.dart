@@ -34,9 +34,10 @@ void main() {
 
     test('a new number becomes an explorer with a welcome, the same number finds them', () {
       final session = phone.read(sessionProvider.notifier);
-      final user = session.signInWithPhone('098765 43210', ' Zara Ansari ');
+      final user = session.signInWithPhone('098765 43210', ' Zara Ansari ', 'Nagpur ');
       expect(user.name, 'Zara Ansari');
       expect(user.phone, '+91 98765 43210');
+      expect(user.city, 'Nagpur');
       expect(user.role, Role.explorer);
       expect(phone.read(currentUserProvider)!.id, user.id);
       expect(phone.read(unreadCountProvider), 1);

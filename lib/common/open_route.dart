@@ -12,3 +12,8 @@ void openRoute(BuildContext context, String path) {
   final isTab = Tabs.of(role).any((tab) => tab.path == path);
   isTab ? context.go(path) : context.push(path);
 }
+
+/// A way to open things that outlives the page [context] belongs to. A toast
+/// stays up when somebody goes back, and its button still has to work.
+BuildContext aboveThePages(BuildContext context) =>
+    GoRouter.of(context).routerDelegate.navigatorKey.currentContext!;

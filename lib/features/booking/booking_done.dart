@@ -84,7 +84,7 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
     super.dispose();
   }
 
-  /// "You and Tejas are in. It starts in 6 days."
+  /// "You, Tejas and 2 more are in. It starts in 6 days."
   String _news(int days) {
     final booking = widget.trip.booking;
     final others = [
@@ -93,10 +93,8 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
     ];
     final mine = others.length < booking.heads;
     final who = switch ((mine, others.length)) {
-      (true, 0) => 'You are',
-      (true, _) => 'You and ${namesOf(others, show: 1)} are',
       (false, 1) => '${others.single} is',
-      _ => '${namesOf(others)} are',
+      _ => '${namesOf([if (mine) 'You', ...others])} are',
     };
     return '$who in. It starts ${whenWords(days)}.';
   }
@@ -198,7 +196,7 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
                 RoundAction(
                   icon: Icons.close_rounded,
                   label: 'Close',
-                  onPressed: () => context.go(Routes.trips),
+                  onPressed: () => context.pushReplacement(Routes.trips),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

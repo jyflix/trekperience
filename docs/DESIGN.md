@@ -34,7 +34,7 @@ Plain, concrete, warm, Indian English. Write like a good trek leader talks.
 - No exclamation marks, no hype ("amazing", "unforgettable", "epic"), no "Oops". No em dashes in copy.
 - Errors say what went wrong and what to do. Store refusals already do; show `StoreRefusal.message` as it is (that is what `attempt` does).
 - Use the words Indian trekkers use: batch, leader, offloading, base camp, bugyal, nala, rucksack. Kudos is "Shabash". The community is the "Campfire".
-- Dates `Fri, 1 Jan`, money `₹12,500`, heights `3,810 m`. Always through `Format` and `ref.altitude(m)` (`common/units.dart`), which respects the feet setting.
+- Dates `Fri, 1 Jan`, money `₹12,500`, heights `3,810 m`. Temperatures `−3°` and `−3 °C` (`Format.degrees`, `Format.celsius`), with a real minus. Always through `Format` and `ref.altitude(m)` (`common/units.dart`), which respects the feet setting.
 - Names of places may appear in Devanagari with `Type.hindi(size)` beside the Latin name, never instead of it.
 - Anything simulated is labelled where it happens: demo OTP, demo payment, sample people, estimated weather.
 - Health: this is a symptom check, never a diagnosis. Use the text in `data/catalog/safety_data.dart` word for word. No medicine doses.
@@ -89,6 +89,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 - `TrekLine({trek, onTap, trailing, detail})`: one line, for results and pickers.
 - `TrekFacts(trek:)`, `AltitudeFigure(metres)`, `SaveButton(trekId:)`, `pickTrek(context, {title, where})`.
 - `SceneHero.page(trekId:, scene:, child:)` on the trek page, so the card's scene lands there.
+- `StampMark({trek, date, times, size})` and `StampArt` (`common/stamp_art.dart`): the stamp a finished trek leaves, drawn from its region, shape and day, and the same wherever it is struck. `common/passport_paper.dart` is the page under it. A simulated walk leaves only `pencilStamp`, the outline.
 - `role.scene` (`common/role_scene.dart`), `showAccountSwitcher(context)`.
 - `Announcements({padding})`: admin banners, for home screens. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
 - `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split, and with `lines: null` they take as many lines as they need.
@@ -97,7 +98,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 ### Scenery and maps
 
 - `Diorama({scene, hour, shift, alive, trekker, moonPhase})`. `hour` can change every frame, `trekker` 0-1 walks a party up the path. Use `alive: false` in lists. Wrap in `TiltBuilder` for parallax.
-- `IndiaMap({pins, selected, onPin, lit, heat, onState, focus, interactive, drawIn})`. Use `interactive: false` inside anything that scrolls. `lit` and `heat` use state codes from `IndiaGeometry.codeOf(stateName)`.
+- `IndiaMap({pins, selected, onPin, lit, heat, onState, onPlace, focus, onLook, interactive, drawIn})`. Inside anything that scrolls, one finger belongs to the page until the map is zoomed in, and two belong to the map; give `onLook` back as `focus` there. Use `interactive: false` when there is nothing to zoom in on. `lit` and `heat` use state codes from `IndiaGeometry.codeOf(stateName)`.
 
 ### Data drawn (`core/ui/charts.dart`, `core/ui/elevation_profile.dart`)
 
@@ -106,6 +107,8 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 ### Motion (`core/motion/`)
 
 `Grow({child, duration, alignment})` instead of `AnimatedSize`, and `transitionBuilder: plainFade` on every `AnimatedSwitcher` without a transition of its own. Flutter's own break with reduced motion and when somebody goes there and back quickly. A test looks for both.
+
+`controller.glideTo(y)` and `glideIntoView(context, {alignment, policy})` (`core/motion/glide.dart`) for every scroll the app does by itself. Flutter's own `animateTo` and `ensureVisible` leave the whole page deaf until they arrive, its back button included; these stop for a finger, and jump with reduced motion. A test looks for the others.
 
 `Ascend`, `Reveal(builder: (context, t))`, `Pressable({onTap, onLongPress, label, selected, depth, focusRadius})` for anything tappable, `RollingNumber(value, {style, prefix, suffix})`, `SlideToConfirm({label, onConfirmed})` for money and anything hard to undo, `HoldToConfirm({onConfirmed, child})` for SOS, `PrayerFlags()` (Himalaya) and `PetalFall()` (`buransh` for the Himalaya, `genda` elsewhere) to celebrate, `SunRefresh` (first sliver, or right after a pinned one), `TrailLoader({label})` for waiting, `Landing(builder: (context, landed))` to hold back what a flying hero would cover until it has landed (`SceneHeader` does this by itself when it has a `wrapScene`).
 
@@ -145,6 +148,8 @@ void main() {
 ```
 
 `pumpScreen(tester, screen, {as, now, dark, size, textScale, still, tab, overrides})` from `test/support/app.dart` signs in a demo account, fixes the clock at a winter Saturday morning, and records every navigation in `pushed`. Pass `tab: Routes.home` for screens that sit above the ridge bar, `still: true` for reduced motion. Wait with `letSettle(tester)`, never `pumpAndSettle`: the scenery never stops. Demo accounts: `u-ishaan` explorer, `u-ananya` member, `u-stanzin` leader, `u-meera` organiser, `u-kabir` admin.
+
+Movement is looked at the same way: `Film.start(tester, name)` from `test/support/film.dart` records what happens between `.tap`, `.drag` and `.roll(seconds)` into `build/film/<name>.mp4`. `flutter test test/shots/film_shot.dart && tool/make_tour.sh` makes the moving picture of the README.
 
 Look at the pictures. Day and dark, top and scrolled, a small phone (`Size(320, 640)`), text scale 1.6, the empty state. Fix what looks wrong, then look again.
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/person.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -115,12 +116,7 @@ class _RideTicketState extends ConsumerState<RideTicket> {
   void _look() {
     final ride = _ride.currentContext;
     if (ride == null) return;
-    Scrollable.ensureVisible(
-      ride,
-      duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-      curve: Motion.cross,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-    );
+    glideIntoView(ride, policy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
   }
 
   @override

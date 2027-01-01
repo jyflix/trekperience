@@ -316,6 +316,18 @@ void main() {
   });
 
   group('pass', () {
+    testWidgets('brings the code into view from the foot of the page', (tester) async {
+      await pumpScreen(tester, const PassScreen(bookingId: _trip));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+      await letSettle(tester, 1);
+      expect(find.byType(PassQr).hitTestable(), findsNothing);
+      await tester.tap(find.text('Show the code'));
+      await letSettle(tester, 2);
+      final code = tester.getRect(find.byType(PassQr));
+      expect(code.top, greaterThan(0));
+      expect(code.bottom, lessThan(tester.getRect(find.text('Turn back')).top));
+    });
+
     testWidgets('its code leads back to the booking', (tester) async {
       final container = await pumpScreen(tester, const PassScreen(bookingId: _trip));
       await _tap(tester, 'Show the code');

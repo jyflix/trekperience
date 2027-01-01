@@ -246,6 +246,29 @@ void main() {
       phone.as(DemoAccounts.member);
       expect(phone.read(myNoticesProvider), hasLength(count));
     });
+
+    test('a new plan takes the place of the old one', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(leaderId: leader.id);
+      phone.as(leader.id);
+      final room = phone.read(roomProvider(batch.id).notifier);
+      final rules = room.sendPinned('No plastic on the trail.');
+      final monday = room.sendPinned('We walk at 6.');
+      final tuesday = room.sendPinned('We walk at 7.', insteadOf: [monday.id]);
+      expect(tuesday.pinned, isTrue);
+      expect(
+        [
+          for (final message in phone.read(roomProvider(batch.id)))
+            if (message.pinned) message.id,
+        ],
+        [rules.id, tuesday.id],
+      );
+
+      phone.as(DemoAccounts.member);
+      phone.book(batch);
+      expect(() => room.sendPinned('Me too'), isDenied);
+      expect(phone.read(roomProvider(batch.id)), hasLength(3));
+    });
   });
 
   group('banners and notices', () {

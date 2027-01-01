@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -79,11 +80,7 @@ class _RoomState extends ConsumerState<_Room> {
     if (message == null) return false;
     Haptics.land();
     setState(() => _sent.add(message.id));
-    if (_scroll.hasClients && _scroll.offset > 0) {
-      Motion.reduced(context)
-          ? _scroll.jumpTo(0)
-          : _scroll.animateTo(0, duration: Motion.settle, curve: Motion.ascend);
-    }
+    _scroll.glideTo(0, curve: Motion.ascend);
     return true;
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/phone/screen_light.dart';
@@ -80,9 +81,7 @@ class _CountingState extends ConsumerState<_Counting> {
     count.everyoneHere ? Haptics.land() : Haptics.strike();
     setState(() => _noted = count);
     // What was noted stands at the top.
-    Motion.reduced(context)
-        ? _scroll.jumpTo(0)
-        : _scroll.animateTo(0, duration: Motion.settle, curve: Motion.cross);
+    _scroll.glideTo(0);
   }
 
   void _toggle(Participant person) {

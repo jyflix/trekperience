@@ -2,15 +2,15 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/passport_paper.dart';
+import '../../common/stamp_art.dart';
+import '../../common/stamp_style.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'certificate_pen.dart';
-import 'passport_paper.dart';
-import 'stamp_art.dart';
-import 'stamp_style.dart';
 import 'walk_line.dart';
 
 /// The certificate of a finished trek, as far as the pen has come.

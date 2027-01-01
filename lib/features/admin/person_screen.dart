@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/attempt.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/fade.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -48,11 +49,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   /// Back to the milestone, where the change is going to show.
-  Future<void> _toStone() async {
-    if (!_scroll.hasClients || _scroll.offset <= 0) return;
-    if (Motion.reduced(context)) return _scroll.jumpTo(0);
-    await _scroll.animateTo(0, duration: Motion.settle, curve: Motion.cross);
-  }
+  Future<void> _toStone() => _scroll.glideTo(0);
 
   Future<void> _changeRole(AppUser user) async {
     final role = await pickRole(context, user: user, concerns: (to) => _concerns(user, to));

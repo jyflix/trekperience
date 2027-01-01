@@ -36,6 +36,14 @@ Future<void> type(WidgetTester tester, int field, String text) async {
   await tester.pump();
 }
 
+/// Whether the keyboard would be open for that field.
+bool isAsked(WidgetTester tester, int field) => tester
+    .widget<EditableText>(
+      find.descendant(of: find.byType(TextField).at(field), matching: find.byType(EditableText)),
+    )
+    .focusNode
+    .hasFocus;
+
 /// Scrolls the page itself: the rail of treks scrolls too.
 Future<void> scrollTo(WidgetTester tester, Finder target) =>
     tester.scrollUntilVisible(target, 200, scrollable: find.byType(Scrollable).first);
@@ -64,22 +72,26 @@ void main() {
       expect(app.at, Routes.signIn);
 
       await press(tester, 'Use my mobile number');
+      expect(isAsked(tester, 0), isTrue, reason: 'the keyboard opens for the number');
       await type(tester, 0, '9812345678');
       await press(tester, 'Get a code');
+      expect(isAsked(tester, 0), isTrue, reason: 'and goes on to the code');
       await type(tester, 0, '1111');
       await letSettle(tester);
       expect(find.textContaining('That is not the code'), findsOne);
       expect(app.container.read(currentUserProvider), isNull);
       await type(tester, 0, SignInScreen.demoCode);
       await letSettle(tester);
+      expect(isAsked(tester, 0), isTrue, reason: 'and to the name');
       await type(tester, 0, 'Farida Khan');
       await press(tester, 'Start as an explorer');
       expect(app.at, Routes.home);
       expect(find.text('Four steps to go'), findsOne);
 
+      // The button on home says which step it is, so that one opens at once.
       await press(tester, 'Tell us about you');
-      expect(app.at, Routes.trailReady);
-      await press(tester, 'Tell us about you');
+      expect(app.at, startsWith(Routes.trailReady));
+      expect(find.text('Save'), findsOne);
       // Someone who signed in with a number is not asked for it again.
       expect(find.text('Mobile number'), findsNothing);
       await press(tester, 'Save');
@@ -402,7 +414,7 @@ void main() {
     testWidgets('leads to the next step, the quiz and a lesson', (tester) async {
       await pumpScreen(tester, const ExplorerHomeScreen(), as: 'u-ishaan', tab: Routes.home);
       await press(tester, 'Add your mobile number');
-      expect(pushed.last, Routes.trailReady);
+      expect(pushed.last, Routes.trailReadyAt('about'));
       await pumpScreen(tester, const ExplorerHomeScreen(), as: 'u-ishaan', tab: Routes.home);
       await scrollTo(tester, find.text('Which trek should I do?'));
       await press(tester, 'Which trek should I do?');

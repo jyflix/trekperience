@@ -9,7 +9,6 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../data/live/live_trek.dart';
 import 'mark_sheet.dart';
-import 'trail_scene.dart';
 
 /// The plate and what is written on it: ink on a bright day, and never a white
 /// slab in front of eyes that are used to the night.
@@ -53,7 +52,7 @@ class _WalkControlsState extends ConsumerState<WalkControls> {
   }
 
   Future<void> _mark() async {
-    final label = await askMark(overTabs(context));
+    final label = await askMark(context);
     if (label == null || !mounted) return;
     _walk.mark(label);
     Haptics.land();
@@ -220,7 +219,7 @@ class _Drink extends ConsumerWidget {
     final ink = thirsty ? plate.fill : plate.text;
     final litres = (ml / 1000)
         .toStringAsFixed(ml % 1000 == 0 ? 0 : 2)
-        .replaceFirst(RegExp(r'0$'), '');
+        .replaceFirst(RegExp(r'(?<=\.\d)0$'), '');
     final label = thirsty
         ? 'Drink now'
         : ml == 0

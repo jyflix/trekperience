@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/noise.dart' show clamp01;
@@ -57,9 +58,7 @@ class _MonthRailState extends State<MonthRail> {
     final wide = _scroll.position.viewportDimension;
     if (left - _cell * .5 >= seen && left + _cell * 1.5 <= seen + wide) return;
     final to = _restFor(_index).clamp(0.0, _scroll.position.maxScrollExtent);
-    Motion.reduced(context)
-        ? _scroll.jumpTo(to)
-        : _scroll.animateTo(to, duration: Motion.settle, curve: Motion.ascend);
+    _scroll.glideTo(to, curve: Motion.ascend);
   }
 
   @override

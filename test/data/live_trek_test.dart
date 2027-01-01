@@ -175,9 +175,11 @@ void main() {
         expect(w.live.maxAltitudeM, closeTo(_trek.high.altitudeM, 60));
         expect(w.live.nextOn(_trek), isNull);
 
+        final shown = w.live;
         final log = w.control.finish(complete: true);
         expect(log.simulated, isTrue);
         expect(log.distanceKm, _trek.distanceKm);
+        expect((log.duration, log.ascentM), (shown.elapsed, shown.ascentM));
         expect(log.trace.length, greaterThan(20));
         expect(w.live.isOn, isFalse);
         expect(w.container.read(myLogsProvider).map((l) => l.id), contains(log.id));

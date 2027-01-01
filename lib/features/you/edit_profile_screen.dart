@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/person_questions.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -74,12 +75,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final first = ProfileField.values.where(_wrong.containsKey).firstOrNull;
     final place = _places[first]?.currentContext;
     if (place == null || !mounted) return;
-    Scrollable.ensureVisible(
-      place,
-      alignment: .2,
-      duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-      curve: Motion.cross,
-    );
+    glideIntoView(place, alignment: .2);
   }
 
   void _leave() {

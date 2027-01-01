@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/passport_paper.dart';
+import '../../common/stamp_art.dart';
 import '../../common/units.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -17,11 +19,9 @@ import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'milestone_stone.dart';
-import 'passport_paper.dart';
 import 'passport_words.dart';
 import 'seen_stamps.dart';
 import 'skyline_strip.dart';
-import 'stamp_art.dart';
 
 /// The open passport in short: the last stamps, and what comes next.
 class PassportSlip extends ConsumerWidget {

@@ -485,9 +485,10 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
       phase: moment.isOver ? LivePhase.arrived : null,
       km: moment.km,
       altitudeM: height.round(),
-      ascentM: _simClimb.round(),
+      // The last stone says what the journal will say: the figures of the trek.
+      ascentM: moment.isOver ? trek.ascentM : _simClimb.round(),
       maxAltitudeM: math.max(state.maxAltitudeM, height.round()),
-      elapsed: moment.onFoot,
+      elapsed: moment.isOver ? trek.hoursOnFoot : moment.onFoot,
       speedKmh: moment.isNight || hours <= 0 ? 0 : (moment.km - state.km) / hours,
       day: moment.day,
       hour: moment.hour,

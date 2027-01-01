@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/units.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -91,7 +92,7 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
     if (Motion.reduced(context)) return _scroll.jumpTo(end);
     final ahead = (end - _scroll.offset).abs();
     if (ahead < 1) return _follow();
-    _scroll.animateTo(
+    _scroll.glideTo(
       end,
       duration: Duration(milliseconds: (900 + ahead * 1.3).clamp(900, 2800).round()),
       curve: Curves.easeInOutCubic,

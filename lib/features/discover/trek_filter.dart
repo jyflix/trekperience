@@ -2,8 +2,6 @@
 /// and what to give up when none do. Nothing in here knows about screens.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 
 import '../../domain/domain.dart';
@@ -183,7 +181,7 @@ bool matches(Trek trek, TrekQuery query, TrekDesk desk) =>
     (!query.firstTrek || trek.beginnerFriendly) &&
     (!query.withDates ||
         desk.datesOf(trek).any((date) => query.month == null || date.month == query.month)) &&
-    _reads(trek, query.text);
+    trekAnswers(trek, query.text);
 
 List<Trek> findTreks(
   Iterable<Trek> treks,
@@ -205,7 +203,11 @@ List<Trek> findTreks(
     TrekSort.price => a.priceFromInr.compareTo(b.priceFromInr),
     TrekSort.height => b.high.altitudeM.compareTo(a.high.altitudeM),
   };
+  // "Mar": Markha Valley before whatever lies near Manali in March.
+  final called = {for (final trek in found) trek: trekIsCalled(trek, query.text) ? 0 : 1};
   return found..sort((a, b) {
+    final name = called[a]!.compareTo(called[b]!);
+    if (name != 0) return name;
     final first = order(a, b);
     return first != 0 ? first : a.name.compareTo(b.name);
   });
@@ -246,81 +248,4 @@ Loosening? loosen(Iterable<Trek> treks, TrekQuery query, TrekDesk desk) {
     if (count > (best?.count ?? 0)) best = (drop: filter, query: looser, count: count);
   }
   return best;
-}
-
-bool _reads(Trek trek, String text) {
-  final words = foldSpelling(text).split(' ').where((word) => word.isNotEmpty).toList();
-  if (words.isEmpty) return true;
-  final page = _pages[trek] ??= foldSpelling('${trek.searchText} ${trek.highlights.join(' ')}');
-  if (words.every(page.contains)) return true;
-  // "goecha la" for Goechala, "harki dun" for Har Ki Dun.
-  return foldSpelling(trek.name).replaceAll(' ', '').contains(words.join());
-}
-
-/// Folding a trek's text on every key press would be wasteful.
-final _pages = Expando<String>('search text');
-
-/// Names from a dozen Indian languages have no single spelling in Latin
-/// letters, so "Har Ki Doon", "Kedarkanta" and "Dzüko" all have to find their
-/// trek. This folds the usual variants on to one another; it is for comparing,
-/// never for showing.
-String foldSpelling(String text) {
-  var s = text.toLowerCase();
-  for (final MapEntry(:key, :value) in _accents.entries) {
-    s = s.replaceAll(key, value);
-  }
-  s = s.replaceAll(RegExp(r"[^a-z0-9\u0900-\u097F]+"), ' ').trim();
-  for (final (from, to) in _sounds) {
-    s = s.replaceAll(from, to);
-  }
-  // Pairs only: "zzzz" is no spelling of z, and should find nothing.
-  return s.replaceAllMapped(RegExp(r'([a-z])\1'), (m) => m[1]!);
-}
-
-const _accents = {
-  'ā': 'a', 'ī': 'i', 'ū': 'u', 'ü': 'u', 'ö': 'o', 'é': 'e', //
-  'ṇ': 'n', 'ṭ': 't', 'ḍ': 'd', 'ś': 'sh', 'ṣ': 'sh',
-};
-
-const _sounds = [
-  ('oo', 'u'), ('ou', 'o'), ('ee', 'i'), ('ph', 'f'), //
-  ('kh', 'k'), ('gh', 'g'), ('th', 't'), ('dh', 'd'), ('bh', 'b'), ('chh', 'ch'),
-  ('w', 'v'), ('y', 'i'),
-];
-
-/// The trek whose name is a slip of the thumb away from [text], for "Did you
-/// mean". Null when nothing is close.
-Trek? nearestName(Iterable<Trek> treks, String text) {
-  final typed = foldSpelling(text).replaceAll(' ', '');
-  if (typed.length < 4) return null;
-  Trek? best;
-  var least = math.max(1, typed.length ~/ 4) + 1;
-  for (final trek in treks) {
-    final name = foldSpelling(trek.name);
-    for (final word in {name.replaceAll(' ', ''), ...name.split(' ')}) {
-      if (word.length < 4 || (word.length - typed.length).abs() >= least) continue;
-      final slips = _distance(typed, word);
-      if (slips < least) {
-        best = trek;
-        least = slips;
-      }
-    }
-  }
-  return best;
-}
-
-/// Letters to add, drop or swap to get from [a] to [b].
-int _distance(String a, String b) {
-  var row = List.generate(b.length + 1, (i) => i);
-  for (var i = 1; i <= a.length; i++) {
-    final next = [i, ...List.filled(b.length, 0)];
-    for (var j = 1; j <= b.length; j++) {
-      next[j] = math.min(
-        row[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1),
-        math.min(row[j], next[j - 1]) + 1,
-      );
-    }
-    row = next;
-  }
-  return row.last;
 }

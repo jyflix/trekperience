@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -86,12 +87,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
     final still = Motion.reduced(context);
     // The road may be far above the button.
     if (_road.currentContext case final road?) {
-      await Scrollable.ensureVisible(
-        road,
-        alignment: .28,
-        duration: still ? Duration.zero : Motion.settle,
-        curve: Motion.cross,
-      );
+      await glideIntoView(road, alignment: .28);
     }
     if (!mounted) return;
     if (still) {

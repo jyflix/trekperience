@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/trek_stone.dart';
-import '../../core/motion/motion.dart';
+import '../../core/motion/glide.dart';
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -57,28 +57,17 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     super.dispose();
   }
 
-  Duration _unless(Duration duration) => Motion.reduced(context) ? Duration.zero : duration;
-
   void _sent(Comment comment) {
     setState(() => _fresh = comment.id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final line = _newest.currentContext;
       if (!mounted || line == null) return;
-      Scrollable.ensureVisible(
-        line,
-        duration: _unless(Motion.settle),
-        curve: Motion.cross,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
+      glideIntoView(line, policy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
     });
   }
 
   /// Back up to the ride, where somebody is climbing in.
-  void _look() => _scroll.animateTo(
-    0,
-    duration: _unless(const Duration(milliseconds: 420)),
-    curve: Motion.cross,
-  );
+  void _look() => _scroll.glideTo(0, duration: const Duration(milliseconds: 420));
 
   void _gone(Post post) {
     setState(() => _deleted = post);

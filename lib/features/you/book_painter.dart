@@ -4,9 +4,9 @@ import 'dart:ui' as ui show Image, Picture, PictureRecorder;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/passport_paper.dart';
 import 'bent_page.dart';
 import 'book_pages.dart';
-import 'passport_paper.dart';
 import 'stamper.dart';
 
 /// Which leaves are turned, and how far.

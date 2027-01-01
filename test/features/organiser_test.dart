@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/core/map/india_map.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
 import 'package:trekperience/core/ui/controls.dart';
@@ -381,9 +382,7 @@ void main() {
       final map = find.byType(StudioMap);
       await tester.ensureVisible(map);
       await letSettle(tester, 1);
-      final frame = tester.getRect(
-        find.descendant(of: map, matching: find.byType(AbsorbPointer)).first,
-      );
+      final frame = tester.getRect(find.descendant(of: map, matching: find.byType(IndiaMap)));
       // The middle of the map, islands and all, is in Chhattisgarh.
       await tester.tapAt(frame.center);
       await letSettle(tester);
@@ -394,6 +393,16 @@ void main() {
       final at = app.read(studioDraftProvider).baseAt!;
       expect(at.lat, inInclusiveRange(17, 25));
       expect(at.lng, inInclusiveRange(80, 85));
+
+      // Close by, a finger moves the map and not the page, and the next tap
+      // lands on what is there now.
+      final now = tester.getRect(find.byType(IndiaMap));
+      await tester.drag(find.byType(IndiaMap), const Offset(0, 80));
+      await letSettle(tester);
+      expect(tester.getRect(find.byType(IndiaMap)), now);
+      await tester.tapAt(now.center);
+      await letSettle(tester);
+      expect(app.read(studioDraftProvider).baseAt!.lat, greaterThan(at.lat + .2));
     });
 
     test('says in words what cannot be', () {

@@ -2,6 +2,7 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/fade.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/theme/palette.dart';
@@ -130,15 +131,10 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
   void travelTo(DateTime day, {Duration? duration}) {
     if (!_scroll.hasClients) return;
     final target = _offsetOf(_span.weekOf(day)).clamp(0.0, _scroll.position.maxScrollExtent);
-    if (Motion.reduced(context)) {
-      _scroll.jumpTo(target);
-      return;
-    }
     final far = (target - _scroll.offset).abs();
-    _scroll.animateTo(
+    _scroll.glideTo(
       target,
       duration: duration ?? Duration(milliseconds: (380 + far * .55).clamp(380, 1500).round()),
-      curve: Motion.cross,
     );
   }
 

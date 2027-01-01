@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../core/motion/motion.dart';
+import '../../core/motion/glide.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import 'climb_painter.dart';
 import 'sky_bar.dart';
@@ -137,11 +137,7 @@ class WalkReader {
       scroll.position.minScrollExtent,
       scroll.position.maxScrollExtent,
     );
-    if (still) {
-      scroll.jumpTo(to);
-    } else {
-      scroll.animateTo(to, duration: const Duration(milliseconds: 700), curve: Motion.cross);
-    }
+    still ? scroll.jumpTo(to) : scroll.glideTo(to, duration: const Duration(milliseconds: 700));
   }
 
   bool _gone = false;

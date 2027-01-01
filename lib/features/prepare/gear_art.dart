@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'gear_look.dart';
 import 'gear_art_hard.dart';
+import 'gear_look.dart';
 
 /// Draws one thing from the packing list so that it fills [r].
 ///

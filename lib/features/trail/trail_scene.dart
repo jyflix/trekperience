@@ -15,10 +15,6 @@ import 'next_stone.dart';
 import 'sos_button.dart';
 import 'trail_plan.dart';
 
-/// A context from which a sheet opens over the whole app. From a tab's own
-/// context it would open underneath the tab bar, with its buttons out of reach.
-BuildContext overTabs(BuildContext context) => Navigator.of(context, rootNavigator: true).context;
-
 /// The top of a walk: the trek's own country, lit by the hour it is, with the
 /// party climbing its path as far as the walk has come.
 class WalkScene extends ConsumerWidget {

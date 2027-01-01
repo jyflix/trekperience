@@ -260,7 +260,8 @@ void main() {
       final container = await pumpScreen(
         tester,
         const TripsScreen(),
-        overrides: [todayProvider.overrideWith(() => _On(DateTime(2027, 1, day)))],
+        // A day further on, in a world that was made on [testNow].
+        overrides: [todayProvider.overrideWithValue(DateTime(2027, 1, day))],
       );
       if (name == 'walking') _checkIn(container, 'bk-6');
       await letSettle(tester);
@@ -561,14 +562,4 @@ void main() {
     );
     await shoot(tester, 'booking_pass_picture');
   });
-}
-
-/// A day further on, in a world that was made on [testNow].
-class _On extends TodayNotifier {
-  _On(this.day);
-
-  final DateTime day;
-
-  @override
-  DateTime build() => day;
 }

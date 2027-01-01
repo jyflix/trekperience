@@ -3,18 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/passport_paper.dart';
+import '../../common/stamp_art.dart';
+import '../../common/stamp_style.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/milestone.dart';
-import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'recap_scene.dart';
 import 'recap_story.dart';
 
-/// The seal comes down on the page. A simulated walk leaves only the outline.
+/// The stamp comes down on a page of the passport. A simulated walk leaves only
+/// its outline in pencil.
 class SealMoment extends ConsumerStatefulWidget {
   const SealMoment({required this.story, required this.play, super.key});
 
@@ -46,7 +49,19 @@ class _SealMomentState extends ConsumerState<SealMoment> {
   @override
   void dispose() {
     widget.play.removeListener(_listen);
+    _art?.dispose();
     super.dispose();
+  }
+
+  StampArt? _art;
+
+  /// The same print that the passport keeps.
+  StampArt? _stamp() {
+    final trek = widget.story.trek, feet = ref.feet;
+    if (trek == null) return null;
+    if (_art case final art? when art.feet == feet) return art;
+    _art?.dispose();
+    return _art = StampArt(trek, widget.story.log.startedAt, feet: feet);
   }
 
   @override
@@ -58,7 +73,8 @@ class _SealMomentState extends ConsumerState<SealMoment> {
     final size = MediaQuery.sizeOf(context);
     final isShort = size.height < 700;
     final earned = story.earned.take(3).toList();
-    final seal = math.min(size.width * .72, size.height * (earned.isEmpty ? .38 : .33));
+    final seal = math.min(size.width * .66, size.height * (earned.isEmpty ? .36 : .3));
+    final art = _stamp();
     return ColoredBox(
       color: c.surface,
       child: Column(
@@ -86,37 +102,22 @@ class _SealMomentState extends ConsumerState<SealMoment> {
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: SizedBox.square(
-                  dimension: seal,
-                  child: AnimatedBuilder(
-                    animation: widget.play,
-                    builder: (context, child) {
-                      final t = still ? 1.0 : widget.play.value;
-                      if (simulated) {
-                        return Opacity(opacity: stretch(t, .06, .3, Curves.easeOut), child: child);
-                      }
-                      // Falls faster and faster, and rebounds a hair.
-                      final fall = clamp01((t - .1) / (_strike - .1));
-                      final after = math.max(0.0, t - _strike) * 6.4;
-                      final give = still ? 0.0 : .035 * math.sin(after * 30) * math.exp(-after * 9);
-                      return Opacity(
-                        opacity: clamp01(fall * 3),
-                        child: Transform.scale(
-                          scale: lerp(2.5, 1, fall * fall * fall) + give,
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: CustomPaint(
-                      painter: SealPainter(
-                        story: story,
-                        ink: simulated
-                            ? c.inkFaint
-                            : c.night
-                            ? const Color(0xFF9DB0F2)
-                            : const Color(0xFF2B3F8C),
-                        height: ref.altitude(story.log.maxAltitudeM),
-                      ),
+                child: CustomPaint(
+                  painter: const _PagePainter(),
+                  child: RepaintBoundary(
+                    child: SizedBox(
+                      width: math.min(size.width - 48, seal * 1.45),
+                      height: seal * 1.28,
+                      child: art == null
+                          ? null
+                          : CustomPaint(
+                              painter: _StrikePainter(
+                                art,
+                                play: still ? kAlwaysCompleteAnimation : widget.play,
+                                size: seal,
+                                simulated: simulated,
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -150,6 +151,83 @@ class _SealMomentState extends ConsumerState<SealMoment> {
       ),
     );
   }
+}
+
+/// A loose page of the passport. It is paper, so it stays pale in the dark.
+class _PagePainter extends CustomPainter {
+  const _PagePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final page = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(16));
+    canvas
+      ..translate(size.width / 2, size.height / 2)
+      ..rotate(-.025)
+      ..translate(-size.width / 2, -size.height / 2)
+      ..drawRRect(
+        page.shift(const Offset(0, 8)),
+        Paint()
+          ..color = const Color(0x40000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+      )
+      ..save()
+      ..clipRRect(page);
+    paintPaper(canvas, page.outerRect, seed: 5);
+    canvas
+      ..restore()
+      ..drawRRect(
+        page,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = BookPaint.edge,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_PagePainter old) => false;
+}
+
+/// The stamp comes down on the page: faster and faster, a hair of a rebound,
+/// and then the ink dries. A walk that was simulated leaves a pencil line.
+class _StrikePainter extends CustomPainter {
+  _StrikePainter(this.art, {required this.play, required this.size, required this.simulated})
+    : super(repaint: play);
+
+  final StampArt art;
+  final Animation<double> play;
+  final double size;
+  final bool simulated;
+
+  @override
+  void paint(Canvas canvas, Size page) {
+    final t = play.value;
+    final fall = simulated ? 1.0 : clamp01((t - .1) / (_SealMomentState._strike - .1));
+    if (fall <= 0) return;
+    final after = math.max(0.0, t - _SealMomentState._strike) * 6.4;
+    final give = simulated || t >= 1 ? 0.0 : .035 * math.sin(after * 30) * math.exp(-after * 9);
+    final shown = simulated ? stretch(t, .06, .3, Curves.easeOut) : clamp01(fall * 3);
+    canvas
+      ..translate(page.width / 2, page.height / 2)
+      ..rotate(art.style.tilt)
+      ..scale(size / StampStyle.box.width * (lerp(2.5, 1, fall * fall * fall) + give))
+      ..translate(-100, -100);
+    if (shown < 1) {
+      canvas.saveLayer(
+        (Offset.zero & StampStyle.box).inflate(12),
+        Paint()..color = Colors.black.withValues(alpha: shown),
+      );
+    }
+    if (simulated) {
+      pencilStamp(canvas, art.style);
+    } else {
+      art.paint(canvas, wet: fall < 1 ? 1 : 1 - clamp01((t - _SealMomentState._strike) * 3));
+    }
+    if (shown < 1) canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_StrikePainter old) =>
+      old.art != art || old.size != size || old.play != play || old.simulated != simulated;
 }
 
 /// A milestone this walk brought, rising out of the ground.
@@ -200,150 +278,4 @@ class _Earned extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// A round seal with their own climb in the middle. Drawn in one ink.
-class SealPainter extends CustomPainter {
-  SealPainter({required this.story, required this.ink, required this.height});
-
-  final RecapStory story;
-  final Color ink;
-
-  /// How high they stood, in words.
-  final String height;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final simulated = story.log.simulated;
-    canvas
-      ..save()
-      ..scale(size.width / 200)
-      ..translate(100, 100)
-      ..rotate(simulated ? 0 : -.09)
-      ..translate(-100, -100);
-    const centre = Offset(100, 100);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..color = ink;
-    if (simulated) {
-      for (final (radius, width) in const [(94.0, 3.0), (71.0, 1.6)]) {
-        final dashes = (radius * .42).round();
-        for (var i = 0; i < dashes; i++) {
-          canvas.drawArc(
-            Rect.fromCircle(center: centre, radius: radius),
-            i * 2 * math.pi / dashes,
-            math.pi / dashes,
-            false,
-            line..strokeWidth = width,
-          );
-        }
-      }
-    } else {
-      canvas
-        ..saveLayer(const Rect.fromLTWH(-4, -4, 208, 208), Paint())
-        ..drawCircle(centre, 94, line..strokeWidth = 4.6)
-        ..drawCircle(centre, 71, line..strokeWidth = 1.8);
-    }
-
-    _round(canvas, story.name, 78.5, ink, isUpper: true);
-    _round(
-      canvas,
-      simulated ? 'Simulated' : Format.date(story.log.startedAt),
-      78.5,
-      ink,
-      isUpper: false,
-    );
-    for (final side in const [-1, 1]) {
-      canvas.drawCircle(centre + Offset(82.5 * side, 0), 2.6, Paint()..color = ink);
-    }
-
-    // Their climb, as a hill across the middle.
-    const frame = Rect.fromLTRB(28, 62, 172, 112);
-    final climb = story.climb.path(frame);
-    final hill = Path.from(climb)
-      ..lineTo(182, 124)
-      ..lineTo(182, 190)
-      ..lineTo(18, 190)
-      ..lineTo(18, 124)
-      ..close();
-    canvas
-      ..save()
-      ..clipPath(Path()..addOval(Rect.fromCircle(center: centre, radius: 66)));
-    if (simulated) {
-      canvas.drawPath(climb, line..strokeWidth = 2);
-    } else {
-      canvas.drawPath(hill, Paint()..color = ink);
-    }
-    canvas.restore();
-    final words = TextPainter(
-      text: TextSpan(
-        text: height,
-        style: Type.figure(29, weight: 720, width: 84).tint(simulated ? ink : Colors.black),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    if (simulated) {
-      words.paint(canvas, Offset(100 - words.width / 2, 126));
-    } else {
-      // Cut out of the rubber.
-      canvas.saveLayer(null, Paint()..blendMode = BlendMode.dstOut);
-      words.paint(canvas, Offset(100 - words.width / 2, 126));
-      _wear(canvas);
-      canvas
-        ..restore()
-        ..restore();
-    }
-    words.dispose();
-    canvas.restore();
-  }
-
-  /// Where the rubber did not quite touch the paper.
-  void _wear(Canvas canvas) {
-    final random = math.Random(story.log.startedAt.day * 31 + story.log.startedAt.month);
-    final gone = Paint();
-    for (var i = 0; i < 150; i++) {
-      canvas.drawCircle(
-        Offset(random.nextDouble() * 200, random.nextDouble() * 200),
-        .4 + random.nextDouble() * 1.1,
-        gone..color = Colors.black.withValues(alpha: .3 + random.nextDouble() * .5),
-      );
-    }
-  }
-
-  /// Letters along the ring, upright at the top and at the bottom.
-  void _round(Canvas canvas, String words, double radius, Color color, {required bool isUpper}) {
-    final style = Type.figure(15.5, weight: 700, width: 104).tint(color);
-    final letters = [
-      for (final letter in words.characters)
-        TextPainter(
-          text: TextSpan(text: letter, style: style),
-          textDirection: TextDirection.ltr,
-        )..layout(),
-    ];
-    const gap = 1.5;
-    final long = letters.fold(0.0, (sum, l) => sum + l.width + gap) - gap;
-    // A long name closes up rather than biting its tail.
-    final squeeze = math.min(1.0, radius * 2.55 / long);
-    final way = isUpper ? 1 : -1;
-    var angle = -way * long * squeeze / radius / 2;
-    for (final letter in letters) {
-      final half = letter.width * squeeze / radius / 2;
-      angle += way * half;
-      canvas
-        ..save()
-        ..translate(100, 100)
-        ..rotate(angle)
-        ..translate(0, isUpper ? -radius - 4 : radius + 4)
-        ..scale(squeeze, 1);
-      letter.paint(canvas, Offset(-letter.width / 2, -letter.height / 2));
-      canvas.restore();
-      angle += way * (half + gap * squeeze / radius);
-      letter.dispose();
-    }
-  }
-
-  @override
-  bool shouldRepaint(SealPainter old) =>
-      old.story != story || old.ink != ink || old.height != height;
 }

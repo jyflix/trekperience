@@ -3,6 +3,9 @@ import 'dart:ui' as ui show Picture, PictureRecorder;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/passport_paper.dart';
+import '../../common/stamp_art.dart';
+import '../../common/stamp_style.dart';
 import '../../core/scenery/noise.dart' show lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -11,9 +14,6 @@ import '../../core/ui/milestone.dart';
 import '../../core/ui/trail_mark.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
-import 'passport_paper.dart';
-import 'stamp_art.dart';
-import 'stamp_style.dart';
 
 /// A stamp and its place on a page.
 class PlacedStamp {

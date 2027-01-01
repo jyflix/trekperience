@@ -41,6 +41,13 @@ void main() {
     expect(phone.read(savedTreksProvider), isNot(contains('guest')));
   });
 
+  test('several treks are kept at once, without losing one that is there', () {
+    phone.as(null);
+    final saved = phone.read(savedTreksProvider.notifier)..toggle('a');
+    saved.addAll(['a', 'b', 'c']);
+    expect(phone.read(savedTreksProvider), {'a', 'b', 'c'});
+  });
+
   test('unpacking everything keeps what people added themselves', () {
     Packing now() => phone.read(packingProvider('ridge'));
     final packing = phone.read(packingProvider('ridge').notifier)

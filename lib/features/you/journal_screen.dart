@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/stamp_art.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -16,7 +17,6 @@ import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'journal_skyline.dart';
 import 'skyline.dart';
-import 'stamp_art.dart';
 import 'write_down_sheet.dart';
 
 /// Every trek they have walked: first as a line of hills, then as a list.

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/scene_spec.dart';
@@ -149,12 +150,7 @@ class _TrailState extends State<_Trail> with SingleTickerProviderStateMixin {
   void _find() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final there = _nextKey.currentContext;
     if (!mounted || there == null) return;
-    Scrollable.ensureVisible(
-      there,
-      alignment: .55,
-      duration: Motion.reduced(context) ? Duration.zero : Motion.grand,
-      curve: Motion.cross,
-    );
+    glideIntoView(there, alignment: .55, duration: Motion.grand);
   });
 
   void _go({Duration wait = Duration.zero}) {

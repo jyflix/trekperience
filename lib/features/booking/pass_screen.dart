@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/glide.dart';
 import '../../core/phone/screen_light.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -31,7 +32,21 @@ class PassScreen extends ConsumerStatefulWidget {
 }
 
 class _PassScreenState extends ConsumerState<PassScreen> {
+  final _scroll = ScrollController();
   bool _back = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Turns the pass over, and brings it into view: whoever asks for the code
+  /// from the foot of the page is standing in front of a scanner.
+  void _turn() {
+    setState(() => _back = !_back);
+    _scroll.glideTo(0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +67,7 @@ class _PassScreenState extends ConsumerState<PassScreen> {
           children: [
             Expanded(
               child: CustomScrollView(
+                controller: _scroll,
                 slivers: [
                   TrailBar(
                     title: trip.trek.name,
@@ -94,7 +110,7 @@ class _PassScreenState extends ConsumerState<PassScreen> {
                   (false, false) => 'Turn it over',
                 },
                 icon: _back || !scannable ? Icons.flip_rounded : Icons.qr_code_2_rounded,
-                onPressed: () => setState(() => _back = !_back),
+                onPressed: _turn,
               ),
             ),
           ],

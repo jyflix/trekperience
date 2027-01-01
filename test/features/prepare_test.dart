@@ -49,10 +49,9 @@ Future<void> press(WidgetTester tester, String label) async {
 
 /// Her trek begins six days after the demo world does. Here it is still three
 /// weeks away.
-class _TwoWeeksEarlier extends TodayNotifier {
-  @override
-  DateTime build() => super.build().plusDays(-15);
-}
+final _twoWeeksEarlier = todayProvider.overrideWith(
+  (ref) => ref.watch(clockProvider)().dateOnly.plusDays(-15),
+);
 
 void main() {
   setUpAll(loadFonts);
@@ -301,7 +300,7 @@ void main() {
       final container = await pumpScreen(
         tester,
         const TrainingScreen(),
-        overrides: [todayProvider.overrideWith(_TwoWeeksEarlier.new)],
+        overrides: [_twoWeeksEarlier],
       );
       final state = container.read(prepStateProvider)!;
       expect(state.daysToGo, 21);

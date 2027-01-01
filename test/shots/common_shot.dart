@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/common/announcement_banner.dart';
 import 'package:trekperience/common/person.dart';
 import 'package:trekperience/common/trek_stone.dart';
+import 'package:trekperience/common/weather_glyph.dart';
 import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/core/ui/layout.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
+import 'package:trekperience/data/weather/weather.dart';
 
 import '../support/app.dart';
 
@@ -71,5 +73,29 @@ void main() {
     await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -1500));
     await letSettle(tester);
     await shoot(tester, 'parts_small_rail');
+  });
+
+  testWidgets('weather glyphs', (tester) async {
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: Center(
+          child: Wrap(
+            spacing: 24,
+            runSpacing: 24,
+            children: [
+              for (final kind in WeatherKind.values)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [WeatherGlyph(kind, size: 64), Text(kind.label)],
+                ),
+              const WeatherGlyph(WeatherKind.clear, size: 64, night: true),
+              const WeatherGlyph(WeatherKind.partly, size: 64, night: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    await shoot(tester, 'glyphs');
   });
 }

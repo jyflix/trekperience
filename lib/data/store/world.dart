@@ -40,7 +40,7 @@ final worldAnchorProvider = Provider<WorldAnchor>((ref) {
   ref.watch(storeEpochProvider);
   final writer = ref.watch(storeWriterProvider);
   final saved = WorldAnchor._saved(writer);
-  return WorldAnchor(writer, saved ?? ref.watch(clockProvider)(), held: saved != null);
+  return WorldAnchor(writer, saved ?? ref.read(clockProvider)(), held: saved != null);
 });
 
 final seedWorldProvider = Provider<SeedWorld>(

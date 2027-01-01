@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/core/motion/ascend.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/motion/fade.dart';
+import 'package:trekperience/core/motion/glide.dart';
 import 'package:trekperience/core/motion/grow.dart';
 import 'package:trekperience/core/motion/motion.dart';
 
@@ -170,6 +171,91 @@ void main() {
         tester.getRect(find.text('Called off for good')).right,
         lessThanOrEqualTo(thumb(tester).left),
       );
+    });
+  });
+
+  group('a page that scrolls by itself', () {
+    late ScrollController scroll;
+    late GlobalKey row;
+    var pressed = 0;
+
+    Future<void> page(WidgetTester tester, {bool still = false}) {
+      scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      row = GlobalKey();
+      pressed = 0;
+      return pumpPart(
+        tester,
+        still: still,
+        CustomScrollView(
+          controller: scroll,
+          slivers: [
+            SliverAppBar(pinned: true, leading: BackButton(onPressed: () => pressed++)),
+            SliverList.builder(
+              itemCount: 60,
+              itemBuilder: (_, i) => SizedBox(key: i == 40 ? row : null, height: 50),
+            ),
+          ],
+        ),
+      );
+    }
+
+    testWidgets('stops for a finger, which still does what it came for', (tester) async {
+      await page(tester);
+      scroll.glideTo(1200, duration: Motion.grand);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final there = scroll.offset;
+      expect(there, inExclusiveRange(0, 1200));
+      await tester.tap(find.byType(BackButton));
+      await tester.pump(Motion.grand);
+      expect(pressed, 1);
+      expect(scroll.offset, closeTo(there, 1));
+    });
+
+    testWidgets('arrives, and not past the end', (tester) async {
+      await page(tester);
+      scroll.glideTo(99999);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, scroll.position.maxScrollExtent);
+      scroll.glideTo(0).ignore();
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+    });
+
+    testWidgets('is there at once with less motion', (tester) async {
+      await page(tester, still: true);
+      scroll.glideTo(1200).ignore();
+      await tester.pump();
+      expect(scroll.offset, 1200);
+    });
+
+    testWidgets('brings a row into view, where it was asked to', (tester) async {
+      await page(tester);
+      scroll.jumpTo(1700);
+      await tester.pump();
+      glideIntoView(row.currentContext!, alignment: .5).ignore();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byKey(row)).dy,
+        // Half-way down what the pinned bar leaves free.
+        closeTo(tester.getCenter(find.byType(CustomScrollView)).dy + kToolbarHeight / 2, 1),
+      );
+      // Already in view: nothing moves.
+      final there = scroll.offset;
+      glideIntoView(
+        row.currentContext!,
+        policy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ).ignore();
+      await tester.pumpAndSettle();
+      expect(scroll.offset, there);
+    });
+
+    test('never with the calls that make it deaf', () {
+      // Without a duration it is there at once, and nobody waits.
+      final atOnce = _calls('.ensureVisible(', without: 'duration').toSet();
+      expect(_calls('.ensureVisible(').toSet().difference(atOnce), isEmpty);
+      expect(_calls('croll.animateTo('), isEmpty);
     });
   });
 }

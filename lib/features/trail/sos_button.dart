@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/motion/pressable.dart';
-import '../../core/theme/type.dart';
 import '../../core/theme/palette.dart';
+import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../data/store/incidents.dart';
 import '../../domain/domain.dart';

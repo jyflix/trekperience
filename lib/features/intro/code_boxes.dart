@@ -12,9 +12,10 @@ import '../../core/theme/type.dart';
 /// A short code, one digit to a stone. The stones shake their heads at a wrong
 /// code and are painted yellow, one after another, by the right one.
 class CodeBoxes extends StatefulWidget {
-  const CodeBoxes({required this.code, required this.onRight, super.key});
+  const CodeBoxes({required this.code, required this.onRight, this.focusNode, super.key});
 
   final String code;
+  final FocusNode? focusNode;
 
   /// Runs once the last stone is painted.
   final VoidCallback onRight;
@@ -104,7 +105,7 @@ class _CodeBoxesState extends State<CodeBoxes> with TickerProviderStateMixin {
                 child: TextField(
                   controller: _typed,
                   readOnly: _right,
-                  autofocus: true,
+                  focusNode: widget.focusNode,
                   expands: true,
                   maxLines: null,
                   showCursor: false,

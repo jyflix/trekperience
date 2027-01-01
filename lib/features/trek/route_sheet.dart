@@ -16,7 +16,7 @@ import 'route_land.dart';
 ///
 /// Painted once. The camera then only moves two pictures about.
 class RouteSheet {
-  RouteSheet._(this.relief, this.lines, this.interval);
+  RouteSheet._(this.land, this.relief, this.lines, this.interval);
 
   factory RouteSheet.paint(RouteLand land, {required bool night, required bool feet}) {
     final bounds = land.sketch.bounds;
@@ -41,12 +41,14 @@ class RouteSheet {
 
     final painter = _SheetPainter(land, night: night, feet: feet, interval: interval);
     return RouteSheet._(
+      land,
       picture(math.min(1.6, scale), painter.relief),
       picture(scale, painter.lines),
       interval,
     );
   }
 
+  final RouteLand land;
   final ui.Image relief;
   final ui.Image lines;
 

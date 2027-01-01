@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/stamp_art.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -21,7 +22,6 @@ import 'bent_page.dart';
 import 'book_pages.dart';
 import 'book_painter.dart';
 import 'seen_stamps.dart';
-import 'stamp_art.dart';
 import 'stamper.dart';
 
 /// The passport itself. It opens at the newest stamps, its pages follow a

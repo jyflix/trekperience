@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/stamp_style.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
-import 'stamp_style.dart';
 
 /// What happens when a stamp is struck, as shares of one run: the stamper
 /// comes down, hits, stays a moment, is lifted off, and the ink dries.

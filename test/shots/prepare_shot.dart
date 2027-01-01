@@ -49,10 +49,9 @@ Future<void> pages(WidgetTester tester, String name, {int count = 2, double by =
 }
 
 /// Three weeks before her trek, not six days.
-class _TwoWeeksEarlier extends TodayNotifier {
-  @override
-  DateTime build() => super.build().plusDays(-15);
-}
+final _twoWeeksEarlier = todayProvider.overrideWith(
+  (ref) => ref.watch(clockProvider)().dateOnly.plusDays(-15),
+);
 
 void main() {
   setUpAll(loadFonts);
@@ -85,11 +84,7 @@ void main() {
     container.read(pickedTrekProvider.notifier).pick('gokarna-coast');
     await letSettle(tester);
     await shoot(tester, 'prepare_nodate');
-    await pumpScreen(
-      tester,
-      const PrepareScreen(),
-      overrides: [todayProvider.overrideWith(_TwoWeeksEarlier.new)],
-    );
+    await pumpScreen(tester, const PrepareScreen(), overrides: [_twoWeeksEarlier]);
     await shoot(tester, 'prepare_early');
   });
 

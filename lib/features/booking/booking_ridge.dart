@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
@@ -199,6 +200,8 @@ class _BookingRidgeState extends State<BookingRidge> with TickerProviderStateMix
       bottom: 0,
       child: Semantics(
         button: done,
+        // The path climbs, and would otherwise be read out from the top down.
+        sortKey: OrdinalSortKey(i.toDouble()),
         label: '${widget.stops[i]}, step ${i + 1} of ${widget.stops.length}, $state',
         excludeSemantics: true,
         onTap: done ? () => widget.onStop(i) : null,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/noise.dart' show clamp01;
@@ -99,10 +100,7 @@ class _PhotoLineState extends State<PhotoLine> with SingleTickerProviderStateMix
 
   void _showLatest() {
     if (!mounted || !_scroll.hasClients) return;
-    final end = _scroll.position.maxScrollExtent;
-    Motion.reduced(context)
-        ? _scroll.jumpTo(end)
-        : _scroll.animateTo(end, duration: Motion.grand, curve: Motion.ascend);
+    _scroll.glideTo(_scroll.position.maxScrollExtent, duration: Motion.grand, curve: Motion.ascend);
   }
 
   void _wake() {

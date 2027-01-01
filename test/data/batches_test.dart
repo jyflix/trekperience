@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
-import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/roster.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
+import 'package:trekperience/domain/wording.dart';
 
 import '../domain/sample.dart';
 import 'phone.dart';
@@ -155,6 +155,62 @@ void main() {
       phone.as(DemoAccounts.organiser);
       batches.assignLeader(batch.id, null);
       expect(now(batch).leaderId, isNull);
+    });
+
+    test('change along with the dates, or nothing changes at all', () {
+      final first = phone.join('First Leader', role: Role.leader);
+      final second = phone.join('Second Leader', role: Role.leader);
+      final elsewhere = phone.openBatch(inDays: 20, days: 4, leaderId: second.id);
+      final batch = phone.openBatch(inDays: 40, days: 4, leaderId: first.id);
+      void move(int inDays, String? leaderId) => batches.update(
+        batch.id,
+        start: phone.now.plusDays(inDays),
+        priceInr: 7000,
+        leaderId: () => leaderId,
+      );
+
+      final before = now(batch).toJson();
+      expect(() => move(21, second.id), refuses(Refusal.clash));
+      expect(() => move(21, DemoAccounts.member), refuses(Refusal.invalid));
+      expect(now(batch).toJson(), before);
+
+      // Only whoever comes has to be free on the new dates.
+      batches.assignLeader(elsewhere.id, null);
+      phone.openBatch(inDays: 30, days: 4, leaderId: first.id);
+      move(31, second.id);
+      expect(now(batch).leaderId, second.id);
+      expect(now(batch).start, phone.now.plusDays(31));
+
+      // Each hears of it once.
+      List<String> titles() => [
+        for (final notice in phone.read(myNoticesProvider))
+          if (notice.title.contains(shortDate(now(batch).start)) || notice.title.contains('plan'))
+            notice.title,
+      ];
+      phone.as(first.id);
+      expect(titles(), [startsWith('You are no longer leading')]);
+      phone.as(second.id);
+      expect(titles(), [startsWith('You are leading')]);
+    });
+
+    test('can be there from the start', () {
+      final leader = phone.join('One Leader', role: Role.leader);
+      final busy = phone.openBatch(inDays: 10, days: 4, leaderId: leader.id);
+      Batch open(int inDays, String leaderId) => batches.create(
+        trekId: busy.trekId,
+        start: phone.now.plusDays(inDays),
+        days: 4,
+        capacity: 8,
+        priceInr: 5000,
+        meetingPoint: 'Gate',
+        leaderId: leaderId,
+      );
+      final count = phone.read(batchesProvider).length;
+      expect(() => open(12, leader.id), refuses(Refusal.clash));
+      expect(phone.read(batchesProvider), hasLength(count));
+      expect(open(14, leader.id).leaderId, leader.id);
+      phone.as(leader.id);
+      expect(phone.read(myNoticesProvider).first.title, startsWith('You are leading'));
     });
 
     test('cannot be in two places at once', () {
@@ -367,12 +423,12 @@ void main() {
     expect(phone.read(nextTripProvider), isNotNull);
 
     phone.now = phone.now.plusDays(1);
-    phone.read(todayProvider.notifier).refresh();
+    phone.wake();
     expect(phone.read(openBatchesForProvider(trek.id)), isEmpty);
     expect(phone.read(nextTripProvider), isNotNull);
 
     phone.now = phone.now.plusDays(4);
-    phone.read(todayProvider.notifier).refresh();
+    phone.wake();
     expect(phone.read(nextTripProvider), isNull);
   });
 }

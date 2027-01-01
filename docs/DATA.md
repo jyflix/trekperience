@@ -58,7 +58,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `sessionProvider` → `Session{userId?, sawWelcome, isSignedIn}`
 - `seenRolesProvider` → `Map<String, Role>`, what each person last saw themselves in on this phone: `catchUp()` → what you were, if that has changed since. `app.dart` shows the arrival screen with it
   - `signInAs(userId)` ! notFound. Use this for the demo accounts: their phone numbers cannot be dialled or typed in.
-  - `signInWithPhone(phone, [name])` → `AppUser`. Finds the account or starts an Explorer ! invalid, switchedOff
+  - `signInWithPhone(phone, [name, city])` → `AppUser`. Finds the account or starts an Explorer ! invalid, switchedOff
   - `signOut()`, `finishWelcome()`
 - `currentUserProvider` → `AppUser?` · `roleProvider` → `Role` (explorer when signed out) · `userByIdProvider(id)` → `AppUser?`
 - `usersProvider` → `List<AppUser>`
@@ -81,7 +81,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `liveTreksProvider` → `List<Trek>` for trekkers, closed ones included (show them as closed) · `trekByIdProvider(id)` → `Trek?`
 - `treksProvider` → `List<Trek>`, also paused, in review and rejected
   - `setPaused(trekId, bool)` [decideApprovals, or submitTreks for your own] ! notFound, notYours
-- `savedTreksProvider` → `Set<String>` of this person: `toggle(trekId)` [saveTreks]
+- `savedTreksProvider` → `Set<String>` of this person: `toggle(trekId)`, `addAll(trekIds)` [saveTreks]
 - `reviewsForProvider(trekId)` → `List<Review>`, newest first
 - `reviewsProvider`: `add(trekId:, rating: 1-5, text:)` → `Review` [reviewTreks]. A second one replaces your first ! invalid
 
@@ -92,8 +92,8 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `runsBatchProvider(batchId)` → `bool`, leads or organises it
 - `leaderOptionsProvider(batchId)` → `List<LeaderOption>` = `({AppUser leader, Batch? busyWith})`, free ones first
 - Mutations on `batchesProvider`, for the organiser's own batches:
-  - `create(trekId:, start:, days?, capacity:, offlineSeats = 0, priceInr:, meetingPoint:, reportAt = '06:30', note = '')` → `Batch` [manageBatches] ! trekClosed, invalid
-  - `update(id, {start, days, capacity, offlineSeats, priceInr, meetingPoint, reportAt, note})` [manageBatches] ! notFound, notYours, tooLate, trekClosed, invalid, clash
+  - `create(trekId:, start:, days?, capacity:, offlineSeats = 0, priceInr:, meetingPoint:, reportAt = '06:30', note = '', leaderId?)` → `Batch` [manageBatches] ! trekClosed, invalid, clash
+  - `update(id, {start, days, capacity, offlineSeats, priceInr, meetingPoint, reportAt, note, leaderId: () => id})` [manageBatches], all of it or nothing ! notFound, notYours, tooLate, trekClosed, invalid, clash
   - `assignLeader(id, leaderId?)` [assignLeaders]. Null takes the leader off ! notFound, notYours, tooLate, invalid, clash
   - `cancel(id, {reason})` [manageBatches]. Refunds everybody in full ! notFound, notYours, tooLate
   - `setStatus(id, status)`, its organiser or its leader. Only open → onTrail → completed. Completing stamps passports ! notFound, notYours, tooLate, invalid (starts later), trekClosed
@@ -116,12 +116,12 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `batchHeadcountsProvider(batchId)` → `List<Headcount{at, byId, total, missing}>` + `here`, `everyoneHere`, newest first, for the people who may see the roster
 - `headcountsProvider`: `record(batchId:, here: {participantIds})` → `Headcount` [checkInTrekkers], the batch's own leader. Counts those who have checked in ! notYours, invalid (nobody checked in yet)
 - `roomProvider(batchId)` → `List<RoomMessage>`, oldest first. Empty for outsiders · `isInRoomProvider(batchId)` → `bool`
-  - `ref.read(roomProvider(batchId).notifier)`: `send(text)` → `RoomMessage` ! notYours, invalid · `pin(messageId)` [briefBatch] toggles, and tells everyone who booked ! notYours
+  - `ref.read(roomProvider(batchId).notifier)`: `send(text)` → `RoomMessage` ! notYours, invalid · `pin(messageId)` [briefBatch] toggles, and tells everyone who booked ! notYours · `sendPinned(text, {insteadOf: ids})` → `RoomMessage` [briefBatch] writes and pins in one, and unpins those ! notYours, invalid
 
 ### Incidents and SOS: `incidents.dart`
 - `visibleIncidentsProvider` → `List<Incident>` this person should know about, open and worst first · `incidentByIdProvider(id)` → `Incident?` · `mySosProvider` → `Incident?`, your SOS that is still open
 - Mutations on `incidentsProvider`:
-  - `raise(kind:, severity?, trekId?, batchId?, lat?, lng?, altitudeM?, note = '')` → `Incident`. Works for anyone, even signed out or suspended. Severity and today's batch are filled in. A second SOS adds to the open one
+  - `raise(kind:, severity?, trekId?, batchId?, lat?, lng?, altitudeM?, note = '', aboutIds = [])` → `Incident`. `aboutIds` are the participants it is about, kept as far as they are on the batch. Works for anyone, even signed out or suspended. Severity and today's batch are filled in. A second SOS adds to the open one
   - `advance(id, status, [text])`, an admin or the leader of that batch. Forwards only ! notFound, notYours, tooLate
   - `addNote(id, text)`, anyone who can see it ! notFound, invalid · `markSafe(id)`, the person who raised it ! notFound, notYours
 
@@ -170,7 +170,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `nextPayouts(batches, bookings, now)` → `List<({Batch batch, DateTime dueOn, int amountInr})>`, soonest first. Paid `payoutAfterDays` = 3 days after the batch is home
 
 ### The app itself: `clock.dart`, `settings.dart`, `reset.dart`, `world.dart`
-- `clockProvider` → `DateTime Function()` · `todayProvider` → `DateTime`: call `ref.read(todayProvider.notifier).refresh()` when the app returns to the front
+- `clockProvider` → `DateTime Function()` · `todayProvider` → `DateTime`: the app invalidates `clockProvider` when it returns to the front, and whatever watches either of them follows
 - `settingsProvider` → `AppSettings`: `change((s) => s.copyWith(...))`, `toggleCompare(trekId)` (two at most, a third pushes out the oldest)
 - `flagsProvider` → `AppFlags`: `set(flags)` [manageFlags]
 - `demoResetProvider` → `await ref.read(demoResetProvider)()`. Signs out and starts the demo afresh from today. Deletes the app's copies of photos (`PhotoShelf` in `data/photos.dart`). Keeps theme, motion and units
@@ -183,7 +183,8 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 ### Trek
 - `Trek{id, name, devanagari, region, state, district, base, high, days, distanceKm, difficulty, bestMonths, avoidMonths = [], tagline, story, highlights = [], itinerary = [], waypoints, permits = [], flora = [], fauna = [], gettingThere = '', signal = '', water = '', nightTempC, amsRisk, beginnerFriendly = false, safetyNote = '', access = open, accessNote = '', priceFromInr, scene, status = live, organiserId?, rating = 0, ratingCount = 0, sources = [], checkedOn = ''}`
   - Months are 1 to 12. `organiserId` is null for treks the app ships with. `sources` are URLs, `checkedOn` is the day they were read, "2027-01-01"
-  - `routeKm`, `ascentM`, `isInSeason(month)`, `isClosed`, `waypointAfter(km)` → `Waypoint?`, `altitudeAt(km)` → `double`, smooth, `searchText` in lower case
+  - `routeKm`, `ascentM`, `isInSeason(month)`, `isClosed`, `waypointAfter(km)` → `Waypoint?`, `altitudeAt(km)` → `double`, smooth
+  - Looking for one by what somebody typed (`domain/trek_search.dart`): `trekAnswers(trek, typed)` for lists, `trekIsCalled(trek, typed)` for the name alone, `nearestName(treks, typed)` → `Trek?` for "Did you mean". They read Devanagari, other names, towns, states and months, and forgive spellings and slips
   - `walkingTime(fromKm, toKm)`, `hoursOnFoot` → `Duration`, estimates fitted to the trek's own itinerary
 - `GeoSpot{name, altitudeM, lat, lng}` · `Waypoint{name, km, altitudeM, kind}` · `TrekDay{day, title, km, hours, fromM, toM, note = ''}` · `Permit{name, where, note = ''}`
 
@@ -198,16 +199,16 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `Expense{id, groupId, title, amountInr, paidBy, among, at, isPayback}` · `balances(expenses, people)` → `Map<String, int>`, what each is owed (minus: owes) · `settle(expenses, people)` → `List<({String from, String to, int amountInr})>`, the fewest payments
 
 ### People
-- `AppUser{id, name, phone = '', city = '', role = explorer, joined, bio = '', bloodGroup?, emergency?, healthDeclared = false, healthNote = '', idProof?, experience = first, fitness, suspended = false, company?, certifications = [], languages = [], xp = 0}` + `firstName`, `initials`. `idProof` is the kind of ID, never its number
+- `AppUser{id, name, phone = '', city = '', role = explorer, joined, bio = '', bloodGroup?, emergency?, healthDeclared = false, healthNote = '', idProof?, hasPromised = false, promisedOn?, experience = first, fitness, suspended = false, company?, certifications = [], languages = [], xp = 0}` + `firstName`, `initials`. `idProof` is the kind of ID, never its number. `promisedOn` is null for a promise from before the date was kept. `copyWith(bloodGroup: () => null)` takes the group back
 - `EmergencyContact{name, phone, relation = ''}` · `Fitness{run5kMinutes?, activeDays = 0, highestSleptM = 0, longestWalkKm = 0}`
-- `TrailReady.of(user)` → `{profile, emergency, health, id}`, four bools + `done` 0-4, `complete`. Profile is name, phone and city
+- `TrailReady.of(user)` → `{profile, emergency, health, id}`, four bools + `done` 0-4, `complete`. Profile is name, phone and city; id is the kind of ID and the promise
 - `ReadinessScore.forTrek(user, trek)` → `{score 0-100, parts, weeksToReady, isReady, label}` · `parts` are six `({String label, int score, String hint})` · `readyAt` 80
 - `Approval{id, kind, userId, trekId?, company?, note, documents, submittedAt, decision, decidedById?, decidedAt?, reason}` + `isPending`
 
 ### On the mountain
 - `LakeLouise{headache = 0, stomach = 0, fatigue = 0, dizziness = 0}`, each 0-3 + `total`, `hasAms`, `hasSevereSymptom`, `severity`, `advice` · `LakeLouise.redFlags`, always show it beside the score
 - `HealthReading{id, batchId, participantId, participantName, spo2, pulse, score?, altitudeM, at, byId, note}` + `lowOxygen`, `fastPulse`, `needsAttention`
-- `Incident{id, kind, severity, reporterId, reporterName, trekId?, batchId?, lat?, lng?, altitudeM?, note, status, events, createdAt, isDrill}` + `isOpen`, `hasPosition` · `IncidentEvent{at, byName, byRole, text, status?}`, oldest first
+- `Incident{id, kind, severity, reporterId, reporterName, trekId?, batchId?, lat?, lng?, altitudeM?, note, aboutIds, status, events, createdAt, isDrill}` + `isOpen`, `hasPosition` · `IncidentEvent{at, byName, byRole, text, status?}`, oldest first
 - `Helpline{name, numbers, detail, allDay, states, district?}` + `number`, the best one · `helplinesFor(helplines, trek.state, district: trek.district)` → `List<Helpline>`, best first: 112, the district, the state, then national
 - `TrekLog{id, userId, trekId, startedAt, duration, distanceKm, ascentM, maxAltitudeM, trace, notes, photos, spotted, viaLive, simulated, finished}` · `TrackPoint{km, altitudeM, t, lat?, lng?}`, `t` in seconds since the start
 

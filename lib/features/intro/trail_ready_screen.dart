@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -27,7 +30,11 @@ import 'ready_steps.dart';
 /// know someone before they walk together. Every finished step is a brush
 /// stroke on their own milestone.
 class TrailReadyScreen extends ConsumerStatefulWidget {
-  const TrailReadyScreen({super.key});
+  const TrailReadyScreen({this.step, super.key});
+
+  /// Name of the [ReadyStep] to ask at once, for a button that already said
+  /// which one it is.
+  final String? step;
 
   @override
   ConsumerState<TrailReadyScreen> createState() => _TrailReadyScreenState();
@@ -49,6 +56,32 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
 
   /// Between the last stroke and the moment the app says what it opened.
   bool _arriving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final step = ReadyStep.values.asNameMap()[widget.step];
+    if (step != null) WidgetsBinding.instance.addPostFrameCallback((_) => _askOnArrival(step));
+  }
+
+  /// The page first, then the question on top of it.
+  Future<void> _askOnArrival(ReadyStep step) async {
+    if (!mounted) return;
+    final arriving = ModalRoute.of(context)?.animation;
+    if (arriving != null && !arriving.isCompleted) {
+      final there = Completer<void>();
+      void listen(AnimationStatus status) {
+        if (!there.isCompleted && !status.isAnimating) there.complete();
+      }
+
+      arriving.addStatusListener(listen);
+      await there.future;
+      arriving.removeStatusListener(listen);
+      // Somebody who turned back on the way is not asked.
+      if (!mounted || !arriving.isCompleted) return;
+    }
+    await _ask(step);
+  }
 
   @override
   void dispose() {
@@ -75,10 +108,7 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
     _draft = null;
     final now = ref.read(currentUserProvider);
     final news = now != null && ReadyStep.allDoneBy(now).length > before.length;
-    if (news && _scroll.hasClients && _scroll.offset > 0) {
-      final still = Motion.reduced(context);
-      still ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: Motion.base, curve: Motion.ascend);
-    }
+    if (news) unawaited(_scroll.glideTo(0, duration: Motion.base, curve: Motion.ascend));
     setState(() => _held = null);
     if (news && now.role == Role.explorer && TrailReady.of(now).complete) await _arrive();
   }

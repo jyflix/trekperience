@@ -5,13 +5,13 @@ import 'dart:ui' as ui show PointMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../common/units.dart';
-import '../../core/scenery/noise.dart' show clamp01, lerp;
-import '../../core/theme/type.dart';
-import '../../core/util/format.dart';
-import '../../domain/domain.dart';
+import '../core/scenery/noise.dart' show clamp01, lerp;
+import '../core/theme/type.dart';
+import '../core/util/format.dart';
+import '../domain/domain.dart';
 import 'passport_paper.dart';
 import 'stamp_style.dart';
+import 'units.dart';
 
 /// The print a trek leaves in the passport, ready to draw.
 ///

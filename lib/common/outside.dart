@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/ui/layout.dart';
+import '../data/seed/people.dart' show isSampleNumber;
 
 /// Said beside a number that belongs to a made-up person, so that nobody counts
 /// on it.
@@ -13,18 +14,30 @@ const sampleNumberNote = 'Sample person: this number cannot ring';
 
 /// Everything that leaves the app: calls, maps, links and shares.
 abstract final class Outside {
-  /// Opens the dialler with [number] filled in. Never calls by itself.
-  static Future<void> call(BuildContext context, String number) => _open(
-    context,
-    Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^\d+]'), '')),
-    'This device cannot make calls. The number is $number.',
-  );
+  /// Opens the dialler with [number] filled in. Never calls by itself, and says
+  /// so instead when the number belongs to a made-up person.
+  static Future<void> call(BuildContext context, String number) async {
+    if (isSampleNumber(number)) return _cannotRing(context);
+    return _open(
+      context,
+      Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^\d+]'), '')),
+      'This device cannot make calls. The number is $number.',
+    );
+  }
 
-  static Future<void> sms(BuildContext context, String number, String body) => _open(
-    context,
-    Uri.parse('sms:${number.replaceAll(RegExp(r'[^\d+]'), '')}?body=${Uri.encodeComponent(body)}'),
-    'This device cannot send messages. The number is $number.',
-  );
+  static Future<void> sms(BuildContext context, String number, String body) async {
+    if (isSampleNumber(number)) return _cannotRing(context);
+    return _open(
+      context,
+      Uri.parse(
+        'sms:${number.replaceAll(RegExp(r'[^\d+]'), '')}?body=${Uri.encodeComponent(body)}',
+      ),
+      'This device cannot send messages. The number is $number.',
+    );
+  }
+
+  static void _cannotRing(BuildContext context) =>
+      showToast(context, '$sampleNumberNote.', icon: Icons.phone_disabled_outlined);
 
   /// Opens a place in whichever maps app the phone uses.
   static Future<void> map(BuildContext context, double lat, double lng, [String? label]) => _open(

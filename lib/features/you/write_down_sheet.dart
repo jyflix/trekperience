@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/open_route.dart';
 import '../../common/trek_picker.dart';
 import '../../common/units.dart';
 import '../../core/motion/grow.dart';
@@ -30,13 +31,14 @@ Future<void> writeDownTrek(BuildContext context) async {
     builder: (_) => _WriteDown(trek: trek),
   );
   if (log == null || !context.mounted) return;
+  final above = aboveThePages(context);
   log.finished
       ? showToast(
           context,
           'In your journal. There is a stamp waiting too.',
           icon: Icons.approval_rounded,
           action: 'Passport',
-          onAction: () => context.push(Routes.passport),
+          onAction: () => above.push(Routes.passport),
         )
       : showToast(context, 'In your journal.', icon: Icons.check_rounded);
 }

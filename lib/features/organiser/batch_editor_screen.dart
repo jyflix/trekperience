@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -149,12 +150,7 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
   void _show(BatchField field) {
     final part = _parts[field]?.currentContext;
     if (part == null) return;
-    Scrollable.ensureVisible(
-      part,
-      alignment: .08,
-      duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-      curve: Motion.cross,
-    );
+    glideIntoView(part, alignment: .08);
   }
 
   void _open(BatchDraft draft) {
@@ -171,12 +167,10 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
         meetingPoint: draft.meetingPoint,
         reportAt: draft.reportAt,
         note: draft.note,
+        leaderId: draft.leaderId,
       ),
     );
     if (batch == null) return;
-    if (draft.leaderId case final leaderId?) {
-      attemptDo(context, () => store.assignLeader(batch.id, leaderId));
-    }
     ref.read(batchSeedProvider.notifier).clear();
     _leave(
       batch,
@@ -186,17 +180,14 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
 
   void _save(BatchDraft draft, Departure d) {
     final store = ref.read(batchesProvider.notifier);
-    final id = d.batch.id;
     final moved =
         draft.start != d.batch.start ||
         draft.reportAt != d.batch.reportAt ||
         draft.meetingPoint.trim() != d.batch.meetingPoint;
-    final saved = attemptDo(context, () {
-      // Whoever goes makes way first, so that new dates only have to suit
-      // whoever comes.
-      if (draft.leaderId != d.batch.leaderId) store.assignLeader(id, null);
-      store.update(
-        id,
+    final saved = attemptDo(
+      context,
+      () => store.update(
+        d.batch.id,
         start: draft.start,
         days: draft.days,
         capacity: draft.capacity,
@@ -205,9 +196,9 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
         meetingPoint: draft.meetingPoint,
         reportAt: draft.reportAt,
         note: draft.note,
-      );
-      store.assignLeader(id, draft.leaderId);
-    });
+        leaderId: () => draft.leaderId,
+      ),
+    );
     if (!saved) return;
     _leave(
       draft.asBatch(d.batch.start),

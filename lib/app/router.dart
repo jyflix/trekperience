@@ -160,7 +160,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.welcomeAgain, (_) => const OnboardingScreen(), fog: true),
       page(Routes.signIn, (_) => const SignInScreen(), fog: true),
       page(Routes.match, (_) => const MatchQuizScreen()),
-      page(Routes.trailReady, (_) => const TrailReadyScreen()),
+      page(Routes.trailReady, (s) => TrailReadyScreen(step: s.uri.queryParameters['step'])),
       page(Routes.roleArrival, (_) => const RoleArrivalScreen(), fog: true),
 
       StatefulShellRoute(

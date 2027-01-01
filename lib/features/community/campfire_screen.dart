@@ -110,7 +110,7 @@ class _CampfireScreenState extends ConsumerState<CampfireScreen>
     _ready = false;
     Haptics.land();
     if (!Motion.reduced(context)) _fire.leap();
-    ref.read(todayProvider.notifier).refresh();
+    ref.invalidate(clockProvider);
     setState(() => _refreshed = ref.read(clockProvider)());
   }
 

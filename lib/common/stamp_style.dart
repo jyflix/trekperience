@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/scenery/scene_spec.dart';
-import '../../core/theme/space.dart';
-import '../../domain/domain.dart';
+import '../core/scenery/scene_spec.dart';
+import '../core/theme/space.dart';
+import '../domain/domain.dart';
 
 /// Outline of a stamp. It says what sort of place the trek goes to.
 enum StampShape { arch, round, hexagon, octagon, scallop, oval, fort, ticket }

@@ -354,19 +354,6 @@ class Trek {
     return (w1 + w2) / (w1 / before + w2 / after);
   }
 
-  /// Lower-case text to match a search query against.
-  String get searchText => [
-    name,
-    devanagari,
-    region.label,
-    state,
-    district,
-    base.name,
-    high.name,
-    difficulty.label,
-    tagline,
-  ].join(' ').toLowerCase();
-
   Trek copyWith({
     String? id,
     String? name,

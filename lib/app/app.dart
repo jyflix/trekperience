@@ -30,8 +30,9 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
   @override
   void initState() {
     super.initState();
-    // On a trek the app stays open for days, and dates have to move along.
-    _life = AppLifecycleListener(onResume: () => ref.read(todayProvider.notifier).refresh());
+    // On a trek the app stays open for days. What is on screen has to move
+    // along with them: a page left open yesterday still said "tomorrow".
+    _life = AppLifecycleListener(onResume: () => ref.invalidate(clockProvider));
     WaysIn(ref).open();
     ref.listenManual(currentUserProvider, fireImmediately: true, (was, now) {
       if (was?.id != now?.id || was?.role != now?.role) _greet();

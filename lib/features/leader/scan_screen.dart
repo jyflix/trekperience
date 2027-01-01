@@ -173,7 +173,7 @@ class _Passed extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(currentBatchProvider);
+    final today = ref.watch(scannedBatchProvider);
     final all = today == null ? 0 : ref.watch(headsProvider(today.id));
     final isEveryone = all > 0 && ref.watch(groupProvider(today!.id)).length == all;
     return Column(
@@ -202,7 +202,7 @@ class _Top extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(currentBatchProvider);
+    final today = ref.watch(scannedBatchProvider);
     final here = today == null ? 0 : ref.watch(groupProvider(today.id)).length;
     final all = today == null ? 0 : ref.watch(headsProvider(today.id));
     final style = Type.heading.ink(context);
@@ -265,7 +265,7 @@ class _Waiting extends ConsumerWidget {
     final (title, text) = switch (trouble) {
       null => (
         'Hold their pass inside the stone',
-        ref.watch(currentBatchProvider) == null
+        ref.watch(scannedBatchProvider) == null
             ? 'You have no batch today. You can see who a pass belongs to, and nobody is checked in.'
             : 'It works without a signal: every pass carries its own check, and the roster is on '
                   'this phone.',

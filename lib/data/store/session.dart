@@ -31,15 +31,16 @@ class SessionNotifier extends PersistedNotifier<Session> {
     state = Session(userId: userId, sawWelcome: true);
   }
 
-  /// Signs in whoever owns [phone], or starts a new Explorer.
-  AppUser signInWithPhone(String phone, [String? name]) {
+  /// Signs in whoever owns [phone], or starts a new Explorer called [name], from
+  /// [city].
+  AppUser signInWithPhone(String phone, [String? name, String city = '']) {
     final number = normalisePhone(phone);
     if (number == null) {
       throw const StoreRefusal(Refusal.invalid, 'Enter a 10-digit Indian mobile number.');
     }
     final users = peek(usersProvider);
     final known = users.where((user) => normalisePhone(user.phone) == number);
-    final user = known.isNotEmpty ? known.first : _welcome(number, name);
+    final user = known.isNotEmpty ? known.first : _welcome(number, name, city);
     signInAs(user.id);
     return user;
   }
@@ -48,7 +49,7 @@ class SessionNotifier extends PersistedNotifier<Session> {
 
   void finishWelcome() => state = Session(userId: state.userId, sawWelcome: true);
 
-  AppUser _welcome(String phone, String? name) {
+  AppUser _welcome(String phone, String? name, String city) {
     if (!peek(flagsProvider).newSignups) {
       throw const StoreRefusal(
         Refusal.switchedOff,
@@ -60,6 +61,7 @@ class SessionNotifier extends PersistedNotifier<Session> {
       id: ids.next('u'),
       name: given.isEmpty ? 'New trekker' : given,
       phone: phone,
+      city: city.trim(),
       joined: now,
     );
     peek(usersProvider.notifier).enrol(user);

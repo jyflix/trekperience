@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/ui/controls.dart';
-import 'package:trekperience/data/store/session.dart';
 
 import 'whole_app.dart';
 
@@ -13,23 +13,59 @@ import 'whole_app.dart';
 /// the store: they read what is on screen, scroll when they do not see what
 /// they are looking for, tap it and type.
 class Hand {
-  Hand(this.app) {
-    final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-  }
+  Hand._(this.app);
 
   final WholeApp app;
+  late final SemanticsHandle _semantics;
+
+  /// Opens the app and waits until the mark is painted and the first page there.
+  static Future<Hand> open(WidgetTester tester, {String? as, DateTime Function()? clock}) async {
+    final hand = Hand._(await WholeApp.start(tester, as: as, clock: clock));
+    hand._semantics = tester.ensureSemantics();
+    await letSettle(tester, 4);
+    return hand;
+  }
+
+  /// The last thing in a story: takes the app down, and waits for the timers of
+  /// its last page.
+  Future<void> putDown() async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+    _semantics.dispose();
+  }
+
+  T read<T>(ProviderListenable<T> provider) => app.container.read(provider);
 
   WidgetTester get tester => app.tester;
 
   /// Scrolls to [what] and taps the middle of it. [what] is a whole text or a
   /// whole label, or else a part of one.
   ///
-  /// Pass [last] when it is there more than once and the lower one is meant.
-  Future<void> tap(Pattern what, {bool last = false}) async {
-    final found = await _lookFor(what);
-    await tester.tap(last ? found.last : found.first);
-    await letSettle(tester);
+  /// When it is there more than once, [under] says which is meant: the first
+  /// one under that.
+  Future<void> tap(Pattern what, {Pattern? under}) async {
+    if (under == null) {
+      await tester.tap((await _lookFor(what)).first);
+      return letSettle(tester);
+    }
+    final above = tester.getCenter((await _lookFor(under)).first).dy;
+    // Brings it up the page, so that what belongs to it has come into view.
+    final page = pageOnTop(tester);
+    final by = page == null
+        ? 0.0
+        : math.min(page.maxScrollExtent - page.pixels, above - tester.view.padding.top / 2 - 80);
+    if (by > 0) {
+      page!.jumpTo(page.pixels + by);
+      await letSettle(tester, 1);
+    }
+    final line = above - math.max(0, by);
+    for (final element in _matches(what).evaluate()) {
+      final one = find.byElementPredicate((other) => other == element);
+      if (tester.getCenter(one).dy <= line) continue;
+      await tester.tap(one);
+      return letSettle(tester);
+    }
+    fail('There is no "${_say(what)}" under "${_say(under)}". ${_page()}');
   }
 
   /// Types [text] into the field labelled [label], in place of what is there.
@@ -78,19 +114,42 @@ class Hand {
   /// Hands the phone to one of the demo accounts, through the sheet that is
   /// there for it.
   Future<void> become(String firstName) async {
-    await tester.longPress(_matches('You').last);
-    await letSettle(tester);
+    await openAccounts();
     await tap(RegExp('^$firstName .*, '));
+  }
+
+  /// Puts the phone away and takes it out again, which is when the app looks at
+  /// the calendar.
+  Future<void> wakePhone() async {
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await letSettle(tester);
+  }
+
+  /// Opens the sheet with the accounts, from any tab.
+  Future<void> openAccounts() async {
+    await tester.longPress(_matches(RegExp(r'^You(,|$)')).last);
+    await letSettle(tester);
   }
 
   /// Scrolls until [what] can be seen, and fails with what is there instead.
   Future<void> sees(Pattern what) => _lookFor(what);
 
-  /// Whether [what] is anywhere on the page on top.
-  Future<bool> findsAnywhere(Pattern what) async => (await _search(what, _matches)) != null;
+  /// Goes through the whole page on top, and fails when [what] is there.
+  Future<void> doesNotSee(Pattern what) async {
+    if (await _search(what, _matches) != null) {
+      fail('"${_say(what)}" is there, on ${app.at}. ${_page()}');
+    }
+  }
 
   Future<Finder> _lookFor(Pattern what, {Finder Function(Pattern)? among}) async {
-    final found = await _search(what, among ?? _matches);
+    var found = await _search(what, among ?? _matches);
+    if (found == null) {
+      // Something may still be on its way in. Nobody gives up at once.
+      await letSettle(tester, 4);
+      found = await _search(what, among ?? _matches);
+    }
     if (found == null) fail('Cannot find "${_say(what)}" on ${app.at}. ${_page()}');
     return found;
   }
@@ -171,11 +230,14 @@ class Hand {
 
   String _say(Pattern what) => what is RegExp ? what.pattern : '$what';
 
-  String _page() => 'There is:\n${read().join('\n')}';
+  String _page() => 'There is:\n${heard().join('\n')}';
+
+  /// What of it has [what] in it, without looking any further down.
+  Iterable<String> hears(String what) => heard().where((line) => line.contains(what));
 
   /// Everything a screen reader would say, from top to bottom. What can be
   /// tapped stands in brackets.
-  List<String> read() {
+  List<String> heard() {
     final root = tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!;
     final lines = <String>[];
     void visit(SemanticsNode node) {

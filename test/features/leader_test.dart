@@ -92,7 +92,7 @@ void main() {
       read.read(sessionProvider.notifier).signInAs(_stanzin);
       now = next.reportsAt;
       read.read(batchesProvider.notifier).setStatus(_out, BatchStatus.completed);
-      read.read(todayProvider.notifier).refresh();
+      read.invalidate(todayProvider);
       expect(read.read(currentBatchProvider)?.id, next.id);
       expect(read.read(scanDeskProvider).read(pass).kind, ScanKind.cancelled);
     });

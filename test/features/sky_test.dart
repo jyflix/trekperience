@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trekperience/domain/sky/turn.dart';
 import 'package:trekperience/features/sky/figure_painter.dart';
 import 'package:trekperience/features/sky/night_strip.dart';
 import 'package:trekperience/features/sky/sight_card.dart';
 import 'package:trekperience/features/sky/sky_motion.dart';
 import 'package:trekperience/features/sky/sky_screen.dart';
-import 'package:trekperience/domain/sky/turn.dart';
 
 import '../support/app.dart';
 import 'sky_hand.dart';

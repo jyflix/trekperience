@@ -133,7 +133,11 @@ class _GroupTools extends ConsumerWidget {
         state: here == all ? 'All $all are here' : '$here of $all are here',
         isDue: due == StepKind.checkIn,
         sign: PassSign(all == 0 ? 0 : here / all),
-        onTap: () => context.push(Routes.scan),
+        onTap: () {
+          // Whatever the Roster tab shows: here it is about this batch.
+          ref.read(chosenBatchProvider.notifier).choose(batch.id);
+          context.push(Routes.scan);
+        },
       ),
       FieldTile(
         title: 'Briefing',

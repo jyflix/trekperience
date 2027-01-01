@@ -29,7 +29,7 @@ class NextStepBlock extends StatelessWidget {
   final NextStep step;
   final Batch batch;
 
-  void _go(BuildContext context) {
+  void _go(BuildContext context, NextStep step) {
     switch ((step.kind, step.route)) {
       case (StepKind.setOff, _):
         askToSetOff(context, batch);
@@ -57,13 +57,17 @@ class NextStepBlock extends StatelessWidget {
             const SizedBox(height: 18),
             // While they walk there is nothing that has to be done.
             if (step.kind == StepKind.walk)
-              QuietButton(label: action, onPressed: () => _go(context))
+              QuietButton(label: action, onPressed: () => _go(context, step))
             else
               SunButton(
                 label: action,
                 danger: step.kind == StepKind.answer,
-                onPressed: () => _go(context),
+                onPressed: () => _go(context, step),
               ),
+            if (step.orElse case final other?) ...[
+              const SizedBox(height: 10),
+              QuietButton(label: other.action!, expand: true, onPressed: () => _go(context, other)),
+            ],
           ],
         ],
       ),

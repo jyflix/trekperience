@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
@@ -44,6 +45,25 @@ abstract final class IndiaGeometry {
   static Offset project(double lat, double lng) {
     final merc = math.log(math.tan(math.pi / 4 + lat * math.pi / 360)) * 180 / math.pi;
     return Offset(20.93672129 * lng - 1427.70375262, -20.96084683 * merc + 837.56390245);
+  }
+
+  /// [project] the other way round.
+  static ({double lat, double lng}) unproject(Offset at) {
+    final merc = (837.56390245 - at.dy) / 20.96084683;
+    return (
+      lat: (math.atan(math.exp(merc * math.pi / 180)) - math.pi / 4) * 360 / math.pi,
+      lng: (at.dx + 1427.70375262) / 20.93672129,
+    );
+  }
+
+  /// The code of the state at a place, or null at sea and abroad.
+  static String? stateAt(double lat, double lng) => _stateOn(project(lat, lng));
+
+  static String? _stateOn(Offset at) {
+    for (final MapEntry(key: code, value: shape) in states.entries) {
+      if (shape.contains(at)) return code;
+    }
+    return null;
   }
 
   /// The map code for a state's name. Ladakh and Jammu & Kashmir share a shape
@@ -106,7 +126,9 @@ class IndiaMap extends StatefulWidget {
     this.lit = const {},
     this.heat = const {},
     this.onState,
+    this.onPlace,
     this.focus,
+    this.onLook,
     this.interactive = true,
     this.drawIn = true,
     this.padding = const EdgeInsets.all(14),
@@ -124,9 +146,18 @@ class IndiaMap extends StatefulWidget {
   /// State codes shaded by amount, 0-1. One hue, light to strong.
   final Map<String, double> heat;
   final ValueChanged<String>? onState;
+
+  /// Where on the land a finger came down. Without [onPin] the pins let it
+  /// through, so that one can be moved by a little.
+  final ValueChanged<({double lat, double lng})>? onPlace;
   final MapFocus? focus;
 
-  /// Whether fingers can pan and zoom. Taps work either way.
+  /// Where fingers have left the map looking, null for the whole country. Give
+  /// it back as [focus] to keep the two together.
+  final ValueChanged<MapFocus?>? onLook;
+
+  /// Whether fingers can pan and zoom. Taps work either way. In a page that
+  /// scrolls, a map of the whole country leaves one finger to the page.
   final bool interactive;
   final bool drawIn;
   final EdgeInsets padding;
@@ -158,7 +189,11 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
   Size _size = Size.zero;
   Offset _grabbed = Offset.zero;
   double _grabbedZoom = 1;
-  Offset _doubleTapAt = Offset.zero;
+
+  /// Runs after a tap on open country, while a second one would make it a
+  /// double tap.
+  Timer? _first;
+  Offset _firstAt = Offset.zero;
   static const _maxZoom = 9.0;
 
   static const _whole = (Offset(indiaFrameWidth / 2, indiaFrameHeight / 2), 1.0);
@@ -278,10 +313,27 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
     return groups..sort((a, b) => a.at.dy.compareTo(b.at.dy));
   }
 
+  /// Flies somewhere a finger asked for.
+  void _go((Offset, double) to) {
+    _flyTo(to);
+    _look(to);
+  }
+
+  void _look((Offset, double) camera) {
+    final (centre, zoom) = camera;
+    final at = IndiaGeometry.unproject(centre);
+    widget.onLook?.call(zoom < 1.05 ? null : (lat: at.lat, lng: at.lng, zoom: zoom));
+  }
+
+  /// Stones and places answer at once. A state waits until it is sure that no
+  /// second tap follows, because a page may step back when it is tapped, and two
+  /// quick taps come closer.
   void _tap(Offset at) {
+    final isSecond = (_first?.isActive ?? false) && (at - _firstAt).distance < kDoubleTapSlop * .6;
+    _first?.cancel();
     _Cluster? best;
     var reach = 30.0;
-    for (final g in _clusters()) {
+    for (final g in widget.onPin == null ? const <_Cluster>[] : _clusters()) {
       // Stones stand on their point, so aim for the middle of the stone.
       final d = (g.at - const Offset(0, 13) - at).distance;
       if (d < reach) {
@@ -298,16 +350,22 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
       }
       return;
     }
-    if (widget.onState case final tap?) {
-      final p = _toMap(at);
-      for (final e in IndiaGeometry.states.entries) {
-        if (e.value.contains(p)) {
-          Haptics.tick();
-          tap(e.key);
-          return;
-        }
-      }
+    if (isSecond) {
+      final z = _camera.value.$2;
+      return _go(z >= _maxZoom * .9 ? _whole : _bounded(_toMap(at), z * 2.2));
     }
+    final on = _toMap(at), state = IndiaGeometry._stateOn(on);
+    if (state != null && (widget.onState ?? widget.onPlace) != null) {
+      Haptics.tick();
+      widget.onPlace?.call(IndiaGeometry.unproject(on));
+    }
+    void tellState() {
+      if (state != null) widget.onState?.call(state);
+    }
+
+    if (!widget.interactive) return tellState();
+    _firstAt = at;
+    _first = Timer(kDoubleTapTimeout + kPressTimeout, tellState);
   }
 
   void _openCluster(_Cluster g) {
@@ -327,11 +385,12 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
       widget.onPin?.call(g.pins[(i + 1) % g.pins.length]);
       return;
     }
-    _flyTo((box.center, zoom));
+    _go((box.center, zoom));
   }
 
   @override
   void dispose() {
+    _first?.cancel();
     _draw.dispose();
     _fly.dispose();
     _pulse.dispose();
@@ -359,30 +418,22 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
         );
         return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
+          // A screen reader taps the middle, wherever that is. What the map shows
+          // is always in a list as well.
+          excludeFromSemantics: true,
           gestures: {
             TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
               TapGestureRecognizer.new,
               (r) => r.onTapUp = (d) => _tap(d.localPosition),
             ),
             if (widget.interactive) ...{
-              ScaleGestureRecognizer: GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
-                ScaleGestureRecognizer.new,
+              _Grip: GestureRecognizerFactoryWithHandlers<_Grip>(
+                () => _Grip(() => _camera.value.$2 > 1.05),
                 (r) => r
                   ..onStart = _scaleStart
-                  ..onUpdate = _scaleUpdate,
+                  ..onUpdate = _scaleUpdate
+                  ..onEnd = (_) => _look(_camera.value),
               ),
-              DoubleTapGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
-                    DoubleTapGestureRecognizer.new,
-                    (r) => r
-                      ..onDoubleTapDown = ((d) => _doubleTapAt = d.localPosition)
-                      ..onDoubleTap = () {
-                        final z = _camera.value.$2;
-                        _flyTo(
-                          z >= _maxZoom * .9 ? _whole : _bounded(_toMap(_doubleTapAt), z * 2.2),
-                        );
-                      },
-                  ),
             },
           },
           child: ClipRect(child: RepaintBoundary(child: paint)),
@@ -390,6 +441,39 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
       },
     ),
   );
+}
+
+/// One finger or two on the map. Inside a page that scrolls, the page would
+/// have every upward drag before the map had made up its mind, so the map speaks
+/// up first when there is somewhere to go: with two fingers, or closer by.
+class _Grip extends ScaleGestureRecognizer {
+  _Grip(this.isClose);
+
+  final bool Function() isClose;
+  final _down = <int, Offset>{};
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _down[event.pointer] = event.position;
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    super.handleEvent(event);
+    if (event is! PointerMoveEvent) return;
+    final from = _down[event.pointer];
+    final moved = from == null ? 0 : (event.position - from).distance;
+    if (pointerCount > 1 || isClose() && moved > kTouchSlop * .7) {
+      resolve(GestureDisposition.accepted);
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _down.clear();
+    super.didStopTrackingLastPointer(pointer);
+  }
 }
 
 class _Cluster {
@@ -471,15 +555,7 @@ class _MapPainter extends CustomPainter {
     }
     if (fill > 0) {
       for (final e in IndiaGeometry.states.entries) {
-        final heat = s.widget.heat[e.key];
-        final lit = s.widget.lit.contains(e.key);
-        final base = c.night ? const Color(0xFF1B2C38) : const Color(0xFFFDFEFE);
-        final tone = heat != null
-            ? Color.lerp(c.sunWash, c.sun, clamp01(heat))!
-            : lit
-            ? c.sun
-            : base;
-        canvas.drawPath(e.value, Paint()..color = tone.withValues(alpha: fill));
+        canvas.drawPath(e.value, Paint()..color = _tone(e.key).withValues(alpha: fill));
       }
       final border = Paint()
         ..style = PaintingStyle.stroke
@@ -519,6 +595,12 @@ class _MapPainter extends CustomPainter {
     _pins(canvas, size, t, small);
   }
 
+  Color _tone(String state) => switch (s.widget.heat[state]) {
+    final heat? => Color.lerp(c.sunWash, c.sun, clamp01(heat))!,
+    _ when s.widget.lit.contains(state) => c.sun,
+    _ => c.night ? const Color(0xFF1B2C38) : const Color(0xFFFDFEFE),
+  };
+
   void _hills(Canvas canvas, double t, double k) {
     if (t <= 0) return;
     final paint = Paint()
@@ -550,12 +632,25 @@ class _MapPainter extends CustomPainter {
     for (final e in IndiaGeometry.bounds.entries) {
       final at = s._toScreen(e.value.center);
       if (!(Offset.zero & size).inflate(20).contains(at)) continue;
+      // At night the land is dark, all but what the sun is on.
+      final tone = _tone(e.key), bright = c.night && tone.computeLuminance() > .3;
       final text = TextPainter(
         text: TextSpan(
           text: IndiaGeometry.names[e.key],
           style: Type.caption
               .vary(width: 88, weight: 520)
-              .copyWith(color: c.inkSoft.withValues(alpha: alpha * .9)),
+              .copyWith(
+                color: (bright ? c.onSun : c.inkSoft).withValues(alpha: alpha * .9),
+                // A long name runs out over its neighbours, which are dark.
+                shadows: [
+                  if (bright)
+                    for (final blur in const [1.0, 2.0, 4.0])
+                      Shadow(
+                        color: tone.withValues(alpha: alpha),
+                        blurRadius: blur,
+                      ),
+                ],
+              ),
         ),
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -57,9 +58,7 @@ class _RoundStripState extends State<RoundStrip> {
       0.0,
       position.maxScrollExtent,
     );
-    jump || Motion.reduced(context)
-        ? _scroll.jumpTo(to)
-        : _scroll.animateTo(to, duration: Motion.settle, curve: Motion.cross);
+    jump ? _scroll.jumpTo(to) : _scroll.glideTo(to);
   }
 
   @override

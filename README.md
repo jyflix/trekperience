@@ -1,3 +1,102 @@
-# trekperience
+# Trekperience
 
-A new Flutter project.
+India, one milestone at a time. A trekking app for Android and iOS, built with Flutter.
+
+29 real treks from Kashmir to the Andamans, and everything around the walk: choosing, booking, packing, training, tracking, getting help, and the stories afterwards. Five roles share one app and one store, so what an organiser opens, a member can book, a leader checks in and an admin keeps an eye on.
+
+![Three phones showing the opening, the map, a trek, the boarding pass, a walk and the passport stamp](docs/screens/tour.webp)
+
+Every landscape is painted by the app itself, with its own land, trees, season and hour of the day. There is not one photograph in it, and nothing moves for somebody who has asked their phone for less motion.
+
+## What is in it
+
+**Choosing.** A road lined with milestones, one for each trek, that folds up into a map of India. A dial that turns through the year. A search that forgives slips and knows other names. Six questions that end in three treks. Two treks side by side.
+
+**Knowing.** Each trek has its stages, a height profile to run a finger along, a sketch of the route to walk from stop to stop, the weather hour by hour, permits, costs, who should not go, and whether it is open, with the source and the day it was checked.
+
+**Booking.** Dates, people, hired gear, somebody to carry the bag, a fare that adds up in front of you, a boarding pass that turns over, a room for the batch, a shared bill.
+
+**Getting ready.** A packing list that weighs the bag, a training plan, lessons on altitude, weather and leaving nothing behind, reminders that come without a connection, and your plan sent to somebody at home with the hour at which to worry.
+
+**Walking.** GPS tracking that goes on with the screen off, distance, climb and pace, a compass, a lantern, an altitude check, the real stars over tonight's camp, and SOS: hold for three seconds, real numbers at hand, signed in or not.
+
+**Coming home.** A stamp in the passport, a journal, certificates, a level that grows with the walks, and a campfire for stories, tips and company for the next one.
+
+**Working.** Roster, scanner, health rounds, headcounts and briefings for leaders. Batches, trek studio, bookings and payouts for organisers. Approvals, safety desk, people, moderation, broadcasts, switches and an audit for admins.
+
+## Try it
+
+```bash
+flutter pub get
+```
+
+```bash
+flutter run
+```
+
+Made with Flutter 3.50.4. Without a phone, `flutter run -d chrome` shows nearly everything; GPS, camera, torch and sensors need a device.
+
+Every push also builds an Android APK. Open the latest run under **Actions → Build** and download `trekperience-android`.
+
+On the sign-in page, **Look around as** opens the app as one of these people. You → Switch account changes who you are at any time.
+
+| | Role | What to look at |
+| --- | --- | --- |
+| Ishaan | Explorer, signed up today | The quiz, lessons, four steps to become Trail-ready |
+| Ananya | Member with a trip next week | Boarding pass, packing, a simulated walk, passport, campfire |
+| Stanzin | Trek leader, out today with a batch | Roster, scanner, health round, headcount, briefing |
+| Meera | Organiser | Batches, leaders, trek studio, bookings, payouts |
+| Kabir | Admin | Approvals, safety desk, people, moderation, broadcast |
+
+The demo world is built around the day you open it, so somebody is always out on the trail today.
+
+## What is real and what is a demo
+
+- **Real:** the treks and their facts, seasons, access notes, permits, helplines and lessons, each with its sources and the day they were checked (1 January 2027). Weather comes live from Open-Meteo; without a connection the app shows its last copy, then a typical day for the season that says so. Tracking, compass, torch, reminders and the codes on the passes are the phone's own.
+- **Demo:** there is no server. Sign-in codes, payments and uploads say so where they happen. Everybody you meet in the app is made up, and an SOS raised here reaches the other roles on the same phone, not a rescue team. The app always shows the real emergency numbers beside it.
+
+## Before you release it
+
+1. **Ring every helpline**, and again before each season. Start with the ones that could not be confirmed a second time: the district lines of Uttarakhand other than Uttarkashi and Pithoragarh, the Himachal state landline, Kullu, the landlines of Maharashtra, Karnataka, Kerala and Meghalaya, the Andaman control room and hospital, 1554, 1363 and 1800-11-1363.
+2. **Check the access notes again.** On 1 January 2027 three treks were closed and five restricted. The status of Harihar, Meesapulimala and Saddle Peak could not be confirmed a second time.
+3. **Have the star stories read** by somebody who knows them. The names and stories of the nakshatras were put together from summaries.
+4. **Put a server behind the store.** Each notifier in `lib/data/store` loads and saves in one place; the rules and permissions then belong on the server as well.
+5. **Read Open-Meteo's terms.** The free service is for non-commercial use.
+6. **Sign it with your own keys**, and choose the final application id before the first upload.
+
+## How it is put together
+
+`lib/domain` holds the rules, `lib/data` the store and the catalogue, `lib/features` the screens, `lib/core` the movement, scenery and parts they are made of. The `web` folder is there for quick looks in a browser; the app is meant for phones.
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): where code goes and why
+- [docs/DESIGN.md](docs/DESIGN.md): how it should look, move and speak
+- [docs/DATA.md](docs/DATA.md): the store, the models, weather and live tracking
+
+Rules, store, every page for every role, and whole journeys from sign-in to certificate:
+
+```bash
+flutter test
+```
+
+One picture of every screen, in `build/shots`:
+
+```bash
+flutter test test/shots/app_shot.dart
+```
+
+The catalogue, after a change in `tool/catalog`:
+
+```bash
+dart run tool/build_catalog.dart && dart format lib/data/catalog
+```
+
+## Credits
+
+- Lettering: [Anek](https://github.com/EkType/Anek) by Ek Type, SIL Open Font License
+- Icons: Material Icons by Google, Apache License 2.0
+- Map of India: `@svg-maps/india` by Victor Cazanave, CC BY 4.0, simplified
+- Stars: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, BSD 3-Clause
+- Weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0
+- Route sketches follow points from OpenStreetMap, © OpenStreetMap contributors, ODbL
+
+The sources of each trek are on its page in the app and in `tool/catalog/treks`.

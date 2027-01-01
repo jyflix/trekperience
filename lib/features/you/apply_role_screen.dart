@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -67,12 +68,7 @@ class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
       setState(() => _companyFault = 'Trekkers need a name to look for.');
       final place = _companyPlace.currentContext;
       if (place == null) return;
-      Scrollable.ensureVisible(
-        place,
-        alignment: .2,
-        duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-        curve: Motion.cross,
-      );
+      glideIntoView(place, alignment: .2);
       return;
     }
     final sent = attempt(

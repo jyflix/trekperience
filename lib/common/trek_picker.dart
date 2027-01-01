@@ -31,11 +31,15 @@ class _PickerState extends ConsumerState<_Picker> {
 
   @override
   Widget build(BuildContext context) {
-    final words = _query.toLowerCase().split(' ').where((w) => w.isNotEmpty);
-    final treks = [
+    final all = [
       for (final t in ref.watch(liveTreksProvider))
-        if ((widget.where?.call(t) ?? true) && words.every(t.searchText.contains)) t,
+        if (widget.where?.call(t) ?? true) t,
     ];
+    final treks = [
+      for (final t in all)
+        if (trekAnswers(t, _query)) t,
+    ];
+    final near = treks.isEmpty ? nearestName(all, _query) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -44,7 +48,7 @@ class _PickerState extends ConsumerState<_Picker> {
           style: Type.body.ink(context),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Name, region or state',
+            hintText: 'Name, town or state',
             prefixIcon: const Icon(Icons.search_rounded),
             fillColor: context.palette.sunken,
           ),
@@ -54,10 +58,22 @@ class _PickerState extends ConsumerState<_Picker> {
           duration: Motion.quick,
           transitionBuilder: plainFade,
           child: treks.isEmpty
-              ? Padding(
-                  key: const ValueKey('none'),
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Text('No trek matches that.', style: Type.body.soft(context)),
+              ? Column(
+                  key: ValueKey(near?.id),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: 24, bottom: near == null ? 32 : 8),
+                      child: Text(
+                        near == null
+                            ? 'No trek matches that.'
+                            : 'Nothing by that name. Did you mean',
+                        style: Type.body.soft(context),
+                      ),
+                    ),
+                    if (near != null)
+                      TrekLine(trek: near, onTap: () => Navigator.of(context).pop(near)),
+                  ],
                 )
               : Column(
                   key: ValueKey(treks.length),

@@ -65,6 +65,17 @@ final shownBatchProvider = Provider<Batch?>((ref) {
       ref.watch(pastBatchesProvider).firstOrNull;
 });
 
+/// The batch that passes are read for: the one on the Roster tab when people can
+/// be checked in to it, which matters when the batch before was never closed.
+final scannedBatchProvider = Provider<Batch?>((ref) {
+  final shown = ref.watch(shownBatchProvider);
+  final isOut =
+      shown != null &&
+      !shown.isOver &&
+      (shown.status == BatchStatus.onTrail || shown.dayNumberOn(ref.watch(todayProvider)) != null);
+  return isOut ? shown : ref.watch(currentBatchProvider);
+});
+
 /// Which batch they picked on the Roster tab. Null follows the day. Other
 /// screens set it before they open the tab.
 final chosenBatchProvider = NotifierProvider<ChosenBatch, String?>(ChosenBatch.new);

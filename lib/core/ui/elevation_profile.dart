@@ -259,31 +259,56 @@ class _ProfilePainter extends CustomPainter {
       );
     }
 
+    final walker = hasWalker && t > .98 ? metrics.getTangentForOffset(walkedAt)?.position : null;
+
     // Named stops appear as the line passes them. A name sits on the open side
-    // of its slope, and stays away if it would run into another.
+    // of its slope, whole or not at all, and stays away if it would run into
+    // the line, the walker or another name.
     if (names && scrub == null) {
       final top = points.fold(points.first, (a, b) => b.altitudeM > a.altitudeM ? b : a);
-      final taken = <Rect>[];
-      void name(String text, Offset at, double anchor) {
-        final w = math.min(108.0, _measure(text));
-        final box = Rect.fromLTWH(at.dx - w * anchor, at.dy, w, 16);
-        if (box.left < 0 ||
-            box.right > size.width ||
-            taken.any((r) => r.inflate(5).overlaps(box))) {
-          return;
+      final taken = <Rect>[
+        if (walker != null) Rect.fromLTWH(walker.dx - 9, walker.dy - 27, 18, 27),
+      ];
+      bool meetsLine(Rect box) {
+        for (var x = box.left; x <= box.right; x += 5) {
+          final y = spot(0, _altitudeAt(clamp01((x - padX) / wide) * km)).dy;
+          if (y > box.top - 1 && y < box.bottom + 1) return true;
         }
-        taken.add(box);
-        _label(canvas, text, at, c.inkSoft, size.width, anchor: anchor, maxWidth: 108);
+        return false;
+      }
+
+      // [at] is the side of the words that is next to the stop.
+      void name(String words, Offset at, Alignment side) {
+        final text = _words(words, Type.caption.copyWith(color: c.inkSoft));
+        final box =
+            at - Offset(text.width * (side.x + 1) / 2, text.height * (side.y + 1) / 2) & text.size;
+        final fits =
+            text.width <= size.width * .5 &&
+            box.left >= 0 &&
+            box.right <= size.width &&
+            box.bottom <= base &&
+            !taken.any((r) => r.inflate(4).overlaps(box)) &&
+            !meetsLine(box);
+        if (fits) {
+          taken.add(box);
+          text.paint(canvas, box.topLeft);
+        }
+        text.dispose();
       }
 
       final peak = spot(top.km, top.altitudeM);
       if (peak.dx <= end.dx + 1) {
-        final text = Format.altitude(top.altitudeM, feet: feet);
-        final w = _measure(text, strong: true);
-        final left = (peak.dx - w / 2).clamp(0.0, size.width - w);
-        taken.add(Rect.fromLTWH(left, peak.dy - 42, w, 40));
+        final text = _words(
+          Format.altitude(top.altitudeM, feet: feet),
+          Type.smallStrong.copyWith(color: c.ink),
+        );
+        final left = (peak.dx - text.width / 2).clamp(0.0, size.width - text.width);
+        final at = Offset(left, math.max(0, peak.dy - 23 - text.height));
+        taken.add(at & Size(text.width, peak.dy - at.dy));
         _flag(canvas, peak);
-        _label(canvas, text, Offset(peak.dx, peak.dy - 42), c.ink, size.width, strong: true);
+        text
+          ..paint(canvas, at)
+          ..dispose();
       }
       for (final (i, p) in points.indexed) {
         final s = spot(p.km, p.altitudeM);
@@ -295,23 +320,19 @@ class _ProfilePainter extends CustomPainter {
         final rises = p.altitudeM >= points[i - 1].altitudeM,
             falls = points[i + 1].altitudeM <= p.altitudeM;
         if (rises && falls) {
-          name(p.name!, s.translate(0, -23), .5);
+          name(p.name!, s.translate(0, -7), Alignment.bottomCenter);
         } else if (rises) {
-          name(p.name!, s.translate(-7, -19), 1);
+          name(p.name!, s.translate(-7, -3), Alignment.bottomRight);
         } else if (falls) {
-          name(p.name!, s.translate(7, -19), 0);
+          name(p.name!, s.translate(7, -3), Alignment.bottomLeft);
         } else {
-          name(p.name!, s.translate(0, 8), .5);
+          name(p.name!, s.translate(0, 8), Alignment.topCenter);
         }
       }
     }
 
-    if (hasWalker && scrub == null && t > .98) {
-      final at = metrics.getTangentForOffset(walkedAt);
-      if (at != null) {
-        final light = Light.at(c.night ? 20.5 : 9);
-        Landmarks.trekker(canvas, light, at.position, 27, progress.value * 260);
-      }
+    if (walker != null && scrub == null) {
+      Landmarks.trekker(canvas, Light.at(c.night ? 20.5 : 9), walker, 27, progress.value * 260);
     }
 
     if (scrub case final s?) {
@@ -413,16 +434,12 @@ class _ProfilePainter extends CustomPainter {
     );
   }
 
-  double _measure(String s, {bool strong = false}) {
-    final p = TextPainter(
-      text: TextSpan(text: s, style: strong ? Type.smallStrong : Type.caption),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    final w = p.width;
-    p.dispose();
-    return w;
-  }
+  TextPainter _words(String words, TextStyle style) => TextPainter(
+    text: TextSpan(text: words, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+    maxLines: 1,
+  )..layout();
 
   void _label(
     Canvas canvas,
@@ -431,13 +448,12 @@ class _ProfilePainter extends CustomPainter {
     Color color,
     double limit, {
     double anchor = .5,
-    bool strong = false,
     double maxWidth = double.infinity,
   }) {
     final p = TextPainter(
       text: TextSpan(
         text: s,
-        style: (strong ? Type.smallStrong : Type.caption).copyWith(color: color),
+        style: Type.caption.copyWith(color: color),
       ),
       textDirection: TextDirection.ltr,
       textScaler: scaler,

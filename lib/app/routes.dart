@@ -11,6 +11,9 @@ abstract final class Routes {
   static const match = '/match';
   static const trailReady = '/trail-ready';
 
+  /// The same page with one of its four questions already open.
+  static String trailReadyAt(String step) => '$trailReady?step=$step';
+
   /// Shown by the app itself whenever someone's role changes.
   static const roleArrival = '/role-arrival';
 

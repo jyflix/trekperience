@@ -38,8 +38,8 @@ void main() {
     final app = await WholeApp.start(tester, as: DemoAccounts.member);
     await app.go(Routes.home);
     app.router.go(Routes.learn);
-    // It scrolls to the lesson that is next, and only then listens to a finger.
-    await letSettle(tester);
+    // It is still scrolling to the lesson that is next, and listens all the same.
+    await letSettle(tester, 1);
     expect(app.at, Routes.visit(Routes.learn));
     expect(app.router.canPop(), isTrue);
     await tester.tap(find.bySemanticsLabel('Back').hitTestable().first);

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui';
 
 import '../../core/scenery/noise.dart';
@@ -37,10 +38,10 @@ class RouteLand {
   final int rows;
 
   /// Height at each point of the grid, row by row.
-  late final List<double> heights;
+  late final Float64List heights;
 
   /// How far each point is from the trail.
-  late final List<double> _off;
+  late final Float64List _off;
   late final double low;
   late final double high;
   final lakes = <Lake>[];
@@ -58,7 +59,7 @@ class RouteLand {
   /// Distance from the trail at any point of the paper.
   double awayAt(Offset p) => _read(_off, p);
 
-  double _read(List<double> grid, Offset p) {
+  double _read(Float64List grid, Offset p) {
     final x = ((p.dx - _origin.dx) / cell).clamp(0.0, cols - 1.001);
     final y = ((p.dy - _origin.dy) / cell).clamp(0.0, rows - 1.001);
     final c = x.floor(), r = y.floor();
@@ -83,27 +84,33 @@ class RouteLand {
   }();
 
   void _raise() {
-    final known = <(double, double, double)>[
-      for (final (i, line) in sketch.strokes.indexed)
-        for (var n = 0; n < line.length; n += 3) (line[n].dx, line[n].dy, sketch.heights[i][n]),
-    ];
-    final trail = [for (final k in known) k.$3];
-    final floor = trail.fold(double.infinity, math.min);
-    final top = trail.fold(double.negativeInfinity, math.max);
+    // Plain numbers in rows: this runs a few million times while a page opens.
+    final xs = <double>[], ys = <double>[], hs = <double>[];
+    for (final (i, line) in sketch.strokes.indexed) {
+      for (var n = 0; n < line.length; n += 3) {
+        xs.add(line[n].dx);
+        ys.add(line[n].dy);
+        hs.add(sketch.heights[i][n]);
+      }
+    }
+    final knownX = Float64List.fromList(xs), knownY = Float64List.fromList(ys);
+    final knownH = Float64List.fromList(hs);
+    final floor = hs.fold(double.infinity, math.min);
+    final top = hs.fold(double.negativeInfinity, math.max);
     final span = math.max(260.0, top - floor);
     final grain = _Grain(trek.scene.seed);
-    heights = List.filled(cols * rows, floor.isFinite ? floor : 0);
-    _off = List.filled(cols * rows, 0);
+    final heights = this.heights = Float64List(cols * rows);
+    final off = _off = Float64List(cols * rows);
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col < cols; col++) {
-        final p = point(col, row);
+        final x = _origin.dx + col * cell, y = _origin.dy + row * cell;
         var sum = 0.0, weight = 0.0, nearest = double.infinity;
         var seaside = 0.0;
-        for (final (x, y, h) in known) {
-          final dx = p.dx - x, dy = p.dy - y;
+        for (var n = 0; n < knownH.length; n++) {
+          final dx = x - knownX[n], dy = y - knownY[n];
           final d2 = dx * dx + dy * dy;
           final w = 1 / ((d2 + 30) * (d2 + 30));
-          sum += h * w;
+          sum += knownH[n] * w;
           weight += w;
           if (d2 < nearest) {
             nearest = d2;
@@ -111,23 +118,23 @@ class RouteLand {
           }
         }
         final near = weight == 0 ? floor : sum / weight;
-        final off = math.sqrt(nearest);
+        final away = math.sqrt(nearest);
         final u = clamp01((near - floor) / span);
         // The sides of a valley, or of a mountain.
-        final slope = off / (off + 130);
+        final slope = away / (away + 130);
         final flank = lerp(.62, -.86, smoothstep(.12, .78, u)) * span * slope;
         final rough =
-            (grain.at(p.dx / 150, p.dy / 150) - .5) * span * 1.15 * slope +
-            (grain.at(p.dx / 46 + 9, p.dy / 46) - .5) * span * .3 * slope;
+            (grain.at(x / 150, y / 150) - .5) * span * 1.15 * slope +
+            (grain.at(x / 46 + 9, y / 46) - .5) * span * .3 * slope;
         var h = near + flank + rough;
         if (sea != 0) {
           // Towards the sea there is nothing but the slope down to it.
           final towards = clamp01(seaside * sea / 60);
-          final shore = near * (1 - off / 56) - off * .35;
+          final shore = near * (1 - away / 56) - away * .35;
           h = lerp(h, math.min(h, shore), towards * clamp01(1.4 - near / 260));
         }
         heights[row * cols + col] = h;
-        _off[row * cols + col] = off;
+        off[row * cols + col] = away;
       }
     }
     low = heights.reduce(math.min);
@@ -167,13 +174,16 @@ class RouteLand {
     }
   }
 
+  static bool _isCrossing(WaypointKind kind) =>
+      kind == WaypointKind.water || kind == WaypointKind.bridge;
+
+  /// Whether the land will have water at this [place] of a sketch.
+  static bool isWet(SketchPlace place) =>
+      place.stop.kind == WaypointKind.lake || _isCrossing(place.stop.kind);
+
   void _runStreams() {
     for (final place in sketch.places) {
-      final crosses = switch (place.stop.kind) {
-        WaypointKind.water || WaypointKind.bridge => true,
-        _ => false,
-      };
-      if (!crosses) continue;
+      if (!_isCrossing(place.stop.kind)) continue;
       final down = _flow(place.at, up: false), up = _flow(place.at, up: true);
       final line = [...up.reversed, ...down.skip(1)];
       if (line.length > 4) streams.add(smooth(line));
@@ -244,17 +254,20 @@ class RouteLand {
     for (var r = 0; r < rows - 1; r++) {
       for (var c = 0; c < cols - 1; c++) {
         final a = _h(c, r), b = _h(c + 1, r), d = _h(c, r + 1), e = _h(c + 1, r + 1);
+        // The line misses nearly every square.
+        final isBelow = a < level;
+        if (b < level == isBelow && d < level == isBelow && e < level == isBelow) continue;
         final on = <int>[];
-        void edge(int key, double h1, double h2, Offset p1, Offset p2) {
+        void edge(int key, double h1, double h2, int c1, int r1, int c2, int r2) {
           if (h1 < level == h2 < level) return;
-          points[key] ??= Offset.lerp(p1, p2, (level - h1) / (h2 - h1))!;
+          points[key] ??= Offset.lerp(point(c1, r1), point(c2, r2), (level - h1) / (h2 - h1))!;
           on.add(key);
         }
 
-        edge(across(c, r), a, b, point(c, r), point(c + 1, r));
-        edge(down(c + 1, r), b, e, point(c + 1, r), point(c + 1, r + 1));
-        edge(across(c, r + 1), d, e, point(c, r + 1), point(c + 1, r + 1));
-        edge(down(c, r), a, d, point(c, r), point(c, r + 1));
+        edge(across(c, r), a, b, c, r, c + 1, r);
+        edge(down(c + 1, r), b, e, c + 1, r, c + 1, r + 1);
+        edge(across(c, r + 1), d, e, c, r + 1, c + 1, r + 1);
+        edge(down(c, r), a, d, c, r, c, r + 1);
         if (on.length == 2) link(on[0], on[1]);
         if (on.length == 4) {
           // A saddle: the middle decides which corners belong together.

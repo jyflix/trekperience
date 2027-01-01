@@ -107,9 +107,22 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 child: Diorama(scene: h.scene, shift: h.motion.shift, alive: t < 1),
               ),
               // On an upright strip there is no sky left to read words on.
+              // Open, the words stand before pale rock, so it darkens behind them.
               Positioned.fill(
-                child: ColoredBox(
-                  color: light.skyTop.withValues(alpha: clamp01(t * 1.3 - .3) * .7),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-.85, -.3),
+                      radius: .95,
+                      colors: [
+                        halo.withValues(alpha: lerp(.46, .12, t)),
+                        halo.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                  child: ColoredBox(
+                    color: light.skyTop.withValues(alpha: clamp01(t * 1.3 - .3) * .7),
+                  ),
                 ),
               ),
               Positioned.fill(

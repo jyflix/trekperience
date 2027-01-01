@@ -92,8 +92,7 @@ class MatchResults extends ConsumerWidget {
                     ? 'See saved treks'
                     : (matches.length == 3 ? 'Save all three' : 'Save'),
                 icon: allSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                onPressed: () =>
-                    allSaved ? context.push(Routes.saved) : _saveAll(context, ref, saved),
+                onPressed: () => allSaved ? context.push(Routes.saved) : _saveAll(context, ref),
               ),
               QuietButton(label: 'Start again', icon: Icons.replay_rounded, onPressed: onAgain),
             ],
@@ -116,13 +115,12 @@ class MatchResults extends ConsumerWidget {
     };
   }
 
-  void _saveAll(BuildContext context, WidgetRef ref, Set<String> saved) {
+  void _saveAll(BuildContext context, WidgetRef ref) {
     final shelf = ref.read(savedTreksProvider.notifier);
-    final done = attemptDo(context, () {
-      for (final match in matches) {
-        if (!saved.contains(match.trek.id)) shelf.toggle(match.trek.id);
-      }
-    });
+    final done = attemptDo(
+      context,
+      () => shelf.addAll([for (final match in matches) match.trek.id]),
+    );
     if (done) Haptics.land();
   }
 }

@@ -136,4 +136,10 @@ class SavedTreksNotifier extends PersonalIds {
     guard.require(Permission.saveTreks);
     flip(trekId);
   }
+
+  /// Keeps all of [trekIds], besides those that are kept already.
+  void addAll(Iterable<String> trekIds) {
+    guard.require(Permission.saveTreks);
+    state = {...state, ...trekIds};
+  }
 }

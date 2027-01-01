@@ -73,6 +73,14 @@ class TripTodo extends ConsumerWidget {
                   onTap: () => context.push(Routes.permits(trek.id)),
                 ),
             ],
+            // The button above leads to the trail by then.
+            if (!ahead && booking.everyoneIn)
+              TrailRow(
+                leading: const _Progress(Icons.qr_code_2_rounded, null),
+                title: 'Your pass',
+                detail: '${booking.code}, checked in',
+                onTap: () => context.push(Routes.pass(booking.id)),
+              ),
             if (shares)
               TrailRow(
                 leading: _Progress(Icons.call_split_rounded, even ? 1 : 0),

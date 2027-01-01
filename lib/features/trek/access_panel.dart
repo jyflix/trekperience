@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -54,10 +55,8 @@ class _AccessPanelState extends State<AccessPanel> {
           ),
           if (note.lead.isNotEmpty) ...[
             const SizedBox(height: 8),
-            AnimatedSize(
-              duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-              curve: Motion.ascend,
-              alignment: Alignment.topCenter,
+            Grow(
+              duration: Motion.settle,
               child: Text(_all ? trek.accessNote : note.lead, style: Type.body.ink(context)),
             ),
           ],

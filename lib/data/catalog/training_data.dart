@@ -234,7 +234,7 @@ const List<TrainingWeek> trainingPlan = [
         kind: TrainingKind.hike,
       ),
       TrainingSession(
-        id: 'w7-walk',
+        id: 'w7-walk-2',
         title: 'Second day walk',
         detail: 'Walk again the next morning on tired legs, as you will on the trek. Carry 5 kg.',
         minutes: 120,

@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart' show OverScrollHeaderStretchConfiguration;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/diorama.dart';
@@ -12,6 +14,7 @@ import '../../core/scenery/noise.dart' show clamp01, lerp, smoothstep;
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
+import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/scene_header.dart';
@@ -167,92 +170,95 @@ class _Delegate extends SliverPersistentHeaderDelegate {
       final pulled = box.maxHeight > maxExtent ? box.maxHeight / maxExtent : 1.0;
       final left = Space.gutter + (onBack == null ? 0 : 58);
       final place = _place(box.biggest, t, left);
-      return Material(
-        type: MaterialType.transparency,
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.25,
-          child: ClipRect(
-            child: Stack(
-              children: [
-                Positioned(
-                  top: -shrink * .42,
-                  left: 0,
-                  right: 0,
-                  height: maxExtent,
-                  child: Transform.scale(
-                    scale: pulled,
-                    alignment: Alignment.topCenter,
-                    child: TiltBuilder(
-                      builder: (_, tilt) =>
-                          Diorama(scene: _camp, shift: tilt, moonPhase: h.moonPhase),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: TrailTheme.overScene,
+        child: Material(
+          type: MaterialType.transparency,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.25,
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: -shrink * .42,
+                    left: 0,
+                    right: 0,
+                    height: maxExtent,
+                    child: Transform.scale(
+                      scale: pulled,
+                      alignment: Alignment.topCenter,
+                      child: TiltBuilder(
+                        builder: (_, tilt) =>
+                            Diorama(scene: _camp, shift: tilt, moonPhase: h.moonPhase),
+                      ),
                     ),
                   ),
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ColoredBox(
-                      color: Light.at(_camp.hour).skyTop
-                          .withValues(alpha: clamp01(t * 1.15 - .15) * .94),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ColoredBox(
+                        color: Light.at(_camp.hour).skyTop
+                            .withValues(alpha: clamp01(t * 1.15 - .15) * .94),
+                      ),
                     ),
                   ),
-                ),
-                Positioned.fill(
-                  child: _Touchable(
-                    fire: h.fire,
-                    place: place,
-                    label: 'Campfire',
-                    hint: 'Blow on it and refresh',
-                    onBlow: h.onBlow,
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: FirePainter(
-                          fire: h.fire,
-                          place: place,
-                          caps: _fitting(box.maxWidth),
+                  Positioned.fill(
+                    child: _Touchable(
+                      fire: h.fire,
+                      place: place,
+                      label: 'Campfire',
+                      hint: 'Blow on it and refresh',
+                      onBlow: h.onBlow,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: FirePainter(
+                            fire: h.fire,
+                            place: place,
+                            caps: _fitting(box.maxWidth),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: -1,
-                  height: RidgeEdge.height,
-                  child: RidgeEdge(color: ridge, open: 1 - t, seed: _camp.seed),
-                ),
-                Positioned(
-                  left: lerp(Space.gutter, left + 31, t),
-                  right: Space.gutter + (h.action == null ? 0 : 54 * t),
-                  top: lerp(top + (onBack == null ? 11 : 64), top + 20, t),
-                  child: _Words(detail: h.detail, t: t),
-                ),
-                Positioned(
-                  top: top + 8,
-                  left: Space.gutter,
-                  right: Space.gutter,
-                  child: Row(
-                    children: [
-                      if (onBack case final back?)
-                        RoundAction(
-                          icon: Icons.arrow_back_rounded,
-                          label: 'Back',
-                          onPressed: back,
-                          onScene: true,
-                        ),
-                      const Spacer(),
-                      if (h.action case final action?)
-                        IgnorePointer(
-                          ignoring: t < .7,
-                          child: ExcludeSemantics(
-                            excluding: t < .7,
-                            child: Opacity(opacity: smoothstep(.6, .95, t), child: action),
-                          ),
-                        ),
-                    ],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -1,
+                    height: RidgeEdge.height,
+                    child: RidgeEdge(color: ridge, open: 1 - t, seed: _camp.seed),
                   ),
-                ),
-              ],
+                  Positioned(
+                    left: lerp(Space.gutter, left + 31, t),
+                    right: Space.gutter + (h.action == null ? 0 : 54 * t),
+                    top: lerp(top + (onBack == null ? 11 : 64), top + 20, t),
+                    child: _Words(detail: h.detail, t: t),
+                  ),
+                  Positioned(
+                    top: top + 8,
+                    left: Space.gutter,
+                    right: Space.gutter,
+                    child: Row(
+                      children: [
+                        if (onBack case final back?)
+                          RoundAction(
+                            icon: Icons.arrow_back_rounded,
+                            label: 'Back',
+                            onPressed: back,
+                            onScene: true,
+                          ),
+                        const Spacer(),
+                        if (h.action case final action?)
+                          IgnorePointer(
+                            ignoring: t < .7,
+                            child: ExcludeSemantics(
+                              excluding: t < .7,
+                              child: Opacity(opacity: smoothstep(.6, .95, t), child: action),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -320,6 +326,7 @@ class _Words extends StatelessWidget {
               // One line is gone before the next one comes.
               switchInCurve: const Interval(.5, 1),
               switchOutCurve: const Interval(.5, 1),
+              transitionBuilder: plainFade,
               layoutBuilder: (child, others) =>
                   Stack(alignment: Alignment.topLeft, children: [...others, ?child]),
               child: Text(

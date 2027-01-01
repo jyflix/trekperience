@@ -74,6 +74,40 @@ class SessionNotifier extends PersistedNotifier<Session> {
   }
 }
 
+/// The role each person last saw themselves in on this phone, by their id. Who
+/// became something new while somebody else held the phone hears of it when they
+/// are back.
+final seenRolesProvider = NotifierProvider<SeenRoles, Map<String, Role>>(SeenRoles.new);
+
+class SeenRoles extends PersistedNotifier<Map<String, Role>> {
+  @override
+  String storeKey() => 'seen-roles';
+
+  @override
+  Map<String, Role> seed() => const {};
+
+  @override
+  Map<String, Role> decode(Object json) => {
+    for (final MapEntry(:key, :value) in (json as Map<String, Object?>).entries)
+      key: ?Role.values.where((role) => role.name == value).firstOrNull,
+  };
+
+  @override
+  Object encode(Map<String, Role> value) => {
+    for (final MapEntry(:key, :value) in value.entries) key: value.name,
+  };
+
+  /// Notes that the signed-in person knows what they are now. Returns what they
+  /// were when they last looked, or null when that is the same, and when they
+  /// have never been here before.
+  Role? catchUp() {
+    final person = me, before = state[person.id];
+    if (before == person.role) return null;
+    state = {...state, person.id: person.role};
+    return before;
+  }
+}
+
 /// "+91 98765 43210" from however it was typed, or null when it cannot be an
 /// Indian mobile number.
 String? normalisePhone(String typed) {

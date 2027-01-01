@@ -61,6 +61,9 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     final on = widget.onTap != null;
     return Semantics(
+      // Otherwise a button that stands alone among texts lends them its tap, and
+      // a screen reader takes the whole paragraph for the button.
+      container: true,
       button: true,
       enabled: on,
       selected: widget.selected,

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
@@ -41,7 +42,9 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
   /// Kept from the first look, so that a story does not change while it is told.
   RecapStory? _story;
   int _at = 0;
-  DateTime? _downAt;
+
+  /// When the finger came down, and for how long it stayed.
+  Duration _downAt = Duration.zero, _held = Duration.zero;
   bool _isHeld = false;
 
   /// The moments wait for a tap when movement is unwelcome or the screen is
@@ -95,20 +98,21 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
 
   void _leave() => context.canPop() ? context.pop() : context.go(Routes.journal);
 
-  void _hold() {
-    _downAt = DateTime.now();
+  void _hold(Duration at) {
+    _downAt = at;
     _isHeld = true;
     _play.stop();
   }
 
-  void _letGo() {
+  void _letGo(Duration at) {
+    _held = at - _downAt;
     _isHeld = false;
     if (!Motion.reduced(context) && !_play.isCompleted) _play.forward();
   }
 
   void _tapped(TapUpDetails details) {
     // A finger that lingered was holding the story, not turning the page.
-    if (DateTime.now().difference(_downAt ?? DateTime(0)).inMilliseconds > 260) return;
+    if (_held.inMilliseconds > 260) return;
     Haptics.tick();
     final left = details.localPosition.dx < MediaQuery.sizeOf(context).width * .3;
     _go(left ? -1 : 1);
@@ -148,9 +152,9 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
       onDecrease: _at == 0 ? null : () => _go(-1),
       child: Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => _hold(),
-        onPointerUp: (_) => _letGo(),
-        onPointerCancel: (_) => _letGo(),
+        onPointerDown: (event) => _hold(event.timeStamp),
+        onPointerUp: (event) => _letGo(event.timeStamp),
+        onPointerCancel: (event) => _letGo(event.timeStamp),
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
           excludeFromSemantics: true,
@@ -164,6 +168,7 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
     final told = AnimatedSwitcher(
       duration: still ? Motion.quick : const Duration(milliseconds: 420),
       switchInCurve: Curves.easeOut,
+      transitionBuilder: plainFade,
       layoutBuilder: (current, before) =>
           Stack(fit: StackFit.expand, children: [...before, ?current]),
       child: KeyedSubtree(key: ValueKey(moment), child: _view(story, moment, gestures)),
@@ -174,12 +179,7 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _go(-1),
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: white
-            ? TrailTheme.overScene
-            : TrailTheme.overScene.copyWith(
-                statusBarBrightness: Brightness.light,
-                statusBarIconBrightness: Brightness.dark,
-              ),
+        value: white ? TrailTheme.overScene : TrailTheme.overPale,
         child: Scaffold(
           body: AnimatedBuilder(
             animation: _pull,

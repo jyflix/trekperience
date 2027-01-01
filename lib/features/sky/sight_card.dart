@@ -5,6 +5,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/util/format.dart';
 import '../../domain/sky/sights.dart';
 import '../../domain/sky/turn.dart';
 import '../../domain/sky/words.dart';
@@ -124,7 +125,7 @@ class SightCard extends StatelessWidget {
                     children: [
                       Text(
                         [
-                          if (sight.western.isNotEmpty) _capital(sight.western),
+                          if (sight.western.isNotEmpty) Format.capital(sight.western),
                           _place(),
                         ].join('. '),
                         style: Type.smallStrong.copyWith(color: context.palette.sunInk),
@@ -186,6 +187,4 @@ class SightCard extends StatelessWidget {
     }
     return where;
   }
-
-  static String _capital(String text) => text[0].toUpperCase() + text.substring(1);
 }

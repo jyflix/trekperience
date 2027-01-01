@@ -3,7 +3,6 @@ library;
 
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
-import 'season_data.dart' show degrees;
 import 'trek_status.dart' show shutNote;
 
 /// One of the two treks being compared.
@@ -90,7 +89,7 @@ List<Difference> differencesBetween(
       warmth.abs() / 6,
       'Nights on ${colder.name} are ',
       '${warmth.abs()}° colder',
-      ', around ${degrees(colder.nightTempC)} in season.',
+      ', around ${Format.degrees(colder.nightTempC)} in season.',
     );
   }
 
@@ -150,7 +149,7 @@ List<FigureRow> figuresOf(
 }) {
   Side? least(num x, num y) => x == y ? null : (x < y ? Side.a : Side.b);
   String night(Trek trek) =>
-      trek.days > 1 ? 'Around ${degrees(trek.nightTempC)}' : 'Back by evening';
+      trek.days > 1 ? 'Around ${Format.degrees(trek.nightTempC)}' : 'Back by evening';
   final hoursA = footHours(a), hoursB = footHours(b);
   return [
     if (readyA != null && readyB != null)
@@ -339,7 +338,7 @@ Answer _gentler(Trek a, Trek b, {required int month, required HeightWords height
   return Answer(
     '${gentle.name} is the gentler one',
     [
-      'It is ${_list(why)}.',
+      'It is ${Format.list(why)}.',
       if (!gentle.isInSeason(month)) 'Its best months are ${_months(gentle.bestMonths)}.',
     ].join(' '),
     pick: pick,
@@ -351,11 +350,7 @@ String _shut(Trek trek) => trek.isClosed ? 'closed for now' : 'restricted right 
 String _when(Trek trek) => 'in ${_months(trek.bestMonths)}';
 
 /// "Mar–May and Oct–Dec"
-String _months(List<int> months) => _list(Format.monthList(months).split(', '));
-
-String _list(List<String> parts) => parts.length < 2
-    ? parts.join()
-    : '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
+String _months(List<int> months) => Format.list(Format.monthList(months).split(', '));
 
 /// The months both are at their best, in a sentence.
 String sharedSeason(Trek a, Trek b) {

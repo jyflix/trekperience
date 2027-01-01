@@ -6,7 +6,7 @@ import '../../core/motion/ascend.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
-import 'weather_words.dart';
+import '../../core/util/format.dart';
 
 /// Coldest to warmest on a scale shared with the bars around it.
 class TemperatureBar extends StatelessWidget {
@@ -25,7 +25,7 @@ class TemperatureBar extends StatelessWidget {
     Widget end(double value, TextAlign align) => SizedBox(
       width: wide,
       child: Text(
-        degrees(value),
+        Format.degrees(value),
         style: Type.figure(17).ink(context),
         textAlign: align,
         textScaler: scaler,
@@ -34,7 +34,7 @@ class TemperatureBar extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: 'From ${degrees(minC)} to ${degrees(maxC)}',
+      label: 'From ${Format.degrees(minC)} to ${Format.degrees(maxC)}',
       excludeSemantics: true,
       child: Row(
         children: [

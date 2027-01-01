@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/data/catalog/gear_data.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
@@ -153,6 +154,7 @@ void main() {
       final drill = read.read(incidentsProvider.notifier).raise(kind: IncidentKind.lost);
       await pumpPage(tester, IncidentScreen(incidentId: drill.id));
       expect(find.textContaining('This is a drill'), findsOneWidget);
+      await reach(tester, find.textContaining('This is an exercise'));
       await reach(tester, find.textContaining('The phone had no position'));
       expect(find.text('Open in maps'), findsNothing);
       // Nobody should ring the real 112 for practice.
@@ -161,6 +163,22 @@ void main() {
       expect(find.text('Call 112'), findsNothing);
       expect(handOver(drill, null, null), startsWith('DRILL.'));
       expect(handOver(drill, null, null), contains('Position not known'));
+    });
+
+    testWidgets('knows who it is about even when two people share a name', (tester) async {
+      final read = await pumpScreen(tester, const SizedBox(), as: _stanzin);
+      final batch = read.read(onTrailBatchProvider)!;
+      final roster = read.read(rosterProvider(batch.id));
+      final call = incident(read, 'in-batch');
+      final harpreet = aboutOn(call, roster).single;
+      final twin = RosterEntry(
+        participant: harpreet.participant.copyWith(id: 'p-twin'),
+        booking: harpreet.booking,
+      );
+      expect(aboutOn(call, [...roster, twin]), [harpreet]);
+      // One from before the app kept it goes by the note.
+      final old = Incident.fromJson(call.toJson()..remove('aboutIds'));
+      expect(aboutOn(old, roster), [harpreet]);
     });
 
     testWidgets('names only people it can be sure of', (tester) async {
@@ -211,6 +229,10 @@ void main() {
       await letSettle(tester);
       await tester.tap(find.text('Injury'));
       await tester.pump();
+      final who = find.widgetWithText(PickChip, 'Harpreet Gill');
+      await tester.ensureVisible(who);
+      await tester.pump();
+      await tester.tap(who);
       await tester.ensureVisible(find.text('Raise it'));
       await tester.pump();
       await tester.tap(find.text('Raise it'));
@@ -218,6 +240,7 @@ void main() {
       final raised = read.read(incidentsProvider).first;
       expect(raised.kind, IncidentKind.injury);
       expect(raised.batchId, read.read(onTrailBatchProvider)!.id);
+      expect(raised.aboutIds, incident(read, 'in-batch').aboutIds);
       expect(pushed.last, Routes.incident(raised.id));
     });
 

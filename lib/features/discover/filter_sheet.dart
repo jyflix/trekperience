@@ -22,6 +22,7 @@ Future<TrekQuery?> askFilters(
   required int Function(TrekQuery query) countOf,
 }) => showModalBottomSheet<TrekQuery>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

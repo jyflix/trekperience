@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -40,6 +41,7 @@ class PersonStone extends StatelessWidget {
             SizedBox(height: width * .04),
             AnimatedSwitcher(
               duration: Motion.settle,
+              transitionBuilder: plainFade,
               child: Text(
                 user.role.label,
                 key: ValueKey(user.role),

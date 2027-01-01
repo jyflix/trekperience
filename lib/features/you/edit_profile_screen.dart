@@ -4,18 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/person_questions.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/mobile_entry.dart';
+import '../../core/ui/picks.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'fitness_lines.dart';
-import 'mobile_entry.dart';
 import 'my_stone.dart';
-import 'picks.dart';
 import 'profile_draft.dart';
 
 /// Changes what the milestone says and what a leader has to know. The stone on
@@ -246,8 +247,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   List<Widget> _care(ProfileDraft draft) {
-    const usual = ['Mother', 'Father', 'Partner', 'Sister', 'Brother', 'Friend'];
-    final was = draft.me.emergency?.relation ?? '';
     return [
       const SectionTitle('If something happens', padding: EdgeInsets.only(top: 38, bottom: 8)),
       Text('The leader of a batch you book sees this.', style: Type.body.soft(context)),
@@ -274,12 +273,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       const SizedBox(height: 20),
       _at(
         ProfileField.relation,
-        Picks(
-          label: 'Who are they to you?',
-          options: {
-            for (final one in {if (was.isNotEmpty) was, ...usual}) one: one,
-          },
-          isPicked: (one) => one == draft.relation,
+        RelationPicks(
+          was: draft.me.emergency?.relation,
+          picked: draft.relation,
           error: _wrong[ProfileField.relation],
           onPick: (one) => _change(ProfileField.relation, () => draft.relation = one),
         ),
@@ -294,13 +290,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         onChanged: (_) => _change(),
       ),
       const SizedBox(height: 22),
-      Picks(
-        label: 'Blood group',
-        options: {
-          for (final group in const ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'])
-            group: group.replaceFirst('-', '−'),
-        },
-        isPicked: (group) => group == draft.blood,
+      BloodGroupPicks(
+        picked: draft.blood,
         onPick: (group) => _change(null, () => draft.blood = group),
       ),
     ];

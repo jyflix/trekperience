@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/ui/layout.dart';
 import '../../data/live/live_trek.dart';
@@ -59,6 +60,7 @@ class _TrailScreenState extends ConsumerState<TrailScreen> {
       duration: Motion.settle,
       switchInCurve: Motion.ascend,
       switchOutCurve: const Interval(.5, 1),
+      transitionBuilder: plainFade,
       layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
       child: switch ((ended, trek)) {
         (final ended?, _) => FlagPlanting(

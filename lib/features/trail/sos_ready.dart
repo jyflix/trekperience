@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/outside.dart';
 import '../../core/motion/confirm.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -184,7 +185,11 @@ class _SosHoldState extends State<SosHold> with SingleTickerProviderStateMixin {
               // The longest words hold the place, so that the button never
               // moves away from under a thumb.
               Visibility.maintain(visible: false, child: _words(_askWords)),
-              AnimatedSwitcher(duration: Motion.quick, child: _words(words)),
+              AnimatedSwitcher(
+                duration: Motion.quick,
+                transitionBuilder: plainFade,
+                child: _words(words),
+              ),
             ],
           ),
         ),

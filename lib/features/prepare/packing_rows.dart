@@ -1,6 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -173,7 +174,8 @@ class _Words extends StatelessWidget {
           child: Text(item.name),
         ),
         // The reason has done its work once the thing is packed.
-        Settling(
+        Grow(
+          duration: Motion.settle,
           alignment: Alignment.topLeft,
           child: packed || item.why.isEmpty
               ? const SizedBox(width: double.infinity)

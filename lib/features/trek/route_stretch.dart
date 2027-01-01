@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/outside.dart';
 import '../../common/units.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -59,6 +60,7 @@ class RouteStretch extends ConsumerWidget {
             AnimatedSwitcher(
               duration: Motion.base,
               switchInCurve: Motion.ascend,
+              transitionBuilder: plainFade,
               layoutBuilder: (now, before) => Stack(
                 alignment: Alignment.topLeft,
                 children: [

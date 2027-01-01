@@ -57,7 +57,9 @@ class _RaiseForm extends ConsumerStatefulWidget {
 class _RaiseFormState extends ConsumerState<_RaiseForm> {
   late IncidentKind? _kind = widget.kind;
   late Severity? _severity = widget.kind == null ? null : usualSeverity(widget.kind!);
-  late final Set<String> _names = {for (final person in widget.people) person.name};
+
+  /// Who it is about: participant to name.
+  late final _about = {for (final person in widget.people) person.id: person.name};
   late final _note = TextEditingController(text: widget.note);
 
   Fix? _fix;
@@ -95,7 +97,7 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
 
   void _raise(int? altitudeM) {
     final text = _note.text.trim();
-    final who = _names.isEmpty ? '' : nameList(_names.toList());
+    final who = _about.isEmpty ? '' : nameList(_about.values.toList());
     final raised = attempt(
       context,
       () => ref
@@ -107,6 +109,7 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
             lat: _fix?.lat,
             lng: _fix?.lng,
             altitudeM: altitudeM,
+            aboutIds: _about.keys,
             note: who.isEmpty
                 ? text
                 : text.isEmpty
@@ -161,10 +164,10 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
               for (final entry in group)
                 PickChip(
                   label: entry.participant.name,
-                  picked: _names.contains(entry.participant.name),
+                  picked: _about.containsKey(entry.participant.id),
                   onTap: () => setState(() {
-                    final name = entry.participant.name;
-                    _names.contains(name) ? _names.remove(name) : _names.add(name);
+                    final Participant(:id, :name) = entry.participant;
+                    _about.containsKey(id) ? _about.remove(id) : _about[id] = name;
                   }),
                 ),
             ],

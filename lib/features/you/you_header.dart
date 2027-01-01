@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,75 +178,78 @@ class _YouDelegate extends SliverPersistentHeaderDelegate {
     // Foot and middle of the stone, on the ridge and then in the bar.
     final foot = lerp(height - 6, top + _bar - 7, smoothstep(.55, 1, t));
     final middle = lerp(width / 2, Space.gutter + _small / 2, smoothstep(.35, 1, t));
-    return Material(
-      type: MaterialType.transparency,
-      child: MediaQuery.withNoTextScaling(
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              top: -shrink * .40,
-              left: 0,
-              right: 0,
-              height: maxExtent,
-              child: TiltBuilder(
-                builder: (_, tilt) => Diorama(scene: scene, hour: hour, shift: tilt),
-              ),
-            ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ColoredBox(
-                  color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: sceneBars(scene, hour),
+      child: Material(
+        type: MaterialType.transparency,
+        child: MediaQuery.withNoTextScaling(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned(
+                top: -shrink * .40,
+                left: 0,
+                right: 0,
+                height: maxExtent,
+                child: TiltBuilder(
+                  builder: (_, tilt) => Diorama(scene: scene, hour: hour, shift: tilt),
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -1,
-              height: RidgeEdge.height,
-              child: RidgeEdge(color: ground, open: 1 - t, seed: scene.seed),
-            ),
-            Positioned(
-              left: middle - stoneWidth / 2,
-              top: foot - tall,
-              child: Transform.scale(
-                scale: scale,
-                alignment: Alignment.bottomCenter,
-                child: IgnorePointer(ignoring: t > .5, child: stone),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
+                  ),
+                ),
               ),
-            ),
-            Positioned(
-              left: Space.gutter + _small + 13,
-              right: Space.gutter + 118,
-              top: top,
-              height: _bar,
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: Opacity(
-                    opacity: smoothstep(.78, 1, t),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Type.heading.copyWith(
-                          fontSize: 18,
-                          color: white ? Colors.white : const Color(0xFF0E1D26),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -1,
+                height: RidgeEdge.height,
+                child: RidgeEdge(color: ground, open: 1 - t, seed: scene.seed),
+              ),
+              Positioned(
+                left: middle - stoneWidth / 2,
+                top: foot - tall,
+                child: Transform.scale(
+                  scale: scale,
+                  alignment: Alignment.bottomCenter,
+                  child: IgnorePointer(ignoring: t > .5, child: stone),
+                ),
+              ),
+              Positioned(
+                left: Space.gutter + _small + 13,
+                right: Space.gutter + 118,
+                top: top,
+                height: _bar,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: Opacity(
+                      opacity: smoothstep(.78, 1, t),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Type.heading.copyWith(
+                            fontSize: 18,
+                            color: white ? Colors.white : const Color(0xFF0E1D26),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: top + 8,
-              right: Space.gutter,
-              child: Row(children: actions),
-            ),
-          ],
+              Positioned(
+                top: top + 8,
+                right: Space.gutter,
+                child: Row(children: actions),
+              ),
+            ],
+          ),
         ),
       ),
     );

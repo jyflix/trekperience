@@ -9,6 +9,7 @@ import '../../common/announcement_banner.dart';
 import '../../common/open_route.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -25,7 +26,6 @@ import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'batch_gaps.dart';
 import 'group_hill.dart';
-import 'grow.dart';
 import 'leader_batches.dart';
 import 'trail_day.dart';
 

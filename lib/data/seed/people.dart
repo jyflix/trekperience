@@ -80,6 +80,7 @@ List<AppUser> seedPeople(Moments when) => [
     healthDeclared: true,
     healthNote: 'Mild asthma. Carries an inhaler.',
     idProof: 'Aadhaar',
+    promisedOn: when.ago(days: 1300),
     experience: Experience.few,
     fitness: const Fitness(run5kMinutes: 33, activeDays: 4, highestSleptM: 3430, longestWalkKm: 18),
     languages: const ['Marathi', 'Hindi', 'English'],
@@ -98,6 +99,7 @@ List<AppUser> seedPeople(Moments when) => [
     emergency: EmergencyContact(name: 'Tashi Namgyal', phone: _phone(103), relation: 'Brother'),
     healthDeclared: true,
     idProof: 'Aadhaar',
+    promisedOn: when.ago(days: 1240),
     experience: Experience.seasoned,
     fitness: const Fitness(run5kMinutes: 24, activeDays: 6, highestSleptM: 5400, longestWalkKm: 32),
     certifications: const [
@@ -122,6 +124,7 @@ List<AppUser> seedPeople(Moments when) => [
     emergency: EmergencyContact(name: 'Devendra Negi', phone: _phone(104), relation: 'Husband'),
     healthDeclared: true,
     idProof: 'Aadhaar',
+    promisedOn: when.ago(days: 1500),
     experience: Experience.seasoned,
     company: 'Kedar Ridge Treks',
     languages: const ['Garhwali', 'Hindi', 'English'],
@@ -138,6 +141,7 @@ List<AppUser> seedPeople(Moments when) => [
     emergency: EmergencyContact(name: 'Leela Menon', phone: _phone(105), relation: 'Mother'),
     healthDeclared: true,
     idProof: 'Passport',
+    promisedOn: when.ago(days: 1620),
     experience: Experience.few,
     languages: const ['Malayalam', 'Hindi', 'English'],
     xp: 540,
@@ -169,19 +173,21 @@ AppUser _person(Moments when, int index, _Line line) {
     ]),
     _ => Experience.seasoned,
   };
+  final joined = when.ago(days: isNew ? dice.between(2, 20) : dice.between(220, 1100));
   return AppUser(
     id: line.id,
     name: line.name,
     phone: _phone(20 + index),
     city: line.city,
     role: line.role,
-    joined: when.ago(days: isNew ? dice.between(2, 20) : dice.between(220, 1100)),
+    joined: joined,
     bloodGroup: dice.pick(const ['A+', 'B+', 'B+', 'O+', 'O+', 'AB+', 'O-']),
     emergency: isNew
         ? null
         : _contact(dice.pick(_relatives), line.name.split(' ').last, _phone(120 + index)),
     healthDeclared: !isNew,
     idProof: isNew ? null : dice.pick(const ['Aadhaar', 'Passport', 'Voter ID']),
+    promisedOn: isNew ? null : joined,
     experience: experience,
     fitness: Fitness(
       run5kMinutes: dice.between(isLeader ? 23 : 27, isLeader ? 29 : 42),

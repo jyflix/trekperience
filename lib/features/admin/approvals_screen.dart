@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -35,6 +36,16 @@ class ApprovalsScreen extends ConsumerStatefulWidget {
 class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   final _desk = PaperDesk();
   bool _decided = false;
+
+  /// The requests that were put under the pile, first one first.
+  final _under = <String>[];
+
+  /// Longest waiting first, apart from those the admin wants to come back to.
+  List<Approval> _pile(List<Approval> waiting) => [
+    for (final approval in waiting)
+      if (!_under.contains(approval.id)) approval,
+    for (final id in _under) ...waiting.where((approval) => approval.id == id),
+  ];
 
   @override
   void dispose() {
@@ -138,9 +149,14 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                       ? const DecidedList()
                       : _Waiting(
                           desk: _desk,
-                          papers: waiting,
+                          papers: _pile(waiting),
                           foot: '${Format.date(now)}${me == null ? '' : ', ${me.name}'}',
                           onDecide: _decide,
+                          onPutUnder: (approval) => setState(
+                            () => _under
+                              ..remove(approval.id)
+                              ..add(approval.id),
+                          ),
                         ),
                 ),
               ],
@@ -159,12 +175,14 @@ class _Waiting extends StatefulWidget {
     required this.papers,
     required this.foot,
     required this.onDecide,
+    required this.onPutUnder,
   });
 
   final PaperDesk desk;
   final List<Approval> papers;
   final String foot;
   final Future<bool> Function(Approval approval, {required bool yes}) onDecide;
+  final ValueChanged<Approval> onPutUnder;
 
   @override
   State<_Waiting> createState() => _WaitingState();
@@ -186,6 +204,7 @@ class _WaitingState extends State<_Waiting> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return AnimatedSwitcher(
       duration: Motion.settle,
+      transitionBuilder: plainFade,
       child: _clear
           ? ListView(
               key: const ValueKey('clear'),
@@ -211,6 +230,7 @@ class _WaitingState extends State<_Waiting> {
                       idOf: (approval) => approval.id,
                       foot: widget.foot,
                       onDecide: widget.onDecide,
+                      onPutUnder: widget.onPutUnder,
                       onEmpty: () => setState(() => _clear = true),
                       builder: (context, approval, scroll) =>
                           approval.kind == ApprovalKind.trekListing
@@ -219,7 +239,7 @@ class _WaitingState extends State<_Waiting> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _YesAndNo(widget.desk),
+                  _YesAndNo(widget.desk, more: widget.papers.length > 1),
                 ],
               ),
             ),
@@ -227,11 +247,15 @@ class _WaitingState extends State<_Waiting> {
   }
 }
 
-/// The two answers, for anyone who would rather press than drag.
+/// The two answers, for anyone who would rather press than drag, and between
+/// them a way to leave the answer for later.
 class _YesAndNo extends StatelessWidget {
-  const _YesAndNo(this.desk);
+  const _YesAndNo(this.desk, {required this.more});
 
   final PaperDesk desk;
+
+  /// Whether another paper lies under this one.
+  final bool more;
 
   @override
   Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
@@ -254,7 +278,17 @@ class _YesAndNo extends StatelessWidget {
                     onPressed: desk.busy ? null : () => desk.decide(yes: false),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
+                if (more) ...[
+                  Center(
+                    child: RoundAction(
+                      icon: Icons.low_priority_rounded,
+                      label: 'Put it under the others',
+                      onPressed: desk.busy ? null : desk.putUnder,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: SunButton(
                     label: 'Approve',
@@ -303,8 +337,6 @@ class _SureAboutRole extends StatelessWidget {
 
   static String _list(List<String> items) {
     final lower = [for (final item in items) item[0].toLowerCase() + item.substring(1)];
-    return lower.length < 2
-        ? lower.join()
-        : '${lower.sublist(0, lower.length - 1).join(', ')} and ${lower.last}';
+    return Format.list(lower);
   }
 }

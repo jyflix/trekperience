@@ -1,6 +1,7 @@
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/theme/palette.dart';
@@ -325,6 +326,7 @@ class _MonthLine extends StatelessWidget {
             duration: Motion.base,
             switchInCurve: Motion.ascend,
             switchOutCurve: Motion.descend,
+            transitionBuilder: plainFade,
             layoutBuilder: (now, before) =>
                 Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
             child: Column(

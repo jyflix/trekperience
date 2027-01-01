@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/account_switcher.dart';
+import '../../common/review_sheet.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart';
@@ -15,7 +16,6 @@ import '../../data/store/guard.dart';
 import '../../data/store/reviews.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
-import 'review_sheet.dart';
 import 'small_ticket.dart';
 import 'trip_lookup.dart';
 import 'trip_todo.dart';
@@ -128,7 +128,7 @@ class TripsScreen extends ConsumerWidget {
     state: TicketState.whole,
     when: '${trip.batch.dates}, ${trip.batch.weekdays}',
     news:
-        '${_capital(whenWords(trip.daysToGo(today)))}, '
+        '${Format.capital(whenWords(trip.daysToGo(today)))}, '
         '${Format.plural(trip.booking.heads, 'person', 'people')}',
     onTap: () => context.push(Routes.pass(trip.booking.id)),
   );
@@ -146,8 +146,6 @@ class TripsScreen extends ConsumerWidget {
       onTap: () => context.push(Routes.pass(booking.id)),
     );
   }
-
-  static String _capital(String text) => '${text[0].toUpperCase()}${text.substring(1)}';
 }
 
 /// A trip that is over, with the way to what they wrote about it.

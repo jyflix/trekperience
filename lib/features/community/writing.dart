@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/motion.dart';
+import '../../core/motion/grow.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
-import 'grow.dart';
 
 /// How long things may get. A campfire story is a few breaths, not a blog.
 const postLimit = 600;
@@ -44,7 +43,6 @@ class WritingNote extends StatelessWidget {
         _ => null,
       };
       return Grow(
-        duration: Motion.base,
         child: note == null
             ? const SizedBox(width: double.infinity)
             : Padding(

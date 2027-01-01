@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -36,6 +37,7 @@ class MyStone extends StatelessWidget {
             // The old word is gone before the new one comes.
             switchInCurve: const Interval(.5, 1),
             switchOutCurve: const Interval(.5, 1),
+            transitionBuilder: plainFade,
             child: Text(
               role.label,
               key: ValueKey(role),

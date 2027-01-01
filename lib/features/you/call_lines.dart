@@ -36,17 +36,19 @@ class CallNumber extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    customSemanticsActions: {
-      const CustomSemanticsAction(label: 'Copy the number'): () => _copy(context),
-    },
-    child: Pressable(
-      onTap: () => Outside.call(context, number),
-      onLongPress: () => _copy(context),
-      depth: .02,
-      label: 'Call $name on $number',
-      focusRadius: radius,
-      child: child,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Copy the number'): () => _copy(context),
+      },
+      child: Pressable(
+        onTap: () => Outside.call(context, number),
+        onLongPress: () => _copy(context),
+        depth: .02,
+        label: 'Call $name on $number',
+        focusRadius: radius,
+        child: child,
+      ),
     ),
   );
 }

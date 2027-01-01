@@ -4,13 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/person.dart';
+import '../../common/review_sheet.dart';
 import '../../core/motion/ascend.dart';
-import '../../core/motion/motion.dart';
-import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
@@ -58,7 +56,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
                 : mine == null
                 ? 'Write a review'
                 : 'Change yours',
-            onAction: () => _write(context, mine),
+            onAction: () => showReviewSheet(context, trek, mine: mine),
           ),
           if (reviews.isEmpty)
             Text('Nobody has reviewed it yet.', style: Type.body.soft(context))
@@ -86,12 +84,6 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
       ),
     );
   }
-
-  Future<void> _write(BuildContext context, Review? mine) => showTrailSheet<void>(
-    context,
-    title: 'How was ${widget.trek.name}?',
-    builder: (_) => _WriteReview(trek: widget.trek, mine: mine),
-  );
 }
 
 /// The average, and how the marks spread around it.
@@ -258,93 +250,4 @@ class Stars extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _WriteReview extends ConsumerStatefulWidget {
-  const _WriteReview({required this.trek, required this.mine});
-
-  final Trek trek;
-  final Review? mine;
-
-  @override
-  ConsumerState<_WriteReview> createState() => _WriteReviewState();
-}
-
-class _WriteReviewState extends ConsumerState<_WriteReview> {
-  late final _text = TextEditingController(text: widget.mine?.text);
-  late int _rating = widget.mine?.rating ?? 0;
-  String? _error;
-
-  static const _words = ['', 'Not for me', 'Not great', 'Good', 'Very good', 'I would go again'];
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.palette;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            children: [
-              for (var i = 1; i <= 5; i++)
-                Pressable(
-                  label: Format.plural(i, 'star'),
-                  selected: _rating == i,
-                  onTap: () => setState(() {
-                    _rating = i;
-                    _error = null;
-                  }),
-                  child: SizedBox.square(
-                    dimension: 54,
-                    child: TweenAnimationBuilder<Color?>(
-                      tween: ColorTween(end: i <= _rating ? c.sun : c.line),
-                      duration: Motion.quick,
-                      builder: (_, color, _) => Icon(Icons.star_rounded, size: 46, color: color),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(_rating == 0 ? 'Tap a star' : _words[_rating], style: Type.smallStrong.soft(context)),
-        const SizedBox(height: 18),
-        Entry(
-          label: 'What should the next person know?',
-          controller: _text,
-          hint: 'The camp below the ridge is the windy one',
-          lines: 4,
-          maxLength: 600,
-        ),
-        if (_error case final error?) ...[
-          const SizedBox(height: 10),
-          Text(error, style: Type.smallStrong.tint(c.danger)),
-        ],
-        const SizedBox(height: 18),
-        SunButton(label: widget.mine == null ? 'Post the review' : 'Save', onPressed: _post),
-      ],
-    );
-  }
-
-  void _post() {
-    try {
-      ref
-          .read(reviewsProvider.notifier)
-          .add(trekId: widget.trek.id, rating: _rating, text: _text.text);
-    } on StoreRefusal catch (refusal) {
-      setState(() => _error = refusal.message);
-      return;
-    }
-    Haptics.land();
-    Navigator.of(context).pop();
-    showToast(context, 'Thank you. Your review is up.', icon: Icons.check_rounded);
-  }
 }

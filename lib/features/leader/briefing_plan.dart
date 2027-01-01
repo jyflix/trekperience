@@ -152,7 +152,7 @@ String weatherSentence(WeatherReport? report, DateTime date) {
   if (report == null) return 'No weather yet. Look at the sky before you leave.';
   final day = report.dayOn(date) ?? (report.isLive ? null : report.today);
   if (day == null) return 'Too early for a forecast.';
-  final range = '${day.minC.round()}° to ${day.maxC.round()}° up high';
+  final range = '${Format.degrees(day.minC)} to ${Format.degrees(day.maxC)} up high';
   return report.isLive
       ? 'Forecast: ${day.kind.label.toLowerCase()}, $range, ${day.rainPct}% chance of '
             '${day.maxC < 2 ? 'snow' : 'rain'}.'

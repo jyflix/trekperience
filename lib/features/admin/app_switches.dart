@@ -3,17 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
 import '../../core/motion/confirm.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
-import '../../data/store/audit.dart';
 import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/settings.dart';
+import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'check_post.dart';
 import 'flag_words.dart';
@@ -84,7 +85,8 @@ class _Words extends ConsumerWidget {
       (false, true) => 'Open',
       (false, false) => 'Closed',
     };
-    final by = usual ? null : flag.flippedBy(ref.watch(auditProvider));
+    final flip = usual ? null : ref.watch(flagsProvider).flips[flag.flag];
+    final by = flip == null ? null : ref.watch(userByIdProvider(flip.byId))?.name;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 148),
       child: Padding(
@@ -119,16 +121,17 @@ class _Words extends ConsumerWidget {
             const SizedBox(height: 7),
             AnimatedSwitcher(
               duration: Motion.base,
+              transitionBuilder: plainFade,
               layoutBuilder: (now, before) => Stack(children: [...before, ?now]),
               child: Column(
                 key: ValueKey(usual),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(usual ? flag.does : flag.effect, style: Type.body.ink(context)),
-                  if (by != null) ...[
+                  if (flip != null) ...[
                     const SizedBox(height: 6),
                     Text(
-                      '${by.actorName}, ${Format.ago(by.at, ref.watch(clockProvider)())}',
+                      [?by, Format.ago(flip.at, ref.watch(clockProvider)())].join(', '),
                       style: Type.small.soft(context),
                     ),
                   ],

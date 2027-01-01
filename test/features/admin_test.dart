@@ -137,6 +137,31 @@ void main() {
       expect(tester.widget<SunButton>(_button('Approve')).onPressed, isNotNull);
     });
 
+    testWidgets('a hard one can wait under the others', (tester) async {
+      final app = await pumpScreen(
+        tester,
+        const ApprovalsScreen(),
+        as: _admin,
+        tab: Routes.approvals,
+      );
+      final pile = app.read(pendingApprovalsProvider);
+      // What the paper on top is about. The one under it can be seen too, but
+      // not touched.
+      Finder about(Approval approval) => find
+          .textContaining(
+            approval.trekId == null
+                ? app.read(userByIdProvider(approval.userId))!.name
+                : app.read(trekByIdProvider(approval.trekId!))!.name,
+          )
+          .hitTestable();
+      expect(about(pile.first), findsWidgets);
+      for (final next in [...pile.skip(1), pile.first]) {
+        await _tap(tester, find.bySemanticsLabel('Put it under the others'));
+        expect(about(next), findsWidgets, reason: next.id);
+      }
+      expect(app.read(pendingApprovalsProvider), pile, reason: 'nothing is decided');
+    });
+
     testWidgets('a listing that is approved can be found by trekkers', (tester) async {
       final app = await pumpScreen(
         tester,
@@ -287,6 +312,11 @@ void main() {
 
       app.handTo(_admin);
       await _tap(tester, find.textContaining('Taken down, '));
+      expect(find.text('Selling something, or a scam'), findsWidgets);
+      expect(
+        find.text('Taken down by ${app.read(userByIdProvider(_admin))!.name}, just now'),
+        findsOneWidget,
+      );
       await _tap(tester, _button('Bring it back').first, 3);
       expect(inFeed(), isTrue);
     });
@@ -459,7 +489,7 @@ void main() {
       expect(raisesDrill(_member), isFalse);
     });
 
-    test('the record knows who flipped every flag', () {
+    test('the store knows who flipped every flag', () {
       final app = ProviderContainer.test(
         overrides: [
           clockProvider.overrideWithValue(() => testNow),
@@ -469,9 +499,8 @@ void main() {
       for (final flag in PlatformFlag.values) {
         app.read(flagsProvider.notifier).set(flag.flip(app.read(flagsProvider)));
         expect(flag.isUsual(app.read(flagsProvider)), isFalse);
-        final line = flag.flippedBy(app.read(auditProvider));
-        expect(line?.actorId, _admin, reason: flag.name);
-        expect(line?.at, testNow, reason: flag.name);
+        final flip = app.read(flagsProvider).flips[flag.flag];
+        expect(flip, (byId: _admin, at: testNow), reason: flag.name);
       }
     });
 

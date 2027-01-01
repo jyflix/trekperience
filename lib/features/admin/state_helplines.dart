@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/outside.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -101,6 +102,7 @@ class _StateHelplinesState extends ConsumerState<StateHelplines> {
         const SizedBox(height: 14),
         AnimatedSwitcher(
           duration: Motion.base,
+          transitionBuilder: plainFade,
           child: RowGroup(
             key: ValueKey(state),
             children: [

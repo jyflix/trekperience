@@ -161,12 +161,6 @@ double sceneHour(DateTime now, {required DateTime sunrise, required DateTime sun
   return set + (hour - down) / (24 - down) * (24 - set);
 }
 
-String greeting(DateTime now) => switch (now.hour) {
-  >= 4 && < 12 => 'Good morning',
-  >= 12 && < 17 => 'Good afternoon',
-  _ => 'Good evening',
-};
-
 /// The last part of "Base office, Lohajung": the place itself, which is what
 /// fits on a milestone.
 String placeOf(String meetingPoint) => meetingPoint.split(',').last.trim();

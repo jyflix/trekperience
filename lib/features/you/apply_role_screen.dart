@@ -159,67 +159,72 @@ class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
       controller: _scroll,
       bottom: SunButton(label: 'Send application', onPressed: () => _send(role)),
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MyStone(name: me.name, city: me.city, role: role, width: 150),
-            const SizedBox(height: 24),
-            if (me.role != Role.leader) ...[
-              Segments<Role>(
-                options: {
-                  for (final option in const [Role.leader, Role.organiser]) option: option.label,
-                },
-                value: role,
-                onChanged: (role) => setState(() => _role = role),
+        // Or a screen reader gets every line of the form in one breath.
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MyStone(name: me.name, city: me.city, role: role, width: 150),
+              const SizedBox(height: 24),
+              if (me.role != Role.leader) ...[
+                Segments<Role>(
+                  options: {
+                    for (final option in const [Role.leader, Role.organiser]) option: option.label,
+                  },
+                  value: role,
+                  onChanged: (role) => setState(() => _role = role),
+                ),
+                const SizedBox(height: 18),
+              ],
+              Text(
+                isLeader
+                    ? 'You walk at the front of a batch and bring everyone back down.'
+                    : 'You run treks: the dates, the price, the leaders and the bookings.',
+                style: Type.body.ink(context),
               ),
-              const SizedBox(height: 18),
-            ],
-            Text(
-              isLeader
-                  ? 'You walk at the front of a batch and bring everyone back down.'
-                  : 'You run treks: the dates, the price, the leaders and the bookings.',
-              style: Type.body.ink(context),
-            ),
-            const SectionTitle('What changes'),
-            RoleOffer(from: me.role, to: role),
-            if (!isLeader) ...[
-              const SectionTitle('Your company'),
+              const SectionTitle('What changes'),
+              RoleOffer(from: me.role, to: role),
+              if (!isLeader) ...[
+                const SectionTitle('Your company'),
+                Entry(
+                  key: _companyPlace,
+                  label: 'The name you trade under',
+                  controller: _company,
+                  error: _companyFault,
+                  onChanged: (_) {
+                    if (_companyFault != null) setState(() => _companyFault = null);
+                  },
+                ),
+              ],
+              SectionTitle(isLeader ? 'Certificates you hold' : 'Papers you hold'),
+              PaperChecks(
+                papers: papersFor(role),
+                held: _held[role]!,
+                onToggle: (paper) => setState(
+                  () => _held[role]!.contains(paper)
+                      ? _held[role]!.remove(paper)
+                      : _held[role]!.add(paper),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Only the names are sent. This demo uploads nothing, so keep the papers at hand.',
+                style: Type.small.soft(context),
+              ),
+              const SizedBox(height: 26),
               Entry(
-                key: _companyPlace,
-                label: 'The name you trade under',
-                controller: _company,
-                error: _companyFault,
-                onChanged: (_) {
-                  if (_companyFault != null) setState(() => _companyFault = null);
-                },
+                label: 'A note for whoever decides',
+                hint: isLeader
+                    ? 'Where you have led, and how large the groups were'
+                    : 'Where you run treks, and since when',
+                controller: _note,
+                lines: 4,
+                maxLength: 600,
               ),
             ],
-            SectionTitle(isLeader ? 'Certificates you hold' : 'Papers you hold'),
-            PaperChecks(
-              papers: papersFor(role),
-              held: _held[role]!,
-              onToggle: (paper) => setState(
-                () => _held[role]!.contains(paper)
-                    ? _held[role]!.remove(paper)
-                    : _held[role]!.add(paper),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Only the names are sent. This demo uploads nothing, so keep the papers at hand.',
-              style: Type.small.soft(context),
-            ),
-            const SizedBox(height: 26),
-            Entry(
-              label: 'A note for whoever decides',
-              hint: isLeader
-                  ? 'Where you have led, and how large the groups were'
-                  : 'Where you run treks, and since when',
-              controller: _note,
-              lines: 4,
-              maxLength: 600,
-            ),
-          ],
+          ),
         ),
       ],
     );

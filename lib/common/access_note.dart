@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/motion.dart';
-import '../../core/motion/pressable.dart';
-import '../../core/theme/palette.dart';
-import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
-import '../../core/util/format.dart';
-import '../../domain/domain.dart';
+import '../core/motion/grow.dart';
+import '../core/motion/motion.dart';
+import '../core/motion/pressable.dart';
+import '../core/theme/palette.dart';
+import '../core/theme/type.dart';
+import '../core/ui/controls.dart';
+import '../core/util/format.dart';
+import '../domain/domain.dart';
+
+/// "1 Jan 2027", the day somebody last looked whether [trek] can be walked.
+String checkedDay(Trek trek) {
+  final day = DateTime.tryParse(trek.checkedOn);
+  return day == null ? trek.checkedOn : Format.date(day);
+}
 
 /// Whether a trek can be walked at all, and as of which day. The notes are
 /// long and matter, so this shows how one begins and opens where it stands.
@@ -28,7 +35,6 @@ class _AccessNoteState extends State<AccessNote> {
   @override
   Widget build(BuildContext context) {
     final trek = widget.trek;
-    final checked = DateTime.tryParse(trek.checkedOn);
     final (tone, icon) = switch (trek.access) {
       Access.closed => (Tone.danger, Icons.block_rounded),
       Access.restricted => (Tone.warn, Icons.warning_amber_rounded),
@@ -48,16 +54,14 @@ class _AccessNoteState extends State<AccessNote> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Tag(trek.access.label, tone: tone, icon: icon),
-              if (checked != null)
-                Text('Checked on ${Format.date(checked)}', style: Type.small.soft(context)),
+              if (trek.checkedOn.isNotEmpty)
+                Text('Checked on ${checkedDay(trek)}', style: Type.small.soft(context)),
             ],
           ),
           if (trek.accessNote.isNotEmpty) ...[
             const SizedBox(height: 9),
-            AnimatedSize(
-              duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-              curve: Motion.ascend,
-              alignment: Alignment.topCenter,
+            Grow(
+              duration: Motion.settle,
               child: Text(
                 trek.accessNote,
                 maxLines: _open ? null : widget.lines,

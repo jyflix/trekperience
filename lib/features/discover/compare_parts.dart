@@ -6,6 +6,8 @@ import '../../app/routes.dart';
 import '../../common/trek_stone.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -18,7 +20,6 @@ import '../../domain/domain.dart';
 import 'compare_facts.dart';
 import 'trek_status.dart';
 import 'twin_profile.dart';
-import 'stone_badge.dart';
 
 /// Everything there is to say about two treks, the answer first.
 class Comparison extends ConsumerWidget {
@@ -145,10 +146,8 @@ class _ShutNoticeState extends State<_ShutNotice> {
               ],
             ),
             const SizedBox(height: 7),
-            AnimatedSize(
-              duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-              curve: Motion.ascend,
-              alignment: Alignment.topCenter,
+            Grow(
+              duration: Motion.settle,
               child: SizedBox(
                 width: double.infinity,
                 child: Text(_all ? trek.accessNote : lead, style: Type.body.ink(context)),

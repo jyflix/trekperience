@@ -198,6 +198,10 @@ List<Post> _trouble(Moments when) => [
     text: 'SELLING 12 USED TENTS!!! CHEAP CHEAP CHEAP!!! CALL NOW!!!',
     at: when.ago(days: 12, hours: 4),
     reports: const {Cast.sneha: 'Spam', Cast.yash: 'Spam'},
-    hidden: true,
+    takedown: Takedown(
+      reason: 'Selling something, or a scam',
+      byId: DemoAccounts.admin,
+      at: when.at(9, 10, 12),
+    ),
   ),
 ];

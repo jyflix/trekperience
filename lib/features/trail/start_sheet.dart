@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/access_note.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -8,7 +9,6 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
-import 'access_note.dart';
 import 'trail_plan.dart';
 
 /// Asks where on the route the walk begins, in km from the trailhead. Null

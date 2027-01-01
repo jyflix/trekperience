@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/outside.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/grow.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -17,7 +18,6 @@ import '../../data/store/guard.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'bill_sheets.dart';
-import 'grow.dart';
 import 'level_rope.dart';
 import 'split_words.dart';
 import 'trip_lookup.dart';
@@ -41,7 +41,7 @@ class SplitScreen extends ConsumerWidget {
     final bills = ref.watch(expensesForProvider(bookingId));
     final mayEdit = ref.watch(guardProvider).can(Permission.splitExpenses);
     final names = Nicknames(booking.people);
-    final people = {for (final person in booking.people) person.name}.toList();
+    final people = [for (final person in booking.people) person.id];
     final owed = balances(bills, people);
     final open = settle(bills, people);
     final last = bills.where((bill) => bill.isPayback).firstOrNull;
@@ -71,7 +71,7 @@ class SplitScreen extends ConsumerWidget {
       children: [
         LevelRope(
           scene: trip.trek.scene,
-          mates: [for (final name in people) (name: names.start(name), amountInr: owed[name] ?? 0)],
+          mates: [for (final id in people) (name: names.start(id), amountInr: owed[id] ?? 0)],
           payment: last == null
               ? null
               : (
@@ -172,15 +172,7 @@ class _ToGetEven extends ConsumerWidget {
                 onPaid: mayEdit
                     ? () => attemptDo(
                         context,
-                        () => ref
-                            .read(expensesProvider.notifier)
-                            .add(
-                              groupId: booking.id,
-                              title: paidBack,
-                              amountInr: payment.amountInr,
-                              paidBy: payment.from,
-                              among: [payment.to],
-                            ),
+                        () => ref.read(expensesProvider.notifier).payBack(booking.id, payment),
                       )
                     : null,
               ),

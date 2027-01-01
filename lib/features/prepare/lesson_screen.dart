@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart';
@@ -15,7 +17,6 @@ import 'lesson_cards.dart';
 import 'lesson_end.dart';
 import 'lesson_quiz.dart';
 import 'slope_strip.dart';
-import 'tick_mark.dart';
 
 /// A lesson: cards to push up the slope, a few questions, and a painted stone.
 class LessonScreen extends StatelessWidget {
@@ -160,6 +161,7 @@ class _LessonState extends ConsumerState<_Lesson> {
                 duration: Motion.base,
                 switchInCurve: Motion.ascend,
                 switchOutCurve: Motion.descend,
+                transitionBuilder: plainFade,
                 layoutBuilder: (now, before) =>
                     Stack(fit: StackFit.expand, children: [...before, ?now]),
                 child: switch ((quiz, result)) {
@@ -220,8 +222,7 @@ class _LessonState extends ConsumerState<_Lesson> {
     final last = _card + 1 == _lesson.cards.length;
     return Row(
       children: [
-        Settling(
-          duration: Motion.base,
+        Grow(
           child: _card == 0
               ? const SizedBox(height: 46)
               : Padding(

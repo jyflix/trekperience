@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/noise.dart' show clamp01;
@@ -9,7 +10,6 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
-import 'grow.dart';
 
 /// Something the leader wants nobody to miss.
 typedef Note = ({String id, String by, String text, DateTime at});

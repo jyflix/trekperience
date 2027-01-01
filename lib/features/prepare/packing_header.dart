@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/rolling_number.dart';
@@ -10,7 +11,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
-import '../../core/ui/scene_header.dart' show RidgeEdge;
+import '../../core/ui/scene_header.dart';
 import '../../core/ui/snug_text.dart';
 import '../../domain/domain.dart';
 import 'packing_plan.dart';
@@ -88,59 +89,62 @@ class _Delegate extends SliverPersistentHeaderDelegate {
         header.motion.hover(false);
         header.onDropped(drop.data, drop.offset);
       },
-      builder: (context, _, _) => Material(
-        type: MaterialType.transparency,
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.25,
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned(
-                top: -shrink * .42,
-                left: 0,
-                right: 0,
-                height: maxExtent,
-                // Held still: the bag is what moves here.
-                child: Diorama(scene: trek.scene, alive: false),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(-1, -.35),
-                      radius: 1,
-                      colors: [
-                        (white ? night : Colors.white).withValues(alpha: lerp(.5, .1, t)),
-                        (white ? night : Colors.white).withValues(alpha: 0),
-                      ],
+      builder: (context, _, _) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: sceneBars(trek.scene),
+        child: Material(
+          type: MaterialType.transparency,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.25,
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  top: -shrink * .42,
+                  left: 0,
+                  right: 0,
+                  height: maxExtent,
+                  // Held still: the bag is what moves here.
+                  child: Diorama(scene: trek.scene, alive: false),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(-1, -.35),
+                        radius: 1,
+                        colors: [
+                          (white ? night : Colors.white).withValues(alpha: lerp(.5, .1, t)),
+                          (white ? night : Colors.white).withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                    child: ColoredBox(
+                      color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
                     ),
                   ),
-                  child: ColoredBox(
-                    color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: -1,
+                  height: RidgeEdge.height,
+                  child: RidgeEdge(color: ground, open: 1 - t, seed: trek.scene.seed),
+                ),
+                _bag(context, shrink, t),
+                _words(context, t, white, math.max(minExtent, maxExtent - shrink)),
+                Positioned(
+                  top: top + 8,
+                  left: Space.gutter,
+                  child: RoundAction(
+                    icon: Icons.arrow_back_rounded,
+                    label: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    onScene: true,
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: -1,
-                height: RidgeEdge.height,
-                child: RidgeEdge(color: ground, open: 1 - t, seed: trek.scene.seed),
-              ),
-              _bag(context, shrink, t),
-              _words(context, t, white, math.max(minExtent, maxExtent - shrink)),
-              Positioned(
-                top: top + 8,
-                left: Space.gutter,
-                child: RoundAction(
-                  icon: Icons.arrow_back_rounded,
-                  label: 'Back',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  onScene: true,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

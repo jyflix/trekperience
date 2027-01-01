@@ -3,39 +3,35 @@ import '../../data/store/bookings.dart';
 import '../../domain/domain.dart';
 import 'trip_words.dart';
 
-/// Money handed back is kept as a bill of its own with this name, paid by the
-/// one who owed it for the one who was owed. That is all it takes to bring two
-/// people level, and it leaves a trace of who paid whom.
-const paidBack = 'Paid back';
-
-extension Payback on Expense {
-  /// Whether this is money handed back rather than something that was bought.
-  bool get isPayback => title == paidBack && among.length == 1 && among.single != paidBy;
-}
-
-/// What to call the people on a booking among themselves: first names, and the
-/// whole name for those who share one. The signed-in person is [you].
+/// What to call the people on a booking among themselves, by their id: first
+/// names, the whole name for those who share one, and a number for those who
+/// share that too. The signed-in person is [you].
 class Nicknames {
-  Nicknames(Iterable<Participant> people)
-    : you = people.where((person) => person.isSelf).firstOrNull?.name,
+  Nicknames(List<Participant> people)
+    : you = people.where((person) => person.isSelf).firstOrNull?.id,
       _short = {
-        for (final person in people)
-          person.name:
-              people.where((other) => firstName(other.name) == firstName(person.name)).length > 1
-              ? person.name
-              : firstName(person.name),
+        for (final (i, person) in people.indexed)
+          person.id: switch (people.take(i).where((other) => other.name == person.name).length) {
+            > 0 && final before => '${person.name} ${before + 1}',
+            _
+                when people
+                        .where((other) => firstName(other.name) == firstName(person.name))
+                        .length >
+                    1 =>
+              person.name,
+            _ => firstName(person.name),
+          },
       };
 
-  /// The full name of whoever holds the phone. Null when they only booked for
-  /// others.
+  /// Whoever holds the phone. Null when they only booked for others.
   final String? you;
   final Map<String, String> _short;
 
-  String of(String name) => _short[name] ?? name;
+  String of(String id) => _short[id] ?? 'somebody';
 
   /// "You" at the start of a line, "you" inside one.
-  String start(String name) => name == you ? 'You' : of(name);
-  String inside(String name) => name == you ? 'you' : of(name);
+  String start(String id) => id == you ? 'You' : of(id);
+  String inside(String id) => id == you ? 'you' : of(id);
 }
 
 /// Who [expense] is for: "for both of you", "for Tejas", "for all 4 of you".
@@ -45,7 +41,7 @@ String amongWords(Expense expense, Nicknames names, int everyone) {
     final us = names.you == null ? 'them' : 'you';
     return everyone == 2 ? 'for both of $us' : 'for all $everyone of $us';
   }
-  return 'for ${namesOf([for (final name in among) names.inside(name)], show: 3)}';
+  return 'for ${namesOf([for (final id in among) names.inside(id)], show: 3)}';
 }
 
 /// What one of [heads] people pays of [amountInr]: "₹320 each". Shares that do
@@ -57,7 +53,7 @@ String eachWords(int amountInr, int heads) => amountInr % heads == 0
 /// The bills of a trip as a message for the group.
 String splitMessage(Trip trip, List<Expense> bills) {
   final names = Nicknames([for (final p in trip.booking.people) p.copyWith(isSelf: false)]);
-  final people = [for (final person in trip.booking.people) person.name];
+  final people = [for (final person in trip.booking.people) person.id];
   final bought = [
     for (final bill in bills.reversed)
       if (!bill.isPayback) bill,
@@ -72,7 +68,7 @@ String splitMessage(Trip trip, List<Expense> bills) {
     '',
     for (final bill in bought)
       '${bill.title}: ${Format.inr(bill.amountInr)}, paid by ${names.of(bill.paidBy)}, for '
-          '${namesOf([for (final name in bill.among) names.of(name)], show: 20)}',
+          '${namesOf([for (final id in bill.among) names.of(id)], show: 20)}',
     'Together ${Format.inr(totalOf(bills))}',
     if (back.isNotEmpty) ...[
       '',

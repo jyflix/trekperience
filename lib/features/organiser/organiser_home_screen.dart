@@ -50,7 +50,7 @@ class OrganiserHomeScreen extends ConsumerWidget {
     ];
     final shown = out.firstOrNull ?? ahead.firstOrNull;
     final unread = ref.watch(unreadCountProvider);
-    final hello = '${_greeting(now.hour)}, ${me?.firstName ?? 'there'}';
+    final hello = '${Format.greeting(now)}, ${me?.firstName ?? 'there'}';
 
     return TabPage(
       header: SceneHeader(
@@ -102,12 +102,6 @@ class OrganiserHomeScreen extends ConsumerWidget {
       ],
     );
   }
-
-  static String _greeting(int hour) => switch (hour) {
-    >= 4 && < 12 => 'Good morning',
-    >= 12 && < 17 => 'Good afternoon',
-    _ => 'Good evening',
-  };
 
   /// Who is out today, or who goes next.
   static String? _today(List<Departure> out, List<Departure> ahead, DateTime now) {

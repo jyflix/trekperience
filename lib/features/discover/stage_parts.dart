@@ -3,12 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/trek_stone.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../domain/domain.dart';
-import 'stone_badge.dart';
 import 'trek_status.dart';
 
 /// Turns the road into the map and back. Floats above both.
@@ -31,9 +32,8 @@ class ViewSwitch extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(height / 2)),
-        child: AnimatedSize(
-          duration: Motion.base,
-          curve: Motion.ascend,
+        child: Grow(
+          alignment: Alignment.center,
           child: AnimatedSwitcher(
             duration: Motion.quick,
             transitionBuilder: plainFade,
@@ -112,17 +112,13 @@ class _RoadsideStoneState extends ConsumerState<RoadsideStone> with SingleTicker
     final note = ref.noteOf(widget.trek, widget.month);
     final stone = MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
-      child: Shouldered(
-        badge: StoneHeart(widget.trek),
-        child: TrekStone(
-          trek: widget.trek,
-          width: widget.place.width,
-          height: widget.place.height,
-          alive: false,
-          note: note.text,
-          noteTone: note.tone,
-          canSave: false,
-        ),
+      child: TrekStone(
+        trek: widget.trek,
+        width: widget.place.width,
+        height: widget.place.height,
+        alive: false,
+        note: note.text,
+        noteTone: note.tone,
       ),
     );
     return AnimatedBuilder(

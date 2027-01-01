@@ -106,10 +106,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ? null
         : (_, _) => ref.read(guardProvider).can(needs) ? null : Routes.home,
     pageBuilder: (context, state) {
-      final child = build(state);
+      final child = build(state), key = _keyOf(state);
       return fog
-          ? FogPage(key: state.pageKey, name: state.name, child: child)
-          : AscendPage(key: state.pageKey, name: state.name, child: child);
+          ? FogPage(key: key, name: state.name, child: child)
+          : AscendPage(key: key, name: state.name, child: child);
     },
   );
 
@@ -157,6 +157,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       page(Routes.splash, (_) => const SplashScreen(), fog: true),
       page(Routes.welcome, (_) => const OnboardingScreen(), fog: true),
+      page(Routes.welcomeAgain, (_) => const OnboardingScreen(), fog: true),
       page(Routes.signIn, (_) => const SignInScreen(), fog: true),
       page(Routes.match, (_) => const MatchQuizScreen()),
       page(Routes.trailReady, (_) => const TrailReadyScreen()),
@@ -283,6 +284,14 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// What makes one page a different page from another.
+///
+/// By itself the router goes by the pattern, so a link from `/trek/a` to
+/// `/trek/b` would keep the page and everything in its state and change only the
+/// id. Its own key stays part of this one: the same trek can be open twice.
+LocalKey _keyOf(GoRouterState state) =>
+    ValueKey((state.pageKey, state.matchedLocation, state.uri.query));
 
 /// Tabs that roles without them can still open, as a page with a way back: a
 /// leader finds a trek, a member repeats a lesson.

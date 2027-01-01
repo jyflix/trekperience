@@ -80,6 +80,23 @@ class BuddyPlan {
   );
 }
 
+/// How a moderator took a post down.
+class Takedown {
+  const Takedown({this.reason = '', this.byId, this.at});
+
+  /// What the author was told. Empty when no reason was given.
+  final String reason;
+
+  /// Null, like [at], for posts that were taken down before this was kept.
+  final String? byId;
+  final DateTime? at;
+
+  Json toJson() => {'reason': reason, 'byId': byId, 'at': at == null ? null : writeInstant(at!)};
+
+  factory Takedown.fromJson(Json j) =>
+      Takedown(reason: j.text('reason'), byId: j.textOrNull('byId'), at: j.instantOrNull('at'));
+}
+
 class Post {
   const Post({
     required this.id,
@@ -95,7 +112,7 @@ class Post {
     this.photo,
     this.buddy,
     this.reports = const {},
-    this.hidden = false,
+    this.takedown,
   });
 
   final String id;
@@ -122,8 +139,10 @@ class Post {
   /// Who reported it, and why.
   final Map<String, String> reports;
 
-  /// Taken down by a moderator.
-  final bool hidden;
+  /// Set while a moderator has it taken down.
+  final Takedown? takedown;
+
+  bool get hidden => takedown != null;
 
   int get shabashCount => baseShabash + shabash.length;
 
@@ -133,7 +152,7 @@ class Post {
     List<Comment>? comments,
     BuddyPlan? buddy,
     Map<String, String>? reports,
-    bool? hidden,
+    Takedown? Function()? takedown,
   }) => Post(
     id: id,
     kind: kind,
@@ -148,7 +167,7 @@ class Post {
     photo: photo,
     buddy: buddy ?? this.buddy,
     reports: reports ?? this.reports,
-    hidden: hidden ?? this.hidden,
+    takedown: takedown == null ? this.takedown : takedown(),
   );
 
   Json toJson() => {
@@ -165,7 +184,7 @@ class Post {
     'photo': photo,
     'buddy': buddy?.toJson(),
     'reports': reports,
-    'hidden': hidden,
+    'takedown': takedown?.toJson(),
   };
 
   factory Post.fromJson(Json j) => Post(
@@ -191,7 +210,11 @@ class Post {
       for (final MapEntry(:key, :value) in (j.object('reports') ?? const {}).entries)
         if (value is String) key: value,
     },
-    hidden: j.flag('hidden'),
+    takedown: switch (j.object('takedown')) {
+      final takedown? => Takedown.fromJson(takedown),
+      // All there used to be was whether it was.
+      null => j.flag('hidden') ? const Takedown() : null,
+    },
   );
 }
 

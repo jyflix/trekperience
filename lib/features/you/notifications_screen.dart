@@ -9,7 +9,6 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
-import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/notices.dart';
@@ -103,27 +102,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ],
       ],
     ];
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          const TrailBar(title: 'Notifications'),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 20),
-              child: Semantics(
-                header: true,
-                // One long word: with large letters it has to narrow, not break.
-                child: SnugText('Notifications', style: Type.display.ink(context)),
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
-            sliver: SliverList.list(children: rows),
-          ),
-        ],
-      ),
-    );
+    return TrailPage(title: 'Notifications', padding: EdgeInsets.zero, children: rows);
   }
 
   static String _dayOf(DateTime at, DateTime now) => switch (at.daysUntil(now)) {

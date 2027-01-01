@@ -205,7 +205,7 @@ class _Stop extends StatelessWidget {
         '${stop.label}, $state${stop.detail == null ? '' : ', ${stop.detail}'}. '
         'Step ${index + 1} of $count';
     return stop.onTap == null
-        ? Semantics(label: label, excludeSemantics: true, child: stone)
+        ? Semantics(container: true, label: label, excludeSemantics: true, child: stone)
         : Pressable(onTap: stop.onTap, label: label, depth: .05, child: stone);
   }
 }

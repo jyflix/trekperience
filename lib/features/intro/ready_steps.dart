@@ -104,7 +104,13 @@ String readyDetail(ReadyStep step, AppUser me, {required String Function(num) he
       me.healthNote.trim().isEmpty ? 'Nothing to declare' : me.healthNote.trim(),
       if (me.bloodGroup case final blood?) 'Blood group $blood',
     ].join('\n'),
-    ReadyStep.promise => 'You carry your ${me.idProof}.\nThe promise is made.',
+    ReadyStep.promise => [
+      'You carry your ${me.idProof}.',
+      if (me.promisedOn case final day?)
+        'You made the promise on ${Format.date(day)}.'
+      else
+        'The promise is made.',
+    ].join('\n'),
   };
 }
 

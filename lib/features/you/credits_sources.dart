@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/outside.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -46,12 +47,7 @@ class _SourcesState extends State<_Sources> {
           ),
           onTap: () => setState(() => _open = trek.id == _open ? null : trek.id),
         ),
-        AnimatedSize(
-          duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-          curve: Motion.ascend,
-          alignment: Alignment.topCenter,
-          child: trek.id == _open ? _Pages(trek) : const SizedBox(width: double.infinity),
-        ),
+        Grow(child: trek.id == _open ? _Pages(trek) : const SizedBox(width: double.infinity)),
       ],
     ],
   );

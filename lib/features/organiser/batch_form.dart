@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/trek_stone.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -237,6 +238,7 @@ class _BatchFormState extends ConsumerState<BatchForm> {
             const SizedBox(height: 10),
             AnimatedSwitcher(
               duration: Motion.quick,
+              transitionBuilder: plainFade,
               layoutBuilder: (now, before) =>
                   Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
               child: Text(

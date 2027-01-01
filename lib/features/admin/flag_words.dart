@@ -6,7 +6,7 @@ import '../../domain/domain.dart';
 enum PlatformFlag {
   booking(
     name: 'Booking',
-    inRecord: 'booking',
+    flag: Flag.booking,
     does: 'Members and leaders can book seats on any open batch.',
     effect: 'Nobody can book a seat. Trips already booked stay as they are, and can still be cancelled.',
     unusual: 'Booking is closed',
@@ -14,7 +14,7 @@ enum PlatformFlag {
   ),
   campfire(
     name: 'Campfire',
-    inRecord: 'the campfire',
+    flag: Flag.campfire,
     does: 'Members, leaders and organisers can post, reply and plan rides together.',
     effect:
         'Everyone can still read, say shabash and report. Nobody can post, reply or join a ride.',
@@ -23,7 +23,7 @@ enum PlatformFlag {
   ),
   signUps(
     name: 'New accounts',
-    inRecord: 'new sign-ups',
+    flag: Flag.newSignups,
     does: 'Anyone with an Indian mobile number can open an account.',
     effect:
         'People without an account are turned away at the door. Everyone else signs in as before.',
@@ -32,7 +32,7 @@ enum PlatformFlag {
   ),
   drill(
     name: 'SOS drill',
-    inRecord: 'SOS drills',
+    flag: Flag.sosDrill,
     does: 'Every SOS counts as real.',
     effect:
         'Every call for help is marked as a drill, a real one too. Answer each of them, '
@@ -43,7 +43,7 @@ enum PlatformFlag {
 
   const PlatformFlag({
     required this.name,
-    required this.inRecord,
+    required this.flag,
     required this.does,
     required this.effect,
     required this.unusual,
@@ -52,8 +52,7 @@ enum PlatformFlag {
 
   final String name;
 
-  /// What the store calls it when it writes down who flipped it.
-  final String inRecord;
+  final Flag flag;
 
   /// What holds on an ordinary day.
   final String does;
@@ -88,14 +87,4 @@ enum PlatformFlag {
     signUps => flags.copyWith(newSignups: !flags.newSignups),
     drill => flags.copyWith(sosDrill: !flags.sosDrill),
   };
-
-  /// Who last flipped it away from the ordinary, or null when that was too
-  /// long ago to be in the record. Meant for a flag that is not as usual.
-  AuditEntry? flippedBy(List<AuditEntry> record) {
-    final wanted = 'Turned $inRecord ${this == drill ? 'on' : 'off'}';
-    for (final entry in record) {
-      if (entry.text == wanted) return entry;
-    }
-    return null;
-  }
 }

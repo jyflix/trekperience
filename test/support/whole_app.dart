@@ -47,6 +47,7 @@ class WholeApp {
     bool still = false,
     double textScale = 1,
     Size size = const Size(390, 844),
+    JsonStore? storage,
     List<Override> overrides = const [],
   }) async {
     usePhone(tester, size: size);
@@ -61,7 +62,7 @@ class WholeApp {
     final board = PaperBoard();
     final container = ProviderContainer(
       overrides: [
-        jsonStoreProvider.overrideWithValue(MemoryJsonStore()),
+        jsonStoreProvider.overrideWithValue(storage ?? MemoryJsonStore()),
         clockProvider.overrideWithValue(clock ?? () => testNow),
         httpClientProvider.overrideWithValue(
           MockClient((_) async => throw ClientException('No internet in tests')),

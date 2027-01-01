@@ -4,12 +4,15 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/palette.dart';
-import '../theme/space.dart';
 import '../theme/type.dart';
+import 'fade.dart';
 import 'motion.dart';
 
 /// Slide up the ridge to commit. For things that cost money or cannot be
 /// undone by a stray tap. Screen readers get a plain button.
+///
+/// The track grows with its words, and at either end of the way the thumb
+/// stands beside them, never on them.
 class SlideToConfirm extends StatefulWidget {
   const SlideToConfirm({
     required this.label,
@@ -72,6 +75,20 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
   void _fall(double velocity) =>
       _pull.animateWith(SpringSimulation(Motion.give, _pull.value, 0, velocity));
 
+  static final _style = Type.label;
+
+  Size _measure(BuildContext context, String words, double room) {
+    final painter = TextPainter(
+      text: TextSpan(text: words, style: DefaultTextStyle.of(context).style.merge(_style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: math.max(0, room));
+    final size = painter.size;
+    painter.dispose();
+    return size;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
@@ -85,8 +102,17 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
         opacity: widget.enabled ? 1 : .45,
         child: LayoutBuilder(
           builder: (context, box) {
-            const h = 64.0;
-            final run = box.maxWidth - h;
+            const thumb = 64.0;
+            final run = box.maxWidth - thumb;
+            final words = _done ? widget.doneLabel : widget.label;
+            // In the middle of the track when there is room for that, and in
+            // the part the thumb leaves free when there is not.
+            const clear = thumb + 6, edge = 16.0;
+            final wide = _measure(context, words, double.infinity).width;
+            final beside = wide > box.maxWidth - 2 * clear
+                ? EdgeInsets.only(left: _done ? edge : clear, right: _done ? clear : edge)
+                : const EdgeInsets.symmetric(horizontal: clear);
+            final tall = _measure(context, words, box.maxWidth - beside.horizontal).height;
             return GestureDetector(
               onHorizontalDragUpdate: !widget.enabled || _busy || _done
                   ? null
@@ -105,27 +131,34 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                       _pull.value > .82 || (_pull.value > .5 && v > 2.4) ? _commit() : _fall(v);
                     },
               child: SizedBox(
-                height: h,
+                height: math.max(thumb, tall + 2 * 12),
                 child: AnimatedBuilder(
                   animation: Listenable.merge([_pull, _hint]),
                   builder: (context, _) {
                     final t = _pull.value.clamp(0.0, 1.0);
                     return CustomPaint(
-                      painter: _RidgeTrack(t: t, glint: _hint.value, colors: c),
+                      painter: _RidgeTrack(t: t, glint: _hint.value, thumb: thumb, colors: c),
                       child: Stack(
                         children: [
-                          Center(
+                          Positioned.fill(
                             child: AnimatedSwitcher(
                               duration: Motion.base,
-                              child: Text(
-                                _done ? widget.doneLabel : widget.label,
+                              transitionBuilder: plainFade,
+                              child: Padding(
                                 key: ValueKey(_done),
-                                style: Type.label.tint(
-                                  Color.lerp(
-                                    c.ink,
-                                    c.onSun,
-                                    t,
-                                  )!.withValues(alpha: _done ? 1 : 1 - t * .75),
+                                padding: beside,
+                                child: Center(
+                                  child: Text(
+                                    words,
+                                    textAlign: TextAlign.center,
+                                    style: _style.tint(
+                                      Color.lerp(
+                                        c.ink,
+                                        c.onSun,
+                                        t,
+                                      )!.withValues(alpha: _done ? 1 : 1 - t * .75),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -133,7 +166,8 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                           Positioned(
                             left: run * t,
                             top: 0,
-                            child: _Thumb(size: h, busy: _busy, done: _done, lean: t),
+                            bottom: 0,
+                            child: _Thumb(width: thumb, busy: _busy, done: _done, lean: t),
                           ),
                         ],
                       ),
@@ -150,9 +184,9 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
 }
 
 class _Thumb extends StatelessWidget {
-  const _Thumb({required this.size, required this.busy, required this.done, required this.lean});
+  const _Thumb({required this.width, required this.busy, required this.done, required this.lean});
 
-  final double size;
+  final double width;
   final bool busy;
   final bool done;
   final double lean;
@@ -161,8 +195,7 @@ class _Thumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.palette;
     return Container(
-      width: size,
-      height: size,
+      width: width,
       padding: const EdgeInsets.all(5),
       child: DecoratedBox(
         decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(18)),
@@ -187,10 +220,13 @@ class _Thumb extends StatelessWidget {
 }
 
 class _RidgeTrack extends CustomPainter {
-  _RidgeTrack({required this.t, required this.glint, required this.colors});
+  _RidgeTrack({required this.t, required this.glint, required this.thumb, required this.colors});
 
   final double t;
   final double glint;
+
+  /// How wide the thumb is.
+  final double thumb;
   final Palette colors;
 
   @override
@@ -219,7 +255,7 @@ class _RidgeTrack extends CustomPainter {
       ..drawPath(range(1.05, 1), Paint()..color = colors.line.withValues(alpha: .7))
       ..drawPath(range(.74, 4), Paint()..color = colors.line);
 
-    final edge = size.height + (size.width - size.height) * t;
+    final edge = thumb + (size.width - thumb) * t;
     canvas.drawRect(
       Rect.fromLTWH(0, 0, t <= 0 ? 0 : edge - 8, size.height),
       Paint()..color = colors.sun,
@@ -281,6 +317,11 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
   );
   int _beat = 0;
 
+  /// A hand may shake, but a finger that travels is scrolling the page, and the
+  /// page takes the ring along under it.
+  static const _reach = 48.0;
+  Offset _from = Offset.zero;
+
   @override
   void initState() {
     super.initState();
@@ -325,7 +366,13 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
       onTap: widget.onConfirmed,
       excludeSemantics: true,
       child: Listener(
-        onPointerDown: (_) => _fill.forward(),
+        onPointerDown: (finger) {
+          _from = finger.position;
+          _fill.forward();
+        },
+        onPointerMove: (finger) {
+          if ((finger.position - _from).distance > _reach) _fill.reverse();
+        },
         onPointerUp: (_) => _fill.reverse(),
         onPointerCancel: (_) => _fill.reverse(),
         child: SizedBox.square(
@@ -392,6 +439,3 @@ class _HoldRing extends CustomPainter {
   bool shouldRepaint(_HoldRing old) =>
       old.fill != fill || old.pulse != pulse || old.color != color || old.track != track;
 }
-
-/// The corner radius used by [SlideToConfirm], for buttons that sit beside it.
-const slideCorners = BorderRadius.all(Radius.circular(Corners.card + 2));

@@ -1,18 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/attempt.dart';
+import '../../common/person_questions.dart';
 import '../../core/motion/confirm.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
-import '../../data/store/guard.dart';
+import '../../core/ui/mobile_entry.dart';
+import '../../core/ui/picks.dart';
+import '../../core/util/format.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/session.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'height_slept.dart';
-import 'indian_mobile.dart';
 import 'quiz_controls.dart';
 import 'ready_draft.dart';
 import 'ready_steps.dart';
@@ -45,14 +50,14 @@ class _QuestionsState extends ConsumerState<_Questions> {
 
   bool _save() {
     final wrong = _draft.problems(widget.step, taken: _taken);
-    String? refusal;
-    if (wrong.isEmpty) {
-      try {
-        ref.read(usersProvider.notifier).updateMe((me) => _draft.apply(widget.step, me));
-      } on StoreRefusal catch (refused) {
-        refusal = refused.message;
-      }
-    }
+    final today = ref.read(clockProvider)().dateOnly;
+    final refusal = wrong.isNotEmpty
+        ? null
+        : refusalOf(
+            () => ref
+                .read(usersProvider.notifier)
+                .updateMe((me) => _draft.apply(widget.step, me, today)),
+          );
     if (wrong.isEmpty && refusal == null) return true;
     Haptics.strike();
     setState(() {
@@ -105,7 +110,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
 
   @override
   Widget build(BuildContext context) {
-    final promising = widget.step == ReadyStep.promise && _draft.me.idProof == null;
+    final promising = widget.step == ReadyStep.promise && !_draft.me.hasPromised;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -124,15 +129,11 @@ class _QuestionsState extends ConsumerState<_Questions> {
         ],
         const SizedBox(height: 26),
         if (promising)
-          // Its height is fixed, and larger words would run into the thumb.
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.3,
-            child: SlideToConfirm(
-              label: 'Slide to promise',
-              doneLabel: 'Promised',
-              enabled: _draft.idProof != null,
-              onConfirmed: _promise,
-            ),
+          SlideToConfirm(
+            label: 'Slide to promise',
+            doneLabel: 'Promised',
+            enabled: _draft.idProof != null,
+            onConfirmed: _promise,
           )
         else
           SunButton(label: 'Save', onPressed: _saveAndClose),
@@ -146,7 +147,6 @@ class _QuestionsState extends ConsumerState<_Questions> {
     TextEditingController text, {
     String? help,
     String? hint,
-    bool mobile = false,
     int lines = 1,
     Iterable<String>? autofill,
   }) => KeyedSubtree(
@@ -155,17 +155,26 @@ class _QuestionsState extends ConsumerState<_Questions> {
       label: label,
       controller: text,
       help: help,
-      hint: mobile ? '98765 43210' : hint,
+      hint: hint,
       lines: lines,
-      prefix: mobile ? '+91' : null,
-      keyboard: mobile ? TextInputType.phone : null,
-      formatters: mobile ? const [MobileFormatter()] : null,
       autofill: autofill,
-      action: lines > 1
-          ? TextInputAction.newline
-          : mobile
-          ? TextInputAction.done
-          : TextInputAction.next,
+      action: lines > 1 ? TextInputAction.newline : TextInputAction.next,
+      error: _wrong[field],
+      onChanged: (_) => _change(field),
+    ),
+  );
+
+  Widget _mobile(
+    ReadyField field,
+    String label,
+    TextEditingController text, {
+    bool isMine = false,
+  }) => KeyedSubtree(
+    key: _places[field],
+    child: MobileEntry(
+      label: label,
+      controller: text,
+      isMine: isMine,
       error: _wrong[field],
       onChanged: (_) => _change(field),
     ),
@@ -181,21 +190,15 @@ class _QuestionsState extends ConsumerState<_Questions> {
     ),
     const SizedBox(height: 18),
     if (_draft.me.phone.isEmpty) ...[
-      _entry(
-        ReadyField.phone,
-        'Mobile number',
-        _draft.phone,
-        mobile: true,
-        autofill: const [AutofillHints.telephoneNumberNational],
-      ),
+      _mobile(ReadyField.phone, 'Mobile number', _draft.phone, isMine: true),
       const SizedBox(height: 18),
     ],
     _entry(ReadyField.city, 'City', _draft.city, autofill: const [AutofillHints.addressCity]),
     const SizedBox(height: 22),
-    _Picks(
+    Picks(
       label: 'How much have you trekked?',
       options: {for (final much in Experience.values) much: much.label},
-      picked: _draft.experience,
+      isPicked: (much) => much == _draft.experience,
       onPick: (much) => _change(null, () => _draft.experience = much),
     ),
     const SizedBox(height: 22),
@@ -206,8 +209,6 @@ class _QuestionsState extends ConsumerState<_Questions> {
   ];
 
   List<Widget> _contact() {
-    const usual = ['Mother', 'Father', 'Partner', 'Sister', 'Brother', 'Friend'];
-    final relation = _draft.relation;
     return [
       Text(
         'Someone who is not on the trek with you. Ask them first, so that they know.',
@@ -218,19 +219,14 @@ class _QuestionsState extends ConsumerState<_Questions> {
       const SizedBox(height: 22),
       KeyedSubtree(
         key: _places[ReadyField.relation],
-        child: _Picks(
-          label: 'Who are they to you?',
-          options: {
-            if (relation.isNotEmpty && !usual.contains(relation)) relation: relation,
-            for (final one in usual) one: one,
-          },
-          picked: relation,
+        child: RelationPicks(
+          picked: _draft.relation,
           error: _wrong[ReadyField.relation],
           onPick: (one) => _change(ReadyField.relation, () => _draft.relation = one),
         ),
       ),
       const SizedBox(height: 22),
-      _entry(ReadyField.contactPhone, 'Their mobile number', _draft.contactPhone, mobile: true),
+      _mobile(ReadyField.contactPhone, 'Their mobile number', _draft.contactPhone),
     ];
   }
 
@@ -260,10 +256,8 @@ class _QuestionsState extends ConsumerState<_Questions> {
         ],
       ),
     ),
-    AnimatedSize(
-      duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-      curve: Motion.ascend,
-      alignment: Alignment.topCenter,
+    Grow(
+      duration: Motion.settle,
       child: _draft.declares != true
           ? const SizedBox(width: double.infinity)
           : Padding(
@@ -278,14 +272,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
             ),
     ),
     const SizedBox(height: 22),
-    _Picks(
-      label: 'Blood group',
-      options: {
-        for (final group in const ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'])
-          group: group.replaceFirst('-', '−'),
-        // Once it is known there is no going back to not knowing.
-        if (_draft.me.bloodGroup == null) null: 'Not sure',
-      },
+    BloodGroupPicks(
       picked: _draft.blood,
       onPick: (group) => _change(null, () => _draft.blood = group),
     ),
@@ -297,13 +284,13 @@ class _QuestionsState extends ConsumerState<_Questions> {
     return [
       KeyedSubtree(
         key: _places[ReadyField.idProof],
-        child: _Picks(
+        child: Picks(
           label: 'Which photo ID will you carry?',
           options: {
             if (kind != null && !usual.contains(kind)) kind: kind,
             for (final one in usual) one: one,
           },
-          picked: kind,
+          isPicked: (one) => one == kind,
           error: _wrong[ReadyField.idProof],
           onPick: (one) => _change(ReadyField.idProof, () => _draft.idProof = one),
         ),
@@ -314,10 +301,11 @@ class _QuestionsState extends ConsumerState<_Questions> {
         style: Type.small.soft(context),
       ),
       const SizedBox(height: 28),
-      Text(
-        _draft.me.idProof == null ? 'The trail promise' : 'What you promised',
-        style: Type.smallStrong.ink(context),
-      ),
+      Text(switch (_draft.me) {
+        AppUser(hasPromised: false) => 'The trail promise',
+        AppUser(:final promisedOn?) => 'What you promised on ${Format.date(promisedOn)}',
+        _ => 'What you promised',
+      }, style: Type.smallStrong.ink(context)),
       const SizedBox(height: 8),
       const TrailPromise(),
     ];
@@ -337,41 +325,6 @@ class TrailPromise extends StatelessWidget {
           padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
           child: Text(line, style: Type.title.copyWith(fontSize: 23, color: context.palette.ink)),
         ),
-    ],
-  );
-}
-
-/// One of a few short answers, under its question.
-class _Picks<T> extends StatelessWidget {
-  const _Picks({
-    required this.label,
-    required this.options,
-    required this.picked,
-    required this.onPick,
-    this.error,
-  });
-
-  final String label;
-  final Map<T, String> options;
-  final T picked;
-  final ValueChanged<T> onPick;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: Type.smallStrong.ink(context)),
-      const SizedBox(height: 10),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final MapEntry(key: value, value: name) in options.entries)
-            PickChip(label: name, picked: value == picked, onTap: () => onPick(value)),
-        ],
-      ),
-      if (error case final error?) _Remark(error),
     ],
   );
 }

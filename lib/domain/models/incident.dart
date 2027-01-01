@@ -84,6 +84,7 @@ class Incident {
     this.lng,
     this.altitudeM,
     this.note = '',
+    this.aboutIds = const [],
     this.status = IncidentStatus.raised,
     this.events = const [],
     required this.createdAt,
@@ -104,6 +105,10 @@ class Incident {
   final double? lng;
   final int? altitudeM;
   final String note;
+
+  /// The participants it is about, when whoever raised it said so. Empty when
+  /// nobody did: then the note is all there is to go by.
+  final List<String> aboutIds;
   final IncidentStatus status;
 
   /// Oldest first.
@@ -126,6 +131,7 @@ class Incident {
     double? lng,
     int? altitudeM,
     String? note,
+    List<String>? aboutIds,
     IncidentStatus? status,
     List<IncidentEvent>? events,
   }) => Incident(
@@ -140,6 +146,7 @@ class Incident {
     lng: lng ?? this.lng,
     altitudeM: altitudeM ?? this.altitudeM,
     note: note ?? this.note,
+    aboutIds: aboutIds ?? this.aboutIds,
     status: status ?? this.status,
     events: events ?? this.events,
     createdAt: createdAt,
@@ -158,6 +165,7 @@ class Incident {
     'lng': lng,
     'altitudeM': altitudeM,
     'note': note,
+    'aboutIds': aboutIds,
     'status': status.name,
     'events': [for (final event in events) event.toJson()],
     'createdAt': writeInstant(createdAt),
@@ -176,6 +184,7 @@ class Incident {
     lng: j.realOrNull('lng'),
     altitudeM: j.wholeOrNull('altitudeM'),
     note: j.text('note'),
+    aboutIds: j.texts('aboutIds'),
     // An unreadable status stays on the desk until someone looks at it.
     status: enumNamed(IncidentStatus.values, j['status'], IncidentStatus.raised),
     events: j.objects('events', IncidentEvent.fromJson),

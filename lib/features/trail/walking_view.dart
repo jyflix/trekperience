@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +12,6 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/live/live_trek.dart';
 import '../../data/live/position_source.dart';
-import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
 import 'daylight_arc.dart';
 import 'gps_note.dart';
@@ -43,78 +41,71 @@ class WalkingView extends ConsumerWidget {
         ),
       ),
     );
-    final clock = ref.watch(clockProvider);
-    final bars = ref.watch(
-      myLiveTrekProvider.select((l) => sceneBars(trek.scene, hoursSinceStart(l, clock()) % 24)),
-    );
     final below = MediaQuery.paddingOf(context).bottom;
     final arrived = live.phase == LivePhase.arrived;
     return ScreenLight(
       // A simulated walk is a minute of watching, longer than most phones wait
       // before they go dark. A real one is hours, and the battery matters more.
       enabled: live.simulated && live.phase == LivePhase.running,
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: bars,
-        child: Scaffold(
-          body: Stack(
-            children: [
-              CustomScrollView(
-                slivers: [
-                  WalkScene(trek: trek),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      Space.gutter,
-                      12,
-                      Space.gutter,
-                      below + WalkControls.height + 32,
-                    ),
-                    sliver: SliverList.list(
-                      children: [
-                        const OpenSosLine(),
-                        if (live.trouble case final trouble?) ...[
-                          GpsNote(
-                            trouble: trouble,
-                            onRetry: trouble == GpsTrouble.weak
-                                ? null
-                                : () => ref.read(liveTrekProvider.notifier).resume(),
-                          ),
-                          const SizedBox(height: 18),
-                        ],
-                        _Standing(trek: trek, phase: live.phase, recovered: live.recovered),
-                        const WalkFigures(),
-                        if (!arrived) ...[
-                          const SizedBox(height: 22),
-                          WayAhead(trek: trek),
-                          const SizedBox(height: 26),
-                          DaylightCard(trek: trek),
-                        ],
-                        const SectionTitle('The way'),
-                        _WalkProfile(trek: trek),
-                        if (live.marks.isNotEmpty) ...[
-                          const SectionTitle('Marked by you'),
-                          _Marks(live.marks),
-                        ],
-                      ],
-                    ),
+      child: Scaffold(
+        body: Stack(
+          children: [
+            CustomScrollView(
+              slivers: [
+                WalkScene(trek: trek),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    Space.gutter,
+                    12,
+                    Space.gutter,
+                    below + WalkControls.height + 32,
                   ),
-                ],
-              ),
-              // The page ends behind the plate, not in the gap under it.
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: below + 8 + WalkControls.height / 2,
-                child: ColoredBox(color: context.palette.ground),
-              ),
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: below + 8,
-                child: WalkControls(onFinish: onFinish),
-              ),
-            ],
-          ),
+                  sliver: SliverList.list(
+                    children: [
+                      const OpenSosLine(),
+                      if (live.trouble case final trouble?) ...[
+                        GpsNote(
+                          trouble: trouble,
+                          onRetry: trouble == GpsTrouble.weak
+                              ? null
+                              : () => ref.read(liveTrekProvider.notifier).resume(),
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      _Standing(trek: trek, phase: live.phase, recovered: live.recovered),
+                      const WalkFigures(),
+                      if (!arrived) ...[
+                        const SizedBox(height: 22),
+                        WayAhead(trek: trek),
+                        const SizedBox(height: 26),
+                        DaylightCard(trek: trek),
+                      ],
+                      const SectionTitle('The way'),
+                      _WalkProfile(trek: trek),
+                      if (live.marks.isNotEmpty) ...[
+                        const SectionTitle('Marked by you'),
+                        _Marks(live.marks),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            // The page ends behind the plate, not in the gap under it.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: below + 8 + WalkControls.height / 2,
+              child: ColoredBox(color: context.palette.ground),
+            ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: below + 8,
+              child: WalkControls(onFinish: onFinish),
+            ),
+          ],
         ),
       ),
     );

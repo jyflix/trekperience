@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -8,7 +9,6 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
-import 'grow.dart';
 
 /// Whether people may walk here, when that was last checked, and what the
 /// people who checked it found. It belongs above anything that leads to a

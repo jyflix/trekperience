@@ -18,6 +18,10 @@ import '../support/whole_app.dart';
 /// writes down whatever goes wrong: exceptions, things that do not fit, buttons
 /// without a name or too small to hit.
 void main() {
+  // Or every letter is a wide square, and text that fits on a phone does not
+  // fit here.
+  setUpAll(loadFonts);
+
   const looks = <({String name, bool dark, bool still, double text, Size size})>[
     (name: 'by day', dark: false, still: false, text: 1, size: Size(390, 844)),
     (name: 'in the dark', dark: true, still: false, text: 1, size: Size(360, 720)),
@@ -211,6 +215,10 @@ Future<void> _walk(WholeApp app, Iterable<String> paths) async {
     for (final path in paths) {
       where = path;
       await app.go(path);
+      // A link that leads nowhere ends on a tab that was scrolled before. Rows
+      // half under its header would count as too small.
+      _pageOf(tester)?.jumpTo(0);
+      await tester.pump(const Duration(milliseconds: 600));
       for (final guideline in [iOSTapTargetGuideline, labeledTapTargetGuideline]) {
         final verdict = await guideline.evaluate(tester);
         if (!verdict.passed) {
@@ -233,13 +241,7 @@ Future<void> _walk(WholeApp app, Iterable<String> paths) async {
 /// Lists build as they scroll, so what is further down has to come into view
 /// before it can go wrong.
 Future<void> _scrollThrough(WidgetTester tester) async {
-  final pages = [
-    for (final element in find.byType(Scrollable).hitTestable().evaluate())
-      if ((element as StatefulElement).state case final ScrollableState state
-          when state.position.axis == Axis.vertical && state.position.hasContentDimensions)
-        state.position,
-  ]..sort((a, b) => b.viewportDimension.compareTo(a.viewportDimension));
-  final page = pages.firstOrNull;
+  final page = _pageOf(tester);
   if (page == null) return;
   for (var step = 0; step < 14 && page.pixels < page.maxScrollExtent; step++) {
     page.jumpTo(math.min(page.maxScrollExtent, page.pixels + page.viewportDimension * .8));
@@ -247,4 +249,15 @@ Future<void> _scrollThrough(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 400));
     if (!page.hasContentDimensions) return;
   }
+}
+
+/// The largest thing that scrolls up and down.
+ScrollPosition? _pageOf(WidgetTester tester) {
+  final pages = [
+    for (final element in find.byType(Scrollable).hitTestable().evaluate())
+      if ((element as StatefulElement).state case final ScrollableState state
+          when state.position.axis == Axis.vertical && state.position.hasContentDimensions)
+        state.position,
+  ]..sort((a, b) => b.viewportDimension.compareTo(a.viewportDimension));
+  return pages.firstOrNull;
 }

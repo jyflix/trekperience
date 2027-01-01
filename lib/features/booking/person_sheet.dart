@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/person_questions.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/mobile_entry.dart';
 import '../../data/store/session.dart';
 import '../../domain/domain.dart';
 import 'booking_draft.dart';
@@ -59,20 +61,14 @@ class _PersonFormState extends ConsumerState<_PersonForm> {
       _ => '',
     },
   );
-  late final _phone = TextEditingController(text: _digits(widget.person?.phone ?? ''));
+  late final _phone = TextEditingController(
+    text: groupMobile(mobileDigits(widget.person?.phone ?? '')),
+  );
   late String? _blood = widget.person?.bloodGroup;
   final _ageFocus = FocusNode(), _phoneFocus = FocusNode();
   String? _nameError, _ageError, _phoneError;
 
-  static const _bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-
   bool get _isMe => widget.person?.isSelf ?? false;
-
-  /// The ten digits someone would type, without the country code.
-  static String _digits(String phone) {
-    final digits = phone.replaceAll(RegExp(r'\D'), '');
-    return digits.length == 12 && digits.startsWith('91') ? digits.substring(2) : digits;
-  }
 
   @override
   void dispose() {
@@ -87,9 +83,9 @@ class _PersonFormState extends ConsumerState<_PersonForm> {
   void _save() {
     final name = _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
     final age = int.tryParse(_age.text) ?? 0;
-    final typed = _phone.text.trim();
+    final typed = mobileDigits(_phone.text);
     // A number from the profile or an earlier booking stays as it is.
-    final kept = widget.person != null && typed == _digits(widget.person!.phone);
+    final kept = widget.person != null && typed == mobileDigits(widget.person!.phone);
     final phone = typed.isEmpty ? '' : (kept ? widget.person!.phone : normalisePhone(typed));
     setState(() {
       _nameError = !_isMe && name.length < 2 ? 'Write the name as it is on the photo ID.' : null;
@@ -97,7 +93,7 @@ class _PersonFormState extends ConsumerState<_PersonForm> {
       _phoneError = _isMe
           ? null
           : phone == null
-          ? 'Enter a 10-digit Indian mobile number.'
+          ? mobileProblem(typed)
           : phone.isEmpty && age >= adultAge
           ? 'The leader rings this number when somebody is missing.'
           : null;
@@ -157,35 +153,16 @@ class _PersonFormState extends ConsumerState<_PersonForm> {
         ),
         if (!_isMe) ...[
           const SizedBox(height: 16),
-          Entry(
+          MobileEntry(
             label: minor ? 'Phone, if they have one' : 'Phone',
             controller: _phone,
             focusNode: _phoneFocus,
-            prefix: '+91',
-            hint: '10 digits',
             error: _phoneError,
-            keyboard: TextInputType.phone,
-            autofill: const [AutofillHints.telephoneNumberNational],
-            formatters: [FilteringTextInputFormatter.digitsOnly],
-            action: TextInputAction.done,
             onSubmitted: (_) => _save(),
           ),
         ],
         const SizedBox(height: 16),
-        Text('Blood group, if known', style: Type.smallStrong.ink(context)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final group in _bloodGroups)
-              PickChip(
-                label: group.replaceFirst('-', '−'),
-                picked: _blood == group,
-                onTap: () => setState(() => _blood = _blood == group ? null : group),
-              ),
-          ],
-        ),
+        BloodGroupPicks(picked: _blood, onPick: (group) => setState(() => _blood = group)),
         const SizedBox(height: 22),
         SunButton(label: widget.isNew ? 'Add to the booking' : 'Save', onPressed: _save),
         if (!widget.isNew) ...[

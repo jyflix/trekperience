@@ -365,6 +365,16 @@ void main() {
       expect(find.text(closedBecause(over)!), findsOneWidget);
     });
 
+    testWidgets('a tool opened by a link still has a way out', (tester) async {
+      final app = await WholeApp.start(tester, as: _stanzin);
+      for (final tool in [Routes.scan, Routes.health(_out), Routes.headcount(_out)]) {
+        await app.go(tool, 2);
+        await _tap(tester, find.byIcon(Icons.arrow_back_rounded).hitTestable().last);
+        await letSettle(tester);
+        expect(find.byType(FieldScreen).hitTestable(), findsOneWidget, reason: tool);
+      }
+    });
+
     testWidgets('a batch that has not begun has nobody to count', (tester) async {
       final read = await pumpScreen(tester, const SizedBox(), as: _stanzin);
       final next = read.read(nextBatchProvider)!;

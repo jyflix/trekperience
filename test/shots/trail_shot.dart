@@ -22,6 +22,7 @@ import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/trail/altitude_check_screen.dart';
 import 'package:trekperience/features/trail/compass_maths.dart';
 import 'package:trekperience/features/trail/compass_screen.dart';
+import 'package:trekperience/features/trail/compass_sensor.dart';
 import 'package:trekperience/features/trail/lantern_screen.dart';
 import 'package:trekperience/features/trail/sos_screen.dart';
 import 'package:trekperience/features/trail/trail_plan.dart';
@@ -620,6 +621,16 @@ void main() {
   });
 
   testWidgets('compass missing', (tester) async {
+    await pumpScreen(
+      tester,
+      const CompassScreen(),
+      overrides: [
+        compassProvider.overrideWithValue(
+          () => Stream.value(const CompassReading(heading: 0, fieldUt: 0, isSettled: false)),
+        ),
+      ],
+    );
+    await shoot(tester, 'compass_unsettled');
     await pumpScreen(tester, const CompassScreen(), as: null);
     await _play(tester, 3);
     await shoot(tester, 'compass_missing');

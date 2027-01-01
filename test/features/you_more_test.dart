@@ -12,6 +12,7 @@ import 'package:trekperience/data/store/posts.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/domain/domain.dart';
+import 'package:trekperience/features/intro/onboarding_screen.dart';
 import 'package:trekperience/features/you/call_board.dart';
 import 'package:trekperience/features/you/call_sign.dart';
 import 'package:trekperience/features/you/credits_screen.dart';
@@ -270,7 +271,13 @@ void main() {
       await reach(tester, find.text('Watch the welcome again'));
       await tester.tap(find.text('Watch the welcome again'));
       await letSettle(tester);
-      expect(app.at, Routes.welcome);
+      expect(app.at, Routes.welcomeAgain);
+      expect(find.byType(OnboardingScreen), findsOne);
+      expect(app.container.read(sessionProvider).isSignedIn, isTrue);
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await letSettle(tester);
+      expect(app.at, Routes.settings);
+      expect(app.container.read(sessionProvider).userId, 'u-ananya');
     });
 
     testWidgets('signing out leads to the door', (tester) async {

@@ -63,14 +63,15 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 
 - `TrailPage({title, lede, children, actions, bottom, spacing, controller})`: every pushed screen. Back button, big title that shrinks into the bar, margin of `Space.gutter`.
 - `TabPage({title, lede, children, slivers, header, actions, onRefresh})`: the root of a tab. It leaves room for the ridge bar. It shows a back button by itself when it was opened as a page. Pass a `SceneHeader` as `header` for a diorama on top, `onRefresh` for the sunrise pull.
-- `SceneHeader({scene, title, kicker, detail, actions, hour, height, foot, trekker, moonPhase, onBack, wrapScene})`: a sliver. A scene that folds into a slim bar; the page cuts into it as the nearest ridge.
+- `SceneHeader({scene, title, kicker, detail, actions, hour, height, foot, trekker, moonPhase, onBack, wrapScene})`: a sliver. A scene that folds into a slim bar; the page cuts into it as the nearest ridge. It also sets the status bar icons.
+- `sceneBars(scene, [hour])`: status bar icons for any other scene that reaches the top of the screen, as the value of an `AnnotatedRegion`.
 - `RidgeEdge({color, seed})`: that same ridge line, for any other place where a diorama meets the page. Lay it over the scene's lower edge; never let a scene end in a straight cut.
-- `BottomDock`, `SectionTitle(title, {action, onAction})`, `Panel({child, onTap, color})`, `RowGroup(children: [TrailRow(...)])`, `TrailRow({title, detail, icon, leading, trailing, onTap, danger})`, `Figure({value, unit, label})`, `EmptyState({title, message, action, onAction, scene})`.
+- `BottomDock`, `SectionTitle(title, {action, onAction})` (the action goes below when both do not fit), `Panel({child, onTap, color})`, `RowGroup(children: [TrailRow(...)])`, `TrailRow({title, detail, icon, leading, trailing, onTap, danger})`, `Figure({value, unit, label})`, `EmptyState({title, message, action, onAction, scene})`.
 - `showTrailSheet(context, title:, builder:, tall:)` for choices and short forms, `showToast(context, message, {icon, action, onAction})`.
 
 ### Controls (`core/ui/controls.dart`)
 
-`SunButton`, `QuietButton`, `RoundAction({icon, label, onPressed, onScene, active, badge})`, `PickChip({label, picked, onTap, icon})`, `Tag(label, {tone, icon})`, `Segments<T>({options, value, onChanged})`, `Entry({label, controller, hint, help, error, prefix, keyboard, lines})`, `CountStepper`. For switches use Material's `Switch` in a `TrailRow.trailing`; it is themed.
+`SunButton`, `QuietButton`, `RoundAction({icon, label, onPressed, onScene, active, badge})`, `PickChip({label, picked, onTap, icon})`, `Tag(label, {tone, icon})`, `Segments<T>({options, value, onChanged})` (turns into wrapping chips when a word does not fit), `Entry({label, controller, hint, help, error, prefix, keyboard, lines})`, `CountStepper`, `Picks<T>({label, options, isPicked, onPick, error, more})` (`core/ui/picks.dart`) for a question answered with chips, `MobileEntry({label, controller, error, help, isMine})` (`core/ui/mobile_entry.dart`) for an Indian mobile number, with `mobileDigits` and `mobileProblem` to read and check it. `RelationPicks` and `BloodGroupPicks` (`common/person_questions.dart`) ask the two questions every form about a person has. For switches use Material's `Switch` in a `TrailRow.trailing`; it is themed.
 
 ### Milestones (`core/ui/milestone.dart`)
 
@@ -81,14 +82,16 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 
 ### Treks (`common/`)
 
-- `TrekStone({trek, width, height, note, noteTone})`: the signature card. Opening it grows the scene into the trek page. A closed trek says so by itself when there is no other `note`.
+- `TrekStone({trek, width, height, note, noteTone, canSave})`: the signature card, with the heart on its shoulder. Opening it grows the scene into the trek page. A closed trek says so by itself when there is no other `note`.
+- `Shouldered({child, badge})`, `StoneBadge`, `StoneHeart` (`common/stone_badge.dart`): a round button on the shoulder of any other stone.
+- `AccessNote(trek, {lines})`: whether a trek can be walked, as of which day, and why. `showReviewSheet(context, trek, {mine})`: the one place to write or change a review.
 - `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin. `noteFor` is `(Trek) => ({String text, Tone tone})?`, for example `(t) => (text: '3 seats left', tone: Tone.warn)`.
 - `TrekLine({trek, onTap, trailing, detail})`: one line, for results and pickers.
 - `TrekFacts(trek:)`, `AltitudeFigure(metres)`, `SaveButton(trekId:)`, `pickTrek(context, {title, where})`.
 - `SceneHero.page(trekId:, scene:, child:)` on the trek page, so the card's scene lands there.
 - `role.scene` (`common/role_scene.dart`), `showAccountSwitcher(context)`.
 - `Announcements({padding})`: admin banners, for home screens. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
-- `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split.
+- `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split, and with `lines: null` they take as many lines as they need.
 - `TrailMark({height, t})` (`core/ui/trail_mark.dart`): the app's own mark. `t` paints it from nothing to done.
 
 ### Scenery and maps
@@ -101,6 +104,8 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 `ColumnChart(bars:)`, `RankedBars(rows:)`, `RingGauge({value, child})`, `Sparkline(values:)`, `ElevationProfile({points, progress, onScrub, feet, compact, compareWith})`. They draw themselves in when they appear. One axis only, one measure per chart. Series colours come from `ChartTones.of(context)` in order; status colours are for status.
 
 ### Motion (`core/motion/`)
+
+`Grow({child, duration, alignment})` instead of `AnimatedSize`, and `transitionBuilder: plainFade` on every `AnimatedSwitcher` without a transition of its own. Flutter's own break with reduced motion and when somebody goes there and back quickly. A test looks for both.
 
 `Ascend`, `Reveal(builder: (context, t))`, `Pressable({onTap, onLongPress, label, selected, depth, focusRadius})` for anything tappable, `RollingNumber(value, {style, prefix, suffix})`, `SlideToConfirm({label, onConfirmed})` for money and anything hard to undo, `HoldToConfirm({onConfirmed, child})` for SOS, `PrayerFlags()` (Himalaya) and `PetalFall()` (`buransh` for the Himalaya, `genda` elsewhere) to celebrate, `SunRefresh` (first sliver, or right after a pinned one), `TrailLoader({label})` for waiting, `Landing(builder: (context, landed))` to hold back what a flying hero would cover until it has landed (`SceneHeader` does this by itself when it has a `wrapScene`).
 

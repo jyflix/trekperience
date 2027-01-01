@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
-import 'grow.dart';
 
 /// Where a message is written, with a few that are ready to go.
 class RoomComposer extends StatefulWidget {

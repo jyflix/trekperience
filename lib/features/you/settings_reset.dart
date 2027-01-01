@@ -21,7 +21,7 @@ Future<void> showResetSheet(BuildContext context) => showTrailSheet<void>(
           title: 'This goes, for every account',
           lines: [
             'Trips you booked, and bills you split',
-            'Walks, notes and stamps you added',
+            'Walks, notes, photos and stamps you added',
             'Posts, comments, reviews and messages',
             'Changes to profiles and roles',
           ],

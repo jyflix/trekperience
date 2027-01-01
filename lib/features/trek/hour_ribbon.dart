@@ -11,7 +11,6 @@ import '../../core/theme/type.dart';
 import '../../core/util/format.dart';
 import '../../data/weather/weather.dart';
 import 'sun_time.dart';
-import 'weather_words.dart';
 import 'word_cache.dart';
 
 /// One day from midnight to midnight: its sky from left to right, and how the
@@ -113,8 +112,8 @@ String hourInWords(WeatherDay day, double clock) {
   final now = weatherAt(day, clock);
   final feels = now.feelsC.round() == now.tempC.round()
       ? ''
-      : ', feels like ${degrees(now.feelsC)}';
-  return 'about ${degrees(now.tempC)}$feels';
+      : ', feels like ${Format.degrees(now.feelsC)}';
+  return 'about ${Format.degrees(now.tempC)}$feels';
 }
 
 class _RibbonPainter extends CustomPainter {
@@ -241,7 +240,7 @@ class _RibbonPainter extends CustomPainter {
 
     // The degrees ride along, on whichever side has room.
     final label = words.of(
-      degrees(weatherAt(day, clock).tempC),
+      Format.degrees(weatherAt(day, clock).tempC),
       Type.figure(20).tint(Colors.white),
       scaler: scaler,
     );

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_note.dart';
 import '../../common/tell_home.dart';
 import '../../common/trek_picker.dart';
 import '../../common/units.dart';
@@ -24,7 +24,6 @@ import '../../data/store/guard.dart';
 import '../../data/store/users.dart';
 import '../../data/weather/sun_times.dart';
 import '../../domain/domain.dart';
-import 'access_note.dart';
 import 'gps_note.dart';
 import 'night_sky_tile.dart';
 import 'sos_button.dart';
@@ -80,30 +79,27 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
     final offer = ref.watch(trailOfferProvider);
     final now = ref.watch(clockProvider)();
     final hour = now.hour + now.minute / 60;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: sceneBars(offer?.trek.scene ?? EmptyState.quiet, hour),
-      child: TabPage(
-        header: SceneHeader(
-          scene: offer?.trek.scene ?? EmptyState.quiet,
-          hour: hour,
-          moonPhase: moonPhaseAt(now),
-          height: 262,
-          trekker: offer == null ? null : .07,
-          kicker: offer == null
-              ? null
-              : Text(offer.trek.devanagari, style: Type.hindi(15, weight: 620)),
-          title: offer?.trek.name ?? 'Where to today?',
-          detail: offer == null ? null : _whose(offer),
-          actions: const [SosButton()],
-          foot: offer == null ? null : _AnotherTrek(onTap: _pick),
-        ),
-        children: [
-          const SizedBox(height: 10),
-          const OpenSosLine(),
-          if (offer == null) ..._nothingPlanned() else ..._planned(offer),
-          ReachTiles(trekId: offer?.trek.id, over: offer?.trek.name),
-        ],
+    return TabPage(
+      header: SceneHeader(
+        scene: offer?.trek.scene ?? EmptyState.quiet,
+        hour: hour,
+        moonPhase: moonPhaseAt(now),
+        height: 262,
+        trekker: offer == null ? null : .07,
+        kicker: offer == null
+            ? null
+            : Text(offer.trek.devanagari, style: Type.hindi(15, weight: 620)),
+        title: offer?.trek.name ?? 'Where to today?',
+        detail: offer == null ? null : _whose(offer),
+        actions: const [SosButton()],
+        foot: offer == null ? null : _AnotherTrek(onTap: _pick),
       ),
+      children: [
+        const SizedBox(height: 10),
+        const OpenSosLine(),
+        if (offer == null) ..._nothingPlanned() else ..._planned(offer),
+        ReachTiles(trekId: offer?.trek.id, over: offer?.trek.name),
+      ],
     );
   }
 

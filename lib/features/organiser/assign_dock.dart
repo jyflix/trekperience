@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/motion.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -80,10 +80,7 @@ class AssignDock extends StatelessWidget {
             ConstrainedBox(
               // Long papers and large letters scroll; the batches stay in view.
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .3),
-              child: AnimatedSize(
-                duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-                curve: Motion.ascend,
-                alignment: Alignment.topCenter,
+              child: Grow(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 0),
                   child: _words(context),

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
@@ -9,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -236,98 +236,95 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     final now = ref.watch(clockProvider)();
     final hour = plan.start.hour + plan.start.minute / 60;
     final me = ref.watch(currentUserProvider);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: sceneBars(day.trek.scene, hour),
-      child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  // The light in the scene is the light they will walk in.
-                  TweenAnimationBuilder(
-                    tween: Tween(end: hour),
-                    duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-                    builder: (context, hour, _) => _header(plan, hour, now),
+    return Scaffold(
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                // The light in the scene is the light they will walk in.
+                TweenAnimationBuilder(
+                  tween: Tween(end: hour),
+                  duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+                  builder: (context, hour, _) => _header(plan, hour, now),
+                ),
+                SliverPadding(
+                  padding: Space.page.copyWith(bottom: 32),
+                  sliver: SliverList.list(
+                    children: Ascend.all([
+                      if (widget.days.length > 1)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: Segments(
+                            options: {widget.days.first: 'Today', widget.days.last: 'Tomorrow'},
+                            value: day.number,
+                            onChanged: widget.onDay,
+                          ),
+                        ),
+                      if (plan.turnBy != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: Segments(
+                            options: const {_Hand.start: 'Start', _Hand.turn: 'Turn round'},
+                            value: _hand,
+                            onChanged: (hand) => setState(() => _hand = hand),
+                          ),
+                        ),
+                      _dial(plan),
+                      const SizedBox(height: 20),
+                      _Consequences(plan, hand: _hand),
+                      if (!_isOwn) ..._parts(),
+                      KeyedSubtree(key: _cardKey, child: const SizedBox(height: 30)),
+                      if (_isOwn && !isUp)
+                        ..._ownWords(text)
+                      else ...[
+                        BriefingCard(
+                          text: text,
+                          author: me?.name ?? '',
+                          role: me?.role ?? Role.leader,
+                          isPinned: isUp,
+                          state: isUp
+                              ? 'Pinned ${Format.ago(posted.at, now)}'
+                              : 'This is what they will see',
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: QuietButton(
+                            label: isUp ? 'Write it again' : 'Change the wording',
+                            icon: Icons.edit_outlined,
+                            onPressed: () => setState(() {
+                              if (isUp) {
+                                _isOwn = false;
+                              } else {
+                                _own.text = text;
+                                _isOwn = true;
+                              }
+                            }),
+                          ),
+                        ),
+                      ],
+                    ]),
                   ),
-                  SliverPadding(
-                    padding: Space.page.copyWith(bottom: 32),
-                    sliver: SliverList.list(
-                      children: Ascend.all([
-                        if (widget.days.length > 1)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 20),
-                            child: Segments(
-                              options: {widget.days.first: 'Today', widget.days.last: 'Tomorrow'},
-                              value: day.number,
-                              onChanged: widget.onDay,
-                            ),
-                          ),
-                        if (plan.turnBy != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 20),
-                            child: Segments(
-                              options: const {_Hand.start: 'Start', _Hand.turn: 'Turn round'},
-                              value: _hand,
-                              onChanged: (hand) => setState(() => _hand = hand),
-                            ),
-                          ),
-                        _dial(plan),
-                        const SizedBox(height: 20),
-                        _Consequences(plan, hand: _hand),
-                        if (!_isOwn) ..._parts(),
-                        KeyedSubtree(key: _cardKey, child: const SizedBox(height: 30)),
-                        if (_isOwn && !isUp)
-                          ..._ownWords(text)
-                        else ...[
-                          BriefingCard(
-                            text: text,
-                            author: me?.name ?? '',
-                            role: me?.role ?? Role.leader,
-                            isPinned: isUp,
-                            state: isUp
-                                ? 'Pinned ${Format.ago(posted.at, now)}'
-                                : 'This is what they will see',
-                          ),
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: QuietButton(
-                              label: isUp ? 'Write it again' : 'Change the wording',
-                              icon: Icons.edit_outlined,
-                              onPressed: () => setState(() {
-                                if (isUp) {
-                                  _isOwn = false;
-                                } else {
-                                  _own.text = text;
-                                  _isOwn = true;
-                                }
-                              }),
-                            ),
-                          ),
-                        ],
-                      ]),
-                    ),
+                ),
+              ],
+            ),
+          ),
+          BottomDock(
+            child: isUp
+                ? SunButton(
+                    label: 'Open the room',
+                    icon: Icons.forum_outlined,
+                    onPressed: () => context.push(Routes.room(widget.batch.id)),
+                  )
+                : SunButton(
+                    label: posted == null ? 'Pin it in the room' : 'Pin the new version',
+                    icon: Icons.push_pin_outlined,
+                    onPressed: text.isEmpty ? null : () => _pin(text),
                   ),
-                ],
-              ),
-            ),
-            BottomDock(
-              child: isUp
-                  ? SunButton(
-                      label: 'Open the room',
-                      icon: Icons.forum_outlined,
-                      onPressed: () => context.push(Routes.room(widget.batch.id)),
-                    )
-                  : SunButton(
-                      label: posted == null ? 'Pin it in the room' : 'Pin the new version',
-                      icon: Icons.push_pin_outlined,
-                      onPressed: text.isEmpty ? null : () => _pin(text),
-                    ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -449,10 +446,7 @@ class _Consequences extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
-    return AnimatedSize(
-      duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-      curve: Motion.ascend,
-      alignment: Alignment.topCenter,
+    return Grow(
       child: Semantics(
         liveRegion: true,
         child: Column(

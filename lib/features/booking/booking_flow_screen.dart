@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/attempt.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/ui/layout.dart';
 import '../../data/store/batches.dart';
@@ -132,7 +134,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     } on StoreRefusal catch (refusal) {
       _refused(refusal, batch);
     } on PermissionDenied catch (denied) {
-      showToast(context, '$denied');
+      showToast(context, deniedWords(denied), icon: Icons.lock_outline_rounded);
     }
     setState(() => _paying = false);
     return false;
@@ -163,6 +165,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     final stop = booked == null ? BookingStop.of(ref, trek) : null;
     return AnimatedSwitcher(
       duration: Motion.settle,
+      transitionBuilder: plainFade,
       child: booked != null
           ? BookingDone(booked)
           : stop != null

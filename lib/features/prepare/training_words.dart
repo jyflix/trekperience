@@ -58,7 +58,7 @@ class TrainingWords {
   /// What cannot be done any more, and what to do about that.
   String? get shortfall => plan.missed.isEmpty || trek == null
       ? null
-      : '${_capital(_weeks([for (final week in plan.missed) week.number]))} will not fit before you '
+      : '${Format.capital(_weeks([for (final week in plan.missed) week.number]))} will not fit before you '
             'leave. Be honest with yourself about the test below, and talk to your leader if you '
             'are not there yet.';
 
@@ -72,8 +72,6 @@ class TrainingWords {
     (:final from, :final to) => Format.range(today.plusDays(from), today.plusDays(to)),
     null => null,
   };
-
-  static String _capital(String text) => text[0].toUpperCase() + text.substring(1);
 
   /// "week 2", "weeks 2 and 8", "weeks 3 to 7", "weeks 1, 2 and 8".
   static String _weeks(List<int> numbers) {

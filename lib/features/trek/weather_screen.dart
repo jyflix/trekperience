@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/scene_spec.dart';
@@ -272,6 +273,7 @@ class _ChangingSky extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
     duration: const Duration(milliseconds: 900),
+    transitionBuilder: plainFade,
     layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
     child: KeyedSubtree(key: ValueKey(air), child: child),
   );

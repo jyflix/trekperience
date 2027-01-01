@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/mobile_entry.dart';
 import '../../data/store/session.dart' show normalisePhone;
 import '../../domain/domain.dart';
-import 'mobile_entry.dart';
 
 /// Which answer a remark belongs to.
 enum ProfileField { name, city, contact, relation, contactPhone }
@@ -16,7 +16,9 @@ class ProfileDraft {
       city = TextEditingController(text: me.city),
       bio = TextEditingController(text: me.bio),
       contact = TextEditingController(text: me.emergency?.name),
-      contactPhone = TextEditingController(text: inFives(me.emergency?.phone ?? '')),
+      contactPhone = TextEditingController(
+        text: groupMobile(mobileDigits(me.emergency?.phone ?? '')),
+      ),
       health = TextEditingController(text: me.healthNote),
       relation = me.emergency?.relation ?? '',
       blood = me.bloodGroup,
@@ -50,7 +52,7 @@ class ProfileDraft {
     languages: languages,
     experience: experience,
     fitness: fitness,
-    bloodGroup: blood,
+    bloodGroup: () => blood,
     healthNote: health.text.trim(),
     emergency: contact.text.trim().isEmpty && contactPhone.text.trim().isEmpty
         ? null
@@ -70,7 +72,7 @@ class ProfileDraft {
 
   /// What was there may stay, even the made-up number of a sample person.
   bool get _isOldNumber =>
-      me.emergency != null && tenDigits(contactPhone.text) == tenDigits(me.emergency!.phone);
+      me.emergency != null && mobileDigits(contactPhone.text) == mobileDigits(me.emergency!.phone);
 
   /// Everything that keeps this from being saved, in words that say what to do.
   Map<ProfileField, String> get problems => {
@@ -87,11 +89,11 @@ class ProfileDraft {
 
   String? get _numberProblem {
     if (_isOldNumber) return null;
-    final digits = tenDigits(contactPhone.text);
-    if (digits.isNotEmpty && digits == tenDigits(me.phone)) {
+    final digits = mobileDigits(contactPhone.text);
+    if (digits.isNotEmpty && digits == mobileDigits(me.phone)) {
       return 'That is your own number. Give the number of someone at home.';
     }
-    return mobileFault(digits);
+    return mobileProblem(digits);
   }
 
   void dispose() {

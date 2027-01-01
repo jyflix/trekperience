@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/person.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -13,7 +14,6 @@ import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'access.dart';
 import 'byline.dart';
-import 'grow.dart';
 import 'post_actions.dart';
 import 'post_menu.dart';
 import 'post_picture.dart';
@@ -271,6 +271,7 @@ class Company extends ConsumerWidget {
     ]);
     final be = others.length == 1 ? 'is' : 'are';
     return Grow(
+      duration: Motion.settle,
       child: !inIt
           ? const SizedBox(width: double.infinity)
           : Padding(

@@ -14,7 +14,6 @@ import '../../domain/domain.dart';
 import 'dak_road.dart';
 import 'home_window.dart';
 import 'role_words.dart';
-import 'sides.dart';
 import 'showing_now.dart';
 import 'starting_points.dart';
 
@@ -145,7 +144,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
       children: [
         IgnorePointer(
           ignoring: _sending,
-          child: Sides(
+          child: Segments(
             options: {false: 'Write', true: up == 0 ? 'Showing' : 'Showing, $up'},
             value: _showing,
             onChanged: (showing) => _turnTo(showing: showing),

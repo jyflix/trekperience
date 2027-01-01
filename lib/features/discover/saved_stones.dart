@@ -1,8 +1,8 @@
-
 import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/stone_badge.dart';
 import '../../common/trek_stone.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/motion.dart';
@@ -13,7 +13,6 @@ import '../../core/ui/controls.dart' show Tone;
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'saved_ground.dart';
-import 'stone_badge.dart';
 import 'trek_status.dart';
 
 /// Saved treks standing in rows. The chosen ones step forward and the rest

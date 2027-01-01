@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/attempt.dart';
 import '../../core/motion/confirm.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/rolling_number.dart';
@@ -11,7 +12,6 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
-import '../../data/store/guard.dart';
 import '../../domain/domain.dart';
 import 'refund_slope.dart';
 import 'trip_words.dart';
@@ -53,11 +53,12 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
   String? _refusal;
 
   Future<bool> _cancel() async {
-    final int refund;
-    try {
+    late final int refund;
+    final refusal = refusalOf(() {
       refund = ref.read(bookingsProvider.notifier).cancel(widget.trip.booking.id);
-    } on StoreRefusal catch (refusal) {
-      setState(() => _refusal = refusal.message);
+    });
+    if (refusal != null) {
+      setState(() => _refusal = refusal);
       return false;
     }
     // Long enough to see the slide finish.

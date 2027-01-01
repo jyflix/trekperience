@@ -21,7 +21,6 @@ import 'city_sheet.dart';
 import 'compose_card.dart';
 import 'compose_picture.dart';
 import 'draft.dart';
-import 'few_picks.dart';
 import 'just_shared.dart';
 import 'photos.dart';
 import 'send_off.dart';
@@ -302,7 +301,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
             onPressed: _done ? null : _share,
           ),
           children: [
-            FewPicks(
+            Segments(
               options: {
                 PostKind.story.name: 'Story',
                 PostKind.question.name: 'Question',

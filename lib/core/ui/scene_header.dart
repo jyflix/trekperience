@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../motion/landing.dart';
@@ -10,8 +11,18 @@ import '../scenery/noise.dart' show clamp01, lerp;
 import '../scenery/scene_spec.dart';
 import '../theme/palette.dart';
 import '../theme/space.dart';
+import '../theme/theme.dart';
 import '../theme/type.dart';
 import 'controls.dart';
+import 'snug_text.dart';
+
+/// Status bar icons that stay legible over [scene] at [hour], or at its own
+/// hour. [SceneHeader] sees to it by itself; this is for any other scene that
+/// reaches the top of the screen.
+SystemUiOverlayStyle sceneBars(SceneSpec scene, [double? hour]) =>
+    Light.at(hour ?? scene.hour, scene.air).wantsWhiteText
+    ? TrailTheme.overScene
+    : TrailTheme.overPale;
 
 /// A diorama at the top of a page that folds into a slim bar as you scroll.
 ///
@@ -136,149 +147,151 @@ class _Delegate extends SliverPersistentHeaderDelegate {
         moonPhase: h.moonPhase,
       ),
     );
-    return Material(
-      type: MaterialType.transparency,
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.25,
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              top: -shrink * .42,
-              left: 0,
-              right: 0,
-              height: maxExtent,
-              child: h.wrapScene?.call(diorama) ?? diorama,
-            ),
-            // Keeps text readable over any sky, and turns the closed bar into
-            // a strip of that sky.
-            Positioned.fill(
-              child: _arriving(
-                IgnorePointer(
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      // Only behind the words: a wash over the whole sky would
-                      // take the sunrise out of it.
-                      gradient: RadialGradient(
-                        center: const Alignment(-.85, -.62),
-                        radius: .95,
-                        colors: [
-                          (white ? const Color(0xFF06182A) : Colors.white).withValues(
-                            alpha: lerp(.42, .12, t),
-                          ),
-                          (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                    child: ColoredBox(
-                      color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -1,
-              height: 30,
-              child: AnimatedBuilder(
-                animation: landed,
-                builder: (_, _) =>
-                    RidgeEdge(color: ridge, open: (1 - t) * landed.value, seed: h.scene.seed),
-              ),
-            ),
-            if (h.foot case final foot?)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: sceneBars(h.scene, h.hour),
+      child: Material(
+        type: MaterialType.transparency,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.25,
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
               Positioned(
-                left: Space.gutter,
-                right: Space.gutter,
-                bottom: 34 - shrink * .12,
+                top: -shrink * .42,
+                left: 0,
+                right: 0,
+                height: maxExtent,
+                child: h.wrapScene?.call(diorama) ?? diorama,
+              ),
+              // Keeps text readable over any sky, and turns the closed bar into
+              // a strip of that sky.
+              Positioned.fill(
                 child: _arriving(
                   IgnorePointer(
-                    ignoring: t > .4,
-                    child: Opacity(opacity: clamp01(1 - t * 2.2), child: foot),
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        // Only behind the words: a wash over the whole sky would
+                        // take the sunrise out of it.
+                        gradient: RadialGradient(
+                          center: const Alignment(-.85, -.62),
+                          radius: .95,
+                          colors: [
+                            (white ? const Color(0xFF06182A) : Colors.white).withValues(
+                              alpha: lerp(.42, .12, t),
+                            ),
+                            (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                      child: ColoredBox(
+                        color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            Positioned(
-              left: lerp(Space.gutter, left, t),
-              right: Space.gutter + (onBack == null ? beside : beside * t),
-              top: titleY,
-              child: _arriving(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (h.kicker case final kicker?)
-                      ClipRect(
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          heightFactor: 1 - t,
-                          child: Opacity(
-                            opacity: clamp01(1 - t * 2.4),
-                            child: DefaultTextStyle.merge(
-                              style: Type.smallStrong.copyWith(color: ink, shadows: glow),
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 3),
-                                child: kicker,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -1,
+                height: 30,
+                child: AnimatedBuilder(
+                  animation: landed,
+                  builder: (_, _) =>
+                      RidgeEdge(color: ridge, open: (1 - t) * landed.value, seed: h.scene.seed),
+                ),
+              ),
+              if (h.foot case final foot?)
+                Positioned(
+                  left: Space.gutter,
+                  right: Space.gutter,
+                  bottom: 34 - shrink * .12,
+                  child: _arriving(
+                    IgnorePointer(
+                      ignoring: t > .4,
+                      child: Opacity(opacity: clamp01(1 - t * 2.2), child: foot),
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: lerp(Space.gutter, left, t),
+                right: Space.gutter + (onBack == null ? beside : beside * t),
+                top: titleY,
+                child: _arriving(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (h.kicker case final kicker?)
+                        ClipRect(
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            heightFactor: 1 - t,
+                            child: Opacity(
+                              opacity: clamp01(1 - t * 2.4),
+                              child: DefaultTextStyle.merge(
+                                style: Type.smallStrong.copyWith(color: ink, shadows: glow),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 3),
+                                  child: kicker,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        h.title,
-                        maxLines: t > .55 ? 1 : 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Type.display.copyWith(
-                          color: ink,
-                          fontSize: lerp(30, 18, t),
-                          shadows: glow,
-                        ),
-                      ),
-                    ),
-                    if (h.detail case final detail?)
-                      Opacity(
-                        opacity: clamp01(1 - t * 2.4),
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 5),
-                          child: Text(
-                            detail,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
+                      Semantics(
+                        header: true,
+                        child: SnugText(
+                          h.title,
+                          lines: t > .55 ? 1 : 2,
+                          style: Type.display.copyWith(
+                            color: ink,
+                            fontSize: lerp(30, 18, t),
+                            shadows: glow,
                           ),
                         ),
                       ),
-                  ],
+                      if (h.detail case final detail?)
+                        Opacity(
+                          opacity: clamp01(1 - t * 2.4),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(
+                              detail,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              top: top + 8,
-              left: Space.gutter,
-              right: Space.gutter,
-              child: _arriving(
-                Row(
-                  children: [
-                    if (onBack case final back?)
-                      RoundAction(
-                        icon: Icons.arrow_back_rounded,
-                        label: 'Back',
-                        onPressed: back,
-                        onScene: true,
-                      ),
-                    const Spacer(),
-                    for (final a in h.actions) ...[const SizedBox(width: 8), a],
-                  ],
+              Positioned(
+                top: top + 8,
+                left: Space.gutter,
+                right: Space.gutter,
+                child: _arriving(
+                  Row(
+                    children: [
+                      if (onBack case final back?)
+                        RoundAction(
+                          icon: Icons.arrow_back_rounded,
+                          label: 'Back',
+                          onPressed: back,
+                          onScene: true,
+                        ),
+                      const Spacer(),
+                      for (final a in h.actions) ...[const SizedBox(width: 8), a],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

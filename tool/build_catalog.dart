@@ -163,17 +163,21 @@ ${_list(t, 'permits').map((p) => '      Permit(name: ${_s(p['name'])}, where: ${
 String _week(_Json entry) {
   final week = entry['value']! as _Json;
   final n = week['week'];
+  // Two walks in one week still need a tick each.
+  final seen = <Object?, int>{};
   final sessions = _list(week, 'sessions').map((s) {
+    final type = s['type'];
+    final nth = seen.update(type, (n) => n + 1, ifAbsent: () => 1);
     final load = (s['loadKg'] as num?) ?? 0;
     final detail = load > 0 ? '${s['detail']} Carry $load kg.' : s['detail'];
-    final kind = switch (s['type']) {
+    final kind = switch (type) {
       'strength' => 'strength',
       'walk' => 'hike',
       _ => 'cardio',
     };
     return '''
       TrainingSession(
-        id: 'w$n-${s['type']}',
+        id: 'w$n-$type${nth == 1 ? '' : '-$nth'}',
         title: ${_s(s['title'])},
         detail: ${_s(detail)},
         minutes: ${s['minutes']},

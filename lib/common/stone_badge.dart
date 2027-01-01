@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../common/attempt.dart';
-import '../../core/motion/motion.dart';
-import '../../core/motion/pressable.dart';
-import '../../core/theme/palette.dart';
-import '../../data/store/treks.dart';
-import '../../domain/domain.dart';
+import '../core/motion/motion.dart';
+import '../core/motion/pressable.dart';
+import '../core/theme/palette.dart';
+import '../data/store/treks.dart';
+import '../domain/domain.dart';
+import 'attempt.dart';
 
 /// A stone with a round button on its shoulder. The arch leaves that corner
 /// free, so the button can be big enough for a finger and covers nothing.
+///
+/// What the eye sees leans two pixels out of the corner. What the finger hits
+/// stays inside it: a touch outside its parent never reaches a widget.
 class Shouldered extends StatelessWidget {
   const Shouldered({required this.badge, required this.child, super.key});
 
@@ -20,7 +23,15 @@ class Shouldered extends StatelessWidget {
     clipBehavior: Clip.none,
     children: [
       child,
-      Positioned(right: -6, top: -6, child: badge),
+      Positioned(
+        right: 0,
+        top: 0,
+        child: Transform.translate(
+          offset: const Offset(6, -6),
+          transformHitTests: false,
+          child: badge,
+        ),
+      ),
     ],
   );
 }
@@ -103,10 +114,3 @@ class StoneHeart extends ConsumerWidget {
     );
   }
 }
-
-/// For an `AnimatedSwitcher` whose child may come back before it has gone.
-///
-/// The fade it uses by default is keyed by its child, so going there and back
-/// in a hurry puts the same key on screen twice, which is an error.
-Widget plainFade(Widget child, Animation<double> opacity) =>
-    FadeTransition(opacity: opacity, child: child);

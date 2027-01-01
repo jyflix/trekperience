@@ -5,32 +5,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/catalog/training_data.dart';
 import '../../domain/domain.dart';
 
-/// One session of the plan, with the name its tick is kept under.
-@immutable
-class ClimbSession {
-  const ClimbSession(this.session, this.key);
-
-  final TrainingSession session;
-
-  /// The session's own id, made unique: the plan has two walks in week seven
-  /// that share one, and ticking a Saturday must not tick the Sunday.
-  final String key;
-}
-
 /// One week of training.
 @immutable
 class ClimbWeek {
-  const ClimbWeek(this.week, this.sessions, {required this.stepsBelow});
+  const ClimbWeek(this.week, {required this.stepsBelow});
 
   final TrainingWeek week;
-  final List<ClimbSession> sessions;
 
   /// Sessions in the weeks before this one.
   final int stepsBelow;
 
+  List<TrainingSession> get sessions => week.sessions;
   int get number => week.week;
   String get focus => week.focus;
-  int get minutes => sessions.fold(0, (sum, s) => sum + s.session.minutes);
+  int get minutes => sessions.fold(0, (sum, session) => sum + session.minutes);
 }
 
 /// The training plan against what somebody has done and when they leave.
@@ -50,24 +38,16 @@ class ClimbPlan {
   static final int steps = weeks.fold(0, (sum, week) => sum + week.sessions.length);
 
   static List<ClimbWeek> _read(List<TrainingWeek> plan) {
-    final seen = <String, int>{};
     final weeks = <ClimbWeek>[];
     var below = 0;
     for (final week in plan) {
-      final sessions = [
-        for (final session in week.sessions)
-          () {
-            final nth = seen.update(session.id, (n) => n + 1, ifAbsent: () => 1);
-            return ClimbSession(session, nth == 1 ? session.id : '${session.id}-$nth');
-          }(),
-      ];
-      weeks.add(ClimbWeek(week, sessions, stepsBelow: below));
-      below += sessions.length;
+      weeks.add(ClimbWeek(week, stepsBelow: below));
+      below += week.sessions.length;
     }
     return weeks;
   }
 
-  bool isDone(ClimbSession session) => done.contains(session.key);
+  bool isDone(TrainingSession session) => done.contains(session.id);
 
   int doneIn(ClimbWeek week) => week.sessions.where(isDone).length;
   bool isFinished(ClimbWeek week) => doneIn(week) == week.sessions.length;
@@ -77,7 +57,7 @@ class ClimbPlan {
   late final int minutes = [
     for (final week in weeks)
       for (final session in week.sessions)
-        if (isDone(session)) session.session.minutes,
+        if (isDone(session)) session.minutes,
   ].fold(0, (a, b) => a + b);
 
   bool get isComplete => climbed == steps;

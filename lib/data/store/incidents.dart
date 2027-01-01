@@ -87,6 +87,9 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
   /// Leave [batchId] out and the batch the person is walking with is filled in,
   /// so its leader hears too. A second SOS while the first is still open adds
   /// to it, newest position included, rather than splitting the rescue in two.
+  ///
+  /// [aboutIds] are the participants it is about, when that is somebody else on
+  /// the batch.
   Incident raise({
     required IncidentKind kind,
     Severity? severity,
@@ -96,6 +99,7 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
     double? lng,
     int? altitudeM,
     String note = '',
+    Iterable<String> aboutIds = const [],
   }) {
     guard.require(Permission.raiseSos);
     final reporter = peek(currentUserProvider);
@@ -107,6 +111,7 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
         lat: lat,
         lng: lng,
         altitudeM: altitudeM,
+        aboutIds: {...open.aboutIds, ..._onBatch(open.batchId, aboutIds)}.toList(),
         events: [
           ...open.events,
           _event(['Still needs help.', if (note.trim().isNotEmpty) note.trim()].join(' ')),
@@ -134,6 +139,7 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       lng: lng,
       altitudeM: altitudeM,
       note: note.trim(),
+      aboutIds: _onBatch(batch?.id, aboutIds),
       events: [
         _event(
           note.trim().isEmpty ? '${kind.label} raised' : note.trim(),
@@ -232,6 +238,16 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       );
     }
     return incident;
+  }
+
+  /// Those of [ids] who have a seat on the batch.
+  List<String> _onBatch(String? batchId, Iterable<String> ids) {
+    if (batchId == null || ids.isEmpty) return const [];
+    return [
+      for (final booking in peek(batchBookingsProvider(batchId)))
+        for (final person in booking.people)
+          if (ids.contains(person.id)) person.id,
+    ];
   }
 
   /// The batch someone is on the trail with at this moment.

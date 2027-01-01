@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,66 +49,60 @@ class LeaderIncidentsScreen extends StatelessWidget {
       ];
       final leads = ref.watch(guardProvider).can(Permission.handleBatchIncidents);
       final batch = leads ? ref.watch(currentBatchProvider) : null;
-      final hour = now.hour + now.minute / 60;
       final trekId = open.firstOrNull?.trekId ?? batch?.trekId ?? closed.firstOrNull?.trekId;
       final trek = trekId == null ? null : ref.watch(trekByIdProvider(trekId));
       final scene = trek?.scene ?? ref.watch(guardProvider).role.scene;
-      return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: sceneBars(scene, hour),
-        child: TabPage(
-          header: _header(context, ref, open, closed, trek, scene, now),
-          children: Ascend.all([
-            if (open.isEmpty)
-              Text(
-                leads
-                    ? 'Nothing is open on your batches. If something happens, raise it early: '
-                          'you can always close it again.'
-                    : 'Nothing you raised is open.',
-                style: Type.body.ink(context),
-              ),
-            for (final incident in open)
+      return TabPage(
+        header: _header(context, ref, open, closed, trek, scene, now),
+        children: Ascend.all([
+          if (open.isEmpty)
+            Text(
+              leads
+                  ? 'Nothing is open on your batches. If something happens, raise it early: '
+                        'you can always close it again.'
+                  : 'Nothing you raised is open.',
+              style: Type.body.ink(context),
+            ),
+          for (final incident in open)
+            Padding(
+              key: ValueKey(incident.id),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: OpenIncident(incident, now: now),
+            ),
+          const SizedBox(height: 16),
+          if (batch != null) ...[
+            QuietButton(
+              label: 'Raise an incident',
+              icon: Icons.emergency_outlined,
+              danger: true,
+              expand: true,
+              onPressed: () => raiseIncident(context, batch: batch),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'The safety desk and your organiser get a notice. You can move it on and close '
+              'it yourself.',
+              style: Type.small.soft(context),
+            ),
+          ] else ...[
+            if (leads)
               Padding(
-                key: ValueKey(incident.id),
                 padding: const EdgeInsets.only(bottom: 12),
-                child: OpenIncident(incident, now: now),
-              ),
-            const SizedBox(height: 16),
-            if (batch != null) ...[
-              QuietButton(
-                label: 'Raise an incident',
-                icon: Icons.emergency_outlined,
-                danger: true,
-                expand: true,
-                // From the tab's own context it would open under the tab bar.
-                onPressed: () =>
-                    raiseIncident(Navigator.of(context, rootNavigator: true).context, batch: batch),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'The safety desk and your organiser get a notice. You can move it on and close '
-                'it yourself.',
-                style: Type.small.soft(context),
-              ),
-            ] else ...[
-              if (leads)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    'You are not out with a batch today, so there is nobody to raise one for. '
-                    'For yourself there is the SOS.',
-                    style: Type.body.soft(context),
-                  ),
+                child: Text(
+                  'You are not out with a batch today, so there is nobody to raise one for. '
+                  'For yourself there is the SOS.',
+                  style: Type.body.soft(context),
                 ),
-              QuietButton(
-                label: 'Open the SOS',
-                icon: Icons.sos_rounded,
-                expand: true,
-                onPressed: () => context.push(Routes.sos),
               ),
-            ],
-            if (closed.isNotEmpty) ...[const SectionTitle('Closed'), ClosedIncidents(closed)],
-          ]),
-        ),
+            QuietButton(
+              label: 'Open the SOS',
+              icon: Icons.sos_rounded,
+              expand: true,
+              onPressed: () => context.push(Routes.sos),
+            ),
+          ],
+          if (closed.isNotEmpty) ...[const SectionTitle('Closed'), ClosedIncidents(closed)],
+        ]),
       );
     },
   );

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/scene_header.dart';
 import '../../domain/domain.dart';
 import 'studio_ridge.dart';
 
@@ -76,95 +78,98 @@ class StudioWorld extends StatelessWidget {
   }) {
     // Folded up there is only room for one line above the ridge.
     final folded = box.maxHeight - top < 130;
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.25,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipRect(
-            child: OverflowBox(
-              minHeight: full,
-              maxHeight: full,
-              alignment: const Alignment(0, .5),
-              child: TiltBuilder(
-                builder: (_, tilt) => ClearingScene(scene: scene, shift: tilt),
-              ),
-            ),
-          ),
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(-.85, -.7),
-                  radius: .95,
-                  colors: [veil.withValues(alpha: .42), veil.withValues(alpha: 0)],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: sceneBars(scene),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.25,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRect(
+              child: OverflowBox(
+                minHeight: full,
+                maxHeight: full,
+                alignment: const Alignment(0, .5),
+                child: TiltBuilder(
+                  builder: (_, tilt) => ClearingScene(scene: scene, shift: tilt),
                 ),
               ),
             ),
-          ),
-          Positioned.fill(
-            // A hair of overlap, or the sky shines through the seam.
-            bottom: -1,
-            child: RouteRidge(
-              route: route,
-              open: ridge,
-              seed: scene.seed,
-              fromKm: fromKm,
-              toKm: toKm,
-              feet: feet,
-              labelInk: ink,
-              labelGlow: glow,
-            ),
-          ),
-          Positioned(
-            top: top + 8,
-            left: Space.gutter,
-            right: Space.gutter,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (onBack case final back?) ...[
-                  RoundAction(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'Back',
-                    onPressed: back,
-                    onScene: true,
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(-.85, -.7),
+                    radius: .95,
+                    colors: [veil.withValues(alpha: .42), veil.withValues(alpha: 0)],
                   ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          name.isEmpty ? 'A new trek' : name,
-                          maxLines: folded ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Type.display.copyWith(
-                            color: ink,
-                            fontSize: folded ? 20 : 27,
-                            height: 1.12,
-                            shadows: glow,
+                ),
+              ),
+            ),
+            Positioned.fill(
+              // A hair of overlap, or the sky shines through the seam.
+              bottom: -1,
+              child: RouteRidge(
+                route: route,
+                open: ridge,
+                seed: scene.seed,
+                fromKm: fromKm,
+                toKm: toKm,
+                feet: feet,
+                labelInk: ink,
+                labelGlow: glow,
+              ),
+            ),
+            Positioned(
+              top: top + 8,
+              left: Space.gutter,
+              right: Space.gutter,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (onBack case final back?) ...[
+                    RoundAction(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'Back',
+                      onPressed: back,
+                      onScene: true,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            name.isEmpty ? 'A new trek' : name,
+                            maxLines: folded ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Type.display.copyWith(
+                              color: ink,
+                              fontSize: folded ? 20 : 27,
+                              height: 1.12,
+                              shadows: glow,
+                            ),
                           ),
                         ),
-                      ),
-                      if (devanagari.isNotEmpty && !folded)
-                        Text(
-                          devanagari,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Type.hindi(16).copyWith(color: ink, shadows: glow),
-                        ),
-                    ],
+                        if (devanagari.isNotEmpty && !folded)
+                          Text(
+                            devanagari,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Type.hindi(16).copyWith(color: ink, shadows: glow),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                for (final a in actions) ...[const SizedBox(width: 8), a],
-              ],
+                  for (final a in actions) ...[const SizedBox(width: 8), a],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

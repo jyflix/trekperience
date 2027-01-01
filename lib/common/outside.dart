@@ -7,6 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/ui/layout.dart';
 
+/// Said beside a number that belongs to a made-up person, so that nobody counts
+/// on it.
+const sampleNumberNote = 'Sample person: this number cannot ring';
+
 /// Everything that leaves the app: calls, maps, links and shares.
 abstract final class Outside {
   /// Opens the dialler with [number] filled in. Never calls by itself.

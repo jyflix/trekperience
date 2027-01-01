@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import '../core/motion/motion.dart';
 import '../core/theme/palette.dart';
 import '../core/theme/theme.dart';
 import '../data/store/clock.dart';
+import '../data/store/session.dart';
 import '../data/store/settings.dart';
 import '../data/store/users.dart';
 import 'role_arrival.dart';
@@ -30,6 +33,25 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     // On a trek the app stays open for days, and dates have to move along.
     _life = AppLifecycleListener(onResume: () => ref.read(todayProvider.notifier).refresh());
     WaysIn(ref).open();
+    ref.listenManual(currentUserProvider, fireImmediately: true, (was, now) {
+      if (was?.id != now?.id || was?.role != now?.role) _greet();
+    });
+  }
+
+  /// Shows the arrival screen to someone who is not what they were when they
+  /// last looked: promoted just now, or while somebody else had the phone.
+  Future<void> _greet() async {
+    // Whoever signs somebody in sends them home in the same breath, and that
+    // would sweep away what was already on top.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || ref.read(currentUserProvider) == null) return;
+    final was = ref.read(seenRolesProvider.notifier).catchUp();
+    if (was == null) return;
+    ref.read(roleChangeProvider.notifier).from(was);
+    final router = ref.read(routerProvider);
+    // The splash would go home over it when its time is up.
+    if (router.state.uri.path == Routes.splash) router.go(Routes.home);
+    unawaited(router.push(Routes.roleArrival));
   }
 
   @override
@@ -43,14 +65,6 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     final router = ref.watch(routerProvider);
     final settings = ref.watch(settingsProvider);
     Haptics.enabled = settings.haptics;
-
-    // The same person with a different role: they have been promoted, or an
-    // admin has just said yes.
-    ref.listen(currentUserProvider, (was, now) {
-      if (was == null || now == null || was.id != now.id || was.role == now.role) return;
-      ref.read(roleChangeProvider.notifier).from(was.role);
-      router.push(Routes.roleArrival);
-    });
 
     return MaterialApp.router(
       title: 'Trekperience',

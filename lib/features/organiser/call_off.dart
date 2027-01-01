@@ -129,14 +129,10 @@ class _CallOffState extends ConsumerState<CallOff> {
           formatters: [LengthLimitingTextInputFormatter(160)],
         ),
         const SizedBox(height: 16),
-        // Larger letters would run under the thumb of the slider.
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: SlideToConfirm(
-            label: 'Slide to call it off',
-            doneLabel: 'Called off',
-            onConfirmed: () => _callOff(refund),
-          ),
+        SlideToConfirm(
+          label: 'Slide to call it off',
+          doneLabel: 'Called off',
+          onConfirmed: () => _callOff(refund),
         ),
         const SizedBox(height: 10),
         QuietButton(label: 'Keep the batch', expand: true, onPressed: widget.onKeep),

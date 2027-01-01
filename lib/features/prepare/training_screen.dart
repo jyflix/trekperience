@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -66,8 +68,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     setState(() => _week = week);
   }
 
-  void _tick(ClimbSession session) {
-    if (!attemptDo(context, () => ref.read(trainingProvider.notifier).toggle(session.key))) return;
+  void _tick(TrainingSession session) {
+    if (!attemptDo(context, () => ref.read(trainingProvider.notifier).toggle(session.id))) return;
     _hill.climb(_plan().standing, week: _week);
   }
 
@@ -101,6 +103,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: Motion.base,
+                        transitionBuilder: plainFade,
                         layoutBuilder: (now, before) =>
                             Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
                         child: _WeekTitle(
@@ -125,15 +128,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
                   ],
                 ),
                 const SizedBox(height: 8),
-                Settling(
-                  duration: Motion.base,
-                  alignment: Alignment.topCenter,
+                Grow(
                   child: Column(
                     children: [
                       for (final session in week.sessions)
                         _SessionRow(
-                          session.session,
-                          key: ValueKey(session.key),
+                          session,
+                          key: ValueKey(session.id),
                           done: plan.isDone(session),
                           onToggle: () => _tick(session),
                         ),

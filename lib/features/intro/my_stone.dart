@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -41,6 +42,7 @@ class MyStone extends StatelessWidget {
               ),
         child: AnimatedSwitcher(
           duration: Motion.base,
+          transitionBuilder: plainFade,
           child: name != null
               ? Text(
                   initials,

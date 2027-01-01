@@ -69,10 +69,18 @@ int byWaiting(Incident a, Incident b) {
   return a.createdAt.compareTo(b.createdAt);
 }
 
-/// The people on [roster] an incident is about, going by the names in its note.
+/// The people on [roster] an incident is about.
+List<RosterEntry> aboutOn(Incident incident, List<RosterEntry> roster) => incident.aboutIds.isEmpty
+    ? namedIn(incident, roster)
+    : [
+        for (final entry in roster)
+          if (incident.aboutIds.contains(entry.participant.id)) entry,
+      ];
+
+/// The same going by the names in its note, for an incident that does not say
+/// who it is about.
 ///
-/// A leader raises it for somebody, and the record only knows who raised it. A
-/// first name counts when it can only be one person: the wrong blood group is
+/// A first name counts when it can only be one person: the wrong blood group is
 /// worse than none.
 List<RosterEntry> namedIn(Incident incident, List<RosterEntry> roster) {
   bool says(String name) => RegExp('\\b${RegExp.escape(name)}\\b').hasMatch(incident.note);
@@ -94,7 +102,7 @@ String _first(RosterEntry entry) => entry.participant.name.split(' ').first;
 final aboutProvider = Provider.family<List<RosterEntry>, String>((ref, incidentId) {
   final incident = ref.watch(incidentByIdProvider(incidentId));
   final batchId = incident?.batchId;
-  return batchId == null ? const [] : namedIn(incident!, ref.watch(rosterProvider(batchId)));
+  return batchId == null ? const [] : aboutOn(incident!, ref.watch(rosterProvider(batchId)));
 });
 
 /// What the person holding the phone is to an incident.

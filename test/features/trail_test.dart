@@ -20,6 +20,7 @@ import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/trail/altitude_check_screen.dart';
 import 'package:trekperience/features/trail/compass_maths.dart';
 import 'package:trekperience/features/trail/compass_screen.dart';
+import 'package:trekperience/features/trail/compass_sensor.dart';
 import 'package:trekperience/features/trail/distress_signal.dart';
 import 'package:trekperience/features/trail/lantern_screen.dart';
 import 'package:trekperience/features/trail/recap_screen.dart';
@@ -328,6 +329,23 @@ void main() {
       expect(Bearing.of(190), Bearing.south);
     });
 
+    testWidgets('asks for an eight before it says anything', (tester) async {
+      await pumpScreen(
+        tester,
+        const CompassScreen(),
+        overrides: [
+          compassProvider.overrideWithValue(
+            () => Stream.value(const CompassReading(heading: 0, fieldUt: 0, isSettled: false)),
+          ),
+        ],
+      );
+      await letSettle(tester);
+      expect(find.textContaining('Draw an eight in the air'), findsOneWidget);
+      expect(find.textContaining('°'), findsNothing);
+      await _tap(tester, find.byIcon(Icons.all_inclusive_rounded));
+      expect(find.text('Calibrate the compass'), findsOneWidget);
+    });
+
     testWidgets('keeps a direction and says how far off it is', (tester) async {
       final needle = StreamController<CompassReading>.broadcast();
       addTearDown(needle.close);
@@ -390,7 +408,7 @@ void main() {
       final finger = await tester.startGesture(const Offset(300, 600));
       await letSettle(tester, 12);
       expect(find.textContaining('You set out at'), findsOneWidget, reason: 'held');
-      await finger.up();
+      await finger.up(timeStamp: const Duration(seconds: 12));
       await letSettle(tester, 6);
       expect(find.text('On foot'), findsOneWidget);
       await tester.tapAt(const Offset(300, 600));

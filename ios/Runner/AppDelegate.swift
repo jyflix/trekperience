@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreMotion
 import Flutter
 import UIKit
 import UserNotifications
@@ -18,6 +19,7 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     Phone.listen(on: engineBridge.applicationRegistrar.messenger())
+    EarthField.listen(on: engineBridge.applicationRegistrar.messenger())
   }
 }
 
@@ -74,5 +76,42 @@ private enum Phone {
       screen.brightness = was
       before = nil
     }
+  }
+}
+
+/// Answers `lib/core/phone/earth_field.dart`: the magnetic field around the
+/// phone. The magnetometer alone measures the magnets inside the phone as well.
+/// Core Motion takes them out, once the phone has been turned about enough.
+private final class EarthField: NSObject, FlutterStreamHandler {
+  private let motion = CMMotionManager()
+
+  static func listen(on messenger: FlutterBinaryMessenger) {
+    FlutterEventChannel(name: "trekperience/field", binaryMessenger: messenger)
+      .setStreamHandler(EarthField())
+  }
+
+  func onListen(
+    withArguments arguments: Any?,
+    eventSink events: @escaping FlutterEventSink
+  ) -> FlutterError? {
+    guard motion.isDeviceMotionAvailable, motion.isMagnetometerAvailable else {
+      return FlutterError(code: "NO_SENSOR", message: "This phone has no compass", details: nil)
+    }
+    motion.deviceMotionUpdateInterval = 1.0 / 30
+    // Only a frame that knows north keeps the magnetometer running.
+    motion.startDeviceMotionUpdates(using: .xMagneticNorthZVertical, to: .main) { data, error in
+      if let error {
+        events(FlutterError(code: "FAILED", message: error.localizedDescription, details: nil))
+      } else if let magnetic = data?.magneticField {
+        let isSettled = magnetic.accuracy != .uncalibrated
+        events([magnetic.field.x, magnetic.field.y, magnetic.field.z, isSettled ? 1.0 : 0.0])
+      }
+    }
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    motion.stopDeviceMotionUpdates()
+    return nil
   }
 }

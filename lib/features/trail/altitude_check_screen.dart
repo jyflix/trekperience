@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/light.dart';
 import '../../core/theme/space.dart';
@@ -149,69 +149,67 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
     final light = Light.at(hour, scene.air);
     final isShort = WalkScene.isShort(context);
     final down = _step == _Step.goDown;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: sceneBars(scene, hour),
-      child: PopScope(
-        canPop: _leaves,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped) _back();
-        },
-        child: Scaffold(
-          body: Column(
-            children: [
-              Expanded(
-                child: CustomScrollView(
-                  controller: _scroll,
-                  slivers: [
-                    SceneHeader(
-                      scene: scene,
-                      hour: hour,
-                      moonPhase: moonPhaseAt(now),
-                      height: isShort ? 214 : 258,
-                      title: 'Altitude check',
-                      detail: switch (_step) {
-                        _Step.signs => 'First, the signs that cannot wait',
-                        _Step.questions => 'Question ${_question + 1} of ${Question.values.length}',
-                        _ => null,
-                      },
-                      onBack: Navigator.of(context).canPop() || !_leaves ? _back : null,
-                      foot: down
-                          ? GoingDown(light: light, height: isShort ? 56 : 74)
-                          : Align(
-                              alignment: Alignment.bottomRight,
-                              child: Sitter(
-                                posture: _posture,
-                                light: light,
-                                height: isShort ? 88 : 122,
-                              ),
+    return PopScope(
+      canPop: _leaves,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: Scaffold(
+        body: Column(
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SceneHeader(
+                    scene: scene,
+                    hour: hour,
+                    moonPhase: moonPhaseAt(now),
+                    height: isShort ? 214 : 258,
+                    title: 'Altitude check',
+                    detail: switch (_step) {
+                      _Step.signs => 'First, the signs that cannot wait',
+                      _Step.questions => 'Question ${_question + 1} of ${Question.values.length}',
+                      _ => null,
+                    },
+                    onBack: Navigator.of(context).canPop() || !_leaves ? _back : null,
+                    foot: down
+                        ? GoingDown(light: light, height: isShort ? 56 : 74)
+                        : Align(
+                            alignment: Alignment.bottomRight,
+                            child: Sitter(
+                              posture: _posture,
+                              light: light,
+                              height: isShort ? 88 : 122,
                             ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 32),
-                      sliver: SliverToBoxAdapter(
-                        child: AnimatedSwitcher(
-                          duration: Motion.settle,
-                          switchInCurve: const Interval(.25, 1, curve: Motion.ascend),
-                          switchOutCurve: const Interval(.7, 1),
-                          layoutBuilder: (now, before) => Stack(
-                            alignment: Alignment.topLeft,
-                            children: [
-                              // What leaves must not hold the page open.
-                              for (final old in before)
-                                Positioned(top: 0, left: 0, right: 0, child: old),
-                              ?now,
-                            ],
                           ),
-                          child: KeyedSubtree(key: ValueKey((_step, _question)), child: _page()),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 32),
+                    sliver: SliverToBoxAdapter(
+                      child: AnimatedSwitcher(
+                        duration: Motion.settle,
+                        switchInCurve: const Interval(.25, 1, curve: Motion.ascend),
+                        switchOutCurve: const Interval(.7, 1),
+                        transitionBuilder: plainFade,
+                        layoutBuilder: (now, before) => Stack(
+                          alignment: Alignment.topLeft,
+                          children: [
+                            // What leaves must not hold the page open.
+                            for (final old in before)
+                              Positioned(top: 0, left: 0, right: 0, child: old),
+                            ?now,
+                          ],
                         ),
+                        child: KeyedSubtree(key: ValueKey((_step, _question)), child: _page()),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              if (_dock() case final button?) BottomDock(child: button),
-            ],
-          ),
+            ),
+            if (_dock() case final button?) BottomDock(child: button),
+          ],
         ),
       ),
     );

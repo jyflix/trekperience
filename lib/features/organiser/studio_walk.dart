@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/units.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -162,57 +163,57 @@ class _DayCard extends ConsumerWidget {
         color: open ? c.surface : c.surface.withValues(alpha: 0),
         borderRadius: Corners.cardAll,
       ),
-      child: AnimatedSize(
-        duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-        curve: Motion.ascend,
-        alignment: Alignment.topCenter,
+      child: Grow(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              expanded: open,
-              child: Pressable(
-                onTap: onTap,
-                depth: .012,
-                label:
-                    'Day ${index + 1}. $_title. ${facts.join(', ')}. '
-                    '${done ? 'Complete' : 'Not complete'}',
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  child: Row(
-                    children: [
-                      RoadStone(
-                        cap: Role.organiser.cap,
-                        width: 38,
-                        height: 48,
-                        unpainted: !done,
-                        seed: index * 3 + 1,
-                        child: Text(
-                          '${index + 1}',
-                          textScaler: TextScaler.noScaling,
-                          style: Type.figure(17).copyWith(color: done ? StonePaint.ink : c.inkSoft),
+            MergeSemantics(
+              child: Semantics(
+                expanded: open,
+                child: Pressable(
+                  onTap: onTap,
+                  depth: .012,
+                  label:
+                      'Day ${index + 1}. $_title. ${facts.isEmpty ? '' : '${facts.join(', ')}. '}'
+                      '${done ? 'Complete' : 'Not complete'}',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    child: Row(
+                      children: [
+                        RoadStone(
+                          cap: Role.organiser.cap,
+                          width: 38,
+                          height: 48,
+                          unpainted: !done,
+                          seed: index * 3 + 1,
+                          child: Text(
+                            '${index + 1}',
+                            textScaler: TextScaler.noScaling,
+                            style: Type.figure(17)
+                                .copyWith(color: done ? StonePaint.ink : c.inkSoft),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 15),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_title, style: Type.bodyStrong.ink(context)),
-                            Text(
-                              facts.isEmpty ? 'Not written yet' : facts.join(', '),
-                              style: Type.small.soft(context),
-                            ),
-                          ],
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_title, style: Type.bodyStrong.ink(context)),
+                              Text(
+                                facts.isEmpty ? 'Not written yet' : facts.join(', '),
+                                style: Type.small.soft(context),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      AnimatedRotation(
-                        turns: open ? .5 : 0,
-                        duration: Motion.base,
-                        child: Icon(Icons.expand_more_rounded, color: c.inkFaint, size: 24),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: open ? .5 : 0,
+                          duration: Motion.base,
+                          child: Icon(Icons.expand_more_rounded, color: c.inkFaint, size: 24),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -226,6 +227,7 @@ class _DayCard extends ConsumerWidget {
 
   Widget _form(BuildContext context) {
     final top = day.top;
+    void climbs(bool on) => change((d) => d.copyWith(top: () => on ? const StudioTop() : null));
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 16),
       child: Column(
@@ -276,16 +278,12 @@ class _DayCard extends ConsumerWidget {
               onChanged: (v) => change((d) => d.copyWith(altitudeM: () => v?.round())),
             ),
             const SizedBox(height: 8),
-            TrailRow(
-              title: 'Over a higher point',
-              detail: 'A summit, a pass or a lake on the way',
-              trailing: Semantics(
-                label: 'Over a higher point',
-                child: Switch(
-                  value: top != null,
-                  onChanged: (on) =>
-                      change((d) => d.copyWith(top: () => on ? const StudioTop() : null)),
-                ),
+            MergeSemantics(
+              child: TrailRow(
+                title: 'Over a higher point',
+                detail: 'A summit, a pass or a lake on the way',
+                trailing: Switch(value: top != null, onChanged: climbs),
+                onTap: () => climbs(top == null),
               ),
             ),
             if (top != null) ..._top(top),

@@ -383,6 +383,17 @@ void main() {
       }
     });
 
+    test('cold is written with a real minus', () {
+      for (final day in [
+        _day(minC: -12, maxC: -2, wind: 15),
+        _day(minC: -20, maxC: -9, wind: 25),
+      ]) {
+        final reason = _verdict(day).reasons.single;
+        expect(reason, contains('like −'));
+        expect(reason, isNot(contains('-')));
+      }
+    });
+
     test('the worst comes first', () {
       final window = _verdict(_day(kind: WeatherKind.thunder, rain: 20, wind: 35));
       expect(window.verdict, Verdict.avoid);

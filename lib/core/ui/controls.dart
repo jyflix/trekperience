@@ -300,6 +300,9 @@ class Tag extends StatelessWidget {
 }
 
 /// Two to four mutually exclusive views, with a plate that slides between them.
+///
+/// Where a word does not fit in its share of the width, because the letters are
+/// large or the phone is narrow, they become chips that wrap.
 class Segments<T> extends StatelessWidget {
   const Segments({required this.options, required this.value, required this.onChanged, super.key});
 
@@ -307,14 +310,50 @@ class Segments<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
 
+  /// What the track keeps around its words, and each word around itself.
+  static const _edge = 4.0, _room = 6.0;
+
+  void _pick(T option) {
+    if (option != value) onChanged(option);
+  }
+
+  bool _fit(BuildContext context, double width) {
+    final share = (width - 2 * _edge) / options.length - 2 * _room;
+    final style = DefaultTextStyle.of(context).style.merge(Type.smallStrong);
+    return options.values.every((label) {
+      final words = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = words.width <= share;
+      words.dispose();
+      return fits;
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _fit(context, box.maxWidth) ? _track(context) : _chips(),
+  );
+
+  Widget _chips() => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final MapEntry(:key, value: label) in options.entries)
+        PickChip(label: label, picked: key == value, onTap: () => _pick(key)),
+    ],
+  );
+
+  Widget _track(BuildContext context) {
     final c = context.palette;
     final keys = options.keys.toList();
     final at = keys.indexOf(value).clamp(0, keys.length - 1);
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: _edge),
       decoration: BoxDecoration(color: c.sunken, borderRadius: Corners.controlAll),
       child: Stack(
         children: [
@@ -347,14 +386,12 @@ class Segments<T> extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        if (k != value) {
-                          Haptics.tick();
-                          onChanged(k);
-                        }
+                        if (k != value) Haptics.tick();
+                        _pick(k);
                       },
                       child: Padding(
                         // The plate is smaller than what the finger may hit.
-                        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 6),
+                        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: _room),
                         child: Text(
                           options[k]!,
                           textAlign: TextAlign.center,

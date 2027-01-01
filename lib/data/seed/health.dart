@@ -56,6 +56,12 @@ class TrailHealth {
     ].reversed.toList();
   }
 
+  /// Who is unwell.
+  List<String> patientIds(List<Booking> bookings) => [
+    for (final (:person, :isPatient) in _walkers(bookings))
+      if (isPatient) person.id,
+  ];
+
   /// Everyone in at camp last evening, before the round.
   List<Headcount> headcounts(List<Booking> bookings) => [
     Headcount(

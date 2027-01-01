@@ -104,6 +104,16 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
     ];
   }
 
+  /// Puts back one of your own logs that [remove] has just taken out, exactly as
+  /// it was. It earned its XP before, and never lost it.
+  void restore(TrekLog log) {
+    if (guard.requireActive().id != log.userId) {
+      throw const StoreRefusal(Refusal.notYours, 'That entry is from somebody else\'s journal.');
+    }
+    if (state.any((other) => other.id == log.id)) return;
+    _insert(log);
+  }
+
   // For the store's own use, unchecked.
 
   /// Saves a walk the app recorded, with its [Xp.forLog].

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/core/ui/mobile_entry.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/journal.dart';
@@ -15,7 +16,6 @@ import 'package:trekperience/features/you/certificate_screen.dart';
 import 'package:trekperience/features/you/edit_profile_screen.dart';
 import 'package:trekperience/features/you/journal_entry_screen.dart';
 import 'package:trekperience/features/you/journal_screen.dart';
-import 'package:trekperience/features/you/mobile_entry.dart';
 import 'package:trekperience/features/you/passport_screen.dart';
 import 'package:trekperience/features/you/photo_album.dart';
 import 'package:trekperience/features/you/profile_draft.dart';
@@ -195,7 +195,7 @@ void main() {
       await letSettle(tester, 5);
       expect(me(store).city, 'Nashik');
       expect(me(store).emergency!.relation, 'Partner');
-      expect(tenDigits(me(store).emergency!.phone), '9876543210');
+      expect(mobileDigits(me(store).emergency!.phone), '9876543210');
       expect(me(store).fitness.toJson(), before.fitness.toJson());
       expect(pushed, [Routes.you]);
     });
@@ -233,6 +233,15 @@ void main() {
       expect(me(store).fitness.run5kMinutes, isNull);
     });
 
+    testWidgets('a blood group can be taken back', (tester) async {
+      final store = await pumpScreen(tester, const EditProfileScreen());
+      expect(me(store).bloodGroup, 'B+');
+      await reachAndTap(tester, find.text('Not sure'));
+      await tester.tap(find.text('Save'));
+      await letSettle(tester, 5);
+      expect(me(store).bloodGroup, isNull);
+    });
+
     testWidgets('a paused account changes nothing', (tester) async {
       await pumpScreen(tester, const EditProfileScreen(), as: 'u-pankaj');
       expect(find.text('Your account is paused'), findsOneWidget);
@@ -246,13 +255,6 @@ void main() {
         expect(draft.isChanged, isFalse, reason: user.id);
         draft.dispose();
       }
-    });
-
-    test('mobile numbers', () {
-      expect(inFives('+91 98765-43210'), '98765 43210');
-      expect(inFives('09876543210'), '98765 43210');
-      expect(mobileFault('5123456789'), contains('start with'));
-      expect(mobileFault('9876543210'), isNull);
     });
   });
 

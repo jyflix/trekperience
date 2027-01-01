@@ -11,7 +11,11 @@ class Expense {
     required this.paidBy,
     required this.among,
     required this.at,
+    this.isPayback = false,
   });
+
+  /// The title of a payment back, which needs no name of its own.
+  static const paidBack = 'Paid back';
 
   final String id;
 
@@ -20,13 +24,29 @@ class Expense {
   final String title;
   final int amountInr;
 
-  /// A name, because not everyone on a trip has an account.
+  /// The id of a participant on the booking: not everyone on a trip has an
+  /// account, and two of them may have the same name.
   final String paidBy;
 
-  /// Names of the people it is split between, the payer included if they
-  /// shared it.
+  /// The participants it is split between, the payer included if they shared
+  /// it.
   final List<String> among;
   final DateTime at;
+
+  /// Money handed back, by the one who owed it to the one who was owed, rather
+  /// than something that was bought. It counts like any other bill.
+  final bool isPayback;
+
+  Expense copyWith({String? paidBy, List<String>? among}) => Expense(
+    id: id,
+    groupId: groupId,
+    title: title,
+    amountInr: amountInr,
+    paidBy: paidBy ?? this.paidBy,
+    among: among ?? this.among,
+    at: at,
+    isPayback: isPayback,
+  );
 
   Json toJson() => {
     'id': id,
@@ -36,24 +56,33 @@ class Expense {
     'paidBy': paidBy,
     'among': among,
     'at': writeInstant(at),
+    'isPayback': isPayback,
   };
 
-  factory Expense.fromJson(Json j) => Expense(
-    id: j.text('id'),
-    groupId: j.text('groupId'),
-    title: j.text('title'),
-    amountInr: j.whole('amountInr'),
-    paidBy: j.text('paidBy'),
-    among: j.texts('among'),
-    at: j.instant('at'),
-  );
+  factory Expense.fromJson(Json j) {
+    final title = j.text('title'), paidBy = j.text('paidBy'), among = j.texts('among');
+    return Expense(
+      id: j.text('id'),
+      groupId: j.text('groupId'),
+      title: title,
+      amountInr: j.whole('amountInr'),
+      paidBy: paidBy,
+      among: among,
+      at: j.instant('at'),
+      // Its title used to be the only thing that told one apart.
+      isPayback: j.flag(
+        'isPayback',
+        title == paidBack && among.length == 1 && among.single != paidBy,
+      ),
+    );
+  }
 }
 
 /// [from] hands [to] this much and they are even.
 typedef Settlement = ({String from, String to, int amountInr});
 
-/// What each person is owed (positive) or owes (negative), in whole rupees.
-/// Always adds up to exactly zero.
+/// What each of [people] is owed (positive) or owes (negative), in whole
+/// rupees. Always adds up to exactly zero. People are the ids their bills use.
 ///
 /// Shares are kept in paise, with the odd paise of each bill handed out one by
 /// one, and rounded to rupees once at the end. Rounding every bill on its own
@@ -104,7 +133,7 @@ Map<String, int> _toRupees(Map<String, int> paise) {
 List<Settlement> settle(List<Expense> expenses, Iterable<String> people) {
   final open = [
     for (final MapEntry(:key, :value) in balances(expenses, people).entries)
-      if (value != 0) (name: key, amount: value),
+      if (value != 0) (id: key, amount: value),
   ];
   if (open.isEmpty) return const [];
   return [
@@ -115,7 +144,7 @@ List<Settlement> settle(List<Expense> expenses, Iterable<String> people) {
 
 const _exactLimit = 14;
 
-typedef _Open = ({String name, int amount});
+typedef _Open = ({String id, int amount});
 
 /// Splits [open] into the largest number of groups that each add up to zero.
 List<List<_Open>> _evenGroups(List<_Open> open) {
@@ -152,7 +181,7 @@ List<List<_Open>> _evenGroups(List<_Open> open) {
 List<Settlement> _payWithin(List<_Open> group) {
   final owes = [
     for (final person in group)
-      if (person.amount < 0) (name: person.name, amount: -person.amount),
+      if (person.amount < 0) (id: person.id, amount: -person.amount),
   ]..sort(_largestFirst);
   final owed = [
     for (final person in group)
@@ -164,9 +193,9 @@ List<Settlement> _payWithin(List<_Open> group) {
   while (debtor < owes.length && creditor < owed.length) {
     final from = owes[debtor], to = owed[creditor];
     final amount = math.min(from.amount, to.amount);
-    payments.add((from: from.name, to: to.name, amountInr: amount));
-    owes[debtor] = (name: from.name, amount: from.amount - amount);
-    owed[creditor] = (name: to.name, amount: to.amount - amount);
+    payments.add((from: from.id, to: to.id, amountInr: amount));
+    owes[debtor] = (id: from.id, amount: from.amount - amount);
+    owed[creditor] = (id: to.id, amount: to.amount - amount);
     if (owes[debtor].amount == 0) debtor++;
     if (owed[creditor].amount == 0) creditor++;
   }
@@ -175,5 +204,5 @@ List<Settlement> _payWithin(List<_Open> group) {
 
 int _largestFirst(_Open a, _Open b) {
   final order = b.amount.compareTo(a.amount);
-  return order != 0 ? order : a.name.compareTo(b.name);
+  return order != 0 ? order : a.id.compareTo(b.id);
 }

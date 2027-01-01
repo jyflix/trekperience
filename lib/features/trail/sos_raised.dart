@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +24,6 @@ import 'sos_flare.dart';
 import 'sos_ready.dart';
 import 'sos_wait.dart';
 import 'sos_words.dart';
-import 'trail_scene.dart';
 
 /// After the call: what the app did and did not do, whom to ring, what to tell
 /// them, and what the others have answered.
@@ -64,53 +62,50 @@ class SosRaised extends ConsumerWidget {
     // On a narrow phone with large text the button would eat the headline.
     final hasRoom = screen.width / textScale >= 300;
     final safe = _SafeButton(onTap: () => _askSafe(context, ref), onScene: hasRoom);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: sceneBars(scene, hour),
-      child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                slivers: [
-                  SceneHeader(
-                    scene: scene,
-                    hour: hour,
-                    height: 250,
-                    title: sosHeadline(call),
-                    detail: 'Raised at ${Format.time(call.createdAt)}',
-                    actions: [
-                      if (call.isOpen && hasRoom) ...[
-                        // The header keeps clear the room of one round button
-                        // for every action, and this one is wider than that.
-                        const SizedBox.shrink(),
-                        if (textScale > 1.1) const SizedBox.shrink(),
-                        safe,
-                      ],
+    return Scaffold(
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SceneHeader(
+                  scene: scene,
+                  hour: hour,
+                  height: 250,
+                  title: sosHeadline(call),
+                  detail: 'Raised at ${Format.time(call.createdAt)}',
+                  actions: [
+                    if (call.isOpen && hasRoom) ...[
+                      // The header keeps clear the room of one round button
+                      // for every action, and this one is wider than that.
+                      const SizedBox.shrink(),
+                      if (textScale > 1.1) const SizedBox.shrink(),
+                      safe,
                     ],
-                    trekker: call.status == IncidentStatus.responding ? .3 : null,
-                    wrapScene: (scene) =>
-                        FlareSky(status: call.status, launch: isFresh, child: scene),
+                  ],
+                  trekker: call.status == IncidentStatus.responding ? .3 : null,
+                  wrapScene: (scene) =>
+                      FlareSky(status: call.status, launch: isFresh, child: scene),
+                ),
+                SliverPadding(
+                  padding: Space.page,
+                  sliver: SliverList.list(
+                    children: Ascend.all([
+                      const SizedBox(height: 6),
+                      _Road(call),
+                      if (replies.isNotEmpty) _Replies(replies),
+                      if (call.isOpen && !hasRoom)
+                        Padding(padding: const EdgeInsets.only(top: 20), child: safe),
+                      ...call.isOpen ? _open(context) : _closed(context, ref),
+                      const SizedBox(height: 32),
+                    ]),
                   ),
-                  SliverPadding(
-                    padding: Space.page,
-                    sliver: SliverList.list(
-                      children: Ascend.all([
-                        const SizedBox(height: 6),
-                        _Road(call),
-                        if (replies.isNotEmpty) _Replies(replies),
-                        if (call.isOpen && !hasRoom)
-                          Padding(padding: const EdgeInsets.only(top: 20), child: safe),
-                        ...call.isOpen ? _open(context) : _closed(context, ref),
-                        const SizedBox(height: 32),
-                      ]),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            if (call.isOpen) const BottomDock(child: Call112()),
-          ],
-        ),
+          ),
+          if (call.isOpen) const BottomDock(child: Call112()),
+        ],
       ),
     );
   }

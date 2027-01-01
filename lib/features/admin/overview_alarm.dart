@@ -60,82 +60,87 @@ class _First extends ConsumerWidget {
     // Loud until somebody answers, then only firm.
     final fill = waiting ? base : (incident.isDrill ? c.infoWash : c.dangerWash);
     final ink = waiting ? (c.night ? c.ground : Colors.white) : c.ink;
-    return Semantics(
-      liveRegion: waiting,
-      container: true,
-      child: Pressable(
-        onTap: () => context.push(Routes.incident(incident.id)),
-        depth: .02,
-        focusRadius: Corners.cardAll,
-        child: ClipRRect(
-          borderRadius: Corners.cardAll,
-          child: ColoredBox(
-            color: fill,
-            child: _Beacon(
-              color: ink,
-              beating: waiting,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            [
-                              if (incident.isDrill) 'Drill',
-                              incident.kind.label,
-                              incident.severity.label,
-                            ].join('  ·  '),
-                            style: Type.label.tint(ink),
+    return MergeSemantics(
+      child: Semantics(
+        liveRegion: waiting,
+        container: true,
+        child: Pressable(
+          onTap: () => context.push(Routes.incident(incident.id)),
+          depth: .02,
+          focusRadius: Corners.cardAll,
+          child: ClipRRect(
+            borderRadius: Corners.cardAll,
+            child: ColoredBox(
+              color: fill,
+              child: _Beacon(
+                color: ink,
+                beating: waiting,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              [
+                                if (incident.isDrill) 'Drill',
+                                incident.kind.label,
+                                incident.severity.label,
+                              ].join('  ·  '),
+                              style: Type.label.tint(ink),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            SinceWithin(
-                              .4,
-                              incident.createdAt,
-                              style: Type.figure(waiting ? 38 : 26, weight: 700).tint(ink),
-                            ),
-                            const SizedBox(height: 3),
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: MediaQuery.sizeOf(context).width * .4,
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              SinceWithin(
+                                .4,
+                                incident.createdAt,
+                                style: Type.figure(waiting ? 38 : 26, weight: 700).tint(ink),
                               ),
-                              child: Text(
-                                waiting ? 'not answered' : 'running',
-                                textAlign: TextAlign.end,
-                                style: Type.caption.tint(ink),
+                              const SizedBox(height: 3),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: MediaQuery.sizeOf(context).width * .4,
+                                ),
+                                child: Text(
+                                  waiting ? 'not answered' : 'running',
+                                  textAlign: TextAlign.end,
+                                  style: Type.caption.tint(ink),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(incident.reporterName, style: Type.display.tint(ink)),
+                      const SizedBox(height: 5),
+                      Text(
+                        incident.placeOf(trek, feet: ref.feet),
+                        style: Type.bodyStrong.tint(ink),
+                      ),
+                      if (incident.note.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          incident.note,
+                          maxLines: 5,
+                          overflow: TextOverflow.ellipsis,
+                          style: Type.body.tint(ink),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(incident.reporterName, style: Type.display.tint(ink)),
-                    const SizedBox(height: 5),
-                    Text(incident.placeOf(trek, feet: ref.feet), style: Type.bodyStrong.tint(ink)),
-                    if (incident.note.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        incident.note,
-                        maxLines: 5,
-                        overflow: TextOverflow.ellipsis,
-                        style: Type.body.tint(ink),
+                      const SizedBox(height: 18),
+                      _Way(
+                        label: waiting ? 'Open and answer' : 'Open',
+                        color: waiting ? ink : c.surface,
+                        ink: waiting ? base : c.ink,
                       ),
                     ],
-                    const SizedBox(height: 18),
-                    _Way(
-                      label: waiting ? 'Open and answer' : 'Open',
-                      color: waiting ? ink : c.surface,
-                      ink: waiting ? base : c.ink,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -1,8 +1,4 @@
-import 'dart:async';
 import 'dart:math' as math;
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sensors_plus/sensors_plus.dart';
 
 /// Three axes as the phone has them: x to its right, y to its top, z out of
 /// the screen.
@@ -10,7 +6,7 @@ typedef Axes = ({double x, double y, double z});
 
 /// Which way the phone points, and how strong the field is that says so.
 class CompassReading {
-  const CompassReading({required this.heading, required this.fieldUt});
+  const CompassReading({required this.heading, required this.fieldUt, this.isSettled = true});
 
   /// Degrees clockwise from magnetic north, 0 to 360.
   final double heading;
@@ -18,9 +14,13 @@ class CompassReading {
   /// In microtesla.
   final double fieldUt;
 
+  /// False while the phone still mistakes its own magnets for the earth. Then
+  /// [heading] means nothing.
+  final bool isSettled;
+
   /// The earth's own field is between 25 and 65 microtesla. Anything far from
   /// that is a magnet, a car, or a compass that needs calibrating.
-  bool get isDisturbed => fieldUt < 18 || fieldUt > 78;
+  bool get isDisturbed => isSettled && (fieldUt < 18 || fieldUt > 78);
 }
 
 /// The heading of a phone held at any tilt, from gravity and the earth's field.
@@ -99,58 +99,3 @@ enum Bearing {
 
 /// Whole degrees as they are read out: 0 to 359.
 int wholeDegrees(double heading) => wrap(heading).round() % 360;
-
-/// The phone's compass. Errors when it has none.
-final compassProvider = Provider<Stream<CompassReading> Function()>((ref) => _phoneCompass);
-
-Stream<CompassReading> _phoneCompass() {
-  StreamSubscription<AccelerometerEvent>? tilt;
-  StreamSubscription<MagnetometerEvent>? magnet;
-  Axes? gravity;
-  late final StreamController<CompassReading> out;
-  out = StreamController(
-    onListen: () {
-      void fail(Object error) {
-        if (!out.isClosed) out.addError(error);
-      }
-
-      try {
-        tilt = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
-          final was = gravity ?? (x: e.x, y: e.y, z: e.z);
-          // Steps and shakes are not gravity.
-          gravity = (
-            x: was.x + (e.x - was.x) * .25,
-            y: was.y + (e.y - was.y) * .25,
-            z: was.z + (e.z - was.z) * .25,
-          );
-        }, onError: fail);
-        magnet = magnetometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
-          final down = gravity;
-          if (down == null) return;
-          final reading = readCompass(gravity: down, field: (x: e.x, y: e.y, z: e.z));
-          if (reading != null) out.add(reading);
-        }, onError: fail);
-      } on Object catch (error) {
-        fail(error);
-      }
-    },
-    onCancel: () {
-      tilt?.cancel();
-      magnet?.cancel();
-    },
-  );
-  return out.stream;
-}
-
-/// The direction somebody wants to keep to. It outlives the page, so that a look
-/// at the trail does not lose it.
-final bearingProvider = NotifierProvider<LockedBearing, double?>(LockedBearing.new);
-
-class LockedBearing extends Notifier<double?> {
-  @override
-  double? build() => null;
-
-  void lock(double heading) => state = wrap(heading);
-
-  void release() => state = null;
-}

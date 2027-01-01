@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_note.dart';
 import '../../common/attempt.dart';
 import '../../common/trek_stone.dart';
 import '../../common/units.dart';
@@ -19,7 +20,6 @@ import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
-import 'access_note.dart';
 import 'balanced.dart';
 import 'large_text.dart';
 import 'match_rules.dart';

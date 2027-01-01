@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../common/outside.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -47,10 +48,8 @@ class IncidentLog extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (after.isNotEmpty) const SectionTitle('Since then'),
-        AnimatedSize(
-          duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-          curve: Motion.ascend,
-          alignment: Alignment.topCenter,
+        Grow(
+          duration: Motion.settle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -184,8 +183,7 @@ class IncidentPeople extends ConsumerWidget {
 
   static Widget _call(String name, String who, String number) => CallRow(
     name: name,
-    about:
-        '$who, $number${isSampleNumber(number) ? '. Sample person: this number cannot ring.' : ''}',
+    about: '$who, $number${isSampleNumber(number) ? '. $sampleNumberNote.' : ''}',
     number: number,
   );
 }
@@ -306,9 +304,10 @@ String handOver(Incident incident, Trek? trek, String? height) => [
 /// What the checked safety texts say about this kind of thing. The first part
 /// of the first one is open, the rest are a tap away.
 class WhatToDo extends StatelessWidget {
-  const WhatToDo(this.kind, {super.key});
+  const WhatToDo(this.kind, {required this.isDrill, super.key});
 
   final IncidentKind kind;
+  final bool isDrill;
 
   @override
   Widget build(BuildContext context) {
@@ -318,6 +317,7 @@ class WhatToDo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionTitle('What to do'),
+        if (isDrill) const DrillBand(nobodyCalls),
         Text(first.title, style: Type.heading.ink(context)),
         const SizedBox(height: 4),
         // What "these" are, before what to do about them.
@@ -332,7 +332,7 @@ class WhatToDo extends StatelessWidget {
             icon: card.icon,
             title: card.title,
             detail: card.gist,
-            onTap: () => showProtocol(context, card),
+            onTap: () => showProtocol(context, card, isDrill: isDrill),
           ),
       ],
     );

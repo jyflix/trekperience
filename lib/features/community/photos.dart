@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
+import '../../data/photos.dart';
 
 /// What came of asking for a photo.
 sealed class PhotoAnswer {
@@ -62,7 +62,7 @@ class PhonePhotos implements PhotoSource {
         requestFullMetadata: false,
       );
       if (photo == null) return const PhotoNone();
-      return PhotoPicked(await _keep(photo));
+      return PhotoPicked(await PhotoShelf.campfire.keep(photo));
     } on PlatformException catch (trouble) {
       return trouble.code.contains('access_denied')
           ? PhotoRefused(camera: camera)
@@ -77,34 +77,19 @@ class PhonePhotos implements PhotoSource {
     if (kIsWeb) return;
     try {
       // By name, because the folder may have moved since.
-      await File('${await _home()}/${_nameOf(path)}').delete();
+      await File('${await PhotoShelf.campfire.home()}/${photoName(path)}').delete();
     } on Object {
       // Gone already, which is what was asked for.
     }
   }
-
-  /// The picker hands over a file the system may throw away at any time, so it
-  /// moves somewhere permanent.
-  static Future<String> _keep(XFile photo) async {
-    if (kIsWeb) return photo.path;
-    final home = Directory(await _home());
-    await home.create(recursive: true);
-    final path = '${home.path}/${_nameOf(photo.path)}';
-    await photo.saveTo(path);
-    return path;
-  }
 }
-
-Future<String> _home() async => '${(await getApplicationDocumentsDirectory()).path}/campfire';
-
-String _nameOf(String path) => path.split(RegExp(r'[/\\]')).last;
 
 /// Where this phone keeps the photos today. On an iPhone the folder gets a new
 /// address with every update of the app, so a saved path goes stale.
 final _photoHomeProvider = FutureProvider<String?>((ref) async {
   if (kIsWeb) return null;
   try {
-    return await _home();
+    return await PhotoShelf.campfire.home();
   } on Object {
     return null;
   }
@@ -154,6 +139,6 @@ class PhotoFile extends ConsumerWidget {
 
   File _found(String? home) {
     final file = File(path);
-    return home == null || file.existsSync() ? file : File('$home/${_nameOf(path)}');
+    return home == null || file.existsSync() ? file : File('$home/${photoName(path)}');
   }
 }

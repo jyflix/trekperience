@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/outside.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -158,7 +159,8 @@ class _LongNoteState extends State<LongNote> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Settling(
+            Grow(
+              duration: Motion.settle,
               alignment: Alignment.topLeft,
               child: Text(
                 widget.text,

@@ -37,6 +37,7 @@ import 'package:trekperience/data/store/trail_reports.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/data/store/world.dart';
+import 'package:trekperience/domain/json.dart';
 
 import 'phone.dart';
 
@@ -101,6 +102,84 @@ void main() {
       final post = phone.read(postsProvider.notifier).add(text: 'Still here');
       await phone.restart();
       expect(phone.read(postsProvider).first.id, post.id);
+    });
+  });
+
+  group('what an older version saved', () {
+    /// A phone that has been used, whose [key] holds what [old] makes of it.
+    Future<Phone> upgraded(Phone phone, String key, Json Function(Json item) old) async {
+      await pumpEventQueue();
+      final items = (jsonDecode(phone.storage.raw[key]!) as List).cast<Json>();
+      return _phoneWith({
+        ...phone.storage.raw,
+        key: jsonEncode([for (final item in items) old(item)]),
+      });
+    }
+
+    test('bills that name people find them on the booking', () async {
+      final phone = Phone();
+      final batch = phone.openBatch();
+      final me = phone.join('Asha');
+      final booking = phone.book(batch, friends: 2);
+      final people = [for (final person in booking.people) person.id];
+      final expenses = phone.read(expensesProvider.notifier);
+      expenses.add(
+        groupId: booking.id,
+        title: 'Jeep',
+        amountInr: 900,
+        paidBy: people.first,
+        among: people,
+      );
+      expenses.payBack(booking.id, (from: people[1], to: people[0], amountInr: 300));
+      final before = [
+        for (final bill in phone.read(expensesForProvider(booking.id))) bill.toJson(),
+      ];
+
+      final names = {for (final person in booking.people) person.id: person.name};
+      final next = await upgraded(phone, 'expenses', (bill) {
+        if (bill['groupId'] != booking.id) return bill;
+        return {
+          ...bill,
+          'paidBy': names[bill['paidBy']],
+          'among': [for (final id in bill['among']! as List) names[id]],
+        }..remove('isPayback');
+      });
+      next.as(me.id);
+      expect([
+        for (final bill in next.read(expensesForProvider(booking.id))) bill.toJson(),
+      ], before);
+    });
+
+    test('a post that was taken down stays down, for a reason nobody kept', () async {
+      final phone = Phone()..as(DemoAccounts.member);
+      final post = phone.read(postsProvider.notifier).add(text: 'Hello');
+      final next = await upgraded(phone, 'posts', (saved) {
+        return {...saved, 'hidden': saved['id'] == post.id}..remove('takedown');
+      });
+      next.as(DemoAccounts.admin);
+      final down = next.read(hiddenPostsProvider).single;
+      expect(down.id, post.id);
+      expect((down.takedown!.reason, down.takedown!.byId, down.takedown!.at), ('', null, null));
+    });
+
+    test('a switch is as it was left, by somebody', () {
+      final phone = _phoneWith({'flags': '{"campfireOpen": false}'});
+      expect(phone.read(flagsProvider), const AppFlags(campfireOpen: false));
+      expect(phone.read(flagsProvider).flips, isEmpty);
+    });
+  });
+
+  test('the switches remember who flipped them, each on its own', () async {
+    final phone = Phone()..as(DemoAccounts.admin);
+    final flags = phone.read(flagsProvider.notifier);
+    final first = phone.now;
+    flags.set(const AppFlags(campfireOpen: false));
+    phone.now = first.add(const Duration(hours: 2));
+    flags.set(const AppFlags(campfireOpen: false, sosDrill: true));
+    await phone.restart();
+    expect(phone.read(flagsProvider).flips, {
+      Flag.campfire: (byId: DemoAccounts.admin, at: first),
+      Flag.sosDrill: (byId: DemoAccounts.admin, at: phone.now),
     });
   });
 
@@ -282,8 +361,8 @@ const _sharedKeys = {
       groupId: booking.id,
       title: 'Jeep',
       amountInr: 901,
-      paidBy: 'Asha',
-      among: const ['Asha', 'Friend 1'],
+      paidBy: booking.people.first.id,
+      among: [for (final person in booking.people) person.id],
     )
     ..read(reviewsProvider.notifier).add(trekId: trekId, rating: 4, text: 'Steep and kind.')
     ..read(postsProvider.notifier).add(

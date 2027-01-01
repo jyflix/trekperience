@@ -96,6 +96,24 @@ class AppSettings {
   );
 }
 
+/// One of the switches in [AppFlags].
+enum Flag {
+  booking,
+  campfire,
+  sosDrill,
+  newSignups;
+
+  bool isOn(AppFlags flags) => switch (this) {
+    booking => flags.bookingOpen,
+    campfire => flags.campfireOpen,
+    sosDrill => flags.sosDrill,
+    newSignups => flags.newSignups,
+  };
+}
+
+/// Who last flipped a switch, and when.
+typedef Flip = ({String byId, DateTime at});
+
 /// Switches the admin holds for the whole platform.
 class AppFlags {
   const AppFlags({
@@ -103,6 +121,7 @@ class AppFlags {
     this.campfireOpen = true,
     this.sosDrill = false,
     this.newSignups = true,
+    this.flips = const {},
   });
 
   final bool bookingOpen;
@@ -112,19 +131,33 @@ class AppFlags {
   final bool sosDrill;
   final bool newSignups;
 
-  AppFlags copyWith({bool? bookingOpen, bool? campfireOpen, bool? sosDrill, bool? newSignups}) =>
-      AppFlags(
-        bookingOpen: bookingOpen ?? this.bookingOpen,
-        campfireOpen: campfireOpen ?? this.campfireOpen,
-        sosDrill: sosDrill ?? this.sosDrill,
-        newSignups: newSignups ?? this.newSignups,
-      );
+  /// The last time each switch was flipped. The store keeps this, so it does not
+  /// count when two sets of switches are compared.
+  final Map<Flag, Flip> flips;
+
+  AppFlags copyWith({
+    bool? bookingOpen,
+    bool? campfireOpen,
+    bool? sosDrill,
+    bool? newSignups,
+    Map<Flag, Flip>? flips,
+  }) => AppFlags(
+    bookingOpen: bookingOpen ?? this.bookingOpen,
+    campfireOpen: campfireOpen ?? this.campfireOpen,
+    sosDrill: sosDrill ?? this.sosDrill,
+    newSignups: newSignups ?? this.newSignups,
+    flips: flips ?? this.flips,
+  );
 
   Json toJson() => {
     'bookingOpen': bookingOpen,
     'campfireOpen': campfireOpen,
     'sosDrill': sosDrill,
     'newSignups': newSignups,
+    'flips': {
+      for (final MapEntry(key: flag, value: flip) in flips.entries)
+        flag.name: {'byId': flip.byId, 'at': writeInstant(flip.at)},
+    },
   };
 
   factory AppFlags.fromJson(Json j) => AppFlags(
@@ -132,6 +165,11 @@ class AppFlags {
     campfireOpen: j.flag('campfireOpen', true),
     sosDrill: j.flag('sosDrill'),
     newSignups: j.flag('newSignups', true),
+    flips: {
+      for (final flag in Flag.values)
+        if (j.object('flips')?.object(flag.name) case final flip?)
+          flag: (byId: flip.text('byId'), at: flip.instant('at')),
+    },
   );
 
   @override

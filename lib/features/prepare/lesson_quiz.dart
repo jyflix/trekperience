@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/ascend.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../domain/domain.dart';
-import 'tick_mark.dart';
 
 /// The questions of a lesson in the order they come. A wrong one goes to the
 /// back of the queue, so a quiz ends with everything answered right.
@@ -96,8 +96,8 @@ class QuestionView extends StatelessWidget {
                 onTap: picked == null ? () => onPick(i) : null,
               ),
             ),
-          Settling(
-            alignment: Alignment.topCenter,
+          Grow(
+            duration: Motion.settle,
             child: picked == null ? const SizedBox(width: double.infinity) : _Why(run),
           ),
         ]),

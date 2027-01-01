@@ -271,10 +271,10 @@ String reasonFor(TrekMatch match, MatchAnswers answers, {required String Functio
   return [
     '${daysInWords(trek.days)}, $season, $night.',
     if (found.isEmpty && missed.isNotEmpty)
-      'It does not have the ${_list(_words(missed), 'or')} you asked for.'
+      'It does not have the ${Format.list(_words(missed), 'or')} you asked for.'
     else if (found.isNotEmpty)
-      'It has the ${_list(_words(found))} you asked for'
-          '${missed.isEmpty ? '' : ', but not the ${_list(_words(missed), 'or')}'}.',
+      'It has the ${Format.list(_words(found))} you asked for'
+          '${missed.isEmpty ? '' : ', but not the ${Format.list(_words(missed), 'or')}'}.',
     if (answers.isFirstTimer && trek.beginnerFriendly) 'Marked for beginners, with a guide.',
   ].join(' ');
 }
@@ -309,9 +309,9 @@ String reasonFor(TrekMatch match, MatchAnswers answers, {required String Functio
   return (
     wishes: wishes,
     text:
-        '${_list([for (final trek in could) trek.name])} '
-        '${could.length == 1 ? 'has' : 'have'} the ${_list(_words(wishes))} you asked for, '
-        'but ${could.length == 1 ? 'it is' : 'they are'} ${_list(reasons, 'or')}.',
+        '${Format.list([for (final trek in could) trek.name])} '
+        '${could.length == 1 ? 'has' : 'have'} the ${Format.list(_words(wishes))} you asked for, '
+        'but ${could.length == 1 ? 'it is' : 'they are'} ${Format.list(reasons, 'or')}.',
   );
 }
 
@@ -353,8 +353,3 @@ String daysInWords(int days) {
 }
 
 List<String> _words(Iterable<Wish> wishes) => [for (final wish in wishes) wish.word];
-
-/// "snow, lakes and forest"
-String _list(List<String> words, [String last = 'and']) => words.length < 2
-    ? words.join()
-    : '${words.take(words.length - 1).join(', ')} $last ${words.last}';

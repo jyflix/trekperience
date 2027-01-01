@@ -1,22 +1,25 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/units.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
+import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
-import '../../core/ui/scene_header.dart' show RidgeEdge;
+import '../../core/ui/layout.dart';
+import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'compare_facts.dart' show Side;
 import 'compare_ridge.dart';
-import 'stone_badge.dart';
 
 /// The two treks at the top of the page. Folds into a bar that keeps both
 /// names in view, in the order of the columns below.
@@ -83,73 +86,78 @@ class _Delegate extends SliverPersistentHeaderDelegate {
       final inBar = centre.dx - _button / 2 - 4 - first;
       final inScene = width * .5 - 4;
       final room = lerp(inScene, inBar, t);
-      return MediaQuery.withClampedTextScaling(
-        // Carved as small as the phone is; the page below repeats it in full.
-        maxScaleFactor: width < 350 ? 1.1 : 1.25,
-        child: ClipRect(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: SplitScene(
-                  a: h.a,
-                  b: h.b,
-                  turn: h.turn,
-                  centre: centre,
-                  sceneHeight: maxExtent,
-                  rise: shrink * .42,
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value:
+            // The bar it folds into is dark.
+            t > .5 ? TrailTheme.overScene : sceneBars(h.a?.scene ?? EmptyState.quiet),
+        child: MediaQuery.withClampedTextScaling(
+          // Carved as small as the phone is; the page below repeats it in full.
+          maxScaleFactor: width < 350 ? 1.1 : 1.25,
+          child: ClipRect(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SplitScene(
+                    a: h.a,
+                    b: h.b,
+                    turn: h.turn,
+                    centre: centre,
+                    sceneHeight: maxExtent,
+                    rise: shrink * .42,
+                  ),
                 ),
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ColoredBox(color: const Color(0xFF101B24).withValues(alpha: .66 * t)),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(color: const Color(0xFF101B24).withValues(alpha: .66 * t)),
+                  ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: -1,
-                height: RidgeEdge.height,
-                child: RidgeEdge(open: 1 - t, seed: 5),
-              ),
-              Positioned(
-                left: lerp(margin, first, t),
-                width: room,
-                top: lerp(top + (onBack == null ? 14 : 66), top + 6, t),
-                child: _name(Side.a, t),
-              ),
-              Positioned(
-                right: margin,
-                width: room,
-                top: lerp(height - RidgeEdge.height - (width < 350 ? 80 : 72), top + 6, t),
-                child: _name(Side.b, t),
-              ),
-              if (h.a != null && h.b != null)
                 Positioned(
-                  left: centre.dx - _button / 2,
-                  top: centre.dy - _button / 2,
-                  child: AnimatedBuilder(
-                    animation: h.turn,
-                    builder: (context, child) =>
-                        Transform.rotate(angle: h.turn.value * math.pi, child: child),
-                    child: RoundAction(
-                      icon: Icons.swap_horiz_rounded,
-                      label: 'Change sides',
-                      onPressed: h.onSwap,
+                  left: 0,
+                  right: 0,
+                  bottom: -1,
+                  height: RidgeEdge.height,
+                  child: RidgeEdge(open: 1 - t, seed: 5),
+                ),
+                Positioned(
+                  left: lerp(margin, first, t),
+                  width: room,
+                  top: lerp(top + (onBack == null ? 14 : 66), top + 6, t),
+                  child: _name(Side.a, t),
+                ),
+                Positioned(
+                  right: margin,
+                  width: room,
+                  top: lerp(height - RidgeEdge.height - (width < 350 ? 80 : 72), top + 6, t),
+                  child: _name(Side.b, t),
+                ),
+                if (h.a != null && h.b != null)
+                  Positioned(
+                    left: centre.dx - _button / 2,
+                    top: centre.dy - _button / 2,
+                    child: AnimatedBuilder(
+                      animation: h.turn,
+                      builder: (context, child) =>
+                          Transform.rotate(angle: h.turn.value * math.pi, child: child),
+                      child: RoundAction(
+                        icon: Icons.swap_horiz_rounded,
+                        label: 'Change sides',
+                        onPressed: h.onSwap,
+                      ),
                     ),
                   ),
-                ),
-              if (onBack case final back?)
-                Positioned(
-                  left: margin,
-                  top: top + 8,
-                  child: RoundAction(
-                    icon: Icons.arrow_back_rounded,
-                    label: 'Back',
-                    onPressed: back,
-                    onScene: true,
+                if (onBack case final back?)
+                  Positioned(
+                    left: margin,
+                    top: top + 8,
+                    child: RoundAction(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'Back',
+                      onPressed: back,
+                      onScene: true,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       );

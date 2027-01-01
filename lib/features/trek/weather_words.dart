@@ -4,15 +4,9 @@ import '../../data/weather/weather.dart';
 import '../../domain/dates.dart';
 import '../../domain/models/trek.dart';
 
-/// "−9°", with a proper minus.
-String degrees(num celsius) =>
-    '${celsius.round()}°'.replaceFirst('-', '−').replaceFirst('−0°', '0°');
-
-/// "−9 °C", for a sentence.
-String celsius(num value) => '${degrees(value).replaceFirst('°', '')}\u00a0°C';
-
 /// A typical day, from the seasonal estimate.
-String nightAndDay(WeatherDay day) => 'Nights ${degrees(day.minC)}, days ${degrees(day.maxC)}';
+String nightAndDay(WeatherDay day) =>
+    'Nights ${Format.degrees(day.minC)}, days ${Format.degrees(day.maxC)}';
 
 /// Where the numbers come from and how old they are. Always on screen next to
 /// them.

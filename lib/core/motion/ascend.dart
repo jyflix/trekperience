@@ -97,13 +97,28 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(vsync: this, duration: widget.duration);
   late final _curve = CurvedAnimation(parent: _controller, curve: widget.curve);
   ScrollPosition? _position;
+  bool _looking = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _position?.removeListener(_check);
-    _position = Scrollable.maybeOf(context)?.position?..addListener(_check);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    _position?.removeListener(_look);
+    _position = Scrollable.maybeOf(context)?.position?..addListener(_look);
+    _look();
+  }
+
+  /// A scroll is heard before anything has moved, so this waits until it has.
+  /// Otherwise one long jump would measure where the child was, hear nothing
+  /// more, and leave it blank.
+  void _look() {
+    if (_looking) return;
+    _looking = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _looking = false;
+        _check();
+      })
+      ..ensureVisualUpdate();
   }
 
   void _check() {
@@ -118,13 +133,13 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     final screen = MediaQuery.sizeOf(context).height;
     if (top < screen * .92 && top + box.size.height > 0) {
       _controller.forward();
-      _position?.removeListener(_check);
+      _position?.removeListener(_look);
     }
   }
 
   @override
   void dispose() {
-    _position?.removeListener(_check);
+    _position?.removeListener(_look);
     _curve.dispose();
     _controller.dispose();
     super.dispose();

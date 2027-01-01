@@ -183,15 +183,7 @@ class _DeskLeafState extends ConsumerState<DeskLeaf> {
         style: Type.small.soft(context),
       ),
       const SizedBox(height: 14),
-      // Larger letters would run under the thumb of the slider.
-      MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.2,
-        child: SlideToConfirm(
-          label: 'Slide to cancel',
-          doneLabel: 'Cancelled',
-          onConfirmed: _cancel,
-        ),
-      ),
+      SlideToConfirm(label: 'Slide to cancel', doneLabel: 'Cancelled', onConfirmed: _cancel),
       const SizedBox(height: 10),
       QuietButton(
         label: 'Keep the booking',
@@ -269,10 +261,7 @@ class _Contact extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(phone, style: Type.smallStrong.ink(context)),
-            Text(
-              isSampleNumber(phone) ? 'A sample number. It cannot ring.' : name,
-              style: Type.small.soft(context),
-            ),
+            Text(isSampleNumber(phone) ? sampleNumberNote : name, style: Type.small.soft(context)),
           ],
         ),
       ),

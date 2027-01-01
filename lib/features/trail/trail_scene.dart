@@ -1,12 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
-import '../../core/scenery/light.dart';
-import '../../core/scenery/scene_spec.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
@@ -17,15 +14,6 @@ import '../../domain/domain.dart';
 import 'next_stone.dart';
 import 'sos_button.dart';
 import 'trail_plan.dart';
-
-/// Status bar icons that stay legible over [scene] at [hour].
-SystemUiOverlayStyle sceneBars(SceneSpec scene, double hour) =>
-    Light.at(hour, scene.air).wantsWhiteText
-    ? TrailTheme.overScene
-    : TrailTheme.overScene.copyWith(
-        statusBarBrightness: Brightness.light,
-        statusBarIconBrightness: Brightness.dark,
-      );
 
 /// A context from which a sheet opens over the whole app. From a tab's own
 /// context it would open underneath the tab bar, with its buttons out of reach.
@@ -128,6 +116,7 @@ class _PaceButtonState extends ConsumerState<PaceButton> {
         child: Center(
           child: AnimatedSwitcher(
             duration: Motion.quick,
+            transitionBuilder: plainFade,
             child: Text(
               '${pace}x',
               key: ValueKey(pace),

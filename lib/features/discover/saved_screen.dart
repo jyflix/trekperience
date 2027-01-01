@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/open_route.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -20,7 +21,6 @@ import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'saved_stones.dart';
 import 'trek_status.dart';
-import 'stone_badge.dart';
 
 /// Treks kept for later: which of them can be walked soon, and which of two.
 class SavedScreen extends ConsumerStatefulWidget {

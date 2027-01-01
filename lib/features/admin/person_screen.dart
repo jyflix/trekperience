@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
 import '../../common/role_scene.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -191,6 +192,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
             foot: Center(child: PersonStone(user)),
             wrapScene: (diorama) => AnimatedSwitcher(
               duration: Motion.grand,
+              transitionBuilder: plainFade,
               layoutBuilder: (now, before) =>
                   Stack(fit: StackFit.expand, children: [...before, ?now]),
               child: KeyedSubtree(key: ValueKey(user.role), child: diorama),

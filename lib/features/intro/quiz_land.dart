@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/diorama.dart';
@@ -98,6 +99,7 @@ class _QuizLandState extends State<QuizLand> with SingleTickerProviderStateMixin
           // The old land stays whole until the new one covers it. Fading both
           // would let the page show through half way.
           switchOutCurve: const Threshold(0),
+          transitionBuilder: plainFade,
           layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
           child: _Layer(
             key: ValueKey(widget.scene),

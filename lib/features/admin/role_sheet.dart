@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/confirm.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -63,12 +65,10 @@ class _RoleFormState extends State<_RoleForm> {
           ),
         ),
         const SizedBox(height: 18),
-        AnimatedSize(
-          duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-          curve: Motion.ascend,
-          alignment: Alignment.topCenter,
+        Grow(
           child: AnimatedSwitcher(
             duration: Motion.base,
+            transitionBuilder: plainFade,
             layoutBuilder: (now, before) => Stack(
               alignment: Alignment.topLeft,
               children: [
@@ -91,16 +91,13 @@ class _RoleFormState extends State<_RoleForm> {
           ),
         ),
         const SizedBox(height: 22),
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: SlideToConfirm(
-            label: 'Slide to change role',
-            enabled: _to != from,
-            onConfirmed: () async {
-              Navigator.pop(context, _to);
-              return true;
-            },
-          ),
+        SlideToConfirm(
+          label: 'Slide to change role',
+          enabled: _to != from,
+          onConfirmed: () async {
+            Navigator.pop(context, _to);
+            return true;
+          },
         ),
       ],
     );

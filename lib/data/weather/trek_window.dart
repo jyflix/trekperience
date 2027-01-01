@@ -1,3 +1,4 @@
+import '../../core/util/format.dart';
 import '../../domain/models/trek.dart';
 import 'weather.dart';
 
@@ -57,14 +58,18 @@ TrekWindow _fromForecast(WeatherDay day) {
   }
   final chill = windChill(day.minC, day.windKmh).round();
   if (chill <= -28) {
-    avoid.add('It will feel like $chill °C. Bare skin can freeze within half an hour.');
+    avoid.add(
+      'It will feel like ${Format.celsius(chill)}. Bare skin can freeze within half an hour.',
+    );
   } else if (chill <= -15) {
-    care.add('It will feel like $chill °C before dawn. Cover hands, ears and face.');
+    care.add('It will feel like ${Format.celsius(chill)} before dawn. Cover hands, ears and face.');
   }
   if (day.maxC >= 40) {
-    avoid.add('${day.maxC.round()} °C by afternoon. Too hot to climb.');
+    avoid.add('${Format.celsius(day.maxC)} by afternoon. Too hot to climb.');
   } else if (day.maxC >= 34) {
-    care.add('${day.maxC.round()} °C by afternoon. Start before sunrise and carry more water.');
+    care.add(
+      '${Format.celsius(day.maxC)} by afternoon. Start before sunrise and carry more water.',
+    );
   }
   if (day.kind == WeatherKind.fog) {
     care.add('Fog. Keep the group together and the trail marks in sight.');
@@ -81,7 +86,7 @@ TrekWindow _fromForecast(WeatherDay day) {
 
 TrekWindow _fromSeason(Trek trek, WeatherDay typical) {
   final month = typical.date.month;
-  final name = _months[month - 1];
+  final name = Format.month(month);
   final wetDays = (typical.rainPct / 10).round();
   final wet =
       '$name usually has ${typical.maxC <= 2 ? 'snow' : 'rain'} on about '
@@ -97,18 +102,3 @@ TrekWindow _fromSeason(Trek trek, WeatherDay typical) {
   }
   return TrekWindow(Verdict.care, ['$name is outside the best season.', if (wetDays >= 3) wet]);
 }
-
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];

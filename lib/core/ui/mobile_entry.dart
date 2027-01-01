@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../core/util/format.dart';
+import '../util/format.dart';
+import 'controls.dart';
 
 /// The ten digits in whatever was typed, pasted or filled in by the phone.
 String mobileDigits(String typed) {
@@ -25,6 +27,53 @@ String? mobileProblem(String digits, {bool typing = false}) {
   return digits.isEmpty
       ? 'Enter a 10-digit mobile number.'
       : 'That is ${Format.plural(digits.length, 'digit')}. A mobile number has 10.';
+}
+
+/// An [Entry] for an Indian mobile number. It groups the digits while they are
+/// typed, and understands a number that is pasted with its country code.
+class MobileEntry extends StatelessWidget {
+  const MobileEntry({
+    required this.label,
+    required this.controller,
+    this.onChanged,
+    this.onSubmitted,
+    this.error,
+    this.help,
+    this.focusNode,
+    this.autofocus = false,
+    this.isMine = false,
+    super.key,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final String? error;
+  final String? help;
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  /// Whether it asks for the number of this phone, which the phone can fill in.
+  final bool isMine;
+
+  @override
+  Widget build(BuildContext context) => Entry(
+    label: label,
+    controller: controller,
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+    error: error,
+    help: help,
+    focusNode: focusNode,
+    autofocus: autofocus,
+    prefix: '+91',
+    hint: '98765 43210',
+    keyboard: TextInputType.phone,
+    autofill: isMine ? const [AutofillHints.telephoneNumberNational] : null,
+    action: TextInputAction.done,
+    formatters: const [MobileFormatter()],
+  );
 }
 
 /// Groups the number while it is typed and keeps the caret where it was.

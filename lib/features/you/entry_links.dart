@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/review_sheet.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
@@ -11,7 +12,6 @@ import '../../data/store/guard.dart';
 import '../../data/store/journal.dart';
 import '../../data/store/reviews.dart';
 import '../../domain/domain.dart';
-import 'star_sheet.dart';
 
 /// Where an entry leads: the walk again, the certificate, the review.
 class EntryLinks extends ConsumerWidget {
@@ -55,7 +55,7 @@ class EntryLinks extends ConsumerWidget {
                   ? 'Tell the next person what to expect'
                   : '${Format.plural(mine.rating, 'star')}'
                         '${mine.text.isEmpty ? '' : '. ${mine.text}'}',
-              onTap: () => giveStars(context, trek, mine: mine),
+              onTap: () => showReviewSheet(context, trek, mine: mine),
             ),
           TrailRow(
             icon: Icons.terrain_rounded,

@@ -76,13 +76,13 @@ List<Expense> seedExpenses(Moments when, SeedBatches batches, List<Booking> book
   final booking = bookings.firstWhere(
     (booking) => booking.userId == DemoAccounts.member && booking.batchId == batches.next.id,
   );
-  final names = [for (final person in booking.people) person.name];
-  final (me, brother) = (names.first, names.last);
+  final both = [for (final person in booking.people) person.id];
+  final (me, brother) = (both.first, both.last);
   return [
     for (final (index, (title, amount, paidBy, among, at)) in [
-      ('Dry fruits and ORS', 640, brother, names, when.at(1, 19, 30)),
+      ('Dry fruits and ORS', 640, brother, both, when.at(1, 19, 30)),
       ('Wool socks for Tejas', 450, me, [brother], when.at(3, 18, 5)),
-      ('Train tickets', 2860, me, names, when.at(14, 21, 40)),
+      ('Train tickets', 2860, me, both, when.at(14, 21, 40)),
     ].indexed)
       Expense(
         id: 'ex-${index + 1}',

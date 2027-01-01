@@ -9,7 +9,6 @@ import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart' show Tone;
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
-import 'stone_badge.dart';
 import 'trek_status.dart';
 
 /// The treks of a month in a row. As the year turns, those whose time is over
@@ -104,17 +103,13 @@ class _SeasonStonesState extends ConsumerState<SeasonStones> {
     // A carved stone has one size; its page repeats everything in large type.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
-      child: Shouldered(
-        badge: StoneHeart(trek),
-        child: TrekStone(
-          trek: trek,
-          width: SeasonStones.width,
-          height: SeasonStones.height,
-          alive: false,
-          note: note?.text,
-          noteTone: note?.tone ?? Tone.plain,
-          canSave: false,
-        ),
+      child: TrekStone(
+        trek: trek,
+        width: SeasonStones.width,
+        height: SeasonStones.height,
+        alive: false,
+        note: note?.text,
+        noteTone: note?.tone ?? Tone.plain,
       ),
     );
   }

@@ -56,6 +56,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 
 ### People and session: `session.dart`, `users.dart`
 - `sessionProvider` → `Session{userId?, sawWelcome, isSignedIn}`
+- `seenRolesProvider` → `Map<String, Role>`, what each person last saw themselves in on this phone: `catchUp()` → what you were, if that has changed since. `app.dart` shows the arrival screen with it
   - `signInAs(userId)` ! notFound. Use this for the demo accounts: their phone numbers cannot be dialled or typed in.
   - `signInWithPhone(phone, [name])` → `AppUser`. Finds the account or starts an Explorer ! invalid, switchedOff
   - `signOut()`, `finishWelcome()`
@@ -149,6 +150,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - Mutations on `journalProvider`:
   - `add(trekId:, startedAt:, duration?, distanceKm?, ascentM?, maxAltitudeM?, notes = '', photos = [], spotted = {}, finished = true)` → `TrekLog` [trackTreks]. What is left out comes from the trek. No XP ! notFound, invalid (in the future)
   - `update(id, (log) => log.copyWith(...))`, `remove(id)`, your own ! notFound
+  - `restore(log)` puts back, whole, what `remove` took out ! notYours
 
 ### Getting ready: `prepare.dart`, `expenses.dart`
 - `packingListProvider(trekId)` → `List<GearItem>` for the month of the trip · `packingProvider(trekId)` → `Packing{packed, custom}`, also signed out
@@ -157,7 +159,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `trainingProvider` → `Set<String>` of done session ids: `toggle(sessionId)` [takeLessons]
 - `learnProvider` → `Map<String, int>`, lesson id to best score: `complete(lessonId, rightAnswers)` → `int`, the XP it earned [takeLessons]
 - `expensesForProvider(bookingId)` → `List<Expense>`, newest first
-- `expensesProvider`: `add(groupId: bookingId, title:, amountInr:, paidBy:, among:)` → `Expense` [splitExpenses] ! notYours, invalid · `remove(id)` ! notYours. People are names, as on the booking
+- `expensesProvider`: `add(groupId: bookingId, title:, amountInr:, paidBy:, among:)` → `Expense` [splitExpenses] ! notYours, invalid · `payBack(bookingId, settlement)` → `Expense`, one that `settle` asked for has been paid · `remove(id)` ! notYours. People are ids of participants on the booking
 
 ### Money: `revenue.dart` (pure functions, all but the first)
 - `booksProvider` → `({List<Batch> batches, List<Booking> bookings})`: an organiser's own, everything for an admin, empty for others
@@ -171,7 +173,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `clockProvider` → `DateTime Function()` · `todayProvider` → `DateTime`: call `ref.read(todayProvider.notifier).refresh()` when the app returns to the front
 - `settingsProvider` → `AppSettings`: `change((s) => s.copyWith(...))`, `toggleCompare(trekId)` (two at most, a third pushes out the oldest)
 - `flagsProvider` → `AppFlags`: `set(flags)` [manageFlags]
-- `demoResetProvider` → `await ref.read(demoResetProvider)()`. Signs out and starts the demo afresh from today. Keeps theme, motion and units
+- `demoResetProvider` → `await ref.read(demoResetProvider)()`. Signs out and starts the demo afresh from today. Deletes the app's copies of photos (`PhotoShelf` in `data/photos.dart`). Keeps theme, motion and units
 - `worldAgeProvider` → `int`, days since the demo world was made. Offer the reset when it is more than a few
 
 ## Models
@@ -193,7 +195,7 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `Fare{base, extras, discount, gst}` + `total` · `Fare.gstPct` 5, `offloadPerDayInr` 350 a rucksack, `transportInr` 1200 a person, `groupDiscountPct(heads)` 5 from 4 people, 10 from 6
 - `RefundPolicy.bands` → `[RefundBand{minDays, percent}]` 30+ days 95, 15+ 70, 7+ 40, else 0 · `percentFor(start, now)` · `refundFor(total, start, now, {cancelledByOrganiser})`
 - `BoardingPass{code, batchId, trekId, start, heads, leadName}` · `BoardingPass.of(booking, batch).encode()` is the QR text · `BoardingPass.tryParse(text)` → null when it is not ours or was altered
-- `Expense{id, groupId, title, amountInr, paidBy, among, at}` · `balances(expenses, people)` → `Map<String, int>`, what each is owed (minus: owes) · `settle(expenses, people)` → `List<({String from, String to, int amountInr})>`, the fewest payments
+- `Expense{id, groupId, title, amountInr, paidBy, among, at, isPayback}` · `balances(expenses, people)` → `Map<String, int>`, what each is owed (minus: owes) · `settle(expenses, people)` → `List<({String from, String to, int amountInr})>`, the fewest payments
 
 ### People
 - `AppUser{id, name, phone = '', city = '', role = explorer, joined, bio = '', bloodGroup?, emergency?, healthDeclared = false, healthNote = '', idProof?, experience = first, fitness, suspended = false, company?, certifications = [], languages = [], xp = 0}` + `firstName`, `initials`. `idProof` is the kind of ID, never its number
@@ -210,7 +212,7 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `TrekLog{id, userId, trekId, startedAt, duration, distanceKm, ascentM, maxAltitudeM, trace, notes, photos, spotted, viaLive, simulated, finished}` · `TrackPoint{km, altitudeM, t, lat?, lng?}`, `t` in seconds since the start
 
 ### Campfire and notices
-- `Post{id, kind, authorId, trekId?, text, at, shabash, baseShabash, comments, scene?, photo?, buddy?, reports, hidden}` + `shabashCount`. `reports` maps user id to reason, `photo` is a file path
+- `Post{id, kind, authorId, trekId?, text, at, shabash, baseShabash, comments, scene?, photo?, buddy?, reports, takedown?}` + `shabashCount`, `hidden`. `Takedown{reason, byId?, at?}` says why, by whom and when, as far as it was kept. `reports` maps user id to reason, `photo` is a file path
 - `Comment{id, authorId, text, at}` · `BuddyPlan{fromCity, date, seats, mode, joined = {}}` + `seatsLeft` · `BuddyPlan.modes` Shared cab, Train, Bus
 - `TrailReport{id, trekId, authorId, condition, text, at, confirmedBy, verified}` · `Review{id, trekId, authorId, rating, text, at}` · `RoomMessage{id, batchId, authorId, text, at, pinned}`
 - `Notice{id, userId?, roles?, kind, title, body, at, route?, readBy}` + `isReadBy(userId)` · `Announcement{id, level, title, body, audience, at, byName, active}` · `AuditEntry{id, at, actorId, actorName, actorRole, text}`
@@ -225,7 +227,7 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `GearItem{id, name, category, grams, when, why, rentPerDayInr?, essential, worn}`. `worn` is on the body, so leave it out of the rucksack's weight · `CustomItem{id, name}`
 - `PackingList.forTrek(trek, month, gearCatalog)` · `PackingList.conditionsFor(trek, month)` → `Set<GearWhen>`
 - `TrainingWeek{week, focus, sessions}` · `TrainingSession{id, title, detail, minutes, kind}` · `Lesson{id, title, minutes, cards, quiz}` · `QuizQuestion{question, options, answer, why}`, `answer` is an index
-- `AppSettings{themeMode = 'system' | 'light' | 'dark', reduceMotion = false, haptics = true, feet = false, liveWeather = true, compareIds = []}` · `AppFlags{bookingOpen = true, campfireOpen = true, sosDrill = false, newSignups = true}`
+- `AppSettings{themeMode = 'system' | 'light' | 'dark', reduceMotion = false, haptics = true, feet = false, liveWeather = true, compareIds = []}` · `AppFlags{bookingOpen = true, campfireOpen = true, sosDrill = false, newSignups = true, flips}`, `flips[Flag]` → `({byId, at})`, the last time each was flipped; the store writes it
 - Dates: `date.dateOnly`, `plusDays(n)`, `daysUntil(other)`, `isSameDay(other)`. Use these, not `Duration(days:)`
 
 ## Enums

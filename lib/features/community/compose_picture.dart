@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/weather_glyph.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/scene_spec.dart';
@@ -11,7 +12,6 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../data/weather/weather.dart';
 import 'draft.dart';
-import 'grow.dart';
 import 'plan_ticket.dart' show SideBySide;
 import 'post_picture.dart';
 import 'sky_strip.dart';
@@ -44,6 +44,7 @@ class PictureDesk extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Grow(
+    duration: Motion.settle,
     child: !draft.hasScene && !draft.hasPhoto
         ? _Blank(draft, onPickTrek: onPickTrek, onPhoto: onPhoto)
         : Column(

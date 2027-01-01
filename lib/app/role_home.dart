@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/motion/fade.dart';
 import '../core/motion/motion.dart';
 import '../core/scenery/scene_spec.dart';
 import '../core/theme/space.dart';
@@ -24,6 +25,7 @@ class RoleHome extends ConsumerWidget {
     final role = ref.watch(roleProvider);
     return AnimatedSwitcher(
       duration: Motion.settle,
+      transitionBuilder: plainFade,
       child: KeyedSubtree(
         key: ValueKey(role),
         child: switch (role) {

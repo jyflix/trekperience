@@ -34,7 +34,7 @@ class PrepWords {
             '${Format.plural(_sessionsLeft, 'session')} left.',
       PrepPart.permits =>
         s.permits.left == 1
-            ? 'This week, sort out the ${_lower(s.permits.everyone.firstWhere((ask) => !s.permits.isDone(ask)).name)}.'
+            ? 'This week, sort out the ${Format.inSentence(s.permits.everyone.firstWhere((ask) => !s.permits.isDone(ask)).name)}.'
             : 'This week, sort out ${s.permits.left} permits.',
       PrepPart.pack =>
         'This week, pack: ${Format.plural(_essentialsLeft, 'essential')} still to go in.',
@@ -44,12 +44,6 @@ class PrepWords {
 
   int get _sessionsLeft => s.climb.now.sessions.length - s.climb.doneIn(s.climb.now);
   int get _essentialsLeft => s.pack.essentials - s.pack.essentialsIn;
-
-  /// "Forest entry permit" inside a sentence, but "ILP" stays as it is.
-  static String _lower(String name) =>
-      name.length > 1 && name[1] == name[1].toLowerCase() && name[1] != ' '
-      ? name[0].toLowerCase() + name.substring(1)
-      : name;
 
   PartWords of(PrepPart part) => switch (part) {
     PrepPart.train => (

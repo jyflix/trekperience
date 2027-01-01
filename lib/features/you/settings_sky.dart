@@ -1,11 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
-import '../../core/scenery/light.dart';
 import '../../core/scenery/scene_spec.dart';
-import '../../core/theme/palette.dart';
-import '../../core/theme/theme.dart';
 import '../../core/ui/scene_header.dart';
 
 /// The top of the settings. When the app turns dark the sun goes down here,
@@ -56,17 +52,7 @@ class _SettingsSkyState extends State<SettingsSky> with SingleTickerProviderStat
     animation: _turn,
     builder: (context, _) {
       final hour = _hour % 24;
-      final white = Light.at(hour, widget.scene.air).wantsWhiteText;
-      return SceneHeader(
-        title: 'Settings',
-        scene: widget.scene,
-        hour: hour,
-        height: 250,
-        wrapScene: (scene) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: white ? TrailTheme.overScene : TrailTheme.bars(Palette.day),
-          child: scene,
-        ),
-      );
+      return SceneHeader(title: 'Settings', scene: widget.scene, hour: hour, height: 250);
     },
   );
 }

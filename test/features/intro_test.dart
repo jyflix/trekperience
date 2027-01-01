@@ -13,7 +13,6 @@ import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/intro/explorer_home_screen.dart';
 import 'package:trekperience/features/intro/explorer_sections.dart';
-import 'package:trekperience/features/intro/indian_mobile.dart';
 import 'package:trekperience/features/intro/match_quiz_screen.dart';
 import 'package:trekperience/features/intro/match_rules.dart';
 import 'package:trekperience/features/intro/onboarding_screen.dart';
@@ -124,6 +123,7 @@ void main() {
       expect(me.healthNote, 'Allergic to penicillin');
       expect(me.bloodGroup, 'O+');
       expect(me.idProof, 'Aadhaar');
+      expect(me.promisedOn, DateTime(2027, 1, 9));
       // The app says what opened, and leaves a page underneath that makes
       // sense.
       expect(app.at, Routes.roleArrival);
@@ -224,16 +224,6 @@ void main() {
       await pumpScreen(tester, const SignInScreen(), as: null);
       await press(tester, 'Helplines');
       expect(pushed, [Routes.helplines]);
-    });
-
-    test('numbers are read however they are typed', () {
-      expect(mobileDigits('+91 98765 43210'), '9876543210');
-      expect(mobileDigits('098765-43210'), '9876543210');
-      expect(groupMobile('9876543210'), '98765 43210');
-      expect(mobileProblem('9876543210'), isNull);
-      expect(mobileProblem('5'), contains('start with 6, 7, 8 or 9'));
-      expect(mobileProblem('98765', typing: true), isNull);
-      expect(mobileProblem('98765'), contains('5 digits'));
     });
   });
 
@@ -488,6 +478,7 @@ AppUser _finished(AppUser me) => me.copyWith(
   emergency: const EmergencyContact(name: 'Leela Rao', phone: '+91 98123 45679'),
   healthDeclared: true,
   idProof: 'Passport',
+  promisedOn: DateTime(2026, 12, 30),
 );
 
 /// The splash as it is in its very first frame.

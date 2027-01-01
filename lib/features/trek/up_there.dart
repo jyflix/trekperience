@@ -7,6 +7,7 @@ import '../../common/weather_glyph.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
+import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/weather/trek_window.dart';
 import '../../data/weather/weather.dart';
@@ -48,7 +49,7 @@ class UpThere extends StatelessWidget {
               ),
             TrailRow(
               icon: Icons.bedtime_outlined,
-              title: 'Nights around ${celsius(trek.nightTempC)}',
+              title: 'Nights around ${Format.celsius(trek.nightTempC)}',
               detail: 'A typical night in season',
             ),
             TrailRow(
@@ -113,7 +114,7 @@ class _WeatherNow extends ConsumerWidget {
 
   String _now(WeatherReport report) {
     if (!report.isLive) return nightAndDay(report.today);
-    return '${degrees(report.now.tempC)}, ${report.now.kind.label.toLowerCase()} now';
+    return '${Format.degrees(report.now.tempC)}, ${report.now.kind.label.toLowerCase()} now';
   }
 
   String _detail(WeatherReport report) {

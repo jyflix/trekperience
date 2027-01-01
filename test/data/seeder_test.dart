@@ -472,10 +472,10 @@ void _check(SeedWorld world, DateTime now, List<Trek> catalog) {
   }
 
   // Shared bills
-  final names = [for (final person in hers.people) person.name];
+  final people = [for (final person in hers.people) person.id];
   for (final expense in world.expenses) {
     expect(expense.groupId, hers.id);
-    expect(names, containsAll({expense.paidBy, ...expense.among}));
+    expect(people, containsAll({expense.paidBy, ...expense.among}));
   }
-  expect(settle(world.expenses, names), isNotEmpty);
+  expect(settle(world.expenses, people), isNotEmpty);
 }

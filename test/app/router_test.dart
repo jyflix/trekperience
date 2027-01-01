@@ -1,11 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/ridge_bar.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/app/tabs.dart';
 import 'package:trekperience/common/open_route.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
+import 'package:trekperience/features/booking/booking_flow_screen.dart';
+import 'package:trekperience/features/organiser/batch_editor_screen.dart';
+import 'package:trekperience/features/prepare/packing_screen.dart';
+import 'package:trekperience/features/trek/trek_detail_screen.dart';
 
 import '../support/whole_app.dart';
 
@@ -32,7 +38,8 @@ void main() {
     final app = await WholeApp.start(tester, as: DemoAccounts.member);
     await app.go(Routes.home);
     app.router.go(Routes.learn);
-    await letSettle(tester, 1);
+    // It scrolls to the lesson that is next, and only then listens to a finger.
+    await letSettle(tester);
     expect(app.at, Routes.visit(Routes.learn));
     expect(app.router.canPop(), isTrue);
     await tester.tap(find.bySemanticsLabel('Back').hitTestable().first);
@@ -55,6 +62,69 @@ void main() {
     app.router.pop();
     await letSettle(tester, 1);
     expect(app.at, Routes.roster);
+  });
+
+  // Pages that differ from another only by what is in the link.
+  for (final (what, path, screen, account, ids) in [
+    (
+      'batch',
+      Routes.editBatch,
+      BatchEditorScreen,
+      DemoAccounts.organiser,
+      ('ba-brahmatal-20270115', 'ba-brahmatal-20270131'),
+    ),
+    ('trek', Routes.trek, TrekDetailScreen, DemoAccounts.member, ('kedarkantha', 'kalsubai')),
+    (
+      'packing list',
+      Routes.packing,
+      PackingScreen,
+      DemoAccounts.member,
+      ('triund', 'dzukou-valley'),
+    ),
+    (
+      'date in a booking',
+      (String id) => Routes.book('brahmatal', batchId: id),
+      BookingFlowScreen,
+      DemoAccounts.member,
+      ('ba-brahmatal-20270115', 'ba-brahmatal-20270131'),
+    ),
+  ]) {
+    testWidgets('a link from one $what to another opens a new page', (tester) async {
+      final app = await WholeApp.start(tester, as: account);
+      await app.go(path(ids.$1), 2);
+      final first = tester.element(find.byType(screen));
+      app.router.go(path(ids.$2));
+      // In the middle of the way from one to the other, and then there.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 180));
+      expect(tester.takeException(), isNull);
+      await letSettle(tester, 1);
+      expect(app.at, path(ids.$2));
+      expect(tester.element(find.byType(screen)), isNot(same(first)));
+      expect(first.mounted, isFalse);
+      // Both can be open at once, and the same one twice.
+      app.router.push<void>(path(ids.$1)).ignore();
+      await letSettle(tester, 1);
+      app.router.push<void>(path(ids.$1)).ignore();
+      await letSettle(tester, 1);
+      expect(tester.takeException(), isNull);
+      app.router.pop();
+      app.router.pop();
+      await letSettle(tester, 1);
+      expect(app.at, path(ids.$2));
+      await tester.pumpWidget(const SizedBox());
+      await letSettle(tester, 1);
+    });
+  }
+
+  testWidgets('a page stays the same page when nothing about it changed', (tester) async {
+    final app = await WholeApp.start(tester, as: DemoAccounts.member);
+    await app.go(Routes.trek('kedarkantha'), 2);
+    final before = tester.element(find.byType(TrekDetailScreen));
+    app.container.read(usersProvider.notifier).updateMe((me) => me.copyWith(city: 'Nashik'));
+    app.router.refresh();
+    await letSettle(tester, 1);
+    expect(tester.element(find.byType(TrekDetailScreen)), same(before));
   });
 
   testWidgets('a desk stays shut for whoever does not sit at it', (tester) async {

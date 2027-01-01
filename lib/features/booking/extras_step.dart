@@ -51,7 +51,7 @@ class ExtrasStep extends ConsumerWidget {
       children: [
         Text(
           heads > 1
-              ? 'All of this is optional. What you pick is for all $heads of you.'
+              ? 'All of this is optional. What you pick is for ${heads == 2 ? 'both' : 'all $heads'} of you.'
               : 'All of this is optional.',
           style: Type.body.soft(context),
         ),

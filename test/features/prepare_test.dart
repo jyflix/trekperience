@@ -29,7 +29,7 @@ Trek trekOf(String id) => catalogTreks.firstWhere((trek) => trek.id == id);
 Set<String> weeksDone(Iterable<int> numbers) => {
   for (final week in ClimbPlan.weeks)
     if (numbers.contains(week.number))
-      for (final session in week.sessions) session.key,
+      for (final session in week.sessions) session.id,
 };
 
 List<int> numbersOf(List<ClimbWeek> weeks) => [for (final week in weeks) week.number];
@@ -103,7 +103,7 @@ void main() {
     test('every session has a tick of its own', () {
       final keys = [
         for (final week in ClimbPlan.weeks)
-          for (final session in week.sessions) session.key,
+          for (final session in week.sessions) session.id,
       ];
       expect(keys.toSet(), hasLength(keys.length));
       expect(keys, hasLength(trainingPlan.expand((week) => week.sessions).length));
@@ -291,10 +291,10 @@ void main() {
     testWidgets('a session counts once it is ticked', (tester) async {
       final container = await pumpScreen(tester, const TrainingScreen(), as: 'u-ishaan');
       final first = ClimbPlan(container.read(trainingProvider)).now.sessions.first;
-      await reach(tester, find.text(first.session.title));
-      await tester.tap(find.text(first.session.title));
+      await reach(tester, find.text(first.title));
+      await tester.tap(find.text(first.title));
       await letSettle(tester);
-      expect(container.read(trainingProvider), contains(first.key));
+      expect(container.read(trainingProvider), contains(first.id));
     });
 
     testWidgets('three weeks before a trip it is honest about what will not fit', (tester) async {

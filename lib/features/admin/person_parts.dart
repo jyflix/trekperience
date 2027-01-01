@@ -46,9 +46,7 @@ class PersonFacts extends StatelessWidget {
               TrailRow(
                 icon: Icons.call_outlined,
                 title: user.phone,
-                detail: isSampleNumber(user.phone)
-                    ? 'Sample person: this number cannot ring'
-                    : 'Call ${user.firstName}',
+                detail: isSampleNumber(user.phone) ? sampleNumberNote : 'Call ${user.firstName}',
                 onTap: () => Outside.call(context, user.phone),
               ),
             if (user.company case final name?)

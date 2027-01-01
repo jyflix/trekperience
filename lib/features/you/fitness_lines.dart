@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/units.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
@@ -45,6 +46,7 @@ class ReadyFor extends StatelessWidget {
               const SizedBox(height: 3),
               AnimatedSwitcher(
                 duration: Motion.base,
+                transitionBuilder: plainFade,
                 layoutBuilder: (now, before) =>
                     Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
                 child: Text(

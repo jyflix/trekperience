@@ -163,7 +163,7 @@ class _Agreement extends ConsumerWidget {
         if (trek.permits.isNotEmpty)
           _Point(
             'to have the papers this trek needs: '
-            '${trek.permits.map((permit) => _lower(permit.name)).join(', ')}.',
+            '${trek.permits.map((permit) => Format.inSentence(permit.name)).join(', ')}.',
             link: 'See the permits',
             onTap: () => context.push(Routes.permits(trek.id)),
           ),
@@ -180,12 +180,6 @@ class _Agreement extends ConsumerWidget {
       ],
     );
   }
-
-  /// Joins a name into a sentence, but leaves names like KFDC alone.
-  static String _lower(String name) =>
-      name.length > 1 && name[1] == name[1].toLowerCase() && !name.contains(RegExp('[a-z] [A-Z]'))
-      ? '${name[0].toLowerCase()}${name.substring(1)}'
-      : name;
 }
 
 class _Point extends StatelessWidget {

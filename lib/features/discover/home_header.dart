@@ -19,7 +19,6 @@ import '../../data/weather/weather.dart';
 import '../../data/weather/weather_provider.dart';
 import '../../domain/domain.dart';
 import 'home_plan.dart';
-import 'season_data.dart' show degrees;
 import 'trek_status.dart';
 
 /// Walks the party in the scene to where the trip stands: how ready someone is
@@ -206,7 +205,7 @@ class WeatherPill extends ConsumerWidget {
     if (report == null) return const SizedBox.shrink();
     final now = ref.watch(clockProvider)();
     final today = report.today;
-    final range = '${degrees(today.minC)} to ${degrees(today.maxC)}';
+    final range = '${Format.degrees(today.minC)} to ${Format.degrees(today.maxC)}';
     final source = weatherSource(report, now);
     return Ascend(
       child: Pressable(

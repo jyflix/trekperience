@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/announcement_banner.dart';
 import '../../common/role_scene.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/diorama.dart';
 import '../../core/theme/palette.dart';
@@ -41,6 +42,7 @@ class HomeWindow extends StatelessWidget {
                     children: [
                       AnimatedSwitcher(
                         duration: Motion.settle,
+                        transitionBuilder: plainFade,
                         child: Diorama(key: ValueKey(role), scene: role.scene, alive: false),
                       ),
                       const Align(alignment: Alignment.bottomCenter, child: RidgeEdge()),

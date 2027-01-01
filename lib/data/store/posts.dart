@@ -184,11 +184,16 @@ class PostsNotifier extends PersistedList<Post> with SeededState {
     guard.require(Permission.moderate);
     final post = _find(id);
     if (post.hidden) return;
-    _put(post.copyWith(hidden: true));
+    final why = reason.trim();
+    _put(
+      post.copyWith(
+        takedown: () => Takedown(reason: why, byId: me.id, at: now),
+      ),
+    );
     _tellAuthor(
       post,
       'Your post was taken down',
-      reason.trim().isEmpty ? 'It did not fit the campfire rules.' : reason.trim(),
+      why.isEmpty ? 'It did not fit the campfire rules.' : why,
     );
     _audit('Took down', post);
   }
@@ -198,7 +203,7 @@ class PostsNotifier extends PersistedList<Post> with SeededState {
   void restore(String id) {
     guard.require(Permission.moderate);
     final post = _find(id);
-    _put(post.copyWith(hidden: false, reports: const {}));
+    _put(post.copyWith(takedown: () => null, reports: const {}));
     if (post.hidden) {
       _tellAuthor(post, 'Your post is back', 'Sorry for the trouble.');
     }

@@ -79,6 +79,8 @@ class AppUser {
     this.healthDeclared = false,
     this.healthNote = '',
     this.idProof,
+    bool hasPromised = false,
+    this.promisedOn,
     this.experience = Experience.first,
     this.fitness = const Fitness(),
     this.suspended = false,
@@ -86,7 +88,7 @@ class AppUser {
     this.certifications = const [],
     this.languages = const [],
     this.xp = 0,
-  });
+  }) : hasPromised = hasPromised || promisedOn != null;
 
   final String id;
   final String name;
@@ -103,6 +105,13 @@ class AppUser {
   /// Which document they will carry, "Aadhaar" or "Passport". Never the number:
   /// the app has no reason to hold one.
   final String? idProof;
+
+  /// Whether they made the trail promise.
+  final bool hasPromised;
+
+  /// The day they did. Null for someone who promised before the app kept the
+  /// day: an unknown date has to look unknown.
+  final DateTime? promisedOn;
   final Experience experience;
   final Fitness fitness;
   final bool suspended;
@@ -123,6 +132,8 @@ class AppUser {
     return [for (final word in ends) String.fromCharCode(word.runes.first)].join().toUpperCase();
   }
 
+  /// [bloodGroup] is given as a function, because it is the one answer here that
+  /// can be taken back: `bloodGroup: () => null` is "not sure after all".
   AppUser copyWith({
     String? name,
     String? phone,
@@ -130,11 +141,12 @@ class AppUser {
     Role? role,
     DateTime? joined,
     String? bio,
-    String? bloodGroup,
+    String? Function()? bloodGroup,
     EmergencyContact? emergency,
     bool? healthDeclared,
     String? healthNote,
     String? idProof,
+    DateTime? promisedOn,
     Experience? experience,
     Fitness? fitness,
     bool? suspended,
@@ -150,11 +162,13 @@ class AppUser {
     role: role ?? this.role,
     joined: joined ?? this.joined,
     bio: bio ?? this.bio,
-    bloodGroup: bloodGroup ?? this.bloodGroup,
+    bloodGroup: bloodGroup == null ? this.bloodGroup : bloodGroup(),
     emergency: emergency ?? this.emergency,
     healthDeclared: healthDeclared ?? this.healthDeclared,
     healthNote: healthNote ?? this.healthNote,
     idProof: idProof ?? this.idProof,
+    hasPromised: hasPromised,
+    promisedOn: promisedOn ?? this.promisedOn,
     experience: experience ?? this.experience,
     fitness: fitness ?? this.fitness,
     suspended: suspended ?? this.suspended,
@@ -177,6 +191,8 @@ class AppUser {
     'healthDeclared': healthDeclared,
     'healthNote': healthNote,
     'idProof': idProof,
+    'hasPromised': hasPromised,
+    'promisedOn': promisedOn == null ? null : writeDate(promisedOn!),
     'experience': experience.name,
     'fitness': fitness.toJson(),
     'suspended': suspended,
@@ -203,6 +219,9 @@ class AppUser {
     healthDeclared: j.flag('healthDeclared'),
     healthNote: j.text('healthNote'),
     idProof: j.textOrNull('idProof'),
+    // Before the promise was kept by itself, a chosen ID stood for it.
+    hasPromised: j.flag('hasPromised', j.textOrNull('idProof') != null),
+    promisedOn: DateTime.tryParse(j.text('promisedOn')),
     experience: enumNamed(Experience.values, j['experience'], Experience.first),
     fitness: Fitness.fromJson(j.object('fitness') ?? const {}),
     suspended: j.flag('suspended'),
@@ -226,7 +245,7 @@ class TrailReady {
     profile: _filled(user.name) && _filled(user.phone) && _filled(user.city),
     emergency: _filled(user.emergency?.name) && _filled(user.emergency?.phone),
     health: user.healthDeclared,
-    id: _filled(user.idProof),
+    id: _filled(user.idProof) && user.hasPromised,
   );
 
   /// Name, phone and city.
@@ -238,7 +257,7 @@ class TrailReady {
   /// The health declaration is signed.
   final bool health;
 
-  /// Says which photo ID they will carry.
+  /// Says which photo ID they will carry, and has made the trail promise.
   final bool id;
 
   int get done => [profile, emergency, health, id].where((step) => step).length;

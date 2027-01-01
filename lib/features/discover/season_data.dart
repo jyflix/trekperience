@@ -50,12 +50,6 @@ SceneSpec sceneOf(int month) {
 /// where most of the Himalayan treks are.
 Duration daylightIn(int month) => SunTimes.at(30.6, 79.3, DateTime(2027, month, 15)).daylight;
 
-/// "−6°", with a real minus sign.
-String degrees(num celsius) {
-  final round = celsius.round();
-  return '${round < 0 ? '−' : ''}${round.abs()}°';
-}
-
 /// Why [trek] is a bad idea in [month]: in the words of its own notes where
 /// they name the months, else from the snow, rain and cold typical for it.
 String avoidReason(Trek trek, int month) {
@@ -64,7 +58,7 @@ String avoidReason(Trek trek, int month) {
   }
   if (trek.scene.ground == Ground.ice) return 'No ice strong enough to walk on.';
   final day = seasonalEstimate(trek, DateTime(2027, month, 15)).today;
-  final night = degrees(day.minC);
+  final night = Format.degrees(day.minC);
   if (day.rainPct >= 40) {
     final what = day.maxC <= 4 ? 'Snow' : 'Rain';
     final often = (day.rainPct / 10).round();

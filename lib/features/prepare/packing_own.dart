@@ -57,10 +57,12 @@ class PackSectionTitle extends StatelessWidget {
     if (onFold == null) {
       return Semantics(header: true, label: label, excludeSemantics: true, child: line);
     }
-    return Semantics(
-      header: true,
-      expanded: !folded,
-      child: Pressable(onTap: onFold, depth: .01, label: label, child: line),
+    return MergeSemantics(
+      child: Semantics(
+        header: true,
+        expanded: !folded,
+        child: Pressable(onTap: onFold, depth: .01, label: label, child: line),
+      ),
     );
   }
 }

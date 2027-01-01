@@ -256,8 +256,8 @@ class _SkyScreenState extends ConsumerState<SkyScreen> with SingleTickerProvider
     on ? _phone.start() : _phone.stop();
   }
 
-  void _aim(Turn held, {required bool steady}) {
-    _motion.follow(held);
+  void _aim(Turn? held, {required bool steady}) {
+    if (held != null) _motion.follow(held);
     if (steady == _lost) setState(() => _lost = !steady);
   }
 

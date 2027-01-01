@@ -1,15 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
-import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
-import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/milestone.dart';
 import '../../domain/domain.dart';
@@ -513,12 +509,3 @@ class HillFoot extends StatelessWidget {
     );
   }
 }
-
-/// Status bar icons that stay legible over [scene] at [hour].
-SystemUiOverlayStyle sceneBars(SceneSpec scene, double hour) =>
-    Light.at(hour, scene.air).wantsWhiteText
-    ? TrailTheme.overScene
-    : TrailTheme.overScene.copyWith(
-        statusBarBrightness: Brightness.light,
-        statusBarIconBrightness: Brightness.dark,
-      );

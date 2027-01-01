@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -139,6 +140,7 @@ class MonthGrid extends StatelessWidget {
           order: 4,
           child: AnimatedSwitcher(
             duration: Motion.base,
+            transitionBuilder: plainFade,
             layoutBuilder: (now, before) =>
                 Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
             child: Text.rich(

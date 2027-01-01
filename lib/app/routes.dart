@@ -4,6 +4,9 @@ abstract final class Routes {
   // Arriving
   static const splash = '/';
   static const welcome = '/welcome';
+
+  /// The same story for someone who is signed in and wants to see it once more.
+  static const welcomeAgain = '/welcome/again';
   static const signIn = '/sign-in';
   static const match = '/match';
   static const trailReady = '/trail-ready';

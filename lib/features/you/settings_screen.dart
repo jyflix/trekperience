@@ -250,12 +250,8 @@ class _Demo extends ConsumerWidget {
             TrailRow(
               icon: Icons.play_circle_outline_rounded,
               title: 'Watch the welcome again',
-              detail: 'Signs you out first',
-              onTap: () {
-                final router = GoRouter.of(context);
-                ref.read(sessionProvider.notifier).signOut();
-                router.go(Routes.welcome);
-              },
+              detail: 'The climb from the last village to the summit',
+              onTap: () => context.push(Routes.welcomeAgain),
             ),
             TrailRow(
               icon: Icons.restart_alt_rounded,

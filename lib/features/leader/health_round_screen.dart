@@ -20,6 +20,7 @@ import 'checkup_page.dart';
 import 'every_minute.dart';
 import 'health_rounds.dart';
 import 'leader_batches.dart';
+import 'leave.dart';
 import 'raise_sheet.dart';
 import 'round_height.dart';
 import 'round_strip.dart';
@@ -264,7 +265,7 @@ class _RoundState extends ConsumerState<_Round> {
   Widget _closing(HealthRound round) {
     final left = _firstLeft(round.people);
     return left == null
-        ? SunButton(label: 'Done', onPressed: () => Navigator.of(context).maybePop())
+        ? SunButton(label: 'Done', onPressed: () => leaveTool(context))
         : SunButton(label: 'On to ${_first(round.people[left])}', onPressed: () => _go(left));
   }
 
@@ -302,7 +303,7 @@ class _Top extends StatelessWidget {
         RoundAction(
           icon: Icons.arrow_back_rounded,
           label: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () => leaveTool(context),
         ),
         const SizedBox(width: 12),
         Expanded(

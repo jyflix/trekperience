@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../app/routes.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/phone/phone.dart';
@@ -145,12 +146,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
     return ScreenLight(
       level: _signals ? 1 : screenLevel(_level),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: dark
-            ? TrailTheme.overScene
-            : TrailTheme.overScene.copyWith(
-                statusBarBrightness: Brightness.light,
-                statusBarIconBrightness: Brightness.dark,
-              ),
+        value: dark ? TrailTheme.overScene : TrailTheme.overPale,
         child: PopScope(
           // Back first puts the signal out, then leaves.
           canPop: !_signals,
@@ -161,6 +157,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
             backgroundColor: Colors.black,
             body: AnimatedSwitcher(
               duration: Motion.settle,
+              transitionBuilder: plainFade,
               child: _signals
                   ? SignalView(onStop: () => setState(() => _signals = false))
                   : _red
@@ -260,6 +257,7 @@ class _Hint extends StatelessWidget {
       liveRegion: torchFailed,
       child: AnimatedSwitcher(
         duration: Motion.settle,
+        transitionBuilder: plainFade,
         child: Text(
           words,
           key: ValueKey(words),

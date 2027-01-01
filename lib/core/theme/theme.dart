@@ -31,6 +31,12 @@ abstract final class TrailTheme {
     systemNavigationBarContrastEnforced: false,
   );
 
+  /// For screens whose top is a bright sky, whatever the theme.
+  static final SystemUiOverlayStyle overPale = overScene.copyWith(
+    statusBarBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
+  );
+
   static ThemeData _build(Palette c) {
     final brightness = c.night ? Brightness.dark : Brightness.light;
     final scheme = ColorScheme(

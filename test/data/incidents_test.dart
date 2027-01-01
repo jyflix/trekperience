@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/batches.dart';
+import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/settings.dart';
@@ -34,6 +35,21 @@ void main() {
     phone.as(member.id);
     return (leader, member, batch);
   }
+
+  test('says who it is about, as long as they are on the batch', () {
+    final (leader, _, batch) = walking();
+    final zara = phone.read(bookingsProvider).firstWhere((b) => b.batchId == batch.id).people.first;
+    phone.as(leader.id);
+    final injury = incidents.raise(
+      kind: IncidentKind.injury,
+      batchId: batch.id,
+      note: 'Ankle.',
+      aboutIds: [zara.id, 'p-somebody-else'],
+    );
+    expect(injury.aboutIds, [zara.id]);
+    expect(Incident.fromJson(injury.toJson()).aboutIds, [zara.id]);
+    expect(Incident.fromJson(injury.toJson()..remove('aboutIds')).aboutIds, isEmpty);
+  });
 
   test('an SOS from the trail reaches the leader, the organiser and the safety desk', () {
     final (leader, member, batch) = walking();

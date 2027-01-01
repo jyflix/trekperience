@@ -16,7 +16,7 @@ class BookingDraft {
     this.batchId,
     this.iAmComing = true,
     this.myAge = 0,
-    this.myBloodGroup,
+    this.myBlood,
     this.others = const [],
     this.extras = const Extras(),
     this.paidWith = 'UPI',
@@ -31,7 +31,10 @@ class BookingDraft {
 
   /// 0 until given: the profile does not know it.
   final int myAge;
-  final String? myBloodGroup;
+
+  /// What they said about their blood group for this booking, "not sure"
+  /// included. Null while their profile speaks for them.
+  final ({String? group})? myBlood;
   final List<Participant> others;
   final Extras extras;
   final String paidWith;
@@ -40,7 +43,7 @@ class BookingDraft {
     String? batchId,
     bool? iAmComing,
     int? myAge,
-    String? myBloodGroup,
+    ({String? group})? myBlood,
     List<Participant>? others,
     Extras? extras,
     String? paidWith,
@@ -48,7 +51,7 @@ class BookingDraft {
     batchId: batchId ?? this.batchId,
     iAmComing: iAmComing ?? this.iAmComing,
     myAge: myAge ?? this.myAge,
-    myBloodGroup: myBloodGroup ?? this.myBloodGroup,
+    myBlood: myBlood ?? this.myBlood,
     others: others ?? this.others,
     extras: extras ?? this.extras,
     paidWith: paidWith ?? this.paidWith,
@@ -69,13 +72,11 @@ class BookingDraftNotifier extends Notifier<BookingDraft> {
   @override
   BookingDraft build() {
     final myId = ref.watch(currentUserProvider.select((user) => user?.id));
-    // What they told us the last time they booked is still true, or nearly.
+    // The age they gave the last time they booked is still true, or nearly.
     for (final booking in ref.read(bookingsProvider)) {
       if (booking.userId != myId) continue;
       for (final person in booking.people) {
-        if (person.isSelf) {
-          return BookingDraft(myAge: person.age, myBloodGroup: person.bloodGroup);
-        }
+        if (person.isSelf) return BookingDraft(myAge: person.age);
       }
     }
     return const BookingDraft();
@@ -87,14 +88,14 @@ class BookingDraftNotifier extends Notifier<BookingDraft> {
   void dropBatch() => state = BookingDraft(
     iAmComing: state.iAmComing,
     myAge: state.myAge,
-    myBloodGroup: state.myBloodGroup,
+    myBlood: state.myBlood,
     others: state.others,
     extras: state.extras,
     paidWith: state.paidWith,
   );
 
   void setMe({required int age, String? bloodGroup}) =>
-      state = state.copyWith(iAmComing: true, myAge: age, myBloodGroup: bloodGroup);
+      state = state.copyWith(iAmComing: true, myAge: age, myBlood: (group: bloodGroup));
 
   void setComing({required bool coming}) => state = state.copyWith(iAmComing: coming);
 
@@ -130,7 +131,7 @@ final draftPeopleProvider = Provider.family<List<Participant>, String>((ref, tre
         name: me.name,
         age: draft.myAge,
         phone: me.phone,
-        bloodGroup: draft.myBloodGroup ?? me.bloodGroup,
+        bloodGroup: draft.myBlood == null ? me.bloodGroup : draft.myBlood!.group,
         isSelf: true,
       ),
     ...draft.others,

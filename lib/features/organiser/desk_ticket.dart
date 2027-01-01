@@ -87,19 +87,21 @@ class _DeskTicketState extends State<DeskTicket> with TickerProviderStateMixin {
     builder: (context, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          expanded: widget.open,
-          child: Pressable(
-            onTap: widget.onTap,
-            depth: .012,
-            label: _label(),
-            focusRadius: const BorderRadius.all(Radius.circular(16)),
-            child: _Front(
-              entry: widget.entry,
-              now: widget.now,
-              showTrek: widget.showTrek,
-              fold: _folding.value,
-              torn: _tearing.value,
+        MergeSemantics(
+          child: Semantics(
+            expanded: widget.open,
+            child: Pressable(
+              onTap: widget.onTap,
+              depth: .012,
+              label: _label(),
+              focusRadius: const BorderRadius.all(Radius.circular(16)),
+              child: _Front(
+                entry: widget.entry,
+                now: widget.now,
+                showTrek: widget.showTrek,
+                fold: _folding.value,
+                torn: _tearing.value,
+              ),
             ),
           ),
         ),

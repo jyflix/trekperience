@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
@@ -15,7 +17,6 @@ import 'flag_words.dart';
 import 'person_record.dart';
 import 'reason_sheet.dart';
 import 'reported_post.dart';
-import 'sides.dart';
 
 /// Posts that somebody flagged, with what they said about them, and the ones
 /// that were taken down.
@@ -99,7 +100,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
       lede: 'An author hears why a post was taken down, and never who reported it.',
       children: [
         const FlagBands(only: [PlatformFlag.campfire]),
-        Sides(
+        Segments(
           options: {
             false: reported.isEmpty ? 'Reported' : 'Reported, ${reported.length}',
             true: hidden.isEmpty ? 'Taken down' : 'Taken down, ${hidden.length}',
@@ -126,6 +127,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
             leaving: _leaving[post.id]?.way,
             onGone: () => setState(() => _leaving.remove(post.id)),
             foot: [
+              if (post.takedown case final takedown?) _Why(takedown),
               _Author(post.authorId),
               const SizedBox(height: 6),
               if (_down)
@@ -140,6 +142,43 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// What a post was taken down for, by whom and when.
+class _Why extends ConsumerWidget {
+  const _Why(this.takedown);
+
+  final Takedown takedown;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Takedown(:reason, :byId, :at) = takedown;
+    final by = byId == null ? null : ref.watch(userByIdProvider(byId))?.name;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              reason.isEmpty ? 'No reason was written down.' : reason,
+              style: Type.bodyStrong.ink(context),
+            ),
+            if (at != null) ...[
+              const SizedBox(height: 3),
+              Text(
+                [
+                  by == null ? 'Taken down' : 'Taken down by $by',
+                  Format.ago(at, ref.watch(clockProvider)()),
+                ].join(', '),
+                style: Type.small.soft(context),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/confirm.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/motion/rolling_number.dart';
@@ -10,7 +12,6 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
-import 'grow.dart';
 
 /// The foot of the booking flow: what it costs so far, and the way on. At the
 /// last stop it turns into the slide that pays.
@@ -46,6 +47,7 @@ class BookingDock extends StatelessWidget {
         duration: Motion.base,
         switchInCurve: const Interval(.4, 1, curve: Curves.easeOut),
         switchOutCurve: const Interval(.6, 1, curve: Curves.easeIn),
+        transitionBuilder: plainFade,
         child: paying
             ? _Pay(key: const ValueKey('pay'), totalInr: totalInr, onPay: onPay)
             : _Fare(
@@ -69,8 +71,7 @@ class _Pay extends StatelessWidget {
 
   /// What the walker on the slide takes on the left, and the same on the right
   /// because the words stand in the middle.
-  static const _walker = 68.0;
-  static const _maxScale = 1.35;
+  static const _walker = 70.0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -79,7 +80,7 @@ class _Pay extends StatelessWidget {
       final full = 'Slide to pay $total';
       final words = TextPainter(
         text: TextSpan(text: full, style: Type.label),
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _maxScale),
+        textScaler: MediaQuery.textScalerOf(context),
         textDirection: TextDirection.ltr,
       )..layout();
       final fits = words.width <= box.maxWidth - 2 * _walker;
@@ -92,14 +93,11 @@ class _Pay extends StatelessWidget {
             style: Type.smallStrong.soft(context),
           ),
           const SizedBox(height: 9),
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: _maxScale,
-            child: SlideToConfirm(
-              label: fits ? full : 'Slide to pay',
-              doneLabel: 'Booked',
-              enabled: totalInr != null,
-              onConfirmed: onPay,
-            ),
+          SlideToConfirm(
+            label: fits ? full : 'Slide to pay',
+            doneLabel: 'Booked',
+            enabled: totalInr != null,
+            onConfirmed: onPay,
           ),
         ],
       );

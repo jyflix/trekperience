@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/trek_stone.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -20,7 +22,6 @@ import 'season_dial.dart';
 import 'season_ring.dart';
 import 'season_stones.dart';
 import 'trek_status.dart';
-import 'stone_badge.dart';
 
 /// The year under a thumb: turn it, and see what each month is good for.
 class SeasonDialScreen extends ConsumerStatefulWidget {
@@ -262,10 +263,7 @@ class _MonthWords extends StatelessWidget {
   }
 
   /// Fades from one text to the next, and makes room for it.
-  Widget _swap(Object key, Widget child) => AnimatedSize(
-    duration: Motion.base,
-    curve: Motion.ascend,
-    alignment: Alignment.topCenter,
+  Widget _swap(Object key, Widget child) => Grow(
     child: AnimatedSwitcher(
       duration: Motion.base,
       transitionBuilder: plainFade,

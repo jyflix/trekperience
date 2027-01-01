@@ -23,10 +23,9 @@ bool takeOut(BuildContext context, WidgetRef ref, TrekLog log, String name) {
   return true;
 }
 
-/// Puts back an entry exactly as it was. Recording it pays its XP a second
-/// time, so that is taken off again.
+/// Puts back an entry exactly as it was. Undo stays up while the phone changes
+/// hands; then there is nobody left to put it back for.
 void putBack(ProviderContainer store, TrekLog log) {
-  if (store.read(journalProvider).any((other) => other.id == log.id)) return;
-  store.read(journalProvider.notifier).record(log);
-  store.read(usersProvider.notifier).award(log.userId, -Xp.forLog(log));
+  if (store.read(currentUserProvider)?.id != log.userId) return;
+  store.read(journalProvider.notifier).restore(log);
 }

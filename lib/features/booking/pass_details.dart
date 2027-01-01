@@ -141,11 +141,11 @@ String roomWords(WidgetRef ref, String batchId) {
 String splitWords(WidgetRef ref, Booking booking) {
   final bills = ref.watch(expensesForProvider(booking.id));
   if (bills.isEmpty) return 'Nothing shared yet';
-  final names = [for (final person in booking.people) person.name];
-  final open = settle(bills, names);
+  final people = [for (final person in booking.people) person.id];
+  final open = settle(bills, people);
   if (open.isEmpty) return 'Everyone is even';
-  final me = booking.leadName;
-  final due = balances(bills, names)[me] ?? 0;
+  final me = booking.people.where((person) => person.isSelf).firstOrNull?.id;
+  final due = balances(bills, people)[me] ?? 0;
   if (due > 0) return '${Format.inr(due)} to come back to you';
   if (due < 0) return 'You owe ${Format.inr(-due)}';
   return Format.plural(open.length, 'payment left', 'payments left');

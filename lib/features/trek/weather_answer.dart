@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/units.dart';
 import '../../common/weather_glyph.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -79,6 +80,7 @@ class WeatherAnswer extends ConsumerWidget {
                       child: AnimatedSwitcher(
                         duration: Motion.base,
                         switchInCurve: Motion.ascend,
+                        transitionBuilder: plainFade,
                         layoutBuilder: (now, before) =>
                             Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
                         child: MediaQuery.withClampedTextScaling(
@@ -107,7 +109,7 @@ class WeatherAnswer extends ConsumerWidget {
             for (final reason in window.reasons)
               Padding(
                 padding: const EdgeInsets.only(bottom: 5),
-                child: Text(reason.replaceAll(' -', ' −'), style: Type.body.ink(context)),
+                child: Text(reason, style: Type.body.ink(context)),
               ),
           if (report.isLive && day.date.isSameDay(now)) ...[
             const SizedBox(height: 5),
@@ -123,8 +125,8 @@ class WeatherAnswer extends ConsumerWidget {
   static String _justNow(WeatherNow now) {
     final feels = now.feelsC.round() == now.tempC.round()
         ? ''
-        : ', feels like ${degrees(now.feelsC)}';
-    return 'Now ${degrees(now.tempC)}$feels. ${now.kind.label}, '
+        : ', feels like ${Format.degrees(now.feelsC)}';
+    return 'Now ${Format.degrees(now.tempC)}$feels. ${now.kind.label}, '
         'wind ${now.windKmh.round()} km/h.';
   }
 }

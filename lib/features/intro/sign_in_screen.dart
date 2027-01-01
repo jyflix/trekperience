@@ -5,19 +5,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/account_switcher.dart';
 import '../../common/attempt.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/mobile_entry.dart';
 import '../../data/store/guard.dart';
 import '../../data/store/session.dart';
 import '../../data/store/settings.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'code_boxes.dart';
-import 'indian_mobile.dart';
 import 'my_stone.dart';
 import 'people_road.dart';
 import 'sign_in_header.dart';
@@ -295,6 +296,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           duration: Motion.settle,
                           reverseDuration: Motion.quick,
                           switchInCurve: _afterwards,
+                          transitionBuilder: plainFade,
                           layoutBuilder: (now, before) =>
                               Stack(alignment: Alignment.bottomLeft, children: [...before, ?now]),
                           child: KeyedSubtree(key: ValueKey(title), child: words),
@@ -352,17 +354,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ],
       ),
     ),
-    _ => Entry(
+    _ => MobileEntry(
       label: 'Mobile number',
-      prefix: '+91',
-      hint: '98765 43210',
       controller: _number,
       error: _wrong,
       autofocus: true,
-      keyboard: TextInputType.phone,
-      autofill: const [AutofillHints.telephoneNumberNational],
-      formatters: const [MobileFormatter()],
-      action: TextInputAction.done,
+      isMine: true,
       onChanged: (_) => setState(() => _wrong = mobileProblem(_digits, typing: true)),
       onSubmitted: (_) => _askForCode(),
     ),

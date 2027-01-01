@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
 import '../../common/person.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -165,6 +166,7 @@ class _StillTrue extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AnimatedSwitcher(
     duration: Motion.base,
     switchInCurve: Motion.ascend,
+    transitionBuilder: plainFade,
     child: saw
         ? Padding(
             key: const ValueKey('said'),
@@ -272,13 +274,13 @@ class _NewReportState extends ConsumerState<_NewReport> {
       setState(() => _error = 'Pick what fits best first.');
       return;
     }
-    try {
-      ref
+    final refusal = refusalOf(
+      () => ref
           .read(trailReportsProvider.notifier)
-          .add(trekId: widget.trek.id, condition: condition, text: _text.text);
-    } on StoreRefusal catch (refusal) {
-      // A toast would hide behind the sheet.
-      setState(() => _error = refusal.message);
+          .add(trekId: widget.trek.id, condition: condition, text: _text.text),
+    );
+    if (refusal != null) {
+      setState(() => _error = refusal);
       return;
     }
     Haptics.land();

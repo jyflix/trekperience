@@ -25,28 +25,17 @@ import 'departures.dart';
 
 /// Opens a new date, or changes one that has not left yet. A batch that is out,
 /// over or on a closed trek cannot be changed, so it is shown instead.
-class BatchEditorScreen extends StatelessWidget {
+class BatchEditorScreen extends ConsumerStatefulWidget {
   const BatchEditorScreen({this.batchId, super.key});
 
   /// Null for a new batch.
   final String? batchId;
 
-  /// A link from one batch to another keeps the page and changes only the id,
-  /// so what was typed hangs on the id and not on the page.
   @override
-  Widget build(BuildContext context) => _Editor(key: ValueKey(batchId), batchId: batchId);
+  ConsumerState<BatchEditorScreen> createState() => _BatchEditorScreenState();
 }
 
-class _Editor extends ConsumerStatefulWidget {
-  const _Editor({required this.batchId, super.key});
-
-  final String? batchId;
-
-  @override
-  ConsumerState<_Editor> createState() => _EditorState();
-}
-
-class _EditorState extends ConsumerState<_Editor> {
+class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
   final _parts = {for (final field in BatchField.values) field: GlobalKey()};
   final _price = TextEditingController();
   final _meeting = TextEditingController();
@@ -295,26 +284,31 @@ class _EditorState extends ConsumerState<_Editor> {
           else
             Ascend(
               key: ValueKey(draft.trek.id),
-              child: BatchForm(
-                draft: draft,
-                departure: d,
-                parts: _parts,
-                price: _price,
-                meeting: _meeting,
-                note: _note,
-                clashOf: _clashOf,
-                problems: _tried
-                    ? problems
-                    : {
-                        for (final MapEntry(:key, :value) in problems.entries)
-                          // The rest would be nagging before anyone has begun.
-                          if (key == BatchField.trek ||
-                              key == BatchField.seats ||
-                              key == BatchField.leader)
-                            key: value,
-                      },
-                onChanged: (next) => setState(() => _draft = next),
-                onOtherTrek: id == null ? () => setState(() => _draft = null) : null,
+              // Or a screen reader gets every line of the form in one breath.
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: BatchForm(
+                  draft: draft,
+                  departure: d,
+                  parts: _parts,
+                  price: _price,
+                  meeting: _meeting,
+                  note: _note,
+                  clashOf: _clashOf,
+                  problems: _tried
+                      ? problems
+                      : {
+                          for (final MapEntry(:key, :value) in problems.entries)
+                            // The rest would be nagging before anyone has begun.
+                            if (key == BatchField.trek ||
+                                key == BatchField.seats ||
+                                key == BatchField.leader)
+                              key: value,
+                        },
+                  onChanged: (next) => setState(() => _draft = next),
+                  onOtherTrek: id == null ? () => setState(() => _draft = null) : null,
+                ),
               ),
             ),
         ],

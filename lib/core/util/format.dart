@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../../domain/dates.dart';
+
 /// Numbers and dates, written the way they are read in India.
 abstract final class Format {
   static final _inr = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
@@ -33,6 +35,40 @@ abstract final class Format {
   static String km(num v) =>
       '${v == v.roundToDouble() || v >= 100 ? v.round() : v.toStringAsFixed(1)} km';
 
+  /// −9°, with a real minus.
+  static String degrees(num celsius) {
+    final whole = celsius.round();
+    return '${whole < 0 ? '−' : ''}${whole.abs()}°';
+  }
+
+  /// −9 °C, for a sentence.
+  static String celsius(num value) => '${degrees(value).replaceFirst('°', '')}\u00a0°C';
+
+  /// "snow, lakes and forest"
+  static String list(List<String> words, [String last = 'and']) => words.length < 2
+      ? words.join()
+      : '${words.take(words.length - 1).join(', ')} $last ${words.last}';
+
+  /// "week 2" at the start of a line: "Week 2".
+  static String capital(String text) =>
+      text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+
+  /// "Forest entry permit" inside a sentence: "forest entry permit". Names and
+  /// short forms, like "Inner Line Permit" and "KFDC", stay as they are.
+  static String inSentence(String name) =>
+      name.length > 1 &&
+          name[1] == name[1].toLowerCase() &&
+          name[1] != ' ' &&
+          !name.contains(RegExp('[a-z] [A-Z]'))
+      ? '${name[0].toLowerCase()}${name.substring(1)}'
+      : name;
+
+  static String greeting(DateTime now) => switch (now.hour) {
+    >= 4 && < 12 => 'Good morning',
+    >= 12 && < 17 => 'Good afternoon',
+    _ => 'Good evening',
+  };
+
   static String days(int n) => n == 1 ? '1 day' : '$n days';
 
   static String plural(int n, String one, [String? many]) =>
@@ -64,11 +100,13 @@ abstract final class Format {
   /// just now, 12 min ago, 3 h ago, yesterday, 4 days ago, 9 Jan
   static String ago(DateTime then, DateTime now) {
     final d = now.difference(then);
+    // Once a night lies in between, people count days and not hours.
+    final days = then.daysUntil(now);
     if (d.inSeconds < 60) return 'just now';
     if (d.inMinutes < 60) return '${d.inMinutes} min ago';
     if (d.inHours < 24) return '${d.inHours} h ago';
-    if (d.inDays == 1) return 'yesterday';
-    if (d.inDays < 7) return '${d.inDays} days ago';
+    if (days == 1) return 'yesterday';
+    if (days < 7) return '$days days ago';
     return then.year == now.year ? DateFormat('d MMM').format(then) : date(then);
   }
 

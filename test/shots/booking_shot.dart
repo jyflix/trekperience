@@ -448,17 +448,17 @@ void main() {
                 ],
               ),
     ];
-    final names = [
-      for (final person in container.read(bookingByIdProvider('bk-6'))!.people) person.name,
+    final people = [
+      for (final person in container.read(bookingByIdProvider('bk-6'))!.people) person.id,
     ];
     for (final (title, amount, by, among) in [
-      ('Jeep from Kathgodam', 5600, 0, names),
-      ('Dinner in Lohajung', 1340, 2, names),
-      ('Room', 2400, 3, names.sublist(2)),
+      ('Jeep from Kathgodam', 5600, 0, people),
+      ('Dinner in Lohajung', 1340, 2, people),
+      ('Room', 2400, 3, people.sublist(2)),
     ]) {
       container
           .read(expensesProvider.notifier)
-          .add(groupId: 'bk-6', title: title, amountInr: amount, paidBy: names[by], among: among);
+          .add(groupId: 'bk-6', title: title, amountInr: amount, paidBy: people[by], among: among);
     }
     await letSettle(tester);
     await shoot(tester, 'booking_split_five');

@@ -135,6 +135,7 @@ void main() {
     phone.as(DemoAccounts.member);
     expect(() => journal.remove(log.id), refuses(Refusal.notFound));
     expect(() => journal.update(log.id, (log) => log), refuses(Refusal.notFound));
+    expect(() => journal.restore(log), refuses(Refusal.notYours));
     phone.as(zara.id);
     journal.remove(log.id);
     expect(phone.read(myLogsProvider), isEmpty);
@@ -144,24 +145,25 @@ void main() {
     final batch = phone.openBatch();
     phone.as(DemoAccounts.member);
     final booking = phone.book(batch, friends: 1);
-    final names = [for (final person in booking.people) person.name];
+    final people = [for (final person in booking.people) person.id];
     final expenses = phone.read(expensesProvider.notifier);
     Expense add({String title = 'Tea', int amountInr = 90, List<String>? among}) => expenses.add(
       groupId: booking.id,
       title: title,
       amountInr: amountInr,
-      paidBy: names.first,
-      among: among ?? names,
+      paidBy: people.first,
+      among: among ?? people,
     );
     final tea = add(title: ' Tea ');
     expect(tea.title, 'Tea');
-    expect(settle(phone.read(expensesForProvider(booking.id)), names), [
-      (from: names.last, to: names.first, amountInr: 45),
+    expect(settle(phone.read(expensesForProvider(booking.id)), people), [
+      (from: people.last, to: people.first, amountInr: 45),
     ]);
     for (final wrong in [
       () => add(title: ' '),
       () => add(amountInr: 0),
       () => add(among: const []),
+      () => add(among: const ['p-somebody-else']),
     ]) {
       expect(wrong, refuses(Refusal.invalid));
     }
@@ -172,6 +174,42 @@ void main() {
     phone.as(DemoAccounts.member);
     expenses.remove(tea.id);
     expect(phone.read(expensesForProvider(booking.id)), isEmpty);
+  });
+
+  test('two people with one name stay two, and a payment back is marked as one', () {
+    final batch = phone.openBatch();
+    phone.as(DemoAccounts.member);
+    final booking = phone
+        .read(bookingsProvider.notifier)
+        .book(
+          batchId: batch.id,
+          people: const [
+            Participant(name: 'Ananya Deshmukh', age: 30, isSelf: true),
+            Participant(name: 'Amit Rao', age: 40),
+            Participant(name: 'Amit Rao', age: 12),
+          ],
+        );
+    final people = [for (final person in booking.people) person.id];
+    final expenses = phone.read(expensesProvider.notifier);
+    List<Settlement> open() => settle(phone.read(expensesForProvider(booking.id)), people);
+    // Somebody may well call a bill that.
+    final bill = expenses.add(
+      groupId: booking.id,
+      title: Expense.paidBack,
+      amountInr: 300,
+      paidBy: people.first,
+      among: [people.last],
+    );
+    expect(bill.isPayback, isFalse);
+    expect(open(), [(from: people.last, to: people.first, amountInr: 300)]);
+
+    expect(expenses.payBack(booking.id, open().single).isPayback, isTrue);
+    expect(open(), isEmpty);
+    phone.join('Zara Ansari');
+    expect(
+      () => expenses.payBack(booking.id, (from: people.last, to: people.first, amountInr: 1)),
+      refuses(Refusal.notYours),
+    );
   });
 
   test('health checks are written by the batch leader and shown to those running it', () {

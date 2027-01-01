@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 
-import '../../core/motion/motion.dart';
+import 'motion.dart';
 
-/// Makes room for its child at its own pace when that changes size. With
-/// reduced motion the new size is simply there.
+/// Makes room for its child at its own pace when that changes size.
+///
+/// With reduced motion the new size is simply there. An [AnimatedSize] that
+/// takes no time cannot do that: it finishes while it is being laid out, which
+/// Flutter does not allow.
 class Grow extends StatelessWidget {
   const Grow({
     required this.child,

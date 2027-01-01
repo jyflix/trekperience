@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/type.dart';
+import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
@@ -9,7 +10,6 @@ import 'app_switches.dart';
 import 'flag_band.dart';
 import 'flag_words.dart';
 import 'search_field.dart';
-import 'sides.dart';
 import 'trek_switches.dart';
 
 /// Opens and closes parts of the app, and takes treks off the list.
@@ -47,7 +47,7 @@ class _ControlsScreenState extends ConsumerState<ControlsScreen> {
           only: const [PlatformFlag.drill],
           action: ('End the drill', () => flipFlag(context, ref, PlatformFlag.drill)),
         ),
-        Sides(
+        Segments(
           options: {false: 'The app', true: paused == 0 ? 'Treks' : 'Treks, $paused paused'},
           value: _treks,
           onChanged: (treks) => setState(() {

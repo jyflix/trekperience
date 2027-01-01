@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -16,7 +17,6 @@ import '../../domain/domain.dart';
 import 'access_note.dart';
 import 'batch_calendar.dart';
 import 'booking_draft.dart';
-import 'grow.dart';
 import 'month_painter.dart';
 import 'step_frame.dart';
 import 'trip_lookup.dart';
@@ -139,7 +139,8 @@ class _BatchRow extends ConsumerWidget {
       if (clash != null) _clashWords(clash),
       if (trek.avoidMonths.contains(batch.start.month))
         'In $month this trail is usually closed or unsafe. Ask the organiser.',
-      if (!full && left < wanted) 'Not enough seats for all $wanted of you.',
+      if (!full && left < wanted)
+        'Not enough seats for ${wanted == 2 ? 'both' : 'all $wanted'} of you.',
     ];
     final thisYear = ref.watch(todayProvider).year == batch.start.year;
     return Pressable(

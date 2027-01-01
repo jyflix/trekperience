@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/outside.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -277,9 +278,7 @@ class _LeaderPickerState extends ConsumerState<LeaderPicker> {
         const SizedBox(height: 12),
         Padding(
           padding: Space.page,
-          child: AnimatedSize(
-            duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-            curve: Motion.ascend,
+          child: Grow(
             alignment: Alignment.topLeft,
             child: asked != null
                 ? Text(

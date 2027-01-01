@@ -47,7 +47,7 @@ class _BillFormState extends ConsumerState<_BillForm> {
   final _amount = TextEditingController(), _title = TextEditingController();
   final _titleFocus = FocusNode();
   late final _names = Nicknames(widget.booking.people);
-  late final _people = {for (final person in widget.booking.people) person.name};
+  late final _people = {for (final person in widget.booking.people) person.id};
   late String _payer = _names.you ?? _people.first;
   late final Set<String> _among = {..._people};
   bool _tried = false;
@@ -78,8 +78,8 @@ class _BillFormState extends ConsumerState<_BillForm> {
             amountInr: _rupees,
             paidBy: _payer,
             among: [
-              for (final name in _people)
-                if (_among.contains(name)) name,
+              for (final id in _people)
+                if (_among.contains(id)) id,
             ],
           ),
     );
@@ -137,24 +137,24 @@ class _BillFormState extends ConsumerState<_BillForm> {
         Text('Who paid?', style: Type.smallStrong.ink(context)),
         const SizedBox(height: 8),
         _Chips([
-          for (final name in _people)
+          for (final id in _people)
             PickChip(
-              label: _names.start(name),
-              picked: _payer == name,
-              onTap: () => setState(() => _payer = name),
+              label: _names.start(id),
+              picked: _payer == id,
+              onTap: () => setState(() => _payer = id),
             ),
         ]),
         const SizedBox(height: 20),
         Text('Who is it for?', style: Type.smallStrong.ink(context)),
         const SizedBox(height: 8),
         _Chips([
-          for (final name in _people)
+          for (final id in _people)
             PickChip(
-              label: _names.start(name),
-              icon: _among.contains(name) ? Icons.check_rounded : Icons.add_rounded,
-              picked: _among.contains(name),
+              label: _names.start(id),
+              icon: _among.contains(id) ? Icons.check_rounded : Icons.add_rounded,
+              picked: _among.contains(id),
               onTap: () => setState(() {
-                if (!_among.remove(name)) _among.add(name);
+                if (!_among.remove(id)) _among.add(id);
               }),
             ),
         ]),
@@ -213,13 +213,13 @@ class _BillDetail extends ConsumerWidget {
         ),
         if (!bill.isPayback) ...[
           const SizedBox(height: 16),
-          for (final name in among)
+          for (final id in among)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: MergeSemantics(
                 child: Row(
                   children: [
-                    Expanded(child: Text(names.start(name), style: Type.label.ink(context))),
+                    Expanded(child: Text(names.start(id), style: Type.label.ink(context))),
                     const SizedBox(width: 12),
                     Text(
                       even ? Format.inr(share) : '₹${share.toStringAsFixed(2)}',

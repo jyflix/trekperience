@@ -89,7 +89,11 @@ void main() {
       expect(phone.read(reportedPostsProvider).map((p) => p.id), isNot(contains(post.id)));
       expect(phone.read(hiddenPostsProvider).map((p) => p.id), contains(post.id));
       expect(phone.read(feedProvider).map((p) => p.id), isNot(contains(post.id)));
-      expect(phone.read(postByIdProvider(post.id)), isNotNull);
+      final takedown = phone.read(postByIdProvider(post.id))!.takedown!;
+      expect(
+        (takedown.reason, takedown.byId, takedown.at),
+        ('Permits are free.', DemoAccounts.admin, phone.now),
+      );
 
       phone.as(DemoAccounts.leader);
       expect(phone.read(postByIdProvider(post.id)), isNull);

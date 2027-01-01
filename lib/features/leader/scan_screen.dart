@@ -17,6 +17,7 @@ import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import 'code_pad.dart';
 import 'leader_batches.dart';
+import 'leave.dart';
 import 'pass_camera.dart';
 import 'scan_card.dart';
 import 'scan_desk.dart';
@@ -184,7 +185,7 @@ class _Passed extends ConsumerWidget {
           SunButton(
             label: 'That was the last one',
             icon: Icons.check_rounded,
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: () => leaveTool(context),
           )
         else
           _TypeInstead(onType: onType),
@@ -215,7 +216,7 @@ class _Top extends ConsumerWidget {
             icon: Icons.arrow_back_rounded,
             label: 'Back',
             onScene: true,
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: () => leaveTool(context),
           ),
           const SizedBox(width: 8),
           Expanded(

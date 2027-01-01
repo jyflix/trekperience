@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/trek_picker.dart';
 import '../../common/units.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/space.dart';
@@ -122,10 +123,7 @@ class _WriteDownState extends ConsumerState<_WriteDown> {
         value: _finished,
         onChanged: (finished) => setState(() => _finished = finished),
       ),
-      AnimatedSize(
-        duration: Motion.base,
-        curve: Motion.ascend,
-        alignment: Alignment.topCenter,
+      Grow(
         child: _finished
             ? const SizedBox(width: double.infinity)
             : Padding(

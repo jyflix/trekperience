@@ -95,7 +95,7 @@ SeedWorld seedWorld(DateTime now, {List<Trek> catalog = catalogTreks}) {
     batches.onTrail,
     treks.firstWhere((trek) => trek.id == batches.onTrail.trekId),
   );
-  final incidents = seedIncidents(when, batches, health, treks, people);
+  final incidents = seedIncidents(when, batches, health, bookings, treks, people);
   final drafts = seedDrafts(catalog);
   final approvals = seedApprovals(when, drafts);
   final announcement = seedAnnouncement(when);

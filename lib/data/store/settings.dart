@@ -50,19 +50,25 @@ class FlagsNotifier extends PersistedNotifier<AppFlags> {
   @override
   Object encode(AppFlags value) => value.toJson();
 
+  /// Who flipped which of them is noted here, whatever [flags] says.
   void set(AppFlags flags) {
     guard.require(Permission.manageFlags);
     final before = state;
-    if (flags == before) return;
-    state = flags;
-    final audit = peek(auditProvider.notifier);
-    void note(String name, bool was, bool isNow) {
-      if (was != isNow) audit.record('Turned $name ${isNow ? 'on' : 'off'}');
+    final flipped = [
+      for (final flag in Flag.values)
+        if (flag.isOn(before) != flag.isOn(flags)) flag,
+    ];
+    if (flipped.isEmpty) return;
+    final flip = (byId: me.id, at: now);
+    state = flags.copyWith(flips: {...before.flips, for (final flag in flipped) flag: flip});
+    for (final flag in flipped) {
+      final name = switch (flag) {
+        Flag.booking => 'booking',
+        Flag.campfire => 'the campfire',
+        Flag.sosDrill => 'SOS drills',
+        Flag.newSignups => 'new sign-ups',
+      };
+      peek(auditProvider.notifier).record('Turned $name ${flag.isOn(flags) ? 'on' : 'off'}');
     }
-
-    note('booking', before.bookingOpen, flags.bookingOpen);
-    note('the campfire', before.campfireOpen, flags.campfireOpen);
-    note('SOS drills', before.sosDrill, flags.sosDrill);
-    note('new sign-ups', before.newSignups, flags.newSignups);
   }
 }

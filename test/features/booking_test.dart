@@ -12,6 +12,7 @@ import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/room.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/booking/batch_room_screen.dart';
 import 'package:trekperience/features/booking/booking_draft.dart';
@@ -229,6 +230,21 @@ void main() {
       );
     });
 
+    testWidgets('the blood group comes from the profile unless they say otherwise', (tester) async {
+      final container = await pumpScreen(tester, const SizedBox());
+      const trek = 'kedarkantha';
+      String? blood() => container.read(draftPeopleProvider(trek)).single.bloodGroup;
+      expect(blood(), 'B+');
+      container.read(bookingDraftProvider(trek).notifier).setMe(age: 30);
+      expect(blood(), isNull);
+      container.read(bookingDraftProvider(trek).notifier).setMe(age: 30, bloodGroup: 'O+');
+      expect(blood(), 'O+');
+      container.read(bookingDraftProvider(trek).notifier).clear();
+      // Taken back in the profile, it does not return from an earlier booking.
+      container.read(usersProvider.notifier).updateMe((me) => me.copyWith(bloodGroup: () => null));
+      expect(blood(), isNull);
+    });
+
     testWidgets('the bill adds up to what the store charges', (tester) async {
       final container = await pumpScreen(tester, const SizedBox());
       final batch = container.read(batchByIdProvider(_batch))!;
@@ -363,7 +379,13 @@ void main() {
 
   group('shared bills', () {
     final people = ['Asha Rao', 'Bela Sen', 'Chetan Joshi'];
-    Expense bill(int amount, String by, List<String> among, {String title = 'Jeep'}) => Expense(
+    Expense bill(
+      int amount,
+      String by,
+      List<String> among, {
+      String title = 'Jeep',
+      bool back = false,
+    }) => Expense(
       id: '$title-$amount',
       groupId: _trip,
       title: title,
@@ -371,6 +393,7 @@ void main() {
       paidBy: by,
       among: among,
       at: testNow,
+      isPayback: back,
     );
 
     test('paying what it says makes everyone even, to the rupee', () {
@@ -387,7 +410,7 @@ void main() {
           if (open.isEmpty) break;
           final next = open.first;
           bills = [
-            bill(next.amountInr, next.from, [next.to], title: paidBack),
+            bill(next.amountInr, next.from, [next.to], back: true),
             ...bills,
           ];
         }
@@ -399,22 +422,22 @@ void main() {
     test('money handed back is not spending', () {
       final bills = [
         bill(900, people[0], people),
-        bill(300, people[1], [people[0]], title: paidBack),
+        bill(300, people[1], [people[0]], back: true),
       ];
-      expect(bills.last.isPayback, isTrue);
-      expect(bills.first.isPayback, isFalse);
       expect(totalOf(bills), 900);
     });
 
     test('people who share a first name keep their whole name', () {
       final names = Nicknames(const [
-        Participant(name: 'Amit Rao', age: 30, isSelf: true),
-        Participant(name: 'Amit Shah', age: 30),
-        Participant(name: 'Neha Jain', age: 30),
+        Participant(id: 'p1', name: 'Amit Rao', age: 30, isSelf: true),
+        Participant(id: 'p2', name: 'Amit Shah', age: 30),
+        Participant(id: 'p3', name: 'Neha Jain', age: 30),
+        Participant(id: 'p4', name: 'Amit Shah', age: 9),
       ]);
-      expect(names.start('Amit Rao'), 'You');
-      expect(names.of('Amit Shah'), 'Amit Shah');
-      expect(names.inside('Neha Jain'), 'Neha');
+      expect(names.start('p1'), 'You');
+      expect(names.of('p2'), 'Amit Shah');
+      expect(names.inside('p3'), 'Neha');
+      expect(names.of('p4'), 'Amit Shah 2');
     });
 
     testWidgets('mark as paid settles it', (tester) async {
@@ -426,7 +449,7 @@ void main() {
       expect(bills.first.isPayback, isTrue);
       expect(
         settle(bills, [
-          for (final person in container.read(bookingByIdProvider(_trip))!.people) person.name,
+          for (final person in container.read(bookingByIdProvider(_trip))!.people) person.id,
         ]),
         isEmpty,
       );
@@ -445,8 +468,9 @@ void main() {
       await _tap(tester, 'Food');
       await _tap(tester, 'Add ₹901');
       final added = container.read(expensesForProvider(_trip)).first;
-      expect((added.title, added.amountInr, added.paidBy), ('Food', 901, 'Ananya Deshmukh'));
-      expect(added.among, ['Ananya Deshmukh', 'Tejas Deshmukh']);
+      final people = container.read(bookingByIdProvider(_trip))!.people;
+      expect((added.title, added.amountInr, added.paidBy), ('Food', 901, people.first.id));
+      expect(added.among, [for (final person in people) person.id]);
 
       await tester.scrollUntilVisible(
         find.text('Food'),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../../core/phone/earth_field.dart';
 import '../../domain/sky/pointing.dart';
 import '../../domain/sky/turn.dart';
 
@@ -9,21 +10,24 @@ import '../../domain/sky/turn.dart';
 class PhonePointer {
   PhonePointer({required this.onMove, required this.onLost});
 
-  /// How the phone is held now, and whether its compass can be believed.
-  final void Function(Turn held, {required bool steady}) onMove;
+  /// How the phone is held now, and whether its compass can be believed. Null
+  /// while the compass has not found north yet.
+  final void Function(Turn? held, {required bool steady}) onMove;
 
   /// This phone cannot tell where it points.
   final void Function() onLost;
 
   final _hand = SteadyHand();
-  final _care = CompassCare();
   final _subs = <StreamSubscription<Object?>>[];
   Timer? _patience;
   Way? _push;
   Way? _field;
   DateTime? _stepped;
-  bool _spins = false;
+  bool _spins = false, _answers = false;
   int _doubts = 0;
+
+  /// The earth's field in India is 38 to 53 microtesla. Some room either side.
+  static const _weakest = 28.0, _strongest = 66.0;
 
   /// How long to wait for a first word from the compass.
   static const patience = Duration(milliseconds: 2500);
@@ -34,7 +38,7 @@ class PhonePointer {
     if (isOn) return;
     _hand.held = null;
     _push = _field = _stepped = null;
-    _spins = false;
+    _spins = _answers = false;
     const often = SensorInterval.gameInterval;
     void fail(Object _) => _lose();
     _subs
@@ -45,9 +49,17 @@ class PhonePointer {
         }, onError: fail),
       )
       ..add(
-        magnetometerEventStream(samplingPeriod: often).listen((e) {
-          _field = _care.clean((x: e.x, y: e.y, z: e.z));
-          _doubts = _care.trusted ? 0 : _doubts + 1;
+        earthField(every: often).listen((e) {
+          _answers = true;
+          if (!e.isSettled) {
+            _doubts++;
+            if (_hand.held == null) onMove(null, steady: false);
+            return;
+          }
+          final field = (x: e.x, y: e.y, z: e.z);
+          _field = field;
+          final isEarth = field.length > _weakest && field.length < _strongest;
+          _doubts = isEarth ? 0 : _doubts + 1;
         }, onError: fail),
       )
       ..add(
@@ -61,7 +73,7 @@ class PhonePointer {
         ),
       );
     _patience = Timer(patience, () {
-      if (_field == null || _push == null) _lose();
+      if (!_answers || _push == null) _lose();
     });
   }
 

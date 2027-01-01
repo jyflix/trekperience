@@ -20,6 +20,7 @@ import '../data/store/treks.dart';
 import '../domain/domain.dart';
 import 'attempt.dart';
 import 'scene_hero.dart';
+import 'stone_badge.dart';
 import 'units.dart';
 
 /// A trek as a milestone: its country in the arch, its name and height on the
@@ -72,107 +73,96 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
     final c = context.palette;
     final trek = widget.trek;
     final height = widget.height ?? widget.width * 1.5;
-    final saved = ref.watch(savedTreksProvider.select((ids) => ids.contains(trek.id)));
     // A closed trek says so wherever it turns up, unless the screen has
     // something more pressing to say about it.
     final note = widget.note ?? (trek.isClosed ? trek.access.label : null);
     final noteTone = widget.note == null ? Tone.warn : widget.noteTone;
-    return SizedBox(
+    final stone = SizedBox(
       width: widget.width,
       height: height,
-      child: Stack(
-        children: [
-          Pressable(
-            onTap: _open,
-            depth: .025,
-            focusRadius: BorderRadius.circular(18),
-            label:
-                '${trek.name}, ${trek.region.label}, ${ref.altitude(trek.high.altitudeM)}, '
-                '${Format.days(trek.days)}, ${trek.difficulty.label}${note == null ? '' : ', $note'}',
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: ShapeDecoration(
-                shape: StoneBorder(foot: 18, side: BorderSide(color: c.line)),
-              ),
-              child: ClipPath(
-                clipper: const ShapeBorderClipper(shape: StoneBorder(foot: 18)),
-                child: ColoredBox(
-                  color: c.surface,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            SceneHero.card(
-                              trekId: trek.id,
-                              scene: trek.scene,
-                              card: this,
-                              child: Diorama(
-                                scene: trek.scene,
-                                alive: widget.alive,
-                                shift: widget.shift,
-                              ),
-                            ),
-                            if (note != null)
-                              Positioned(left: 12, bottom: 11, child: Tag(note, tone: noteTone)),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(15, 11, 15, 15),
-                        child: MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: 1.2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                trek.devanagari,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Type.hindi(13.5).soft(context),
-                              ),
-                              SnugText(
-                                trek.name,
-                                style: Type.title.copyWith(color: c.ink, fontSize: 19),
-                              ),
-                              const SizedBox(height: 9),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(child: AltitudeFigure(trek.high.altitudeM, size: 25)),
-                                  Peaks(
-                                    level: trek.difficulty.index + 1,
-                                    label: trek.difficulty.label,
-                                  ),
-                                ],
-                              ),
-                            ],
+      child: Pressable(
+        onTap: _open,
+        depth: .025,
+        focusRadius: BorderRadius.circular(18),
+        label:
+            '${trek.name}, ${trek.region.label}, ${ref.altitude(trek.high.altitudeM)}, '
+            '${Format.days(trek.days)}, ${trek.difficulty.label}${note == null ? '' : ', $note'}',
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: ShapeDecoration(
+            shape: StoneBorder(foot: 18, side: BorderSide(color: c.line)),
+          ),
+          child: ClipPath(
+            clipper: const ShapeBorderClipper(shape: StoneBorder(foot: 18)),
+            child: ColoredBox(
+              color: c.surface,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        SceneHero.card(
+                          trekId: trek.id,
+                          scene: trek.scene,
+                          card: this,
+                          child: Diorama(
+                            scene: trek.scene,
+                            alive: widget.alive,
+                            shift: widget.shift,
                           ),
                         ),
-                      ),
-                    ],
+                        if (note != null)
+                          Positioned(
+                            left: 12,
+                            right: 12,
+                            bottom: 11,
+                            child: Align(
+                              alignment: Alignment.bottomLeft,
+                              child: Tag(note, tone: noteTone),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(15, 11, 15, 15),
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            trek.devanagari,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Type.hindi(13.5).soft(context),
+                          ),
+                          SnugText(
+                            trek.name,
+                            style: Type.title.copyWith(color: c.ink, fontSize: 19),
+                          ),
+                          const SizedBox(height: 9),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(child: AltitudeFigure(trek.high.altitudeM, size: 25)),
+                              Peaks(level: trek.difficulty.index + 1, label: trek.difficulty.label),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          if (widget.canSave)
-            Positioned(
-              right: 10,
-              top: height - _slab(context) - 46,
-              child: SaveButton(trekId: trek.id, saved: saved, size: 38),
-            ),
-        ],
+        ),
       ),
     );
-  }
-
-  /// Height of the painted face, so the heart can rest just above it.
-  double _slab(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
-    return 11 + 15 + 9 + scale.scale(13.5) * 1.3 + scale.scale(19) * 1.15 + scale.scale(25);
+    return widget.canSave ? Shouldered(badge: StoneHeart(trek), child: stone) : stone;
   }
 }
 
@@ -204,24 +194,16 @@ class AltitudeFigure extends ConsumerWidget {
   }
 }
 
-/// The heart. Beats once when something is saved.
+/// The heart for the bar over a trek's own scene. Beats once when it is saved.
+/// On a stone it is a [StoneHeart].
 class SaveButton extends ConsumerWidget {
-  const SaveButton({
-    required this.trekId,
-    this.saved,
-    this.size = 46,
-    this.onScene = true,
-    super.key,
-  });
+  const SaveButton({required this.trekId, super.key});
 
   final String trekId;
-  final bool? saved;
-  final double size;
-  final bool onScene;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool on = saved ?? ref.watch(savedTreksProvider).contains(trekId);
+    final on = ref.watch(savedTreksProvider).contains(trekId);
     return TweenAnimationBuilder<double>(
       key: ValueKey(on),
       tween: Tween(begin: on ? .7 : 1, end: 1),
@@ -233,8 +215,7 @@ class SaveButton extends ConsumerWidget {
         icon: on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
         label: on ? 'Saved. Tap to remove' : 'Save for later',
         active: on,
-        onScene: onScene,
-        size: size,
+        onScene: true,
         onPressed: () =>
             attemptDo(context, () => ref.read(savedTreksProvider.notifier).toggle(trekId)),
       ),
@@ -291,7 +272,7 @@ class _TrekLineState extends ConsumerState<TrekLine> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(trek.name, style: Type.heading.ink(context)),
+                  SnugText(trek.name, lines: null, style: Type.heading.ink(context)),
                   const SizedBox(height: 3),
                   Text(
                     widget.detail ??
@@ -299,15 +280,22 @@ class _TrekLineState extends ConsumerState<TrekLine> {
                     style: Type.small.soft(context),
                   ),
                   const SizedBox(height: 7),
-                  Row(
+                  Wrap(
+                    spacing: 9,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Peaks(level: trek.difficulty.index + 1, height: 12),
-                      const SizedBox(width: 7),
-                      Text(trek.difficulty.label, style: Type.caption.soft(context)),
-                      if (trek.isClosed) ...[
-                        const SizedBox(width: 9),
-                        Flexible(child: Tag(trek.access.label, tone: Tone.warn)),
-                      ],
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Peaks(level: trek.difficulty.index + 1, height: 12),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(trek.difficulty.label, style: Type.caption.soft(context)),
+                          ),
+                        ],
+                      ),
+                      if (trek.isClosed) Tag(trek.access.label, tone: Tone.warn),
                     ],
                   ),
                 ],

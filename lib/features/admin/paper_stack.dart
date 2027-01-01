@@ -19,6 +19,9 @@ class PaperDesk extends ChangeNotifier {
   /// Asks for a decision on the top paper and plays it out.
   void decide({required bool yes}) => _stack?._decide(yes: yes);
 
+  /// Puts the top paper under the others, undecided.
+  void putUnder() => _stack?._putUnder();
+
   void _work(bool busy) {
     if (_busy == busy) return;
     _busy = busy;
@@ -39,6 +42,7 @@ class PaperStack<T extends Object> extends StatefulWidget {
     required this.idOf,
     required this.builder,
     required this.onDecide,
+    required this.onPutUnder,
     required this.onEmpty,
     required this.foot,
     super.key,
@@ -57,6 +61,9 @@ class PaperStack<T extends Object> extends StatefulWidget {
   /// Carries the decision out. False when it did not go through, or the admin
   /// changed their mind.
   final Future<bool> Function(T paper, {required bool yes}) onDecide;
+
+  /// The top paper has to come last in [papers] from now on.
+  final ValueChanged<T> onPutUnder;
 
   /// The last paper has been carried off.
   final VoidCallback onEmpty;
@@ -85,6 +92,9 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
 
   /// The paper giving way under the stamp.
   late final _thud = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+
+  /// The top paper on its way down and under the pile.
+  late final _under = AnimationController(vsync: this, duration: Motion.base);
 
   /// So that a paper keeps its place and its drawings when it moves to the top.
   final _keys = <String, GlobalKey>{};
@@ -116,6 +126,7 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
     _stamp.dispose();
     _lifted.dispose();
     _thud.dispose();
+    _under.dispose();
     for (final scroll in _scrolls.values) {
       scroll.dispose();
     }
@@ -180,6 +191,22 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
       }
       desk._work(false);
     }
+  }
+
+  /// It slides off the near edge of the desk and is at the bottom of the pile.
+  Future<void> _putUnder() async {
+    if (_busy || widget.papers.length < 2) return;
+    final paper = widget.papers.first;
+    final desk = widget.desk.._work(true);
+    _busy = true;
+    Haptics.tap();
+    if (!Motion.reduced(context)) await _under.animateTo(1, curve: Motion.descend);
+    _busy = false;
+    if (mounted) {
+      widget.onPutUnder(paper);
+      _under.value = 0;
+    }
+    desk._work(false);
   }
 
   /// Down comes the stamp, and off goes the paper.
@@ -276,10 +303,10 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
           onHorizontalDragUpdate: _drag,
           onHorizontalDragEnd: _drop,
           child: AnimatedBuilder(
-            animation: Listenable.merge([_x, _stamp, _lifted, _thud]),
+            animation: Listenable.merge([_x, _stamp, _lifted, _thud, _under]),
             builder: (context, _) {
               // How far the next paper has come to the top of the pile.
-              final away = clamp01(_x.value.abs() / (_width * 1.1));
+              final away = math.max(clamp01(_x.value.abs() / (_width * 1.1)), _under.value);
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -288,6 +315,7 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
                   if (next != null) _Lying(depth: 1 - away, child: next),
                   _OnTop(
                     x: _x.value,
+                    down: _under.value,
                     turn: _x.value / _width * .16,
                     give: math.sin(_thud.value * math.pi) * (1 - _thud.value),
                     children: [
@@ -318,9 +346,18 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
 
 /// The paper in hand, with whatever is above it.
 class _OnTop extends StatelessWidget {
-  const _OnTop({required this.x, required this.turn, required this.give, required this.children});
+  const _OnTop({
+    required this.x,
+    required this.down,
+    required this.turn,
+    required this.give,
+    required this.children,
+  });
 
   final double x;
+
+  /// How far it is on its way under the pile, 0-1.
+  final double down;
   final double turn;
 
   /// How far it yields to the stamp, 0-1.
@@ -329,13 +366,19 @@ class _OnTop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
-    child: Transform(
-      alignment: Alignment.bottomCenter,
-      transform: Matrix4.identity()
-        ..translateByDouble(x, give * 9, 0, 1)
-        ..rotateZ(turn)
-        ..scaleByDouble(1 - give * .03, 1 - give * .03, 1, 1),
-      child: Stack(fit: StackFit.expand, children: children),
+    child: FractionalTranslation(
+      translation: Offset(0, down * .5),
+      child: Opacity(
+        opacity: 1 - down,
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.identity()
+            ..translateByDouble(x, give * 9, 0, 1)
+            ..rotateZ(turn)
+            ..scaleByDouble(1 - give * .03, 1 - give * .03, 1, 1),
+          child: Stack(fit: StackFit.expand, children: children),
+        ),
+      ),
     ),
   );
 }

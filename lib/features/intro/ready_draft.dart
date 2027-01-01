@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/mobile_entry.dart';
 import '../../data/store/session.dart';
 import '../../domain/domain.dart';
-import 'indian_mobile.dart';
 import 'ready_steps.dart';
 
 /// Which answer a remark belongs to.
@@ -79,8 +79,8 @@ class ReadyDraft {
     return mobileProblem(digits);
   }
 
-  /// [user] with the answers of [step].
-  AppUser apply(ReadyStep step, AppUser user) => switch (step) {
+  /// [user] with the answers of [step], given [today].
+  AppUser apply(ReadyStep step, AppUser user, DateTime today) => switch (step) {
     ReadyStep.about => user.copyWith(
       name: name.text.trim(),
       city: city.text.trim(),
@@ -98,9 +98,12 @@ class ReadyDraft {
     ReadyStep.health => user.copyWith(
       healthDeclared: true,
       healthNote: declares == true ? note.text.trim() : '',
-      bloodGroup: blood,
+      bloodGroup: () => blood,
     ),
-    ReadyStep.promise => user.copyWith(idProof: idProof),
+    ReadyStep.promise => user.copyWith(
+      idProof: idProof,
+      promisedOn: user.hasPromised ? null : today,
+    ),
   };
 
   void dispose() {

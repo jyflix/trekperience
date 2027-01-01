@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 
@@ -40,30 +41,8 @@ class Fold extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Settling(
-    alignment: Alignment.topCenter,
+  Widget build(BuildContext context) => Grow(
+    duration: Motion.settle,
     child: open ? child : const SizedBox(width: double.infinity),
   );
-}
-
-/// Takes the size of its child gently, or at once for people who asked for
-/// less movement.
-class Settling extends StatelessWidget {
-  const Settling({
-    required this.child,
-    this.alignment = Alignment.topCenter,
-    this.duration = Motion.settle,
-    super.key,
-  });
-
-  final Widget child;
-  final Alignment alignment;
-  final Duration duration;
-
-  // An AnimatedSize that takes no time finishes during layout, which it may
-  // not. So without motion there is none.
-  @override
-  Widget build(BuildContext context) => Motion.reduced(context)
-      ? child
-      : AnimatedSize(duration: duration, curve: Motion.ascend, alignment: alignment, child: child);
 }

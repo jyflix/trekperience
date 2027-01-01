@@ -128,33 +128,35 @@ class _LayerChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.palette;
     final ink = isOn ? c.ink : c.inkSoft;
-    return Semantics(
-      toggled: isOn,
-      child: Pressable(
-        onTap: onTap,
-        depth: .05,
-        label: '${layer.label} on the map',
-        focusRadius: BorderRadius.circular(22),
-        child: AnimatedContainer(
-          duration: Motion.base,
-          constraints: const BoxConstraints(minHeight: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-          decoration: BoxDecoration(
-            color: isOn ? c.surface : c.sunken,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(isOn ? layer.icon : Icons.visibility_off_outlined, size: 17, color: ink),
-              const SizedBox(width: 6),
-              Text(
-                layer.label,
-                style: Type.smallStrong
-                    .tint(ink)
-                    .copyWith(decoration: isOn ? null : TextDecoration.lineThrough),
-              ),
-            ],
+    return MergeSemantics(
+      child: Semantics(
+        toggled: isOn,
+        child: Pressable(
+          onTap: onTap,
+          depth: .05,
+          label: '${layer.label} on the map',
+          focusRadius: BorderRadius.circular(22),
+          child: AnimatedContainer(
+            duration: Motion.base,
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            decoration: BoxDecoration(
+              color: isOn ? c.surface : c.sunken,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(isOn ? layer.icon : Icons.visibility_off_outlined, size: 17, color: ink),
+                const SizedBox(width: 6),
+                Text(
+                  layer.label,
+                  style: Type.smallStrong
+                      .tint(ink)
+                      .copyWith(decoration: isOn ? null : TextDecoration.lineThrough),
+                ),
+              ],
+            ),
           ),
         ),
       ),

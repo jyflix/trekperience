@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/palette.dart';
-import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
+import '../theme/palette.dart';
+import '../theme/type.dart';
+import 'controls.dart';
 
 /// A few short answers under their question. One can be picked, or several
 /// when [isPicked] says so for more than one.

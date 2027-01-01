@@ -11,6 +11,7 @@ import '../theme/palette.dart';
 import '../theme/space.dart';
 import '../theme/type.dart';
 import 'controls.dart';
+import 'snug_text.dart';
 
 /// The frame of a pushed screen: back button, title, scrolling body, and an
 /// optional action that stays in reach of a thumb.
@@ -56,7 +57,10 @@ class TrailPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Semantics(header: true, child: Text(title, style: Type.display.ink(context))),
+                      Semantics(
+                        header: true,
+                        child: SnugText(title, lines: null, style: Type.display.ink(context)),
+                      ),
                       if (lede != null) ...[
                         const SizedBox(height: 8),
                         Text(lede!, style: Type.body.soft(context)),
@@ -157,7 +161,7 @@ class TabPage extends StatelessWidget {
                           children: [
                             Semantics(
                               header: true,
-                              child: Text(title, style: Type.display.ink(context)),
+                              child: SnugText(title, lines: null, style: Type.display.ink(context)),
                             ),
                             if (lede != null) ...[
                               const SizedBox(height: 6),
@@ -304,7 +308,8 @@ class BottomDock extends StatelessWidget {
   }
 }
 
-/// A heading inside a screen, with room for one small action.
+/// A heading inside a screen, with room for one small action. The action drops
+/// below the title where the two do not fit beside each other.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(
     this.title, {
@@ -319,34 +324,67 @@ class SectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
   final EdgeInsets padding;
 
+  static const _gap = 12.0;
+
   @override
   Widget build(BuildContext context) {
-    // A finger needs more height than the word has. It comes out of the space
-    // above, so that titles with and without an action sit alike.
-    final borrowed = action == null ? 0.0 : math.min(padding.top, 18.0);
-    return Padding(
-      padding: padding.copyWith(top: padding.top - borrowed),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Semantics(header: true, child: Text(title, style: Type.title.ink(context))),
-          ),
-          if (action != null)
-            Pressable(
-              onTap: onAction,
-              label: '$action, $title',
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(12, 10 + borrowed, 0, 2),
-                child: Text(
-                  action!,
-                  style: Type.smallStrong.copyWith(color: context.palette.sunInk),
-                ),
-              ),
-            ),
-        ],
-      ),
+    final heading = Semantics(
+      header: true,
+      child: SnugText(title, lines: null, style: Type.title.ink(context)),
     );
+    final action = this.action;
+    if (action == null) return Padding(padding: padding, child: heading);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final needed =
+            _width(context, title, Type.title) + _gap + _width(context, action, Type.smallStrong);
+        if (needed > box.maxWidth - padding.horizontal) {
+          return Padding(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                heading,
+                _action(context, action, const EdgeInsets.only(top: 14, right: _gap, bottom: 14)),
+              ],
+            ),
+          );
+        }
+        // A finger needs more height than the word has. It comes out of the
+        // space above, so that titles with and without an action sit alike.
+        final borrowed = math.min(padding.top, 18.0);
+        return Padding(
+          padding: padding.copyWith(top: padding.top - borrowed),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: heading),
+              _action(context, action, EdgeInsets.fromLTRB(_gap, 10 + borrowed, 0, 2)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _action(BuildContext context, String action, EdgeInsets padding) => Pressable(
+    onTap: onAction,
+    label: '$action, $title',
+    child: Padding(
+      padding: padding,
+      child: Text(action, style: Type.smallStrong.copyWith(color: context.palette.sunInk)),
+    ),
+  );
+
+  static double _width(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width.ceilToDouble();
   }
 }
 
@@ -428,8 +466,9 @@ class TrailRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  SnugText(
                     title,
+                    lines: null,
                     style: Type.bodyStrong.copyWith(color: danger ? c.danger : c.ink, height: 1.25),
                   ),
                   if (detail != null) ...[
@@ -575,6 +614,8 @@ class EmptyState extends StatelessWidget {
 }
 
 /// Opens [builder] in a sheet that rises from the bottom and can be dragged away.
+/// It lies over the whole app. In the navigator of a tab it would lie under the
+/// tab bar, with its buttons out of reach.
 Future<T?> showTrailSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -582,6 +623,7 @@ Future<T?> showTrailSheet<T>(
   bool tall = false,
 }) => showModalBottomSheet<T>(
   context: context,
+  useRootNavigator: true,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../common/role_scene.dart';
 import '../core/motion/ascend.dart';
 import '../core/motion/celebrate.dart';
+import '../core/motion/fade.dart';
 import '../core/motion/motion.dart';
 import '../core/motion/travel.dart';
 import '../core/scenery/diorama.dart';
@@ -126,6 +127,7 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
                             const SizedBox(height: 6),
                             AnimatedSwitcher(
                               duration: Motion.settle,
+                              transitionBuilder: plainFade,
                               child: Text(
                                 _cap.label,
                                 key: ValueKey(_cap),

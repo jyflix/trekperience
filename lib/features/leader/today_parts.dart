@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/open_route.dart';
 import '../../common/weather_glyph.dart';
+import '../../core/motion/grow.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -17,7 +18,6 @@ import '../../data/weather/weather.dart';
 import '../../data/weather/weather_provider.dart';
 import '../../domain/domain.dart';
 import 'batch_turns.dart';
-import 'grow.dart';
 import 'health_rounds.dart';
 import 'next_step.dart';
 import 'protocols.dart';
@@ -141,7 +141,7 @@ class WeatherLine extends ConsumerWidget {
     final day = report.dayOn(now) ?? report.today;
     final window = trekWindow(report, trek, on: day);
     final range =
-        '${day.minC.round()}° to ${day.maxC.round()}°, sunset ${Format.time(day.sunset)}.';
+        '${Format.degrees(day.minC)} to ${Format.degrees(day.maxC)}, sunset ${Format.time(day.sunset)}.';
     // A usual January says nothing about today, so without a forecast there is
     // no verdict to give.
     final (_, tone) = switch (window.verdict) {

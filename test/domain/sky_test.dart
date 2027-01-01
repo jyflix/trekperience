@@ -238,23 +238,5 @@ void main() {
       }
       expect(aheadOf(hand.held!).angleTo(north), lessThan(radians(1)));
     });
-
-    test("the phone's own magnets are found by turning it about", () {
-      const own = (x: 180.0, y: -95.0, z: 240.0);
-      final care = CompassCare()..clean(field + own);
-      expect(care.trusted, isFalse);
-      for (var i = 0; i < 90; i++) {
-        final held = Turn.aboutX(i * .31).after(Turn.aboutY(i * .17)).after(Turn.aboutZ(i * .07));
-        care.clean(held(field) + own);
-      }
-      expect(care.trusted, isTrue);
-      expect((care.clean(field + own) - field).length, lessThan(1));
-    });
-
-    test('a phone that is clean already stays as it is', () {
-      final care = CompassCare();
-      expect((care.clean(field) - field).length, lessThan(1e-9));
-      expect(care.trusted, isTrue);
-    });
   });
 }

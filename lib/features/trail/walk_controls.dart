@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/noise.dart' show clamp01;
@@ -112,7 +113,12 @@ class _WalkControlsState extends ConsumerState<WalkControls> {
       ),
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.15,
-        child: AnimatedSwitcher(duration: Motion.base, switchInCurve: Motion.ascend, child: inside),
+        child: AnimatedSwitcher(
+          duration: Motion.base,
+          switchInCurve: Motion.ascend,
+          transitionBuilder: plainFade,
+          child: inside,
+        ),
       ),
     );
   }

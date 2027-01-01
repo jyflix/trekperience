@@ -15,18 +15,19 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../data/live/live_trek.dart';
 import '../../data/live/position_source.dart';
 import '../../data/store/clock.dart';
 import '../../data/weather/sun_times.dart';
-import 'calibrate_sheet.dart';
 import 'compass_maths.dart';
+import 'compass_sensor.dart';
+import 'compass_words.dart';
 import 'horizon_painter.dart';
 import 'panorama.dart';
 import 'sos_button.dart';
 import 'trail_plan.dart';
-import 'trail_scene.dart';
 
 /// Which way is which, without a network. The horizon turns with you.
 class CompassScreen extends ConsumerStatefulWidget {
@@ -51,6 +52,7 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
   Timer? _patience;
   CompassReading? _latest;
   bool _disturbed = false;
+  bool _settled = true;
   bool _isMissing = false;
   bool _wasOn = false;
 
@@ -95,10 +97,11 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
   void _hear(CompassReading reading) {
     _latest = reading;
     _patience?.cancel();
-    if (_isMissing || reading.isDisturbed != _disturbed) {
+    if (_isMissing || reading.isDisturbed != _disturbed || reading.isSettled != _settled) {
       setState(() {
         _isMissing = false;
         _disturbed = reading.isDisturbed;
+        _settled = reading.isSettled;
       });
     }
   }
@@ -112,7 +115,7 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
     final dt = math.min(.1, (since - _last).inMicroseconds / 1e6);
     _last = since;
     final reading = _latest;
-    if (reading == null) return;
+    if (reading == null || !reading.isSettled) return;
     final next = _steady.follow(reading.heading, 1 - math.exp(-dt * 8));
     if (_heading.value == null || (next - _heading.value!).abs() > .05) _heading.value = next;
     final whole = wholeDegrees(next);
@@ -269,7 +272,7 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
                                   style: Type.title.tint(ink),
                                 ),
                               )
-                            : _Figures(
+                            : CompassFigures(
                                 degrees: _degrees,
                                 bearing: bearing,
                                 isOn: _wasOn,
@@ -282,9 +285,10 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
                 },
               ),
             ),
-            _Foot(
+            CompassFoot(
               isMissing: _isMissing,
               isDisturbed: _disturbed,
+              isSettled: _settled,
               bearing: bearing,
               sunOf: sun?.of,
               canAskSun: sun == null,
@@ -296,195 +300,6 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The heading, and under it its name or, with a direction locked, how far off
-/// they are.
-class _Figures extends StatelessWidget {
-  const _Figures({
-    required this.degrees,
-    required this.bearing,
-    required this.isOn,
-    required this.ink,
-    required this.size,
-  });
-
-  final ValueNotifier<int?> degrees;
-  final double? bearing;
-  final bool isOn;
-  final Color ink;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: degrees,
-    builder: (context, degrees, _) {
-      if (degrees == null) {
-        return Padding(
-          padding: const EdgeInsets.only(top: 30),
-          child: Text('Finding north', textAlign: TextAlign.center, style: Type.title.tint(ink)),
-        );
-      }
-      final place = Bearing.of(degrees.toDouble());
-      final off = bearing == null ? null : turnTo(degrees.toDouble(), bearing!).round();
-      final words = off == null
-          ? place.label
-          : isOn
-          ? 'On course'
-          : off > 0
-          ? '${off.abs()}° to the right'
-          : '${off.abs()}° to the left';
-      return Semantics(
-        label: 'Heading $degrees degrees, $words',
-        excludeSemantics: true,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            children: [
-              Text(
-                '$degrees°',
-                textScaler: TextScaler.noScaling,
-                style: Type.figure(size, weight: 700).tint(ink),
-              ),
-              Row(
-                children: [
-                  if (off != null && !isOn && off < 0)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 5),
-                      child: Icon(Icons.turn_left_rounded, size: 24, color: ink),
-                    ),
-                  Text(
-                    words,
-                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
-                    style: Type.title.tint(ink),
-                  ),
-                  if (off != null && !isOn && off > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 5),
-                      child: Icon(Icons.turn_right_rounded, size: 24, color: ink),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-/// What the compass can be trusted with, and the button that keeps a direction.
-class _Foot extends StatelessWidget {
-  const _Foot({
-    required this.isMissing,
-    required this.isDisturbed,
-    required this.bearing,
-    required this.sunOf,
-    required this.canAskSun,
-    required this.onAskSun,
-    required this.onLock,
-    required this.onRelease,
-    required this.onRetry,
-    required this.ready,
-  });
-
-  final bool isMissing, isDisturbed, canAskSun;
-  final double? bearing;
-
-  /// The place the sun is worked out for, when it is not where they stand.
-  final String? sunOf;
-  final VoidCallback onAskSun, onLock, onRelease, onRetry;
-  final ValueNotifier<int?> ready;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.palette;
-    final locked = bearing;
-    final words = isMissing
-        ? canAskSun
-              ? 'This phone has none, or it is asleep. The sun can stand in for it, once the app '
-                    'knows where you are.'
-              : 'When the sun rises or sets, turn the phone until the sun on the ring is in line '
-                    'with the real one. N then points north.'
-        : isDisturbed
-        ? 'Something magnetic is close. Do not trust this until it is gone.'
-        : locked != null
-        ? 'Locked on ${wholeDegrees(locked)}°. The way back is ${wholeDegrees(locked + 180)}°.'
-        : 'Magnetic north. The skyline is a drawing'
-              '${sunOf == null ? '.' : ', the sun is that of $sunOf.'}';
-    return ColoredBox(
-      color: c.ground,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 14),
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.35,
-              child: Row(
-                children: [
-                  if (isMissing || isDisturbed) ...[
-                    Icon(Icons.error_outline_rounded, size: 24, color: c.warn),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Semantics(
-                      liveRegion: isMissing || isDisturbed,
-                      child: Text(
-                        words,
-                        style: isMissing || isDisturbed
-                            ? Type.smallStrong.ink(context)
-                            : Type.small.soft(context),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (canAskSun)
-                    RoundAction(
-                      icon: Icons.wb_twilight_rounded,
-                      label: 'Show where the sun rises and sets here',
-                      onPressed: onAskSun,
-                    )
-                  else if (!isMissing)
-                    RoundAction(
-                      icon: Icons.all_inclusive_rounded,
-                      label: 'Calibrate',
-                      onPressed: () => showCalibration(context),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          BottomDock(
-            // Both buttons stand equally high, so the horizon keeps still.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 54),
-              child: isMissing
-                  ? QuietButton(
-                      label: 'Ask the compass again',
-                      icon: Icons.refresh_rounded,
-                      expand: true,
-                      onPressed: onRetry,
-                    )
-                  : ValueListenableBuilder(
-                      valueListenable: ready,
-                      builder: (_, degrees, _) => locked != null
-                          ? QuietButton(
-                              label: 'Let go of ${wholeDegrees(locked)}°',
-                              expand: true,
-                              onPressed: onRelease,
-                            )
-                          : SunButton(
-                              label: 'Keep this direction',
-                              icon: Icons.flag_rounded,
-                              onPressed: degrees == null ? null : onLock,
-                            ),
-                    ),
-            ),
-          ),
-        ],
       ),
     );
   }

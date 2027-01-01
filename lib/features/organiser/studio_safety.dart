@@ -52,15 +52,15 @@ class SafetyStep extends ConsumerWidget {
                 color: context.palette.ink,
               ),
               const SizedBox(height: 6),
-              TrailRow(
-                title: 'Fit for a first trek, with a guide',
-                detail: 'Members will always read both halves of that.',
-                trailing: Semantics(
-                  label: 'Fit for a first trek, with a guide',
-                  child: Switch(
+              MergeSemantics(
+                child: TrailRow(
+                  title: 'Fit for a first trek, with a guide',
+                  detail: 'Members will always read both halves of that.',
+                  trailing: Switch(
                     value: draft.beginnerFriendly,
                     onChanged: (v) => change((d) => d.copyWith(beginnerFriendly: v)),
                   ),
+                  onTap: () => change((d) => d.copyWith(beginnerFriendly: !d.beginnerFriendly)),
                 ),
               ),
             ],

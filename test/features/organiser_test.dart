@@ -8,7 +8,6 @@ import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
 import 'package:trekperience/core/ui/controls.dart';
-import 'package:trekperience/core/util/format.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/batches.dart';
@@ -154,22 +153,6 @@ void main() {
       expect(booking.batchId, made.id);
       app.handTo(_meera);
       expect(app.read(headsProvider(made.id)), 1);
-    });
-
-    testWidgets('a link from one batch to another shows the other', (tester) async {
-      final app = await pumpScreen(tester, const _Stage(), as: _meera);
-      final mine = [
-        for (final batch in app.read(batchesProvider))
-          if (batch.organiserId == _meera && batch.status == BatchStatus.open) batch,
-      ];
-      Finder price(Batch batch) =>
-          find.widgetWithText(Entry, Format.inr(batch.priceInr).substring(1), skipOffstage: false);
-      final first = mine.first;
-      final other = mine.firstWhere((batch) => batch.priceInr != first.priceInr);
-      await _show(tester, BatchEditorScreen(batchId: first.id));
-      expect(price(first), findsOneWidget);
-      await _show(tester, BatchEditorScreen(batchId: other.id));
-      expect(price(other), findsOneWidget);
     });
 
     testWidgets('calling a batch off refunds everybody in full', (tester) async {

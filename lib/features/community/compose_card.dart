@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -14,8 +16,6 @@ import '../../domain/domain.dart';
 import 'access.dart';
 import 'byline.dart';
 import 'draft.dart';
-import 'few_picks.dart';
-import 'grow.dart';
 import 'ride.dart';
 import 'ticket.dart';
 import 'word_pill.dart';
@@ -130,7 +130,7 @@ class ComposeCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FewPicks(
+                Segments(
                   options: {for (final mode in BuddyPlan.modes) mode: mode},
                   value: plan.mode,
                   onChanged: (mode) => onPlan(plan.but(mode: mode)),
@@ -173,6 +173,7 @@ class ComposeCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Grow(
+              duration: Motion.settle,
               child: draft.trek == null
                   ? const SizedBox(width: double.infinity)
                   : Padding(

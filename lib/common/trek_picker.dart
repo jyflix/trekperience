@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/motion/fade.dart';
 import '../core/motion/motion.dart';
 import '../core/theme/palette.dart';
 import '../core/theme/type.dart';
@@ -51,6 +52,7 @@ class _PickerState extends ConsumerState<_Picker> {
         const SizedBox(height: 12),
         AnimatedSwitcher(
           duration: Motion.quick,
+          transitionBuilder: plainFade,
           child: treks.isEmpty
               ? Padding(
                   key: const ValueKey('none'),

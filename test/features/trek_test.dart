@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/ui/layout.dart';
+import 'package:trekperience/core/util/format.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/guard.dart';
@@ -285,7 +286,7 @@ void main() {
       await tester.pump();
       await tester.enterText(find.byType(EditableText), 'Start early, the last hour is long.');
       await tester.pump();
-      await tester.tap(find.text('Post the review'));
+      await tester.tap(find.text('Post review'));
       await letSettle(tester, 1);
       final mine = page
           .read(reviewsForProvider(stamp.trekId))
@@ -416,8 +417,8 @@ void main() {
       expect(fallInWords(_day(11, kind: WeatherKind.snow, snowCm: 20)), 'Snow 10%, 20 cm');
       expect(fallInWords(_day(11)), 'Rain 10%');
       expect(fallInWords(_day(11, high: -2)), 'Snow 10%');
-      expect(degrees(-.2), '0°');
-      expect(degrees(-6), '−6°');
+      expect(Format.degrees(-.2), '0°');
+      expect(Format.degrees(-6), '−6°');
     });
 
     testWidgets('a forecast shows its source, its week and the day that is picked', (tester) async {

@@ -13,6 +13,7 @@ import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/scene_header.dart';
 import '../../data/live/live_trek.dart';
 import '../../data/store/clock.dart';
 import '../../domain/domain.dart';

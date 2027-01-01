@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../domain/domain.dart';
-import 'grow.dart';
 import 'month_painter.dart';
 
 /// A month at a time, with each batch as a band over its days. Weeks start on

@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
+import '../../data/photos.dart';
 import '../../data/store/journal.dart';
 
 /// Where the journal's photos come from. Tests have no gallery and put their
@@ -28,26 +28,12 @@ class PhotoAlbum {
         imageQuality: 86,
         requestFullMetadata: false,
       );
-      return [for (final photo in chosen) await _keep(photo)];
+      return [for (final photo in chosen) await PhotoShelf.journal.keep(photo)];
     } on Object {
       return null;
     }
   }
-
-  /// The system may throw away what the picker hands over at any time, so it
-  /// moves somewhere permanent.
-  static Future<String> _keep(XFile photo) async {
-    if (kIsWeb) return photo.path;
-    final home = await Directory(await _home()).create(recursive: true);
-    final path = '${home.path}/${_nameOf(photo.path)}';
-    await photo.saveTo(path);
-    return path;
-  }
 }
-
-Future<String> _home() async => '${(await getApplicationDocumentsDirectory()).path}/journal';
-
-String _nameOf(String path) => path.split(RegExp(r'[/\\]')).last;
 
 /// Where this phone keeps the photos today: an iPhone moves the folder with
 /// every update of the app, so a saved path goes stale.
@@ -59,14 +45,14 @@ final _photoHomeProvider = FutureProvider<String?>((ref) async {
   if (kIsWeb) return null;
   final held = {
     for (final log in ref.read(journalProvider))
-      for (final photo in log.photos) _nameOf(photo),
+      for (final photo in log.photos) photoName(photo),
   };
   try {
-    final home = await _home();
+    final home = await PhotoShelf.journal.home();
     final folder = Directory(home);
     if (folder.existsSync()) {
       await for (final file in folder.list()) {
-        if (file is File && !held.contains(_nameOf(file.path))) await file.delete();
+        if (file is File && !held.contains(photoName(file.path))) await file.delete();
       }
     }
     return home;
@@ -116,6 +102,6 @@ class JournalPhoto extends ConsumerWidget {
 
   File _found(String? home) {
     final file = File(path);
-    return home == null || file.existsSync() ? file : File('$home/${_nameOf(path)}');
+    return home == null || file.existsSync() ? file : File('$home/${photoName(path)}');
   }
 }

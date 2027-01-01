@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/map/india_map.dart';
 import '../../core/map/india_shapes.dart' show indiaFrameHeight, indiaFrameWidth;
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/diorama.dart';
 import '../../core/theme/palette.dart';
@@ -139,6 +140,7 @@ class _HeatKey extends StatelessWidget {
           );
     return AnimatedSwitcher(
       duration: Motion.base,
+      transitionBuilder: plainFade,
       child: Wrap(
         key: ValueKey(code),
         alignment: WrapAlignment.center,

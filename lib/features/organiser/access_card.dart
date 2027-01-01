@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -56,9 +57,7 @@ class _AccessCardState extends State<AccessCard> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: AnimatedSize(
-                duration: Motion.base,
-                curve: Motion.ascend,
+              child: Grow(
                 alignment: Alignment.topLeft,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

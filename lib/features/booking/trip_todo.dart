@@ -34,8 +34,7 @@ class TripTodo extends ConsumerWidget {
     final shares = booking.heads > 1 && ref.watch(guardProvider).can(Permission.splitExpenses);
     final bills = ref.watch(expensesForProvider(booking.id));
     final even =
-        bills.isNotEmpty &&
-        settle(bills, [for (final person in booking.people) person.name]).isEmpty;
+        bills.isNotEmpty && settle(bills, [for (final person in booking.people) person.id]).isEmpty;
     final done = packed.done == packed.all && ready == permits.length && (even || bills.isEmpty);
     final today = ref.watch(todayProvider);
     final ahead = trip.daysToGo(today) > 0;

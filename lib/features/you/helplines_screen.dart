@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
-import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -78,6 +78,7 @@ class _HelplinesScreenState extends ConsumerState<HelplinesScreen> {
                     else
                       AnimatedSwitcher(
                         duration: Motion.base,
+                        transitionBuilder: plainFade,
                         layoutBuilder: (now, before) => now ?? const SizedBox.shrink(),
                         child: _State(
                           key: ValueKey((place.state, place.district)),
@@ -158,34 +159,13 @@ class _State extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 30),
-        // The way to another place drops below a long name instead of
-        // breaking it.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          children: [
-            Semantics(header: true, child: Text(place.state, style: Type.title.ink(context))),
-            Pressable(
-              onTap: onChange,
-              label: 'Another place',
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Align(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    'Another place',
-                    style: Type.smallStrong.copyWith(color: context.palette.sunInk),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        SectionTitle(
+          place.state,
+          action: 'Another place',
+          onAction: onChange,
+          padding: EdgeInsets.only(top: 30, bottom: why == null ? 12 : 4),
         ),
-        if (why != null) Text(why, style: Type.body.soft(context)),
-        const SizedBox(height: 12),
+        if (why != null) ...[Text(why, style: Type.body.soft(context)), const SizedBox(height: 12)],
         if (board.local.isEmpty)
           Panel(
             child: Text(

@@ -59,7 +59,7 @@ A phone draws every shape anew in every frame. Flutter's engine keeps nothing, a
 - No soft light, overlay or other advanced blending on the screen. Most phones have to copy the whole picture for it. `Light.tied` mixes such a tone into the colours beforehand.
 - `saveLayer` and `Opacity` are for what comes and goes, not for what stays. `canvas.faded` opens a layer only while something fades. A colour filter on a single shape is a layer too, so a tinted glow gets its own gradient.
 
-`test/core/plates_test.dart` compares plates with direct drawing for every landform, tilted every way. `integration_test/phone_test.dart` reports how long a phone takes for the frames of each page. The Android emulator on GitHub leaves that out: it has no graphics card and draws with another engine than a phone.
+`test/core/plates_test.dart` compares plates with direct drawing for every landform, tilted every way. `integration_test/phone_test.dart` reports how long a phone takes for the frames of each page. The Android emulator on GitHub leaves that out: it has no graphics card, so its times say nothing about a phone.
 
 ## Store
 

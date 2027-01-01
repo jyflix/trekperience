@@ -36,9 +36,8 @@ tell() { # notice or error, title; the text comes in
 pages() {
   screen 540x1170 240
   install
-  # Drawn without the graphics card that the machines of GitHub do not have.
   if ! within 3000 flutter drive --driver test_driver/phone.dart --use-application-binary "$apk" \
-    --no-enable-impeller --enable-software-rendering 2>&1 | tee build/phone/drive.log; then
+    2>&1 | tee build/phone/drive.log; then
     failed=1
     tell error 'The end of the log' < build/phone/drive.log
   fi
@@ -48,6 +47,7 @@ said() { adb logcat -d -s flutter:I | grep -o 'SHIPPED .*'; }
 wait_for() { # a word, seconds
   local end=$((SECONDS + $2))
   until said | grep "$1" > /dev/null; do
+    if ! adb get-state > /dev/null 2>&1; then echo 'The emulator is gone'; return 1; fi
     if ((SECONDS > end)); then echo "Waited $2 s for it to say $1"; return 1; fi
     sleep 1
   done
@@ -67,6 +67,20 @@ noted() {
   fi
 }
 
+# Put away for a moment and taken out again. What the app keeps as pictures has
+# to look as it did.
+away() {
+  local before=build/phone/before.raw after=build/phone/after.raw
+  adb exec-out screencap > "$before"
+  adb shell input keyevent HOME
+  sleep 4
+  open > /dev/null
+  sleep 4
+  adb exec-out screencap > "$after"
+  echo "Put away and taken out again, $((100 * $(cmp -l "$before" "$after" | wc -l) /
+    $(wc -c < "$before")))% of the picture is different"
+}
+
 # Whether the build that throws away what seems unused still does everything.
 shipped() {
   local log=build/phone/release.log
@@ -80,7 +94,7 @@ shipped() {
     if wait_for walking 400; then
       adb exec-out screencap -p > build/phone/release.png
       echo "Its notice while walking: $(adb shell dumpsys activity services "$app" | grep -o 'isForeground=true' | head -n 1)"
-      wait_for done 240
+      wait_for done 240 && away
     fi
     said
     noted > build/phone/first.txt
@@ -95,7 +109,7 @@ shipped() {
     said
     noted > build/phone/second.txt
   } > "$log"
-  if grep -q 'FAILED\|Waited' "$log" ||
+  if grep -q 'FAILED\|Waited\|gone' "$log" ||
     ! grep -q 'isForeground=true' "$log" ||
     ! grep -q 'SHIPPED opened /sos for u-ananya' "$log"; then
     failed=1

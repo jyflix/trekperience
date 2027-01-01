@@ -114,7 +114,12 @@ Future<void> _tryAll(ProviderContainer read) async {
   });
 
   await _try('forecast', () async {
-    final report = await read.refresh(weatherProvider('triund').future);
+    var report = await read.refresh(weatherProvider('triund').future);
+    if (!(report?.isLive ?? false)) {
+      // A connection that has just woken up may miss the first call.
+      await _wait(10);
+      report = await read.refresh(weatherProvider('triund').future);
+    }
     _must(report?.isLive ?? false, 'None came');
     return '${report!.now.tempC}° at Triund, ${report.days.length} days';
   });

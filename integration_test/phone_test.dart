@@ -120,8 +120,7 @@ void main() {
       }
       slowest.sort((a, b) => b.ms.compareTo(a.ms));
       notes.add('${role.name}: ${paths.length} pages in ${watch.elapsed.inSeconds} s');
-      // Without a graphics card another engine draws, and its times say nothing
-      // about a phone.
+      // Without a graphics card the times say nothing about a phone.
       if (!_slow) {
         notes.add(
           'Nine frames in ten are drawn within ${_nineInTen(all)} ms. Slowest: '

@@ -12,6 +12,7 @@ import '../data/store/users.dart';
 import 'role_arrival.dart';
 import 'router.dart';
 import 'routes.dart';
+import 'ways_in.dart';
 
 class TrekperienceApp extends ConsumerStatefulWidget {
   const TrekperienceApp({super.key});
@@ -28,6 +29,7 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     super.initState();
     // On a trek the app stays open for days, and dates have to move along.
     _life = AppLifecycleListener(onResume: () => ref.read(todayProvider.notifier).refresh());
+    WaysIn(ref).open();
   }
 
   @override

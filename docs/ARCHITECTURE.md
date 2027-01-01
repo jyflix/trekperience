@@ -6,12 +6,14 @@ Flutter app for Android and iOS. Everything runs on the device: there is no serv
 
 ```
 lib/
-  app/        entry, router, tabs, role shell and the moment a role changes
+  app/        entry, router, tabs, role shell, the moment a role changes, and the
+              ways in from outside: the icon's shortcuts and reminders
   core/       knows nothing about treks: theme, movement, scenery engine, map,
               ui parts, the phone itself, formatting
   common/     parts that know the store: trek stones, notices, weather, scene hero
   domain/     models and rules. Pure Dart, no Flutter UI, no Riverpod
-  data/       catalogue, demo world, store (Riverpod notifiers), weather, live tracking
+  data/       catalogue, demo world, store (Riverpod notifiers), weather, live
+              tracking, reminders
   features/   one folder per area; screens and their private widgets
 test/
   app/        navigation, and every page for every role

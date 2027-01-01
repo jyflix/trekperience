@@ -32,6 +32,7 @@ class AppSettings {
     this.haptics = true,
     this.feet = false,
     this.liveWeather = true,
+    this.reminders = false,
     this.compareIds = const [],
   });
 
@@ -46,6 +47,10 @@ class AppSettings {
   /// Ask the internet for forecasts. Off means seasonal estimates only.
   final bool liveWeather;
 
+  /// Let the phone say when a trip comes up. Off until someone asks for it,
+  /// because the phone wants its permission then.
+  final bool reminders;
+
   /// Treks picked for a side-by-side look, two at most.
   final List<String> compareIds;
 
@@ -55,6 +60,7 @@ class AppSettings {
     bool? haptics,
     bool? feet,
     bool? liveWeather,
+    bool? reminders,
     List<String>? compareIds,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
@@ -62,6 +68,7 @@ class AppSettings {
     haptics: haptics ?? this.haptics,
     feet: feet ?? this.feet,
     liveWeather: liveWeather ?? this.liveWeather,
+    reminders: reminders ?? this.reminders,
     compareIds: compareIds ?? this.compareIds,
   );
 
@@ -71,6 +78,7 @@ class AppSettings {
     'haptics': haptics,
     'feet': feet,
     'liveWeather': liveWeather,
+    'reminders': reminders,
     'compareIds': compareIds,
   };
 
@@ -83,6 +91,7 @@ class AppSettings {
     haptics: j.flag('haptics', true),
     feet: j.flag('feet'),
     liveWeather: j.flag('liveWeather', true),
+    reminders: j.flag('reminders'),
     compareIds: j.texts('compareIds'),
   );
 }

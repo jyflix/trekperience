@@ -1,14 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/app.dart';
 import 'package:trekperience/app/router.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/data/live/position_source.dart';
+import 'package:trekperience/data/reminders/reminder_board.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/json_store.dart';
@@ -18,16 +19,20 @@ import 'package:trekperience/data/weather/weather_provider.dart';
 import 'package:trekperience/domain/domain.dart';
 
 import 'app.dart';
+import 'reminders.dart';
 
 export 'app.dart';
 
 /// The whole app with its real router, as opposed to the single screen that
 /// [pumpScreen] shows.
 class WholeApp {
-  WholeApp._(this.tester, this.container);
+  WholeApp._(this.tester, this.container, this.board);
 
   final WidgetTester tester;
   final ProviderContainer container;
+
+  /// The reminders that are waiting on this phone.
+  final PaperBoard board;
 
   GoRouter get router => container.read(routerProvider);
 
@@ -50,8 +55,10 @@ class WholeApp {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     muteSensors();
+    _muteLauncher();
     Haptics.enabled = false;
 
+    final board = PaperBoard();
     final container = ProviderContainer(
       overrides: [
         jsonStoreProvider.overrideWithValue(MemoryJsonStore()),
@@ -60,6 +67,7 @@ class WholeApp {
           MockClient((_) async => throw ClientException('No internet in tests')),
         ),
         positionSourceProvider.overrideWithValue(const NoGps()),
+        reminderBoardProvider.overrideWithValue(board),
         ...overrides,
       ],
     );
@@ -75,7 +83,7 @@ class WholeApp {
       UncontrolledProviderScope(container: container, child: const TrekperienceApp()),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    return WholeApp._(tester, container);
+    return WholeApp._(tester, container, board);
   }
 
   Future<void> go(String path, [int seconds = 1]) async {
@@ -85,6 +93,13 @@ class WholeApp {
 
   void signInAs(String userId) => container.read(sessionProvider.notifier).signInAs(userId);
 }
+
+/// A home screen that takes icon shortcuts and does nothing with them.
+void _muteLauncher() =>
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/quick_actions'),
+      (_) async => null,
+    );
 
 String accountOf(Role role) => switch (role) {
   Role.explorer => DemoAccounts.explorer,

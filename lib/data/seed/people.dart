@@ -149,6 +149,10 @@ List<AppUser> seedPeople(Moments when) => [
 /// zero, and the app has call buttons.
 String _phone(int n) => '+91 00000 ${'$n'.padLeft(5, '0')}';
 
+/// Whether [phone] belongs to somebody made up. Say so, rather than let anyone
+/// count on a number that cannot ring.
+bool isSampleNumber(String phone) => phone.replaceAll(' ', '').startsWith('+9100000');
+
 typedef _Line = ({String id, String name, String city, String speaks, Role role});
 
 AppUser _person(Moments when, int index, _Line line) {

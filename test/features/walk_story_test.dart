@@ -4,12 +4,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/theme/type.dart';
 import 'package:trekperience/core/ui/snug_text.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
+import 'package:trekperience/data/live/live_trek.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/domain/domain.dart';
+import 'package:trekperience/features/trail/flag_planting.dart';
 import 'package:trekperience/features/trail/recap_screen.dart';
 import 'package:trekperience/features/trail/recap_story.dart';
 import 'package:trekperience/features/you/certificate_screen.dart';
@@ -128,8 +131,30 @@ void main() {
   });
 
   test('a phone that measured short still names the end of the route', () {
-    final log = _recording(km: 22);
+    final all = _recording(km: 24);
+    final log = all.copyWith(
+      distanceKm: 22,
+      trace: [
+        for (final point in all.trace)
+          TrackPoint(km: point.km * 22 / 24, altitudeM: point.altitudeM, t: point.t),
+      ],
+    );
     expect(_names(WalkLine.of(log, _brahmatal)).last, _brahmatal.waypoints.last.name);
+  });
+
+  test('the last camp is not the end, however near it is', () {
+    for (final (id, camp) in const [('goechala', 38.0), ('sandakphu', 43.0)]) {
+      final trek = catalogTreks.firstWhere((trek) => trek.id == id);
+      final log = _recording(km: 1).copyWith(
+        distanceKm: camp,
+        maxAltitudeM: 4160,
+        trace: [
+          for (var km = 0.0; km <= camp; km += .1)
+            TrackPoint(km: km, altitudeM: trek.altitudeAt(km).round(), t: (km * 1800).round()),
+        ],
+      );
+      expect(WalkedWay(log, trek).placeAt(camp)!.km, lessThan(camp + .1), reason: id);
+    }
   });
 
   test('the line of hills adds up to what the passport says', () {
@@ -168,6 +193,14 @@ void main() {
       await _pump(tester, const RecapScreen(logId: 'top'), logs);
       expect(find.textContaining('You set out from ${camp.name} at 6:30'), findsOneWidget);
       await goTo(tester, 'You did it');
+    });
+
+    testWidgets('of a walk given up at once promises nothing', (tester) async {
+      final log = _recording(km: .05, finished: false);
+      await _pump(tester, RecapScreen(logId: log.id), [log]);
+      await goTo(tester, 'And then you turned round');
+      expect(find.textContaining('count in your passport'), findsNothing);
+      expect(find.textContaining('nothing in it to count'), findsOneWidget);
     });
 
     testWidgets('names no trek that waits for approval', (tester) async {
@@ -281,6 +314,26 @@ void main() {
     });
   });
 
+  testWidgets('the words under the flag stand clear of the tabs, however large', (tester) async {
+    await pumpScreen(
+      tester,
+      FlagPlanting(
+        trek: _brahmatal,
+        walk: const LiveTrek(),
+        log: _recording(km: 24, finished: false),
+        onDone: () {},
+      ),
+      size: const Size(320, 640),
+      textScale: 2,
+      tab: Routes.trail,
+    );
+    final words = find.textContaining('Turning back is part of it');
+    final tabs = MediaQuery.paddingOf(tester.element(words)).bottom;
+    expect(tabs, greaterThan(40));
+    expect(tester.getRect(words).bottom, lessThanOrEqualTo(640 - tabs));
+    expect(tester.getSize(words).width, greaterThan(200), reason: 'and can still be read');
+  });
+
   group('a trek recorded in parts', () {
     final parts = [
       _recording(id: 'day-3', startKm: 14, km: 10, day: 3),
@@ -304,6 +357,26 @@ void main() {
       await _pump(tester, const JournalEntryScreen(logId: 'day-1'), [parts.last]);
       expect(find.textContaining('A part of the trek'), findsOneWidget);
       expect(find.text('Certificate'), findsNothing);
+    });
+
+    testWidgets('is not what the whole trek from the batch says it is', (tester) async {
+      final top = _recording(id: 'top', startKm: 6, km: 8, day: 2);
+      final batch = TrekLog(
+        id: 'batch',
+        userId: 'u-ananya',
+        trekId: _brahmatal.id,
+        startedAt: DateTime(2026, 2, 1, 7),
+        duration: _brahmatal.hoursOnFoot,
+        distanceKm: _brahmatal.distanceKm,
+        ascentM: _brahmatal.ascentM,
+        maxAltitudeM: _brahmatal.high.altitudeM,
+        batchId: 'b',
+      );
+      await _pump(tester, const JournalScreen(), [top, batch]);
+      expect(find.textContaining('A part of the trek'), findsNothing);
+      await _pump(tester, const JournalScreen(), [_recording(km: .05)]);
+      expect(find.textContaining('A part of the trek'), findsNothing);
+      expect(find.textContaining('Over before the first steps'), findsOneWidget);
     });
   });
 }

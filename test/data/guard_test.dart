@@ -134,8 +134,9 @@ final _actions = <String, (Set<Role>, void Function(Phone phone))>{
     {Role.organiser},
     (phone) => phone.read(batchesProvider.notifier).update('none', priceInr: 1),
   ),
+  // An admin only while its organiser cannot.
   'cancel a batch': (
-    {Role.organiser},
+    {Role.organiser, Role.admin},
     (phone) => phone.read(batchesProvider.notifier).cancel('none'),
   ),
   'assign a leader': (

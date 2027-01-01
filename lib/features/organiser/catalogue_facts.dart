@@ -14,6 +14,7 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/reviews.dart';
+import '../../data/store/studio_draft.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'access_card.dart';
@@ -22,7 +23,6 @@ import 'batch_sheet.dart';
 import 'catalogue_entries.dart';
 import 'catalogue_year.dart';
 import 'departure_row.dart';
-import 'studio_draft.dart';
 import 'studio_send.dart';
 
 /// Everything an organiser asks about the trek in the middle of the rail.
@@ -248,13 +248,15 @@ class _Waiting extends ConsumerWidget {
   }
 
   Future<void> _change(BuildContext context, WidgetRef ref) async {
-    final draft = ref.read(studioDraftProvider);
+    final waiting = ref.read(waitingDraftProvider);
     final trek = entry.trek;
-    if (!draft.isBlank && draft.trekId != trek.id) {
-      final name = draft.name.trim().isEmpty ? 'another trek' : draft.name.trim();
+    if (waiting != null && waiting.trekId != trek.id) {
+      final name = waiting.calledSoFar;
       final swap = await showTrailSheet<bool>(
         context,
-        title: 'You are still writing $name',
+        title: waiting.name.trim().isEmpty
+            ? 'You are still writing another trek'
+            : 'You are still writing $name',
         builder: (sheet) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -275,7 +277,7 @@ class _Waiting extends ConsumerWidget {
       );
       if (swap == null || !context.mounted) return;
       if (swap) ref.read(studioDraftProvider.notifier).reopen(trek);
-    } else if (draft.trekId != trek.id) {
+    } else if (waiting == null) {
       ref.read(studioDraftProvider.notifier).reopen(trek);
     }
     await context.push(Routes.studio);

@@ -68,12 +68,11 @@ class SunClock {
     return at;
   }
 
-  /// "5:40 am", or "Sunrise 7:05" when it is that time.
+  /// "5:40 am", or "Sunrise 7:05 am" when it is that time.
   String label(double clock) {
     final h = clock % 24;
-    String bare(DateTime time) => Format.time(time).split(' ').first;
-    if ((h - rise).abs() < _near) return 'Sunrise ${bare(times.sunrise)}';
-    if ((h - set).abs() < _near) return 'Sunset ${bare(times.sunset)}';
+    if ((h - rise).abs() < _near) return 'Sunrise ${Format.time(times.sunrise)}';
+    if ((h - set).abs() < _near) return 'Sunset ${Format.time(times.sunset)}';
     return Format.time(times.sunrise.copyWith(hour: 0, minute: (h * 60).round(), second: 0));
   }
 

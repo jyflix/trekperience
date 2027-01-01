@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/heights.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/palette.dart';
@@ -30,12 +31,12 @@ class GoDown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final flag = this.flag;
     final calls = [
-      Text(
+      HeightText(
         flag?.act ?? score!.advice,
         style: Type.title.copyWith(height: 1.35, color: context.palette.ink),
       ),
       const SizedBox(height: 14),
-      Text(Safety.redFlagRule, style: Type.body.ink(context)),
+      Text(Safety.redFlagAct, style: Type.body.ink(context)),
       const SizedBox(height: 20),
       TellLeader(
         severity: Severity.critical,

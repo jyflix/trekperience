@@ -116,9 +116,9 @@ class _SeasonStonesState extends ConsumerState<SeasonStones> {
 }
 
 /// What to add to a trek under the heading of a month: whether it can be
-/// walked at all, or a date in that month.
+/// walked at all, what could hurt you there, or a date in that month.
 TrekNote? monthNote(Trek trek, int month, List<OpenDate> dates) {
-  if (shutNote(trek) case final shut?) return shut;
+  if (shutNote(trek) ?? avalancheNote(trek, month) case final warning?) return warning;
   final date = dates.where((date) => date.batch.start.month == month).firstOrNull;
   if (date == null) return null;
   final day = shortDay(date.batch.start);

@@ -113,7 +113,19 @@ void main() {
       batches.update(batch.id, reportAt: '05:30');
       phone.as(DemoAccounts.member);
       expect(phone.read(myNoticesProvider), hasLength(before + 1));
-      expect(phone.read(myNoticesProvider).first.body, contains('05:30'));
+      expect(phone.read(myNoticesProvider).first.body, contains('5:30 am'));
+    });
+
+    test('new days and a new place together say what both were', () {
+      final batch = phone.openBatch(inDays: 40);
+      final trekker = phone.join('Zara Ansari');
+      phone.book(batch);
+      phone.as(DemoAccounts.organiser);
+      batches.update(batch.id, start: phone.now.plusDays(41), meetingPoint: 'The new bridge');
+      phone.as(trekker.id);
+      final told = phone.read(myNoticesProvider).first.body;
+      expect(told, contains('Report at The new bridge'));
+      expect(told, contains('It was ${batch.meetingPoint}.'));
     });
 
     test('a new time or place is set beside the old one', () {
@@ -124,8 +136,8 @@ void main() {
       batches.update(batch.id, reportAt: '05:30', meetingPoint: 'Bus stand');
       phone.as(DemoAccounts.member);
       final notice = phone.read(myNoticesProvider).first;
-      expect(notice.body, allOf(contains('Bus stand'), contains('05:30')));
-      expect(notice.body, allOf(contains('Gate'), contains('06:30')));
+      expect(notice.body, allOf(contains('Bus stand'), contains('5:30 am')));
+      expect(notice.body, allOf(contains('Gate'), contains('6:30 am')));
     });
 
     test('new dates say what was, what is and why, and let people leave with all of it', () {
@@ -291,9 +303,25 @@ void main() {
             notice.title,
       ];
       phone.as(first.id);
-      expect(titles(), [startsWith('You are no longer leading')]);
+      expect(titles(), isEmpty);
+      // By the day they know it by.
+      expect(
+        phone.read(myNoticesProvider).map((notice) => notice.title),
+        contains('You are no longer leading Test Ridge, ${shortDate(batch.start)}'),
+      );
       phone.as(second.id);
       expect(titles(), [startsWith('You are leading')]);
+    });
+
+    test('who cannot lead any more keep nobody from moving a batch', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      phone.openBatch(inDays: 20, days: 4, leaderId: leader.id);
+      final batch = phone.openBatch(inDays: 40, days: 4, leaderId: leader.id);
+      phone.as(DemoAccounts.admin);
+      phone.read(usersProvider.notifier).setSuspended(leader.id, true);
+      phone.as(DemoAccounts.organiser);
+      batches.update(batch.id, start: phone.now.plusDays(21));
+      expect(now(batch).start, phone.now.plusDays(21).dateOnly);
     });
 
     test('can be there from the start', () {
@@ -425,6 +453,28 @@ void main() {
       expect(() => batches.setStatus(empty.id, BatchStatus.completed), refuses(Refusal.tooLate));
     });
 
+    test('that was walked can be neither moved nor called off', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(inDays: 1, days: 1, leaderId: leader.id);
+      final came = phone.join('Zara Ansari');
+      final booking = phone.book(batch);
+      phone.now = phone.now.plusDays(1);
+      phone.as(leader.id);
+      phone.read(bookingsProvider.notifier).checkIn(booking.id, booking.people.single.id);
+      phone.now = phone.now.plusDays(1);
+      phone
+        ..wake()
+        ..as(DemoAccounts.organiser);
+      expect(
+        () => batches.update(batch.id, start: phone.now.plusDays(9)),
+        refuses(Refusal.tooLate),
+      );
+      expect(() => batches.cancel(batch.id), refuses(Refusal.tooLate));
+      batches.setStatus(batch.id, BatchStatus.completed);
+      phone.as(came.id);
+      expect(phone.read(passportProvider).stamps, hasLength(1));
+    });
+
     test('stamps the passports of those who were there when it comes home', () {
       final leader = phone.join('Bikram Rai', role: Role.leader);
       final batch = phone.openBatch(inDays: 1, leaderId: leader.id);
@@ -455,7 +505,8 @@ void main() {
         expect(logs.map((log) => log.trekId), walked ? [batch.trekId] : isEmpty, reason: user.name);
         expect(phone.read(passportProvider).stamps, hasLength(walked ? 1 : 0));
         if (walked) {
-          expect(phone.user(user.id).xp - user.xp, greaterThanOrEqualTo(Xp.forLog(logs.single)));
+          final earned = Xp.forExpedition(phone.read(passportProvider).expeditions.single);
+          expect(phone.user(user.id).xp - user.xp, greaterThanOrEqualTo(earned));
           expect(phone.read(myNoticesProvider).first.title, contains('in your passport'));
         }
       }

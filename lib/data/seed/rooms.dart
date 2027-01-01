@@ -1,3 +1,4 @@
+import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'batches.dart';
 import 'moments.dart';
@@ -18,7 +19,7 @@ List<RoomMessage> seedRooms(Moments when, SeedBatches batches) {
       onTrail,
       DemoAccounts.leader,
       when.at(8, 19, 10),
-      'Report at ${onTrail.meetingPoint} by ${onTrail.reportAt}. Original photo '
+      'Report at ${onTrail.meetingPoint} by ${Format.time(onTrail.reportsAt)}. Original photo '
           'ID, please, not a copy. Bags under ten kilos.',
       true,
     ),
@@ -81,7 +82,7 @@ List<RoomMessage> seedRooms(Moments when, SeedBatches batches) {
       next,
       DemoAccounts.organiser,
       when.at(0, 8, 30),
-      'We leave ${next.meetingPoint} soon after ${next.reportAt}. Please do not '
+      'We leave ${next.meetingPoint} soon after ${Format.time(next.reportsAt)}. Please do not '
           'be the person everyone waits for.',
       false,
     ),

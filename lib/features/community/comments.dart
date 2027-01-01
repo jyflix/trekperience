@@ -150,7 +150,7 @@ class _ReplyDockState extends ConsumerState<ReplyDock> {
     final hint = switch (widget.post.kind) {
       PostKind.story => 'Write a comment',
       PostKind.question => 'Write an answer',
-      PostKind.buddy => 'Ask, or say where to meet',
+      PostKind.buddy => 'Ask about the plan',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -173,7 +173,7 @@ class _ReplyDockState extends ConsumerState<ReplyDock> {
                   inputFormatters: [LengthLimitingTextInputFormatter(commentLimit)],
                   style: Type.body.ink(context),
                   decoration: InputDecoration(
-                    hint: ExcludeSemantics(child: Text(hint, maxLines: 1)),
+                    hint: ExcludeSemantics(child: Text(hint, maxLines: 2)),
                     fillColor: c.sunken,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),

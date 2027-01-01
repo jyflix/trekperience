@@ -81,6 +81,22 @@ void main() {
     expect(app.at, Routes.home);
   });
 
+  testWidgets('a paused account ends its walk and keeps its tabs', (tester) async {
+    final app = await WholeApp.start(tester, as: accountOf(Role.member));
+    final me = app.container.read(currentUserProvider)!.id;
+    await app.go(Routes.trail);
+    await app.container.read(liveTrekProvider.notifier).start('kedarkantha', simulated: true);
+    app.signInAs(accountOf(Role.admin));
+    app.container.read(usersProvider.notifier).setSuspended(me, true);
+    app.signInAs(me);
+    await app.go(Routes.trail, 2);
+    await walkToTheEnd(tester, app);
+    app.router.pop();
+    await letSettle(tester);
+    expect(app.at, Routes.trail);
+    expect(find.byType(BeforeWalk), findsOneWidget);
+  });
+
   testWidgets('a trek picked by hand never stands between somebody and their trip', (tester) async {
     var now = testNow;
     final app = await WholeApp.start(tester, as: accountOf(Role.member), clock: () => now);

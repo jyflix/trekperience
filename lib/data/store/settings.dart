@@ -85,5 +85,6 @@ class FlagsNotifier extends PersistedNotifier<AppFlags> {
         : 'Nobody can take a seat until an admin opens it again. Batches with people on them go '
               'ahead unless you call them off.',
     route: Routes.batches,
+    isSetback: !open,
   );
 }

@@ -67,8 +67,8 @@ class _TrailScreenState extends ConsumerState<TrailScreen> {
   }
 
   /// Somebody whose role changed during the walk. This page is open to them only
-  /// until it is over.
-  bool get _isGuest => !ref.read(guardProvider).can(Permission.trackTreks);
+  /// until it is over. Not a paused account: that keeps its tabs.
+  bool get _isGuest => !RolePolicy.can(ref.read(guardProvider).role, Permission.trackTreks);
 
   Future<void> _tellStory(String logId) async {
     if (_isGuest) {
@@ -128,7 +128,9 @@ class _LostTrek extends ConsumerWidget {
         action: 'Close the walk',
         onAction: () {
           ref.read(liveTrekProvider.notifier).discard();
-          if (!ref.read(guardProvider).can(Permission.trackTreks)) context.go(Routes.home);
+          if (!RolePolicy.can(ref.read(guardProvider).role, Permission.trackTreks)) {
+            context.go(Routes.home);
+          }
         },
       ),
     ],

@@ -40,12 +40,22 @@ enum NeedKind {
 /// One thing to deal with, and where that is done.
 @immutable
 class Need {
-  const Need(this.kind, {required this.title, required this.detail, required this.route});
+  const Need(
+    this.kind, {
+    required this.title,
+    required this.detail,
+    required this.route,
+    this.batchId,
+  });
 
   final NeedKind kind;
   final String title;
   final String detail;
   final String route;
+
+  /// The batch it is about. Its sheet has everything that can be done, while
+  /// [route] leads to the form, where nothing can be shared, started or closed.
+  final String? batchId;
 }
 
 /// A batch this close should have a leader by now.
@@ -73,6 +83,7 @@ final needsProvider = Provider<List<Need>>((ref) {
       for (final option in ref.watch(leaderOptionsProvider(batchId)))
         if (option.busyWith == null) option,
     ].length,
+    wasWalked: (batchId) => ref.watch(wasWalkedProvider(batchId)),
     now: now,
   );
 });
@@ -85,13 +96,14 @@ List<Need> needsOf({
   required List<Payout> payouts,
   required Trek? Function(String id) trekOf,
   required int Function(String batchId) freeLeaders,
+  required bool Function(String batchId) wasWalked,
   required DateTime now,
 }) => [
   for (final incident in incidents)
     if (incident.isOpen) _incident(incident, trekOf(incident.trekId ?? ''), now),
   for (final d in departures)
-    if (d.isAhead && d.trek.isClosed) _closed(d),
-  for (final d in departures) ?_overdue(d, now),
+    if (d.isAhead && d.trek.isClosed && !wasWalked(d.batch.id)) _closed(d),
+  for (final d in departures) ?_overdue(d, now, walked: wasWalked(d.batch.id)),
   ?_leaders(departures, freeLeaders, now),
   for (final d in departures)
     // Nobody can be won for a date that nobody can book.
@@ -142,12 +154,15 @@ Need _closed(Departure d) => Need(
       : '${Format.plural(d.heads, 'person is', 'people are')} booked for '
             '${Format.day(d.batch.start)}. Call it off and they get everything back.',
   route: Routes.editBatch(d.batch.id),
+  batchId: d.batch.id,
 );
 
-Need? _overdue(Departure d, DateTime now) {
+Need? _overdue(Departure d, DateTime now, {required bool walked}) {
   final toStart = now.daysUntil(d.batch.start), toEnd = now.daysUntil(d.batch.end);
   final name = d.trek.name;
   final (title, detail) = switch (d.batch.status) {
+    // People were checked in, so nobody has to ask whether it ever left.
+    BatchStatus.open when walked => _isItBack(d),
     BatchStatus.open when d.trek.isClosed => (null, ''),
     BatchStatus.open when toStart == 0 => (
       '$name leaves today',
@@ -157,16 +172,24 @@ Need? _overdue(Departure d, DateTime now) {
       'Has $name set off?',
       'It was due to leave on ${Format.day(d.batch.start)} and is still marked open.',
     ),
-    BatchStatus.onTrail when toEnd < 0 => (
-      'Is $name back?',
-      'It was due back on ${Format.day(d.batch.end)}. Mark it completed to close the bookings.',
-    ),
+    BatchStatus.onTrail when toEnd < 0 => _isItBack(d),
     _ => (null, ''),
   };
   return title == null
       ? null
-      : Need(NeedKind.overdue, title: title, detail: detail, route: Routes.editBatch(d.batch.id));
+      : Need(
+          NeedKind.overdue,
+          title: title,
+          detail: detail,
+          route: Routes.editBatch(d.batch.id),
+          batchId: d.batch.id,
+        );
 }
+
+(String, String) _isItBack(Departure d) => (
+  'Is ${d.trek.name} back?',
+  'It was due back on ${Format.day(d.batch.end)}. Mark it completed to close the bookings.',
+);
 
 /// One line however many there are: they are all solved in the same place.
 Need? _leaders(List<Departure> departures, int Function(String) freeLeaders, DateTime now) {
@@ -214,6 +237,7 @@ Need _empty(Departure d, DateTime now) => Need(
       'It leaves on ${Format.day(d.batch.start)}, '
       '${whenInWords(now.daysUntil(d.batch.start))}. Share the date or change the price.',
   route: Routes.editBatch(d.batch.id),
+  batchId: d.batch.id,
 );
 
 Need _refused(Listing listing) => Need(

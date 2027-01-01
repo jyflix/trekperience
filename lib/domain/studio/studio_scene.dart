@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/scenery/scene_spec.dart';
-import '../../domain/domain.dart';
+import '../models/trek.dart';
 import 'studio_draft.dart';
 
 /// States and the mountains they belong to. A state that is not here has no

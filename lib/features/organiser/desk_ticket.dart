@@ -119,9 +119,13 @@ class _DeskTicketState extends State<DeskTicket> with TickerProviderStateMixin {
     final (_, words, _) = standingOf(booking);
     return '${booking.leadName}, ${Format.plural(booking.heads, 'seat')} on '
         '${widget.entry.departure.trek.name}, ${widget.entry.departure.dates}. '
-        '${Format.inr(booking.fare.total)}. $words. Code ${booking.code}.';
+        '${Format.inr(_amountOf(booking))}. $words. Code ${booking.code}.';
   }
 }
+
+/// What the seats cost that are on it, or for a cancelled one all that was ever
+/// paid, which is what [standingOf] holds the refund against.
+int _amountOf(Booking booking) => booking.isCancelled ? booking.paidInr : booking.fare.total;
 
 /// How a booking stands, as an icon, in words and in its colour.
 (IconData, String, Color Function(Palette)) standingOf(Booking booking) {
@@ -129,10 +133,10 @@ class _DeskTicketState extends State<DeskTicket> with TickerProviderStateMixin {
   return switch (booking.status) {
     BookingStatus.cancelled => (
       Icons.close_rounded,
-      switch (booking.refundInr ?? 0) {
+      // With what came back for seats given up before, as on the pass.
+      switch (booking.returnedInr) {
         0 => 'Cancelled, nothing back',
-        final back when back == booking.fare.total && booking.former.isEmpty =>
-          'Cancelled, all of it back',
+        final back when back == booking.paidInr => 'Cancelled, all of it back',
         final back => 'Cancelled, ${Format.inr(back)} back',
       },
       (c) => c.danger,
@@ -234,7 +238,7 @@ class _Front extends StatelessWidget {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        Format.inr(booking.fare.total),
+                        Format.inr(_amountOf(booking)),
                         style: Type.figure(15, weight: 580).copyWith(
                           color: c.inkSoft,
                           decoration: off ? TextDecoration.lineThrough : null,

@@ -69,7 +69,7 @@ class SessionNotifier extends PersistedNotifier<Session> {
       to: user.id,
       kind: NoticeKind.tip,
       title: 'Welcome, ${user.firstName}',
-      body: 'Four short steps make you Trail-ready. Then you can book.',
+      body: 'Four short steps make you trail-ready. Then you can book.',
       route: Routes.trailReady,
     );
     return user;

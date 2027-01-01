@@ -6,11 +6,9 @@ import '../../app/routes.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/motion.dart';
-import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
-import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
@@ -24,8 +22,10 @@ import 'large_text.dart';
 import 'match_land.dart';
 import 'match_results.dart';
 import 'match_rules.dart';
+import 'quiz_bar.dart';
 import 'quiz_controls.dart';
 import 'quiz_land.dart';
+import 'ready_draft.dart';
 
 /// "Which trek should I do?"
 ///
@@ -147,6 +147,9 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
       _forward = true;
       if (_step == _Step.values.last) {
         _matches = findMatches(ref.read(liveTreksProvider), _answers);
+        if (ref.read(currentUserProvider) case final me? when me.role == Role.explorer) {
+          ref.read(readyDraftsProvider).heard(me, legs: _legs!, slept: _slept!);
+        }
         Haptics.land();
       } else {
         _step = _Step.values[_step.index + 1];
@@ -257,7 +260,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
                 BottomDock(child: matches == null ? _onward() : _open(matches)),
               ],
             ),
-            _Bar(
+            QuizBar(
               scroll: _scroll,
               covers: tall,
               title: matches == null
@@ -413,87 +416,4 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
           )
         : MatchResults(matches: matches, answers: _answers, onAgain: _again),
   );
-}
-
-/// The way back. It floats on the scene, and once the scene has scrolled away
-/// it gets a bar of its own so that nothing runs underneath it.
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.scroll,
-    required this.covers,
-    required this.title,
-    required this.leaves,
-    required this.onBack,
-    required this.onLeave,
-  });
-
-  final ScrollController scroll;
-
-  /// The height of the scene above the page.
-  final double covers;
-  final String title;
-
-  /// Whether going back leaves the quiz.
-  final bool leaves;
-  final VoidCallback onBack;
-
-  /// Straight out, for someone who would otherwise go back through every
-  /// question.
-  final VoidCallback onLeave;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.palette;
-    final pad = MediaQuery.paddingOf(context);
-    final height = pad.top + 62;
-    return AnimatedBuilder(
-      animation: scroll,
-      builder: (context, _) {
-        final gone = scroll.hasClients ? scroll.offset - (covers - height - 24) : -1.0;
-        final t = clamp01(gone / 24);
-        // Its name follows once the heading has gone under.
-        final named = clamp01((gone - 90) / 24);
-        return AnnotatedRegion(
-          value: t > .5 ? TrailTheme.bars(c) : TrailTheme.overScene,
-          child: Container(
-            height: height,
-            color: c.ground.withValues(alpha: t),
-            padding: Space.pageOf(context).copyWith(top: pad.top + 8),
-            alignment: Alignment.topLeft,
-            child: Row(
-              children: [
-                RoundAction(
-                  icon: leaves ? Icons.close_rounded : Icons.arrow_back_rounded,
-                  label: leaves ? 'Close' : 'Back',
-                  onPressed: onBack,
-                  onScene: t < .5,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Opacity(
-                      opacity: named,
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Type.heading.ink(context),
-                      ),
-                    ),
-                  ),
-                ),
-                if (!leaves)
-                  RoundAction(
-                    icon: Icons.close_rounded,
-                    label: 'Close',
-                    onPressed: onLeave,
-                    onScene: t < .5,
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 }

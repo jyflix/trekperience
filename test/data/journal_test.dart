@@ -102,6 +102,40 @@ void main() {
     expect(phone.read(passportProvider).stamps.single.times, 1);
   });
 
+  test('a batch does not overrule somebody who wrote that they turned back', () {
+    final leader = phone.join('Bikram Rai', role: Role.leader);
+    final batch = phone.openBatch(inDays: 1, leaderId: leader.id);
+    final me = phone.join('Zara Ansari');
+    final booking = phone.book(batch);
+    final xp = phone.user(me.id).xp;
+    phone.now = phone.now.plusDays(1);
+    final mine = phone
+        .read(journalProvider.notifier)
+        .add(
+          trekId: batch.trekId,
+          startedAt: phone.now,
+          distanceKm: 8,
+          ascentM: 400,
+          maxAltitudeM: 2400,
+          finished: false,
+        );
+    phone
+      ..as(leader.id)
+      ..read(bookingsProvider.notifier).checkIn(booking.id, booking.people.first.id);
+    phone.read(batchesProvider.notifier)
+      ..setStatus(batch.id, BatchStatus.onTrail)
+      ..setStatus(batch.id, BatchStatus.completed);
+    phone.as(me.id);
+
+    expect(phone.read(passportProvider).stamps, isEmpty);
+    expect(phone.read(myLogsProvider).single.id, mine.id);
+    expect(phone.read(myLogsProvider).single.finished, isFalse);
+    expect(phone.user(me.id).xp - xp, 8 * 5 + 400 ~/ 20, reason: 'the app was there for that');
+    final notice = phone.read(myNoticesProvider).first;
+    expect(notice.route, contains(mine.id));
+    expect(notice.title, isNot(contains('passport')));
+  });
+
   test('a recording that stopped short of the top brings no XP for a trek', () {
     final me = phone.join('Zara Ansari');
     final trek = phone.listTrek();

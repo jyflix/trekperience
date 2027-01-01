@@ -53,7 +53,8 @@ Future<void> raiseLost(
   batch: batch,
   kind: IncidentKind.lost,
   people: people,
-  note: 'Not at the headcount at ${Format.time(at)}.',
+  // With the day: it may be raised the morning after, and is read later still.
+  note: 'Not at the headcount at ${Format.time(at)} on ${Format.day(at)}.',
 );
 
 class _RaiseForm extends ConsumerStatefulWidget {

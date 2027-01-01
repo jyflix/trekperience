@@ -24,9 +24,9 @@ void main() {
     await hand.tap('Safety');
     await hand.tap('Ananya Deshmukh');
     await hand.tap('I have seen it');
-    await hand.tap('Help is on the way');
+    await hand.tap('Answer the call');
     await hand.tap('112 has been called');
-    await hand.tap('Help is on the way', under: 'characters remaining');
+    await hand.tap('Answer the call', under: 'characters remaining');
     await hand.back();
 
     await hand.become('Ananya');

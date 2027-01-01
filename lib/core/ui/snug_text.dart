@@ -8,7 +8,8 @@ import '../theme/type.dart';
 /// in dots.
 ///
 /// On one line the whole text is made to fit. With more [lines], its longest
-/// word is, so that words wrap but never split.
+/// word is, so that words wrap but never split, and then all of it as far as
+/// narrower letters can do that.
 class SnugText extends StatefulWidget {
   const SnugText(this.text, {this.style, this.lines = 1, this.align = TextAlign.start, super.key});
 
@@ -93,11 +94,24 @@ class _SnugTextState extends State<SnugText> {
       return most;
     }
 
+    bool takesMore(TextStyle way) {
+      if (lines == null || lines == 1) return false;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: way),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: lines,
+      )..layout(maxWidth: room);
+      final more = painter.didExceedMaxLines;
+      painter.dispose();
+      return more;
+    }
+
     for (final way in [
       style,
       for (final width in const [92.0, 84.0, 76.0]) style.vary(width: width),
     ]) {
-      if (widest(way) <= room) return way;
+      if (widest(way) <= room && !takesMore(way)) return way;
     }
     final smaller = style.vary(width: 75).copyWith(fontSize: size * .88);
     if (lines == 1) return smaller;

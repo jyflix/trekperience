@@ -20,7 +20,6 @@ import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/journal.dart';
 import '../../data/store/notices.dart';
-import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../data/weather/sun_times.dart';
 import '../../data/weather/weather_provider.dart';
@@ -53,13 +52,11 @@ class HomeScreen extends ConsumerWidget {
         if (other.booking.id != trip?.booking.id && other.isAhead(today)) other,
     ];
 
-    final last = ref.watch(myLogsProvider).firstOrNull;
-    final lastTrek = last == null ? null : ref.watch(trekByIdProvider(last.trekId));
-    final back = lastTrek != null && isJustBack(last!, lastTrek.days, today);
+    final back = justBackFrom(ref.watch(passportProvider), today);
 
     final parts = <Widget>[
       if (ref.watch(currentUserProvider)?.suspended ?? false) const _Inset(child: PausedNote()),
-      for (final part in homeParts(trip, today, back: back))
+      for (final part in homeParts(trip, today, back: back != null))
         ...switch (part) {
           HomePart.alerts => [for (final a in news.where(urgent)) _Inset(child: _Notice(a))],
           HomePart.notices => [
@@ -76,11 +73,7 @@ class HomeScreen extends ConsumerWidget {
               child: BeforeYouGo(trip: trip!, states: states),
             ),
           ],
-          HomePart.back => [
-            _Inset(
-              child: JustBack(log: last!, trek: lastTrek!),
-            ),
-          ],
+          HomePart.back => [_Inset(child: JustBack(back!))],
           HomePart.find => const [_Inset(child: FindATrek())],
           HomePart.later => [if (later.isNotEmpty) _Inset(child: LaterTrips(trips: later))],
           HomePart.reports => [

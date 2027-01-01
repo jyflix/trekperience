@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/open_route.dart';
 import '../../common/outside.dart';
 import '../../common/units.dart';
@@ -39,7 +40,7 @@ String trekInWords(Trek trek, {required bool feet}) {
   final km = Format.km(trek.distanceKm);
   final on = DateTime.tryParse(trek.checkedOn);
   final checked = on == null ? '' : ' (checked on ${Format.date(on)})';
-  final note = splitNote(trek.accessNote).lead;
+  final lead = splitNote(trek.accessNote).lead, note = feet ? heightsInFeet(lead) : lead;
   return [
     '${trek.name} (${trek.devanagari})',
     [if (trek.district.isNotEmpty) trek.district, trek.state].join(', '),

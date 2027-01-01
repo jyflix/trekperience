@@ -52,8 +52,10 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
   /// They asked for it themselves, and wait.
   bool _looking = false;
 
-  /// Positions grow old while the page stands still.
+  /// Positions grow old while the page stands still, and a phone that gave none
+  /// may have been given leave or a clear sky since.
   late final Timer _minutes;
+  late final AppLifecycleListener _life;
 
   /// How the last search for a position ended, when it found none.
   GpsTrouble? _trouble;
@@ -67,24 +69,35 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
       final covered = _burst.isAnimating && _burst.value < .38;
       if (covered != _covered) setState(() => _covered = covered);
     });
-    _minutes = Timer.periodic(const Duration(seconds: 20), (_) => setState(() {}));
+    _minutes = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (_eye == null) _watch();
+      setState(() {});
+    });
+    // Back from the phone's settings, perhaps with location switched on.
+    _life = AppLifecycleListener(onResume: _watch);
     _watch();
   }
 
   @override
   void dispose() {
     _minutes.cancel();
+    _life.dispose();
     _eye?.cancel();
     _burst.dispose();
     super.dispose();
   }
 
-  /// The best position there is, however old: from a real walk or from the
-  /// phone itself. A walk that is paused stopped listening long ago.
-  Fix? get _fix {
+  /// The best position there is, however old: from a real walk, from the phone
+  /// itself, or the one that went out with [call]. A walk that is paused stopped
+  /// listening long ago, and a phone that was restarted remembers only the call.
+  Fix? _fixFor(Incident? call) {
+    final now = ref.read(clockProvider)();
+    final kept = call == null ? null : Whereabouts.keptIn(call);
+    // They may have walked on to fetch help, and the other has not.
+    if (kept != null && call!.isAboutOthers) return kept;
     final live = ref.read(myLiveTrekProvider);
     final walked = live.isOn && !live.simulated ? live.fix : null;
-    return Fix.better(walked, _found, ref.read(clockProvider)());
+    return Fix.better(Fix.better(walked, _found, now), kept, now);
   }
 
   /// Quietly, without asking for anything: nothing may stand between a person
@@ -94,13 +107,21 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
     _eye = ref
         .read(positionSourceProvider)
         .look()
-        // No leave, or no sky. They can still ask for it themselves.
-        .listen(_hear, onError: (Object _) {});
+        // No leave, or no sky. They can still ask for it themselves, and the
+        // page looks again by itself once this has ended.
+        .listen(_hear, onError: (Object _) {}, onDone: () => _eye = null);
   }
 
   void _hear(Fix fix) {
     if (!mounted) return;
-    setState(() => _found = Fix.better(_found, fix, ref.read(clockProvider)()));
+    final now = ref.read(clockProvider)();
+    setState(() {
+      _found = Fix.better(_found, fix, now);
+      if (!fix.isCurrentAt(now)) return;
+      // What stood in the way no longer does.
+      _cameBackEmpty = false;
+      if (!fix.isRough) _trouble = null;
+    });
     _keepPlace();
   }
 
@@ -121,16 +142,23 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
       _trouble = trouble;
       _cameBackEmpty = fix == null;
     });
-    if (fix != null) _hear(fix);
+    if (fix != null) {
+      _hear(fix);
+      _keepPlace(askedFor: fix);
+    }
     _watch();
   }
 
   /// Keeps the position in an open call as new as the one on the page, so that
   /// both say the same. Only ever with one that can pass for where they are.
-  void _keepPlace() {
+  ///
+  /// A call about somebody else stays where it was raised, unless whoever holds
+  /// the phone [askedFor] the position again.
+  void _keepPlace({Fix? askedFor}) {
     final call = ref.read(mySosProvider);
-    final fix = _fix;
-    if (call == null || fix == null || !fix.isCurrentAt(ref.read(clockProvider)())) return;
+    if (call == null || (call.isAboutOthers && call.hasPosition && askedFor == null)) return;
+    final fix = call.isAboutOthers ? askedFor ?? _found : _fixFor(call);
+    if (fix == null || !fix.isCurrentAt(ref.read(clockProvider)())) return;
     if (call.positionAt case final before? when call.hasPosition) {
       final isNewer = fix.at.difference(before) >= const Duration(minutes: 1);
       final isCloser =
@@ -150,12 +178,13 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
   }
 
   void _raise(Offset button) {
-    // Held twice, or held by somebody whose call is still open: one call.
-    if (_burst.isAnimating || ref.read(mySosProvider) != null) return;
+    if (_burst.isAnimating) return;
+    // Somebody whose call is still open gets to see it, and not a second one.
+    if (ref.read(mySosProvider) case final open?) return setState(() => _callId = open.id);
     final live = ref.read(myLiveTrekProvider);
-    final real = live.isOn && !live.simulated;
     final now = ref.read(clockProvider)();
-    final known = _fix;
+    final trek = live.trekId == null ? null : ref.read(trekByIdProvider(live.trekId!));
+    final known = _fixFor(null);
     final fix = (known?.isCurrentAt(now) ?? false) ? known : null;
     final call = attempt(
       context,
@@ -163,7 +192,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
           .read(incidentsProvider.notifier)
           .raise(
             kind: IncidentKind.sos,
-            trekId: real ? live.trekId : null,
+            trekId: trek != null && Whereabouts.isOut(live, trek, now) ? trek.id : null,
             lat: fix?.lat,
             lng: fix?.lng,
             positionAt: fix?.at,
@@ -173,7 +202,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
               if (_reason case final reason?) '${reason.label}.',
               // The desk has to know that nobody is on a mountain.
               if (live.isOn && live.simulated) 'Raised during a simulated walk.',
-              if (known != null && fix == null) lastPlaceNote(known, now),
+              if (known != null && fix == null) lastPlaceNote(known),
             ].join(' '),
           ),
     );
@@ -213,7 +242,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
                 onHeld: _raise,
                 reason: _reason,
                 onReason: (kind) => setState(() => _reason = kind),
-                fix: _fix,
+                fix: _fixFor(null),
                 now: now,
               ),
             ),
@@ -225,7 +254,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
               live: ref.read(myLiveTrekProvider),
               now: now,
               trek: call.trekId == null ? null : ref.watch(trekByIdProvider(call.trekId!)),
-              fix: _fix,
+              fix: _fixFor(call),
             ),
             isFresh: _isFresh,
             position: _FindPosition(

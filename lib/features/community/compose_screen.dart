@@ -91,8 +91,11 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
     _words.text = draft.text('words');
     _hour.value = SkyStrip.clampHour(draft.real('hour', 7));
     final left = Draft.fromJson(draft, trekOf: (id) => ref.read(trekByIdProvider(id)));
-    _isDayChosen = true;
-    return photo == null ? left : left.copyWith(picture: Picture.photo, photo: photo);
+    _isDayChosen = draft.flag('dayChosen');
+    if (photo == null) return left;
+    // The one it replaces is nobody's any more.
+    if (left.photo case final old?) _photos.forget(old);
+    return left.copyWith(picture: Picture.photo, photo: photo);
   }
 
   /// Starts from what the link already knows: `/compose?kind=buddy&from=Pune`.
@@ -113,11 +116,14 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   }
 
   /// When they would leave for [trek]: the day before the batch they have
-  /// booked starts, or else the next Saturday.
+  /// booked for themselves starts, or else the next Saturday.
   DateTime _likelyDay(Trek? trek) {
     final today = ref.read(todayProvider);
     for (final trip in ref.read(myTripsProvider)) {
-      if (trip.trek.id == trek?.id && trip.isAhead(today) && trip.daysToGo(today) > 0) {
+      if (trip.trek.id == trek?.id &&
+          trip.bookerGoes &&
+          trip.isAhead(today) &&
+          trip.daysToGo(today) > 0) {
         return trip.batch.start.plusDays(-1);
       }
     }
@@ -200,10 +206,21 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
 
   Future<void> _addPhoto({required bool camera}) async {
     final errands = ref.read(photoErrandProvider.notifier)
-      ..leave(draft: {..._draft.toJson(), 'words': _words.text, 'hour': _hour.value});
+      ..leave(
+        draft: {
+          ..._draft.toJson(),
+          'words': _words.text,
+          'hour': _hour.value,
+          'dayChosen': _isDayChosen,
+        },
+      );
     final answer = await _photos.take(camera: camera);
     errands.done();
-    if (!mounted) return;
+    if (!mounted) {
+      // The page is gone, and the copy would stay for ever.
+      if (answer case PhotoPicked(:final path)) _photos.forget(path);
+      return;
+    }
     switch (answer) {
       case PhotoPicked(:final path):
         _forgetPhoto();

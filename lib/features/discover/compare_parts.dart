@@ -95,7 +95,7 @@ class _AnswerBlock extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 10),
-      Text(answer.why, style: Type.body.ink(context)),
+      HeightText(answer.why, style: Type.body.ink(context)),
       if (!judged) ...[
         const SizedBox(height: 14),
         QuietButton(

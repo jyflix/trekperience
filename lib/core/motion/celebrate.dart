@@ -36,10 +36,22 @@ class _PrayerFlagsState extends State<PrayerFlags> with SingleTickerProviderStat
   double _width = 0;
   double _last = 0;
   double _time = 0;
+
+  /// Time that has passed and is not in the rope yet.
+  double _owed = 0;
   Offset? _finger;
   Offset _fingerMove = Offset.zero;
 
+  /// The rope moves in steps of its own. In steps of one frame it would be
+  /// stretched further on a phone that draws fewer of them.
+  static const _beat = 1 / 90;
+
   int get _links => widget.flags * 2;
+
+  /// Where the rope is right now, between its last two steps.
+  List<Offset> get _rope => [
+    for (final (i, to) in _now.indexed) Offset.lerp(_before[i], to, _owed / _beat)!,
+  ];
 
   @override
   void initState() {
@@ -73,17 +85,23 @@ class _PrayerFlagsState extends State<PrayerFlags> with SingleTickerProviderStat
 
   void _step(Duration elapsed) {
     final t = elapsed.inMicroseconds / 1e6;
-    final dt = (t - _last).clamp(0.0, 1 / 30);
+    _owed = math.min(_owed + math.max(0, t - _last), .1);
     _last = t;
-    _time = t;
-    if (_now.isEmpty || dt == 0) return;
+    if (_now.isEmpty) return;
+    for (; _owed >= _beat; _owed -= _beat) {
+      _swing(_time += _beat);
+    }
+    _frame.value++;
+  }
+
+  void _swing(double t) {
     final drop = smoothstep(0, .7, t);
     for (var i = 0; i < _now.length; i++) {
       final p = _now[i];
-      var v = (p - _before[i]) * .985;
+      var v = (p - _before[i]) * .99;
       final u = i / _links;
       final gust = math.sin(t * 1.1 + u * 5) * 26 + math.sin(t * 2.7 + u * 11) * 12;
-      v += Offset(gust, 900 + gust * 5) * dt * dt;
+      v += Offset(gust, 900 + gust * 5) * (_beat * _beat);
       if (_finger case final f?) {
         final d = (p - f).distance;
         if (d < 60) v += _fingerMove * (.25 * (1 - d / 60));
@@ -91,6 +109,7 @@ class _PrayerFlagsState extends State<PrayerFlags> with SingleTickerProviderStat
       _before[i] = p;
       _now[i] = p + v;
     }
+    _fingerMove = Offset.zero;
     // Keep the links the right length. A few passes is plenty for a rope.
     final link = _width / _links * (1 + widget.sag * .42);
     for (var pass = 0; pass < 14; pass++) {
@@ -106,8 +125,6 @@ class _PrayerFlagsState extends State<PrayerFlags> with SingleTickerProviderStat
         _now[i + 1] = b - push;
       }
     }
-    _fingerMove = Offset.zero;
-    _frame.value++;
   }
 
   @override
@@ -146,9 +163,12 @@ class _FlagsPainter extends CustomPainter {
 
   final _PrayerFlagsState s;
 
+  /// How many seconds a hem is behind its rope.
+  static const _trail = 1 / 12;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final pts = s._now;
+    final pts = s._rope;
     if (pts.isEmpty) return;
     final rope = Path()..moveTo(pts.first.dx, pts.first.dy);
     for (final p in pts.skip(1)) {
@@ -161,7 +181,7 @@ class _FlagsPainter extends CustomPainter {
       final a = pts[i * 2], b = pts[i * 2 + 1], c = pts[i * 2 + 2];
       final left = Offset.lerp(a, b, .25)!, right = Offset.lerp(b, c, .75)!;
       // The hem trails behind the rope's own movement.
-      final lag = (pts[i * 2 + 1] - s._before[i * 2 + 1]) * -5;
+      final lag = (s._now[i * 2 + 1] - s._before[i * 2 + 1]) * (-_trail / _PrayerFlagsState._beat);
       final wave = math.sin(s._time * 3.1 + i * 1.1) * w * .10;
       final hem = Offset(lag.dx.clamp(-w * .5, w * .5) + wave, h);
       final flag = Path()

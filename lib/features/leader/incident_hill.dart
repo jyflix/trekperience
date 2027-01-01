@@ -19,9 +19,9 @@ typedef Beacon = ({Incident incident, String flag});
 ///
 /// Nobody knows where on the route an incident is, only how high. So the hill is
 /// drawn by height alone and says nothing about the way: left is low, right is
-/// high. Help stands at the foot once it is seen, is on the slope when it is on
-/// the way, and reaches the light when it is over. Opening the page tells the
-/// story so far.
+/// high. For whoever deals with it a small party stands at the foot once it is
+/// seen, is on the slope when it is answered, and reaches the light when it is
+/// over. Opening the page tells the story so far.
 ///
 /// Made for the foot of a scene, like the hill on the Today page: see-through
 /// above its line, page-coloured below.
@@ -271,7 +271,7 @@ class _SlopePainter extends CustomPainter {
     canvas.drawPath(slope.ground, Paint()..color = c.ground);
     if (beacons.isEmpty) return;
     if (showsHelp) _paintHelp(canvas, beacons.first.incident);
-    final over = showsHelp ? clamp01(story.value - 2) : 0.0;
+    final over = clamp01(story.value - 2);
     final lights = [
       for (final beacon in beacons.reversed)
         if (beacon.incident.altitudeM case final height?)

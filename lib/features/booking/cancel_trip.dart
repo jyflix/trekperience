@@ -11,11 +11,11 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
-import '../../data/store/clock.dart';
 import '../../data/store/expenses.dart';
 import '../../domain/domain.dart';
 import 'refund_slope.dart';
 import 'split_words.dart';
+import 'trip_lookup.dart';
 import 'trip_words.dart';
 
 /// Whether its owner can still give this trip up.
@@ -71,15 +71,13 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Trip(:booking, :batch) = widget.trip;
+    final booking = widget.trip.booking;
     final c = context.palette;
-    final steps = refundSteps(
-      start: batch.start,
-      today: ref.watch(todayProvider),
-      totalInr: booking.fare.total,
-      freeUntil: booking.moved?.freeUntil,
-    );
+    final steps = refundStepsOf(ref, widget.trip);
     final now = steps.first;
+    final paid = Format.inr(booking.fare.total);
+    // What a seat had cost that was given up before is not in it any more.
+    final all = booking.paidInr == booking.fare.total ? 'all you paid' : 'all these seats cost';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -98,12 +96,16 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
         const SizedBox(height: 4),
         Text(
           now.percent == 0
-              ? 'comes back if you cancel today. You paid ${Format.inr(booking.fare.total)}.'
-              : now.percent == 100
-              ? 'comes back if you cancel by ${Format.day(now.until!)}. That is all you paid, '
-                    'because the organiser changed the days.'
-              : 'comes back if you cancel today. That is ${now.percent}% of '
-                    '${Format.inr(booking.fare.total)}.',
+              ? 'comes back if you cancel today. '
+                    '${booking.heads == 1 ? 'The seat' : 'The ${booking.heads} seats'} cost $paid.'
+              : now.percent < 100
+              ? 'comes back if you cancel today. That is ${now.percent}% of $paid.'
+              : now.until == null
+              ? 'comes back if you cancel now. That is $all, because '
+                    '${organiserOf(ref, widget.trip)} has stopped selling seats. Once they are '
+                    'back the usual steps count.'
+              : 'comes back if you cancel by ${Format.day(now.until!)}. That is $all, because the '
+                    'organiser changed the days.',
           style: Type.body.soft(context),
         ),
         const SizedBox(height: 18),
@@ -112,10 +114,10 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
         Text(
           [
             if (booking.heads == 1)
-              'The seat goes back on sale'
+              'The seat is free again'
             else
               'This cancels it for ${booking.heads == 2 ? 'both' : 'all ${booking.heads}'} of '
-                  '${booking.bookerGoes ? 'you' : 'them'}. The seats go back on sale',
+                  '${booking.bookerGoes ? 'you' : 'them'}. The seats are free again',
             ' and the pass stops working. This cannot be undone.',
             if (booking.heads > 1)
               ' If only one cannot come, keep the trip and change who is coming on the pass.',

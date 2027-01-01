@@ -17,6 +17,7 @@ import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/you/apply_role_screen.dart';
 import 'package:trekperience/features/you/certificate_screen.dart';
 import 'package:trekperience/features/you/edit_profile_screen.dart';
+import 'package:trekperience/features/you/helplines_screen.dart';
 import 'package:trekperience/features/you/journal_entry_screen.dart';
 import 'package:trekperience/features/you/journal_screen.dart';
 import 'package:trekperience/features/you/passport_screen.dart';
@@ -99,6 +100,37 @@ void main() {
         reason: word,
       );
     }
+  });
+
+  testWidgets('a name fits the stone where the phone asks for bold text', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      boldText: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final store = await pumpScreen(tester, const YouScreen(), size: const Size(320, 640));
+    // One of these is just as long as the room.
+    for (var letters = 6; letters < 26; letters++) {
+      final last = 'Ramachandrasekharanjaneyulu'.substring(0, letters);
+      store.read(usersProvider.notifier).updateMe((me) => me.copyWith(name: 'Lakshmi $last'));
+      await tester.pump();
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.descendant(of: find.byType(StoneFace), matching: find.text(last)),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: last);
+    }
+  });
+
+  testWidgets('the helplines say who answers in full, however large the letters', (tester) async {
+    await pumpScreen(tester, const HelplinesScreen(), size: const Size(320, 640), textScale: 2);
+    await tester.scrollUntilVisible(find.text('Ambulance'), 160);
+    await letSettle(tester);
+    final name = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text('Ambulance'), matching: find.byType(RichText)),
+    );
+    expect(name.didExceedMaxLines, isFalse);
   });
 
   group('passport', () {

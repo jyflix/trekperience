@@ -88,14 +88,17 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
     }
     final score = scoreOf(_answers);
     final live = ref.read(myLiveTrekProvider);
+    final now = ref.read(clockProvider)();
+    // The height of a walk that was paused hours ago is that of another place.
+    final knowsHeight = !live.simulated && (live.fix?.isCurrentAt(now) ?? false);
     ref
         .read(symptomChecksProvider.notifier)
         .add(
           SymptomCheck(
-            at: ref.read(clockProvider)(),
+            at: now,
             score: score,
             isEarly: _isEarly,
-            altitudeM: live.isOn && !live.simulated && live.altitudeM > 0 ? live.altitudeM : null,
+            altitudeM: knowsHeight && live.altitudeM > 0 ? live.altitudeM : null,
           ),
         );
     Haptics.land();

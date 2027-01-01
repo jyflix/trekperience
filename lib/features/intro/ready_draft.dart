@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ui/mobile_entry.dart';
 import '../../data/store/session.dart';
 import '../../domain/domain.dart';
+import 'match_rules.dart';
 import 'ready_steps.dart';
 
 /// Which answer a remark belongs to.
@@ -24,6 +25,16 @@ class ReadyDrafts {
     final draft = _draft;
     if (draft == null) return _draft = ReadyDraft(me);
     return identical(draft.me, me) ? draft : _draft = ReadyDraft._carriedOver(draft, me);
+  }
+
+  /// Takes over what [me] has just told the quiz, so that nobody is asked the
+  /// same twice. What they saved or picked by hand stays as it is.
+  void heard(AppUser me, {required Legs legs, required Slept slept}) {
+    final draft = of(me);
+    if (draft.slept == 0) draft.slept = slept.atLeast;
+    if (legs == Legs.trekked && draft.experience == Experience.first) {
+      draft.experience = Experience.few;
+    }
   }
 
   void clear() => _draft = null;

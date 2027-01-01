@@ -11,15 +11,19 @@ import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/phone/phone.dart';
 import 'package:trekperience/core/theme/theme.dart';
 import 'package:trekperience/data/catalog/safety_data.dart';
+import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/live/live_trek.dart';
 import 'package:trekperience/data/live/position_source.dart';
+import 'package:trekperience/data/seed/people.dart' show isSampleNumber;
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/data/store/treks.dart';
+import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/trail/altitude_check_screen.dart';
 import 'package:trekperience/features/trail/before_walk.dart';
@@ -98,16 +102,19 @@ class _Gps implements PositionSource {
 
   GpsTrouble? trouble;
   Fix? now;
+
+  /// Location is switched off, and whoever looks hears nothing and that it ended.
+  bool isSilent = false;
   final said = StreamController<Fix>.broadcast(sync: true);
 
   @override
-  Future<GpsTrouble?> prepare() async => trouble;
+  Future<GpsTrouble?> prepare({bool toRecord = false}) async => trouble;
 
   @override
   Stream<Fix> watch({required String title, required String text}) => said.stream;
 
   @override
-  Stream<Fix> look() => said.stream;
+  Stream<Fix> look() => isSilent ? const Stream.empty() : said.stream;
 
   @override
   Future<Fix?> current({bool ask = false}) async => now;
@@ -280,7 +287,8 @@ void main() {
       await _hold(tester, 3.3);
       var call = app.read(mySosProvider)!;
       expect(call.hasPosition, isFalse);
-      expect(call.note, contains('3 days ago, at 7:40 am on Wed, 6 Jan'));
+      expect(call.note, contains('was last at 28.50000, 79.20000, at 7:40 am on Wed, 6 Jan'));
+      expect(call.note, isNot(contains('ago')), reason: 'it is read later');
       await letSettle(tester);
       expect(find.text('The phone was last at'), findsOneWidget);
 
@@ -398,6 +406,126 @@ void main() {
       expect(fresh.heightM, 3100);
       expect(message(fresh), contains('Within 12 m, 12 min ago, at 7:28 am'));
     });
+
+    testWidgets('still knows where the call came from after a restart', (tester) async {
+      final gps = _Gps();
+      final app = await open(tester, gps);
+      app
+          .read(incidentsProvider.notifier)
+          .raise(
+            kind: IncidentKind.sos,
+            lat: 30.1,
+            lng: 79.2,
+            positionAt: testNow.subtract(const Duration(minutes: 10)),
+            positionWithinM: 12,
+            altitudeM: 3105,
+          );
+      // The page opens anew, and the phone has not found itself yet.
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: app,
+          child: MaterialApp(theme: TrailTheme.day, home: const SosScreen()),
+        ),
+      );
+      await letSettle(tester);
+      expect(find.byType(SosRaised), findsOneWidget);
+      expect(find.text('30.10000, 79.20000'), findsOneWidget);
+      expect(find.textContaining('Within 12 m, 10 min ago'), findsOneWidget);
+    });
+
+    testWidgets('does not say that nothing was found once it was', (tester) async {
+      final gps = _Gps(trouble: GpsTrouble.off);
+      await open(tester, gps);
+      await _hold(tester, 3.3);
+      await _tap(tester, find.text('Find my position'));
+      expect(find.text('Location is switched off on this phone.'), findsOneWidget);
+      gps.said.add(_fix(Duration.zero));
+      await letSettle(tester, 1);
+      expect(find.text('Location is switched off on this phone.'), findsNothing);
+      expect(find.text('Open settings'), findsNothing);
+      expect(find.text('Find it again'), findsOneWidget);
+    });
+
+    testWidgets('looks again by itself when location is switched on later', (tester) async {
+      final gps = _Gps()..isSilent = true;
+      await open(tester, gps);
+      expect(find.textContaining('This phone has no position yet'), findsOneWidget);
+      gps.isSilent = false;
+      await letSettle(tester, 21);
+      gps.said.add(_fix(Duration.zero));
+      await letSettle(tester, 1);
+      expect(find.textContaining('Your position goes with it'), findsOneWidget);
+    });
+
+    testWidgets('a call about somebody else stays where it was raised', (tester) async {
+      final gps = _Gps();
+      final app = await pumpScreen(tester, const SizedBox(), as: _leader, gps: gps);
+      final batch = app.read(onTrailBatchProvider)!;
+      final hurt = app
+          .read(batchBookingsProvider(batch.id))
+          .expand((booking) => booking.people)
+          .firstWhere((person) => person.name != 'Stanzin Dorje');
+      final call = app
+          .read(incidentsProvider.notifier)
+          .raise(
+            kind: IncidentKind.sos,
+            lat: 30.1,
+            lng: 79.2,
+            positionAt: testNow.subtract(const Duration(minutes: 20)),
+            positionWithinM: 12,
+            aboutIds: [hurt.id],
+          );
+      expect(call.isAboutOthers, isTrue);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: app,
+          child: MaterialApp(theme: TrailTheme.day, home: const SosScreen()),
+        ),
+      );
+      await letSettle(tester);
+      // The leader has gone down to where there is a network.
+      gps.said.add(_fix(Duration.zero, lat: 30.2));
+      await letSettle(tester, 1);
+      expect(app.read(mySosProvider)!.lat, 30.1);
+      expect(find.text('30.10000, 79.20000'), findsOneWidget);
+      gps.now = _fix(Duration.zero, lat: 30.1003);
+      await _tap(tester, find.text('Find it again'));
+      expect(app.read(mySosProvider)!.lat, 30.1003, reason: 'they asked for it');
+    });
+
+    testWidgets('a real call stays one when drills are switched on, and a drill a drill', (
+      tester,
+    ) async {
+      final app = await open(tester, _Gps());
+      await _hold(tester, 3.3);
+      app.read(flagsProvider.notifier).state = const AppFlags(sosDrill: true);
+      await letSettle(tester, 1);
+      expect(find.text('Now call 112'), findsOneWidget);
+      expect(find.text('Call 112'), findsOneWidget);
+      expect(find.text('Call 112, only if it is real'), findsNothing);
+    });
+
+    testWidgets('a contact the demo made up does not swallow the message', (tester) async {
+      final app = await open(tester, _Gps());
+      final contact = app.read(currentUserProvider)!.emergency!;
+      expect(isSampleNumber(contact.phone), isTrue);
+      await _hold(tester, 3.3);
+      expect(find.text('Message somebody'), findsOneWidget);
+      expect(find.textContaining('${contact.name} is a sample person'), findsOneWidget);
+      expect(find.bySemanticsLabel('Call ${contact.name}'), findsNothing);
+    });
+
+    test('a walk that was paused and forgotten is no place to look for them', () {
+      final trek = catalogTreks.firstWhere((trek) => trek.id == 'brahmatal');
+      LiveTrek walk(LivePhase phase, int days) => LiveTrek(
+        phase: phase,
+        trekId: trek.id,
+        startedAt: testNow.subtract(Duration(days: days)),
+      );
+      expect(Whereabouts.isOut(walk(LivePhase.paused, 1), trek, testNow), isTrue);
+      expect(Whereabouts.isOut(walk(LivePhase.paused, trek.days), trek, testNow), isFalse);
+      expect(Whereabouts.isOut(walk(LivePhase.running, trek.days), trek, testNow), isTrue);
+    });
   });
 
   group('the altitude check', () {
@@ -430,6 +558,27 @@ void main() {
       expect(check.score.hasAms, isFalse);
       expect(find.text('You are unwell'), findsOneWidget);
       expect(find.textContaining('mild altitude sickness'), findsNothing);
+    });
+
+    testWidgets('does not write down the height of a walk paused hours ago', (tester) async {
+      for (final (age, height) in [
+        (const Duration(hours: 3), null),
+        (const Duration(minutes: 10), 2400),
+      ]) {
+        final gps = _Gps();
+        final app = await pumpScreen(tester, const AltitudeCheckScreen(), gps: gps);
+        await app.read(liveTrekProvider.notifier).start('kalsubai');
+        gps.said.add(_fix(age, altitude: 2400));
+        app.read(liveTrekProvider.notifier).pause();
+        for (final words in ['None of these', '6 hours or more']) {
+          await _tap(tester, find.text(words));
+        }
+        for (final question in Question.values) {
+          await _tap(tester, find.text(question.answers.first));
+        }
+        expect(app.read(symptomChecksProvider).single.altitudeM, height);
+        app.read(liveTrekProvider.notifier).discard();
+      }
     });
 
     test('reads the worst answers as a reason to go down', () {
@@ -468,6 +617,44 @@ void main() {
       await letSettle(tester, 60);
       expect(told.where((on) => on).length, inInclusiveRange(5, 6));
       await _tap(tester, find.text('Stop the signal'));
+      expect(find.byType(SignalView), findsNothing);
+      expect(told.last, isFalse);
+    });
+
+    testWidgets('does not shine on behind another page or a locked screen', (tester) async {
+      final told = _torch();
+      await pumpScreen(tester, const LanternScreen(), as: null);
+      await _tap(tester, find.text('Distress'), 1);
+      await _tap(tester, find.text('Start the signal'), 1);
+      Future<void> untilItShines() async {
+        for (var i = 0; i < 400 && told.last == false; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(told.last, isTrue);
+      }
+
+      await untilItShines();
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      expect(told.last, isFalse);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await untilItShines();
+      final context = tester.element(find.byType(SignalView));
+      unawaited(
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
+      );
+      await letSettle(tester, 2);
       expect(find.byType(SignalView), findsNothing);
       expect(told.last, isFalse);
     });

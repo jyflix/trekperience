@@ -84,14 +84,27 @@ class _RoundState extends ConsumerState<_Round> {
   void didUpdateWidget(_Round old) {
     super.didUpdateWidget(old);
     final due = HealthRound.beginningAt(widget.now);
-    if (due != HealthRound.beginningAt(_opened) &&
-        widget.now.difference(due) > HealthRound.overtime) {
-      _opened = widget.now;
-      _again.clear();
-      // New pages, or the dials would go on showing the old numbers.
-      _keys.clear();
-    }
+    if (due == HealthRound.beginningAt(_opened)) return;
+    // One with everybody in it has nothing left to finish. Its summary may still
+    // be read for a moment.
+    final isFinished = _again.isEmpty && _roundAt(_opened).isComplete;
+    final stays = isFinished ? const Duration(minutes: 15) : HealthRound.overtime;
+    if (widget.now.difference(due) <= stays) return;
+    _opened = widget.now;
+    _again.clear();
+    // New pages, or the dials would go on showing the old numbers.
+    _keys.clear();
+    final people = _roundAt(_opened).people;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _go(_firstLeft(people) ?? people.length);
+    });
   }
+
+  HealthRound _roundAt(DateTime time) => HealthRound.at(
+    time,
+    group: [for (final entry in ref.read(groupProvider(widget.batch.id))) entry.participant],
+    readings: ref.read(batchHealthProvider(widget.batch.id)),
+  );
 
   /// Opens at whoever was asked for, else at the first one left, else at the
   /// whole group.

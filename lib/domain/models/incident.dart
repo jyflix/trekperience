@@ -26,11 +26,13 @@ enum Severity {
 }
 
 /// An incident only ever moves forward through these.
+/// How far a call has come. None of the words says that somebody is coming: the
+/// app only knows that it was answered.
 enum IncidentStatus {
-  raised('Raised'),
+  raised('Noted'),
   acknowledged('Seen'),
-  responding('Help on the way'),
-  resolved('Resolved');
+  responding('Answered'),
+  resolved('Closed');
 
   const IncidentStatus(this.label);
 

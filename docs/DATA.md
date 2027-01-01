@@ -91,18 +91,19 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `Break{from, to, holidays, leave, length, name, gift, days, why(day) → FreeBy}` · `Holiday{name, month, day, followsMoon}`. Say so when a holiday follows the moon: it can move by a day
 - The list ships in `catalog/holidays_data.dart` and covers `lastFullYear`; after that only the fixed dates are known
 
-### Batches: `batches.dart`
+### Batches: `batches.dart`, `batch_views.dart`
 - `openBatchesForProvider(trekId)` → `List<Batch>` still to choose from, soonest first, full ones included. Empty for a closed trek, and without the batches of an organiser who is suspended or no longer one (`isLookedAfterProvider(batchId)`)
 - `seatsLeftProvider(batchId)` → `int` · `batchByIdProvider(id)` → `Batch?` · `batchesProvider` → `List<Batch>`, all
 - `myBatchesProvider` → `List<Batch>` a leader leads or an organiser sells, soonest start first, past ones too · `onTrailBatchProvider` → `Batch?`, the leader's batch of today
 - `runsBatchProvider(batchId)` → `bool`, leads or organises it
 - `activeLeaderProvider(leaderId)` → `AppUser?`, null when that person was suspended or no longer leads · `leaderlessProvider` → `List<Batch>` of the organiser, ahead or under way, with nobody who can lead them. Ask these and not `batch.leaderId == null`
+- `isLeftAloneProvider(batchId)` → `bool`, open, with nobody who looks after it and not walked. For as long as that lasts whoever booked gets all their money back when they cancel
 - `leaderOptionsProvider(batchId)` → `List<LeaderOption>` = `({AppUser leader, Batch? busyWith})`, free ones first
 - Mutations on `batchesProvider`, for the organiser's own batches:
   - `create(trekId:, start:, days?, capacity:, offlineSeats = 0, priceInr:, meetingPoint:, reportAt = '06:30', note = '', leaderId?)` → `Batch` [manageBatches] ! trekClosed, invalid, clash
-  - `update(id, {start, days, capacity, offlineSeats, priceInr, meetingPoint, reportAt, note, leaderId: () => id, reason = ''})` [manageBatches], all of it or nothing. Other days, another time or another place are told to everybody booked and to the leader, old and new, with the reason; what changed goes into the record. After other days `Booking.moved` holds what was booked, and its owner may cancel for all their money for `RefundPolicy.daysAfterMove` = 7 days, at most until the new first day ! notFound, notYours, tooLate, trekClosed, invalid, clash
+  - `update(id, {start, days, capacity, offlineSeats, priceInr, meetingPoint, reportAt, note, leaderId: () => id, reason = ''})` [manageBatches], all of it or nothing. Other days, another time or another place are told to everybody booked and to the leader, old and new, with the reason; what changed goes into the record. After other days `Booking.moved` holds what they were before, and its owner may cancel for all their money for `RefundPolicy.daysAfterMove` = 7 days, at most until the new first day ! notFound, notYours, tooLate, trekClosed, invalid, clash
   - `assignLeader(id, leaderId?)` [assignLeaders]. Null takes the leader off ! notFound, notYours, tooLate, invalid, clash
-  - `cancel(id, {reason})` [manageBatches]. Refunds everybody in full ! notFound, notYours, tooLate
+  - `cancel(id, {reason})` [manageBatches], or an admin [managePeople] while the batch is not looked after. Refunds everybody in full. A batch that was walked (`wasWalkedProvider(id)`) can be neither changed nor cancelled, only completed ! notFound, notYours, tooLate
   - `setStatus(id, status)`, its organiser or its leader. Only open → onTrail → completed, except that one whose last day is over can go straight from open to completed when people were checked in to it (`wasWalkedProvider(id)`): they walked, and only a button was missed. Completing stamps passports ! notFound, notYours, tooLate, invalid (starts later), trekClosed
 
 ### Bookings and trips: `bookings.dart`, `../fares.dart`
@@ -112,9 +113,9 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `fareFor(batch, heads:, extras:)` → `Fare`. Exactly what `book` will charge
 - Mutations on `bookingsProvider`:
   - `book(batchId:, people:, extras = Extras(), paidWith = 'UPI', sureOfNames = false)` → `Booking` [bookTreks]. Leave `Participant.id` empty, mark yourself `isSelf: true` ! switchedOff, notFound, trekClosed, tooLate, invalid, clash (you already have a seat, you lead the batch, or a name and age is on it twice: `sureOfNames` says these are two people), soldOut
-  - `cancel(bookingId, {reason})` → `int`, the refund in rupees. Your own by `RefundPolicy`, and that also works for a suspended account; the organiser [manageBookings] refunds all, and the reason reaches whoever booked ! notFound, notYours, tooLate
-  - `giveUpSeat(bookingId, participantId)` → `int`, the refund: the policy on that head's share of the fare. The others keep their seats and their price; the last seat cancels the booking ! notFound, notYours, tooLate, invalid (only people under 18 would be left)
-  - `replacePerson(bookingId, participantId, next, {sureOfNames})` → `Booking`. Nothing to pay, and the code stays ! notFound, notYours, tooLate, invalid, clash
+  - `cancel(bookingId, {reason})` → `int`, the refund in rupees. Your own by `RefundPolicy`, or all of it while the batch is left alone (`isLeftAloneProvider`, and `cancelReason` keeps that), and that also works for a suspended account; the organiser [manageBookings] refunds all, and the reason reaches whoever booked ! notFound, notYours, tooLate
+  - `giveUpSeat(bookingId, participantId)` → `int`, the refund: the same rule on that head's share of the fare. The others keep their seats and their price; the last seat cancels the booking ! notFound, notYours, tooLate, invalid (only people under 18 would be left)
+  - `replacePerson(bookingId, participantId, next, {sureOfNames})` → `Booking`. Nothing to pay, and the code stays. `next.isSelf` is for whoever booked and has no seat yet ! notFound, notYours, tooLate, invalid, clash
   - `checkIn(bookingId, participantId)`, `undoCheckIn(bookingId, participantId)` [checkInTrekkers], the batch's own leader ! notFound, notYours, tooLate
   - `checkInByPass(pass, {batchId})` → `CheckInResult` [checkInTrekkers]. Switch over `CheckInOk(booking)`, `CheckInAlreadyIn(booking)`, `CheckInWrongBatch(batch?)`, `CheckInUnknown()`, `CheckInCancelled(booking)`
 
@@ -124,6 +125,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `healthProvider`: `add(batchId:, participantId:, spo2:, pulse:, score?, altitudeM:, note = '')` → `HealthReading` [logHealth], the batch's own leader ! notYours, notFound, invalid
 - `batchHeadcountsProvider(batchId)` → `List<Headcount{at, byId, total, missing, missingIds}>` + `here`, `everyoneHere`, newest first, for the people who may see the roster · `missingProvider(batchId)` → `List<RosterEntry>`, who the last count missed and nobody has counted since
 - `headcountsProvider`: `record(batchId:, here: {participantIds})` → `Headcount` [checkInTrekkers], the batch's own leader. Counts those who have checked in ! notYours, invalid (nobody checked in yet)
+- What a leader has begun and not finished (a count, a check, a briefing) is kept per account by `Drafts` in `features/leader/drafts.dart`, each for a while, so that it is there again when the phone closed the app
 - `roomProvider(batchId)` → `List<RoomMessage>`, oldest first. Empty for outsiders · `isInRoomProvider(batchId)` → `bool`
   - `ref.read(roomProvider(batchId).notifier)`: `send(text)` → `RoomMessage` ! notYours, invalid · `pin(messageId)` [briefBatch] toggles, and tells everyone who booked ! notYours · `sendPinned(text, {insteadOf: ids, briefing})` → `RoomMessage` [briefBatch] writes and pins in one, and unpins those. `briefing` is the `Briefing{day, start, turnBy?}` it stands for, so that no page has to read it back out of the words ! notYours, invalid
 
@@ -131,7 +133,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `visibleIncidentsProvider` → `List<Incident>` this person should know about, open and worst first · `incidentByIdProvider(id)` → `Incident?` · `mySosProvider` → `Incident?`, your SOS that is still open
 - Mutations on `incidentsProvider`:
   - `raise(kind:, severity?, trekId?, batchId?, lat?, lng?, positionAt?, positionWithinM?, altitudeM?, note = '', aboutIds = [])` → `Incident`. `aboutIds` are the participants it is about, kept as far as they are on the batch. Works for anyone, even signed out or suspended. Severity and today's batch are filled in. A second SOS adds to the open one
-  - `placeMe(id, lat:, lng:, at:, withinM?, altitudeM?)` keeps the position of somebody's own open call up to date. Only the first one and a move of 500 m or more are written down and told
+  - `placeMe(id, lat:, lng:, at:, withinM?, altitudeM?)` keeps the position of somebody's own open call up to date. Only the first one and a move of 500 m or more are written down and told. A move within the doubt about the old position is told as a more exact position, not as a move
   - `advance(id, status, [text])`, an admin or the leader of that batch. Forwards only. Closing it also tells everybody who was called to help, with how it ended ! notFound, notYours, tooLate. Nobody comes because of it: `demoAnswer(call)` is the sentence that says so to whoever called, in the notice and wherever an answer is shown
   - `addNote(id, text)`, anyone who can see it ! notFound, invalid · `markSafe(id)`, the person who raised it ! notFound, notYours
 
@@ -155,6 +157,10 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
   - `submitTrek(draft, {note})` → `Trek` in review, with its final id [submitTreks] ! invalid, tooLate (already listed)
   - `decide(id, approved, [reason])` [decideApprovals]. Yes changes the role or puts the trek live ! notFound, tooLate
 
+### The studio's draft: `studio_draft.dart`
+- `studioDraftProvider` → `StudioDraft`, the listing this organiser is writing (`domain/studio/`). One for each account, saved with every change: `change((d) => d.copyWith(...))`, `go(step)`, `reopen(trek)`, `clear()`
+- `waitingDraftProvider` → `StudioDraft?`, the same when something in it has not been sent, else null. Name it with `calledSoFar` wherever a way leads to the studio, and call `makeRoom()` before going there, so that a listing that was only looked at is not in the way of a new one
+
 ### Journal and passport: `journal.dart`
 - `myLogsProvider` → `List<TrekLog>`, newest first, simulated walks too (label them) · `passportProvider` → `Passport`
 - Mutations on `journalProvider`:
@@ -164,10 +170,10 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 
 ### Getting ready: `prepare.dart`, `expenses.dart`
 - `preparedTripProvider(trekId)` → `Trip?`, the trip to that trek they get ready for: the next one they go on themselves. Ticks belong to it, so a second trip to the same trek starts with nothing packed and no permit sorted out, and so do permits when the date moves. Things somebody added themselves stay. Without a trip the ticks belong to the trek, and its first booking takes them over
-- `packingListProvider(trekId)` → `List<GearItem>` for the month of the trip · `packingProvider(trekId)` → `Packing{packed, custom}`, also signed out
+- `packingListProvider(trekId)` → `List<GearItem>` for the month of the trip, with the sleeping bag they rented if it is warm enough · `packingProvider(trekId)` → `Packing{packed, custom}`, also signed out
   - `ref.read(packingProvider(trekId).notifier)`: `toggle(itemId)`, `addCustom(name)`, `removeCustom(id)`, `reset()`
 - `permitsDoneProvider(trekId)` → `Set<String>` of `Permit.name`s this person has sorted out: `toggle(name)`, also signed out
-- `gear_for.dart`: `gearFor(trek, month)` → `List<GearItem>`, what the packing list, the rental and a briefing all show. It picks the one sleeping bag that suits `coldestNight(trek, month)` and says so in its `why` · `rentableFor(trek, month)` · `noBagFor(trek, month)` → a sentence when no bag for rent is warm enough · `gearMovedTo(trek, month, picked)` and `gearLeftOut(picked, moved)` for a booking whose date changes
+- `gear_for.dart`: `gearFor(trek, month, {days, rented})` → `List<GearItem>`, what the packing list, the rental and a briefing all show. It picks the one sleeping bag that suits `coldestNight(trek, month)` and says so in its `why` · `days` is how long the batch is out, when that differs from the trek · `rentableFor(trek, month)` · `noBagFor(trek, month)` → a sentence when no bag for rent is warm enough · `gearMovedTo(trek, month, picked)` and `gearLeftOut(picked, moved)` for a booking whose date changes · `mustBring(gear)` → the ids nobody goes up without. Home, My trips and the page that gets a trip ready all count by it (`essentialsProvider`), and leave out permits that only some people need (`Permit.isForSome`, `papersProvider`)
 - `trainingProvider` → `Set<String>` of done session ids: `toggle(sessionId)` [takeLessons]
 - `ClimbPlan(done, daysToGo:)` (`climb_plan.dart`): `route`, the weeks there is time for, `now`, `left` sessions on it, `isReady` once all that fits is done, `isComplete` only after all eight weeks, `weeksLeft`
 - `reminderSwitchProvider`, and `remindersAllowedProvider` → whether the phone lets them through, looked up again when the app comes back to the front (`reminders/reminder_board.dart`)
@@ -207,11 +213,11 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 
 ### Batch, booking, money
 - `Batch{id, trekId, organiserId, leaderId?, start, days, capacity, offlineSeats = 0, priceInr, status = open, meetingPoint, reportAt = '06:30', note = ''}` + `end`, `isOver`, `dayNumberOn(date)` → `int?`, `overlaps(other)`, `meetingPlace`, the town at the end of `meetingPoint`
-- `Booking{id, code, userId, trekId, batchId, people, extras, fare, status, paidWith, createdAt, checkedInIds, cancelledAt?, refundInr?, cancelledById?, cancelReason?, former, moved?}` + `heads`, `isCancelled`, `everyoneIn`, `leadName`, `bookerGoes`, `cancelledByOther`, `paidInr` and `returnedInr` (with the seats given up), `everyoneEver`. `former` is `List<FormerSeat{person, at, fare?, refundInr, takenBy}>`, seats given up or passed on. `moved` is `TripMove{start, days, reason, freeUntil}` + `end`, the days that were booked before the organiser changed them. Codes look like `TRK-7KQ2M`
+- `Booking{id, code, userId, trekId, batchId, people, extras, fare, status, paidWith, createdAt, checkedInIds, cancelledAt?, refundInr?, cancelledById?, cancelReason?, former, moved?}` + `heads`, `isCancelled`, `everyoneIn`, `leadName`, `bookerGoes`, `cancelledByOther`, `paidInr` and `returnedInr` (with the seats given up), `everyoneEver`. `former` is `List<FormerSeat{person, at, fare?, refundInr, takenBy}>`, seats given up or passed on. `moved` is `TripMove{start, days, reason, freeUntil}` + `end`, the days as they were before the organiser last changed them. Codes look like `TRK-7KQ2M`
 - `Participant{id = '', name, age, phone = '', bloodGroup?, isSelf = false, healthNote, emergency?}`. The last two are for a companion; the booker's own are on their profile. Only the roster's readers see them
 - `Extras{offloading = false, transport = false, gearIds = {}}` + `isEmpty`. They apply to everyone on the booking
 - `Fare{base, extras, discount, gst}` + `total` · `Fare.gstPct` 5, `offloadPerDayInr` 350 a rucksack, `transportInr` 1200 a person, `groupDiscountPct(heads)` 5 from 4 people, 10 from 6
-- `RefundPolicy.bands` → `[RefundBand{minDays, percent}]` 30+ days 95, 15+ 70, 7+ 40, else 0 · `percentFor(start, now)` · `refundFor(total, start, now, {cancelledByOrganiser})`
+- `RefundPolicy.bands` → `[RefundBand{minDays, percent}]` 30+ days 95, 15+ 70, 7+ 40, else 0 · `percentFor(start, now)` · `refundFor(total, start, now, {cancelledByOrganiser, noOrganiser, freeUntil})`
 - `BoardingPass{code, batchId, trekId, start, heads, leadName}` · `BoardingPass.of(booking, batch).encode()` is the QR text · `BoardingPass.tryParse(text)` → null when it is not ours or was altered
 - `Expense{id, groupId, title, amountInr, paidBy, among, at, isPayback}` · `balances(expenses, people)` → `Map<String, int>`, what each is owed (minus: owes) · `settle(expenses, people)` → `List<({String from, String to, int amountInr})>`, the fewest payments
 
@@ -227,13 +233,13 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `HealthReading{id, batchId, participantId, participantName, spo2, pulse, score?, altitudeM, at, byId, note}` + `lowOxygen`, `fastPulse`, `needsAttention`
 - `Incident{id, kind, severity, reporterId, reporterName, trekId?, batchId?, lat?, lng?, positionAt?, positionWithinM?, altitudeM?, note, aboutIds, aboutNames, status, events, createdAt, isDrill}` + `who` (the people it is about, or whoever raised it when it names nobody), `isAboutOthers`, `isOpen`, `hasPosition`, `movedTo(…)`. Show a position with its hour: `positionWhen` and `positionWithin` in `common/fix_words.dart` · `IncidentEvent{at, byName, byRole, text, status?}`, oldest first
 - `Helpline{name, numbers, detail, allDay, states, district?}` + `number`, the best one · `helplinesFor(helplines, trek.state, district: trek.district)` → `List<Helpline>`, best first: 112, the district, the state, then national. `numberFromAfar` → `String?` and `controlRoomFromAfar(lines)` → `({name, number})?` are for somebody at home: short numbers ring wherever the caller is
-- `TrekLog{id, userId, trekId, startedAt, duration, distanceKm, ascentM, maxAltitudeM, trace, notes, photos, spotted, viaLive, simulated, finished, startKm, endedAt?, batchId?}`: what was walked in one go, whether that was a whole trek, a day or an hour. `startKm` is where on the route it began, while `trace` counts from its own first step; `WalkedWay(log, trek)` (`lib/domain/walked_way.dart`) knows which places it went past. `endedAt` is set for a recording, `batchId` when a batch wrote it or adopted it. Older logs without the three still read · `TrackPoint{km, altitudeM, t, lat?, lng?}`, `t` in seconds since the start
+- `TrekLog{id, userId, trekId, startedAt, duration, distanceKm, ascentM, maxAltitudeM, trace, notes, photos, spotted, viaLive, simulated, finished, startKm, endedAt?, batchId?}`: what was walked in one go, whether that was a whole trek, a day or an hour. `startKm` is where on the route it began, while `trace` counts from its own first step; `WalkedWay(log, trek)` (`lib/domain/walked_way.dart`) knows which places it went past. `endedAt` is set for a recording: when it last went on, not when somebody remembered to end it, `batchId` when a batch wrote it or adopted it. Older logs without the three still read · `TrackPoint{km, altitudeM, t, lat?, lng?}`, `t` in seconds since the start
 
 ### Campfire and notices
 - `Post{id, kind, authorId, trekId?, text, at, shabash, baseShabash, comments, scene?, photo?, buddy?, reports, takedown?}` + `shabashCount`, `hidden`. `Takedown{reason, byId?, at?}` says why, by whom and when, as far as it was kept. `reports` maps user id to reason, `photo` is a file path
 - `Comment{id, authorId, text, at}` · `BuddyPlan{fromCity, date, seats, mode, joined = {}}` + `seatsLeft` · `BuddyPlan.modes` Shared cab, Train, Bus
 - `TrailReport{id, trekId, authorId, condition, text, at, confirmedBy, verified, isSample}` · `Review{id, trekId, authorId, rating, text, at, isSample}` · `RoomMessage{id, batchId, authorId, text, at, pinned, briefing?}`
-- `Notice{id, userId?, roles?, kind, title, body, at, route?, readBy}` + `isReadBy(userId)` · `Announcement{id, level, title, body, audience, at, byName, active, isSample}` · `AuditEntry{id, at, actorId, actorName, actorRole, text}`
+- `Notice{id, userId?, roles?, kind, title, body, at, route?, isSetback?, readBy}` + `isReadBy(userId)`. `isSetback` marks a cancellation or a closure; null in what an older build saved · `Announcement{id, level, title, body, audience, at, byName, active, isSample}` · `AuditEntry{id, at, actorId, actorName, actorRole, text}`
 - `isSample` marks what the demo itself put on the pages of a real trek. Say so wherever it is shown, and count with `countWithSamples` (`common/samples.dart`)
 
 ### Passport and levels
@@ -243,11 +249,11 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `Passport{stamps, milestones, totals, expeditions}`, `expeditionOf(logId)` · `Stamp{trekId, logId, date, times}`, newest first · `PassportTotals{treks, km, ascentM, nights, highestM, regions}`
 - `Milestone{id, title, detail, cap, progress 0-1, unlockedAt?}` + `unlocked`. All 19 are always listed: `alt-1000` `alt-2000` `alt-3000` `alt-4000` `alt-5000` `km-25` `km-50` `km-100` `km-250` `first-night` `ten-nights` `three-regions` `six-regions` `six-ritus` `monsoon-walker` `fort-keeper` `over-the-pass` `three-lakes` `sharp-eyes`
 - `Level.fromXp(xp)` → `{index, name, xp, from, next?, progress 0-1}`: Trailhead 0, Forest line 100, Meadow 300, Base camp 700, High camp 1400, Ridge 2500, Summit 4000
-- `Xp`: `booking` 40, `post` 10, `trailReport` 15, `review` 20, `trailReady` 60, `lesson` 20, `rightAnswer` 5, `forLog(log)` for the way, `finish` 50 once for each expedition that is done, `forExpedition(expedition)` for both. Recordings and completed batches earn it, a log written by hand does not
+- `Xp`: `booking` 40, `post` 10, `trailReport` 15, `review` 20, `trailReady` 60, `lesson` 20, `rightAnswer` 5, `finish` 50 once for each expedition that is done, `forExpedition(expedition)` for that and the way itself. Recordings and completed batches earn it, a log written by hand does not
 
 ### Getting ready, settings
 - `GearItem{id, name, category, grams, when, unless = {}, why, rentPerDayInr?, essential, essentialWhen?, comfortC?, worn}`. `essentialWhen` makes it essential on some treks only. `comfortC` is the coldest night a sleeping bag is for, and a list holds one bag. `worn` is on the body, so leave it out of the rucksack's weight · `CustomItem{id, name}`
-- `PackingList.forTrek(trek, month, gearCatalog, {nightC, rainPct})` · `PackingList.conditionsFor(trek, month, {nightC, rainPct})` → `Set<GearWhen>`. Screens want `gearFor`, which knows both
+- `PackingList.forTrek(trek, month, gearCatalog, {nightC, rainPct, rented})` · `PackingList.conditionsFor(trek, month, {nightC, rainPct})` → `Set<GearWhen>`. Screens want `gearFor`, which knows both
 - `wholeWeeks(days)` (`dates.dart`) wherever somebody reads how many weeks they have: a begun week does not count
 - `TrainingWeek{week, focus, sessions}` · `TrainingSession{id, title, detail, minutes, kind}` · `Lesson{id, title, minutes, cards, quiz}` · `QuizQuestion{question, options, answer, why}`, `answer` is an index
 - `AppSettings{themeMode = 'system' | 'light' | 'dark', reduceMotion = false, haptics = true, feet = false, liveWeather = true, worksSaturdays = false, compareIds = []}` · `AppFlags{bookingOpen = true, campfireOpen = true, sosDrill = false, newSignups = true, flips}`, `flips[Flag]` → `({byId, at})`, the last time each was flipped; the store writes it
@@ -262,7 +268,7 @@ With `.label` (shown in quotes where it is not simply the name):
 - `BatchStatus` open, onTrail "On trail", completed, cancelled · `BookingStatus` confirmed, checkedIn "Checked in", completed, cancelled
 - `ApprovalKind` leaderRole "Trek leader", organiserRole "Organiser", trekListing "New trek" · `Decision` pending, approved, rejected
 - `IncidentKind` sos "SOS", altitude "Altitude sickness", injury, lost "Lost or separated", weather, other "Something else" · `Severity` low, medium, high, critical
-- `IncidentStatus` raised, acknowledged "Seen", responding "Help on the way", resolved · `AmsSeverity` none "No AMS", mild, moderate, severe
+- `IncidentStatus` raised "Noted", acknowledged "Seen", responding "Answered", resolved "Closed": the same four words on every stone, list and button · `AmsSeverity` none "No AMS", mild, moderate, severe
 - `PostKind` story, question, buddy · `TrailCondition` clear, snow, ice, mud, landslide, highWater "High water", closed · `AdvisoryLevel` info, advisory, alert
 - `Experience` first "First trek", few "A few treks", seasoned · `TrainingKind` cardio, strength, hike, mobility, rest
 - `GearCategory` wear "Clothes", sleep, feet, eat "Food and water", safety, docs "Papers", hygiene, tech "Gadgets"
@@ -309,7 +315,7 @@ The world is built around the current moment, so "today" is always true. Until s
 - `WeatherReport { now, days, source, fetchedAt, isLive, today, currentDay(now), dayOn(date) }`. For "today" take `currentDay(now)`: the first day of a saved forecast may be yesterday. **Always show where it is from and how old it is**: "Open-Meteo, 10 minutes ago" or "Typical for January. Not a forecast." A forecast is for the trek's high point. A seasonal estimate is one typical day at its high camp, repeated seven times on purpose: show it once, never as a week.
 - `WeatherDay { date, kind, minC, maxC, rainPct, windKmh, uv, sunrise, sunset, gustKmh?, rainMm?, snowCm?, at(time) }`. In an estimate `rainPct` is the share of wet days at this time of year: say "about 3 days in 10".
 - `WeatherKind` has a `label` and an `air` for `scene.copyWith(air: kind.air)`. `WeatherGlyph(kind)` draws it.
-- `trekWindow(report, trek, {on})` gives `TrekWindow { verdict, reasons }` with `Verdict.good / care / avoid` and ready sentences. It is about the weather only: show a trek's access first.
+- `trekWindow(report, trek, {on})` gives `TrekWindow { verdict, reasons }` with `Verdict.good / care / avoid` and ready sentences. It goes by the month and the sky and knows nothing of access or avalanches: show a trek's access first.
 - `tempAtHeight(tempC, fromM:, toM:)` moves a temperature to another height. Say "about".
 - `SunTimes.at(lat, lng, date)` gives `sunrise`, `sunset`, `sunriseAzimuth`, `sunsetAzimuth` (degrees from true north), `daylight`, `isUpAt(time)`. Ridges hide the sun sooner.
 - `moonPhaseAt(time)` for `Diorama.moonPhase`, `MoonShape.of(phase).label`, `moonlight(phase)` 0 to 1.
@@ -322,12 +328,12 @@ The world is built around the current moment, so "today" is always true. Until s
 - `ref.read(liveTrekProvider.notifier)`: `start(trekId, {simulated, startKm})` returns false when the GPS cannot be used, with `trouble` saying why; `pause()`, `resume()` (also false on trouble), `setPace(1|2|4)` for a simulated walk, `drink(ml)`, `mark(label)`, `finish(complete:)` returns the saved `TrekLog`, `discard()`, `dismissTrouble()`.
 - `GpsTrouble`: `off` (location switched off), `denied` (may be asked again), `blocked` (only the phone's settings can change it), `rough` (only an approximate position is allowed, so no walk; an SOS still uses it and says so), `weak` (no clear sky for a minute; the walk goes on). `ref.read(positionSourceProvider).openSettings(trouble)` opens the right settings page.
 - `recovered` means the app was closed during the walk and has picked it up again, paused. Say so and offer to go on.
-- A finished batch writes the trek down for everybody checked in on it, unless their own recordings hold all of it. A day or an hour recorded on the way takes nothing away.
+- A finished batch writes the trek down for everybody checked in on it, unless their own recordings hold all of it, or they wrote down themselves that they turned back. A day or an hour recorded on the way takes nothing away.
 - `trailOfferProvider` (`features/trail/trail_plan.dart`) is what the trail tab proposes: a trek picked by hand, else their own trip. The choice ends with the account and with every new day of their own trip.
 - The trail page stays open to whoever has a walk running, even when their role no longer has the tab, so that they can pause and end it.
 - A simulated walk runs through the trek's days and nights in 40 to 90 seconds; its `hour` moves the light. Ended early with "Jump to the end" it is drawn out to the end of the route. It is saved with `simulated: true`, earns no XP and no stamp, and must be labelled as simulated wherever it is shown.
 - `Daylight.of(live, trek, now)`: `left` until sunset, `needed` to the next camp or village (`towards`), `spare`, `isDark`, and on day treks `turnBackBy`, the soonest of three hours. `turnFor` says which: an hour in hand before `dark`, before the gate is `closing` (`outBy`), or the trek's `ownHour`. `Trek.turnBackBy` and `Trek.outBy` are the hours in its safety note, "13:00".
 - `trek.walkingTime(fromKm, toKm)` and `trek.hoursOnFoot` (`domain/walking_time.dart`): time on foot, fitted to the trek's own itinerary.
-- `ref.read(positionSourceProvider).current({ask})` gives one `Fix?` quickly, never one older than `Fix.goesStaleAfter` (30 minutes). `look()` is a stream for as long as a page is open: it never asks for leave, and its first position can be days old. Never wait for either before raising an SOS.
+- `ref.read(positionSourceProvider).current({ask})` gives one `Fix?` quickly, never one older than `Fix.goesStaleAfter` (30 minutes). `look()` is a stream for as long as a page is open: it never asks for leave, and its first position can be days old. Before a walk call `prepare(toRecord: true)`, which also asks whether the notice may be shown; an SOS leaves that out. Never wait for either before raising an SOS.
 - A `Fix` knows its `at`. `isCurrentAt(now)` says whether it may pass for where somebody is, `Fix.better(a, b, now)` which of two says more about now. An older one is only ever "the phone was last at".
 - In tests, override `positionSourceProvider` with a fake `PositionSource`. A walk has timers, so finish or discard it before the test ends.

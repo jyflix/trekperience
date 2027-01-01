@@ -9,6 +9,7 @@ import '../../core/motion/celebrate.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/motion/rolling_number.dart';
+import '../../core/scenery/noise.dart' show smoothstep;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
@@ -147,7 +148,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
               fit: StackFit.expand,
               children: [
                 ClimbView(climb: _climb),
-                if (crowded) const ColoredBox(color: Color(0xB80E1A3C)),
+                crowded ? const ColoredBox(color: Color(0xB80E1A3C)) : _Shade(_climb),
                 if (atTop)
                   const Positioned(
                     top: 0,
@@ -220,6 +221,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
       ),
     );
   }
+}
+
+/// Clouds drift behind the words, and in this shade white still reads on them.
+/// At the summit the words are dark and the sky is clear.
+class _Shade extends StatelessWidget {
+  const _Shade(this.climb);
+
+  final Animation<double> climb;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: FractionallySizedBox(
+      alignment: Alignment.topCenter,
+      heightFactor: .5,
+      child: AnimatedBuilder(
+        animation: climb,
+        builder: (_, _) {
+          final shade = const Color(0xFF0E1A3C)
+              .withValues(alpha: .4 * (1 - smoothstep(2, 2.7, climb.value)));
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [shade, shade, shade.withValues(alpha: 0)],
+                stops: const [0, .55, 1],
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// The app's name, a number to call, and the way out for people in a hurry.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/paused_note.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -18,6 +19,7 @@ import '../../data/store/roster.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'leader_batches.dart';
+import 'paused_leader.dart';
 import 'person_sheet.dart';
 import 'roster_header.dart';
 import 'roster_row.dart';
@@ -118,6 +120,16 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
       );
     }
     final now = ref.watch(clockProvider)();
+    if (ref.watch(isPausedProvider)) {
+      return TabPage(
+        title: 'Roster',
+        lede: '${trek?.name ?? 'This trek'}, ${Format.range(batch.start, batch.end)}',
+        children: [
+          const PausedNote(),
+          if (!batch.isOver) HandOver(batch, now: now),
+        ],
+      );
+    }
     final roster = ref.watch(rosterProvider(batch.id));
     final here = roster.where((entry) => entry.checkedIn).length;
     final flagged = batch.isOver

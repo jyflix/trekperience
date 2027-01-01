@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/longest_walk.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/rolling_number.dart';
@@ -131,7 +132,7 @@ class _Readiness extends StatelessWidget {
         words: [
           Text(_verdict, style: Type.heading.ink(context)),
           const SizedBox(height: 4),
-          Text(
+          HeightText(
             score.isReady ? weakest.hint : '${weakest.label} first. ${weakest.hint}',
             style: Type.small.soft(context),
           ),

@@ -66,7 +66,7 @@ const List<({String where, RedFlag flag})> dangerSigns = [
 String headlineOf(LakeLouise score) => switch (score.severity) {
   AmsSeverity.none when score.total == 0 => 'No symptoms',
   AmsSeverity.none when score.total >= 3 => 'You are unwell',
-  AmsSeverity.none => 'Below the mark',
+  AmsSeverity.none => 'You have some symptoms',
   AmsSeverity.mild => 'This looks like mild altitude sickness',
   AmsSeverity.moderate => 'This looks like moderate altitude sickness',
   AmsSeverity.severe => 'Go down now',

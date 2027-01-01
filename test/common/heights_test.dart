@@ -27,6 +27,11 @@ void main() {
     ('Camps lie at 3,000–3,400 m', 'Camps lie at 9,840–11,150 ft'),
     ('A 500 m climb', 'A 1,640 ft climb'),
     (
+      'Go down at once, usually 300 to 1,000 m, until the symptoms go.',
+      'Go down at once, usually 980 to 3,280 ft, until the symptoms go.',
+    ),
+    ('Go down at least 1,000 m, or until', 'Go down at least 3,280 ft, or until'),
+    (
       'First 130 m back up, then over 1,000 m down',
       'First 430 ft back up, then over 3,280 ft down',
     ),
@@ -34,6 +39,12 @@ void main() {
       'near 3,070 m, which adds 360 m to the summit climb', //
       'near 10,070 ft, which adds 1,180 ft to the summit climb',
     ),
+    (
+      'Above 3,000 m, do not raise the height you sleep at by more than 500 m a night.',
+      'Above 9,840 ft, do not raise the height you sleep at by more than 1,640 ft a night.',
+    ),
+    ('The biggest climb is 650 m in a day.', 'The biggest climb is 2,130 ft in a day.'),
+    ('your highest night is 900 m.', 'your highest night is 2,950 ft.'),
     ('Shrivardhan, 826 m, with Shirota lake', 'Shrivardhan, 2,710 ft, with Shirota lake'),
   ]) {
     test('a height: "$metres"', () => expect(heightsInFeet(metres), asWritten(feet)));

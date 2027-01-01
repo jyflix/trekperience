@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/confirm.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -11,7 +12,8 @@ import 'person_concerns.dart';
 ///
 /// Somebody is going to read it, so there is no way past an empty field.
 /// [ideas] are openings to choose from and finish, [concerns] what else would
-/// come of it.
+/// come of it. With [slide], which is what it says at the end, the button is a
+/// slide: for what moves money and cannot be taken back.
 Future<String?> askReason(
   BuildContext context, {
   required String title,
@@ -20,6 +22,7 @@ Future<String?> askReason(
   required String action,
   List<String> concerns = const [],
   bool danger = true,
+  String? slide,
 }) => showTrailSheet<String>(
   context,
   title: title,
@@ -29,6 +32,7 @@ Future<String?> askReason(
     ideas: ideas,
     action: action,
     danger: danger,
+    slide: slide,
   ),
 );
 
@@ -39,6 +43,7 @@ class _ReasonForm extends StatefulWidget {
     required this.ideas,
     required this.action,
     required this.danger,
+    required this.slide,
   });
 
   final String explain;
@@ -46,6 +51,7 @@ class _ReasonForm extends StatefulWidget {
   final List<String> ideas;
   final String action;
   final bool danger;
+  final String? slide;
 
   @override
   State<_ReasonForm> createState() => _ReasonFormState();
@@ -92,11 +98,22 @@ class _ReasonFormState extends State<_ReasonForm> {
         const SizedBox(height: 18),
         Entry(label: 'Reason', controller: _text, lines: 2, hint: 'In your own words'),
         const SizedBox(height: 18),
-        SunButton(
-          label: widget.action,
-          danger: widget.danger,
-          onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),
-        ),
+        if (widget.slide case final done?)
+          SlideToConfirm(
+            label: widget.action,
+            doneLabel: done,
+            enabled: reason.isNotEmpty,
+            onConfirmed: () async {
+              Navigator.pop(context, reason);
+              return true;
+            },
+          )
+        else
+          SunButton(
+            label: widget.action,
+            danger: widget.danger,
+            onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),
+          ),
       ],
     );
   }

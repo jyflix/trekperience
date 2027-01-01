@@ -9,6 +9,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 import '../../domain/domain.dart';
 import 'call_board.dart';
 
@@ -95,7 +96,7 @@ class QuickCalls extends StatelessWidget {
     final c = context.palette;
     final icon = Icon(_icons[line.name] ?? Icons.call_rounded, size: 24, color: c.inkSoft);
     final number = Text(line.number, style: Type.figure(40, weight: 700).copyWith(color: c.ink));
-    final name = Text(line.name, maxLines: 1, style: Type.smallStrong.ink(context));
+    final style = Type.smallStrong.ink(context);
     return CallNumber(
       number: line.number,
       name: line.name,
@@ -111,14 +112,14 @@ class QuickCalls extends StatelessWidget {
                   const SizedBox(height: 14),
                   FittedBox(child: number),
                   const SizedBox(height: 7),
-                  FittedBox(child: name),
+                  FittedBox(child: Text(line.name, style: style)),
                 ],
               )
             : Row(
                 children: [
                   icon,
                   const SizedBox(width: 12),
-                  Expanded(child: name),
+                  Expanded(child: SnugText(line.name, style: style)),
                   const SizedBox(width: 10),
                   number,
                 ],

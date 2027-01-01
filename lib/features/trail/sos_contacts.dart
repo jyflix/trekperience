@@ -15,6 +15,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/helplines_data.dart';
+import '../../data/seed/people.dart' show isSampleNumber;
 import '../../data/store/clock.dart';
 import '../../data/store/settings.dart';
 import '../../data/store/users.dart';
@@ -22,7 +23,8 @@ import '../../domain/domain.dart';
 import 'sos_words.dart';
 
 /// The person named as emergency contact, one tap away from a text that is
-/// already written. Without one, the text is still ready for somebody.
+/// already written. Without one, or with one that the demo made up, the text is
+/// still ready for somebody.
 class MessageContact extends ConsumerWidget {
   const MessageContact({required this.call, required this.at, super.key});
 
@@ -32,8 +34,17 @@ class MessageContact extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.palette;
-    final contact = ref.watch(currentUserProvider.select((user) => user?.emergency));
+    final named = ref.watch(currentUserProvider.select((user) => user?.emergency));
+    final isMadeUp = named != null && isSampleNumber(named.phone);
+    final contact = isMadeUp ? null : named;
     final relation = contact?.relation.toLowerCase() ?? '';
+    final who = isMadeUp
+        ? '${named.name} is a sample person and cannot be reached.'
+        : contact == null
+        ? 'You have no emergency contact on file.'
+        : relation.isEmpty
+        ? ''
+        : 'Your $relation.';
     void send() => Outside.sms(
       context,
       contact?.phone ?? '',
@@ -70,11 +81,8 @@ class MessageContact extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            contact == null
-                                ? 'You have no emergency contact on file. The text is ready, '
-                                      'you choose who gets it.'
-                                : '${relation.isEmpty ? '' : 'Your $relation. '}'
-                                      'The text is ready, you press send.',
+                            '${who.isEmpty ? '' : '$who '}The text is ready, you '
+                            '${contact == null ? 'choose who gets it' : 'press send'}.',
                             style: Type.small.soft(context),
                           ),
                         ],
@@ -145,6 +153,8 @@ class TellThem extends ConsumerWidget {
                   Clipboard.setData(
                     ClipboardData(
                       text: [
+                        // It may be pasted to somebody who knows of no drill.
+                        if (call.isDrill) drillWarning,
                         for (final (what, it, more) in lines)
                           '$what: $it${more == null ? '' : '. $more'}',
                       ].join('\n'),

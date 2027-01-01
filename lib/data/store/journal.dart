@@ -127,7 +127,8 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
 
   /// Gives someone who walked with a batch the whole trek, unless their own
   /// recordings hold all of it. An hour recorded on the first day, or a day on
-  /// which they turned back, must not cost them the rest.
+  /// which they turned back, must not cost them the rest. But whoever wrote down
+  /// that they turned back on this trek knows best.
   void stampFor(String userId, Batch batch) {
     final trek = peek(trekByIdProvider(batch.trekId));
     if (trek == null) return;
@@ -140,7 +141,8 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
           log,
     ];
     final recorded = during.where((log) => log.viaLive);
-    final written = during.where((log) => !log.viaLive && log.finished).firstOrNull;
+    final told = during.where((log) => !log.viaLive);
+    final written = told.where((log) => log.finished).firstOrNull ?? told.firstOrNull;
     if (written?.batchId != null) return;
     if (recorded.isNotEmpty &&
         Expedition(trekId: trek.id, trek: trek, logs: [...recorded]).isRecordedWhole) {
@@ -165,10 +167,12 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
     peek(noticesProvider.notifier).send(
       to: userId,
       kind: NoticeKind.community,
-      title: '${trek.name} is in your passport',
+      title: log.finished ? '${trek.name} is in your passport' : 'Your days on ${trek.name} count',
       body: written == null
-          ? 'Stamped, with $xp XP. Add your notes and photos.'
-          : 'You wrote it down yourself. Walking it with the batch earned you $xp XP.',
+          ? 'It earned you $xp XP. Add your notes and photos.'
+          : log.finished
+          ? 'You wrote it down yourself. Walking it with the batch earned you $xp XP.'
+          : 'You wrote down that you turned back. What you walked with the batch earned you $xp XP.',
       route: Routes.journalEntry(log.id),
     );
   }

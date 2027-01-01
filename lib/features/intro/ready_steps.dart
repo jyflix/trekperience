@@ -82,9 +82,3 @@ String stepsToGo(int done) => switch (ReadyStep.values.length - done) {
   }
   return best;
 }
-
-/// "29 May 2026" from the day a trek was last checked, null when unknown.
-String? checkedOn(Trek trek) {
-  final day = DateTime.tryParse(trek.checkedOn);
-  return day == null ? null : Format.date(day);
-}

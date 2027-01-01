@@ -105,15 +105,20 @@ abstract final class PackingList {
   ///
   /// [nightC] is the coldest night to reckon with and [rainPct] the share of
   /// wet days. Without them it goes by what the trek itself says of its nights.
+  /// [days] is how long a batch is out, which may be longer than the trek takes:
+  /// some sleep up there on a day trek. [rented] holds the ids of what is paid
+  /// for already.
   static List<GearItem> forTrek(
     Trek trek,
     int month,
     List<GearItem> catalog, {
     int? nightC,
     int rainPct = 0,
+    int? days,
+    Set<String> rented = const {},
   }) {
-    final conditions = conditionsFor(trek, month, nightC: nightC, rainPct: rainPct);
-    final bag = bagFor(nightC ?? trek.nightTempC, catalog);
+    final conditions = conditionsFor(trek, month, nightC: nightC, rainPct: rainPct, days: days);
+    final bag = bagFor(nightC ?? trek.nightTempC, catalog, rented: rented);
     return [
       for (final item in catalog)
         if (item.when.any(conditions.contains) &&
@@ -127,16 +132,25 @@ abstract final class PackingList {
   }
 
   /// The lightest sleeping bag in [catalog] that is warm enough for [nightC],
-  /// or the warmest when none is.
-  static GearItem? bagFor(int nightC, List<GearItem> catalog) {
+  /// or the warmest when none is. One of the [rented] ones comes first.
+  static GearItem? bagFor(int nightC, List<GearItem> catalog, {Set<String> rented = const {}}) {
     final bags = [
       for (final item in catalog)
         if (item.comfortC != null) item,
     ]..sort((a, b) => b.comfortC!.compareTo(a.comfortC!));
-    return bags.where((bag) => bag.comfortC! <= nightC).firstOrNull ?? bags.lastOrNull;
+    final warm = bags.where((bag) => bag.comfortC! <= nightC);
+    return warm.where((bag) => rented.contains(bag.id)).firstOrNull ??
+        warm.firstOrNull ??
+        bags.lastOrNull;
   }
 
-  static Set<GearWhen> conditionsFor(Trek trek, int month, {int? nightC, int rainPct = 0}) => {
+  static Set<GearWhen> conditionsFor(
+    Trek trek,
+    int month, {
+    int? nightC,
+    int rainPct = 0,
+    int? days,
+  }) => {
     GearWhen.always,
     if (_expectsSnow(trek, month)) GearWhen.snow,
     if (_inTheRains(trek.region, month)) ...[
@@ -145,9 +159,9 @@ abstract final class PackingList {
         GearWhen.wetForest,
     ],
     if (trek.high.altitudeM >= 3500) GearWhen.high,
-    if (trek.days >= 2) GearWhen.multiDay,
+    if ((days ?? trek.days) >= 2) GearWhen.multiDay,
     if (_onTheCoast(trek)) GearWhen.coastal,
-    if (trek.days >= 2 && (nightC ?? trek.nightTempC) <= 5) GearWhen.coldNights,
+    if ((days ?? trek.days) >= 2 && (nightC ?? trek.nightTempC) <= 5) GearWhen.coldNights,
     if (rainPct >= 10) GearWhen.showers,
   };
 

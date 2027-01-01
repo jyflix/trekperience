@@ -137,7 +137,7 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
   DateTime? _turn;
   bool _isPinning = false;
 
-  late final _draftKey = BriefingDrafts.key(widget.batch.id, widget.day.number);
+  late final _draftKey = BriefingDrafts.keyOf(widget.batch.id, widget.date);
 
   @override
   void initState() {
@@ -179,9 +179,10 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     setState(change);
     ref
         .read(briefingDraftsProvider.notifier)
-        .keep(
+        .put(
           _draftKey,
           BriefingDraft(
+            at: ref.read(clockProvider)(),
             start: _start,
             turn: _turn,
             carry: {..._carry},

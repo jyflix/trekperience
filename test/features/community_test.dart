@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/guard.dart';
 import 'package:trekperience/data/store/json_store.dart';
@@ -128,6 +129,32 @@ void main() {
       expect(app.read(feedProvider).first.buddy!.date, trip.batch.start.plusDays(-1));
     });
 
+    testWidgets('a trip that is only for friends does not choose their day', (tester) async {
+      final app = await pumpScreen(tester, const ComposeScreen());
+      final trek = app.read(nextTripProvider)!.trek;
+      for (final trip in app.read(myTripsProvider)) {
+        if (trip.trek.id == trek.id && trip.isAhead(testNow)) {
+          app.read(bookingsProvider.notifier).cancel(trip.booking.id);
+        }
+      }
+      final batch = app
+          .read(openBatchesForProvider(trek.id))
+          .firstWhere((batch) => app.read(seatsLeftProvider(batch.id)) > 0);
+      app
+          .read(bookingsProvider.notifier)
+          .book(
+            batchId: batch.id,
+            people: const [Participant(name: 'Farah Shaikh', age: 34)],
+          );
+      await tester.tap(find.text('Buddy plan'));
+      await letSettle(tester);
+      await _chooseTrek(tester, 'which trek?', trek.name);
+      await tester.enterText(find.byType(TextField), 'Anybody from Pune?');
+      await tester.tap(find.text('Share the plan'));
+      await letSettle(tester, 3);
+      expect(app.read(feedProvider).first.buddy!.date, nextSaturday(testNow));
+    });
+
     testWidgets('the field is read out as the question, and nothing else', (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpScreen(tester, const ComposeScreen());
@@ -226,6 +253,65 @@ void main() {
         (post.text, post.trekId, post.photo),
         ('The ridge at noon.', 'triund', '/campfire/noon.jpg'),
       );
+    });
+
+    testWidgets('a photo that turns up replaces the one before, and no day is made up', (
+      tester,
+    ) async {
+      final photos = _Photos(const PhotoRefused(camera: true));
+      final open = ValueNotifier(false);
+      addTearDown(open.dispose);
+      final app = await pumpScreen(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: open,
+          builder: (_, isOpen, _) => isOpen ? const ComposeScreen() : const SizedBox(),
+        ),
+        overrides: [photoSourceProvider.overrideWithValue(photos)],
+      );
+      final plan = BuddyPlan(
+        fromCity: 'Pune',
+        date: testNow.plusDays(1),
+        seats: 2,
+        mode: BuddyPlan.modes.first,
+      );
+      final draft = Draft(
+        plan: plan,
+        picture: Picture.photo,
+        photo: '/campfire/before.jpg',
+      ).toJson();
+      app.read(photoErrandProvider.notifier)
+        ..leave(draft: {...draft, 'words': 'Who is coming?', 'dayChosen': false})
+        ..found('/campfire/after.jpg');
+      open.value = true;
+      await letSettle(tester);
+      expect(photos.forgotten, ['/campfire/before.jpg']);
+      await tester.tap(find.text('Buddy plan'));
+      await letSettle(tester);
+      await _chooseTrek(tester, 'which trek?', app.read(nextTripProvider)!.trek.name);
+      await tester.tap(find.text('Share the plan'));
+      await letSettle(tester, 3);
+      final post = app.read(feedProvider).first;
+      expect(post.buddy!.date, app.read(nextTripProvider)!.batch.start.plusDays(-1));
+      await tester.pumpWidget(const SizedBox());
+      expect(photos.forgotten.last, '/campfire/after.jpg', reason: 'a plan has no photo');
+    });
+
+    testWidgets('a photo that comes after the page is closed is not kept', (tester) async {
+      final photos = _SlowPhotos();
+      await pumpScreen(
+        tester,
+        const ComposeScreen(),
+        overrides: [photoSourceProvider.overrideWithValue(photos)],
+      );
+      await tester.tap(find.text('Add a photo'));
+      await letSettle(tester, 1);
+      await tester.tap(find.text('Take a photo now'));
+      await letSettle(tester, 1);
+      await tester.pumpWidget(const SizedBox());
+      photos.coming.complete(const PhotoPicked('/campfire/late.jpg'));
+      await tester.pump();
+      expect(photos.forgotten, ['/campfire/late.jpg']);
     });
 
     testWidgets('a photo is shared, and its copy goes when the post does', (tester) async {
@@ -646,4 +732,14 @@ class _Photos implements PhotoSource {
 
   @override
   Future<void> forget(String path) async => forgotten.add(path);
+}
+
+/// One that takes its time.
+class _SlowPhotos extends _Photos {
+  _SlowPhotos() : super(const PhotoRefused(camera: true));
+
+  final coming = Completer<PhotoAnswer>();
+
+  @override
+  Future<PhotoAnswer> take({required bool camera}) => coming.future;
 }

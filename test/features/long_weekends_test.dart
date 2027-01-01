@@ -8,6 +8,7 @@ import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/discover/day_stones.dart';
 import 'package:trekperience/features/discover/home_sections.dart';
+import 'package:trekperience/features/discover/long_weekend.dart';
 import 'package:trekperience/features/discover/long_weekends_screen.dart';
 import 'package:trekperience/features/discover/outings.dart';
 import 'package:trekperience/features/discover/trek_status.dart';
@@ -81,6 +82,23 @@ void main() {
       );
       final found = outingsIn(free, catalogTreks, (_) => [(batch: late, seats: 4)]);
       expect(found.firstWhere((outing) => outing.trek.id == 'rajmachi').date, isNull);
+    });
+
+    test('danger of avalanches comes last, and is not what one more day is for', () {
+      final free = _free('Holi', 3);
+      final found = outingsIn(free, catalogTreks, (trek) => const []);
+      final brahmatal = found.indexWhere((outing) => outing.trek.id == 'brahmatal');
+      expect(brahmatal, greaterThan(0));
+      expect(warningOf(found[brahmatal].trek, free)?.text, 'Avalanche danger');
+      expect(
+        found.skip(brahmatal).map((outing) => warningOf(outing.trek, free)),
+        everyElement(isNotNull),
+      );
+      final shorter = _free('Republic Day', 1);
+      expect(
+        oneDayShortOf(shorter, catalogTreks).map((trek) => trek.id),
+        isNot(contains('brahmatal')),
+      );
     });
 
     test('says what is left for the road', () {

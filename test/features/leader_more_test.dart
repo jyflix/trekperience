@@ -48,7 +48,7 @@ void main() {
   group('incident', () {
     testWidgets('moves through all four stones, and the person who called sees it', (tester) async {
       final read = await pumpScreen(tester, const IncidentScreen(incidentId: 'in-sos'), as: _kabir);
-      expect(find.text('Help is on the way'), findsNothing);
+      expect(find.text('Answer the call'), findsNothing);
 
       // Seen takes one tap.
       await tester.tap(find.text('I have seen it'));
@@ -56,11 +56,11 @@ void main() {
       expect(incident(read, 'in-sos').status, IncidentStatus.acknowledged);
 
       // Help asks what to tell them.
-      await tester.tap(find.text('Help is on the way'));
+      await tester.tap(find.text('Answer the call'));
       await letSettle(tester);
       await tester.tap(find.text('Two of us are on the way'));
       await tester.pump();
-      await tester.tap(find.text('Help is on the way').last);
+      await tester.tap(find.text('Answer the call').last);
       await letSettle(tester);
       expect(incident(read, 'in-sos').status, IncidentStatus.responding);
       expect(incident(read, 'in-sos').events.last.text, 'Two of us are on the way.');
@@ -121,7 +121,7 @@ void main() {
         const IncidentScreen(incidentId: 'in-batch'),
         as: _meera,
       );
-      expect(find.text('Help is on the way'), findsNothing);
+      expect(find.text('Answer the call'), findsNothing);
       await reach(tester, find.text('Add a note'));
       await tester.tap(find.text('Add a note'));
       await letSettle(tester);

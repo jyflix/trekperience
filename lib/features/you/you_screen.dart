@@ -66,7 +66,7 @@ class _NameLine extends StatelessWidget {
       runSpacing: 10,
       children: [
         // What the stone has no room for is written out below it.
-        if (StoneFace.isTight(me.name, StoneFace.roomOn(YouHeader.stoneWidth(context))))
+        if (StoneFace.isTight(context, me.name, StoneFace.roomOn(YouHeader.stoneWidth(context))))
           SizedBox(
             width: double.infinity,
             child: Text(me.name, textAlign: TextAlign.center, style: Type.heading.ink(context)),

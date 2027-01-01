@@ -50,8 +50,9 @@ final _climbAfter = RegExp(
 );
 final _climbBefore = RegExp(
   r'\b(?:climbs?|climbing|gains?|gaining|loses?|losing|drops?|dropping|falls?|rises?|rising'
-  r'|descends?|sleep|lifts you|advised|climb of the trek at|(?:point|top|summit) (?:at|is))'
-  r'(?: (?:by|about|almost|nearly|over|another|some))* $',
+  r'|descends?|go down(?: at once,)?|sleep|the height you sleep at by more than|lifts you|advised'
+  r'|climb of the trek at|(?:point|top|summit) (?:at|is)|(?:climb|night) is)'
+  r'(?: (?:by|about|almost|nearly|over|another|some|usually|at least))* $',
   caseSensitive: false,
 );
 
@@ -70,9 +71,15 @@ bool _isHeight(int metres, String before, String after) {
   return metres >= 500 && _placeBefore.hasMatch(before);
 }
 
+final _loose = RegExp(r'(\d) (m|km|ft)\b');
+
 extension HeightsInText on WidgetRef {
-  /// [text] with its heights in the unit this person chose.
-  String heightsIn(String text) => feet ? heightsInFeet(text) : text;
+  /// [text] with its heights in the unit this person chose, and every unit on
+  /// the line of its number.
+  String heightsIn(String text) => (feet ? heightsInFeet(text) : text).replaceAllMapped(
+    _loose,
+    (found) => '${found[1]}\u00a0${found[2]}',
+  );
 }
 
 /// A [Text] from the catalogue, with its heights in the unit this person chose.

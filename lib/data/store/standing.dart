@@ -25,14 +25,18 @@ class StandingNews {
     if (!before.suspended && after.suspended) _tellWhoeverRunsTheirTrips();
   }
 
-  /// Whoever has a seat with an organiser, and whoever leads for them.
+  /// Whoever has a seat with an organiser, and whoever leads for them. Not those
+  /// who are out already: they walk on with their leader, and nothing changes
+  /// for them.
   void _tellBuyers() {
     final company = after.company ?? after.name;
     final back = after.sellsBatches;
     final title = back ? '$company is back' : '$company has stopped selling seats';
     final leading = <String, int>{};
     // The soonest last, so that it stands on top of the others.
-    for (final batch in _batches((batch) => batch.organiserId == after.id).reversed) {
+    for (final batch in _batches(
+      (batch) => batch.organiserId == after.id && batch.status == BatchStatus.open,
+    ).reversed) {
       if (batch.leaderId case final id?) leading[id] = (leading[id] ?? 0) + 1;
       for (final booking in _store.peek(batchBookingsProvider(batch.id))) {
         if (booking.isCancelled || booking.userId == after.id) continue;
@@ -40,14 +44,19 @@ class StandingNews {
             'Your ${booking.heads == 1 ? 'seat' : '${booking.heads} seats'} '
             'on ${_what(batch)}';
         final stay = booking.heads == 1 ? 'stays booked' : 'stay booked';
+        final mayLeave =
+            booking.status == BookingStatus.confirmed && !_store.peek(wasWalkedProvider(batch.id));
         _send(
           booking.userId,
           title,
           back
               ? '$what $stay, and the batch is looked after again.'
-              : '$what $stay. Until this is settled the organiser cannot change the batch or '
-                    'call it off. You will hear from us when they are back.',
+                    '${mayLeave ? ' If you cancel now, the usual refund steps count.' : ''}'
+              : '$what $stay. Until this is settled the organiser cannot change the batch, and '
+                    'only an admin can call it off. You will hear from us when they are back.'
+                    '${mayLeave ? ' If you cancel before that, all ${rupees(booking.fare.total)} comes back.' : ''}',
           Routes.pass(booking.id),
+          isSetback: !back,
         );
       }
     }
@@ -56,12 +65,13 @@ class StandingNews {
         leaderId,
         title,
         back
-            ? 'You lead ${counted(count, 'batch', 'batches')} of theirs, and they can change them '
-                  'again.'
-            : 'You lead ${counted(count, 'batch', 'batches')} of theirs. Nobody can change '
-                  '${count == 1 ? 'it' : 'them'} or call ${count == 1 ? 'it' : 'them'} off until '
-                  'this is settled.',
+            ? 'You lead ${counted(count, 'batch', 'batches')} of theirs, and they can change '
+                  '${count == 1 ? 'it' : 'them'} again.'
+            : 'You lead ${counted(count, 'batch', 'batches')} of theirs. Until this is settled '
+                  'nobody can change ${count == 1 ? 'it' : 'them'}, and only an admin can call '
+                  '${count == 1 ? 'it' : 'them'} off.',
         Routes.roster,
+        isSetback: !back,
       );
     }
   }
@@ -83,6 +93,7 @@ class StandingNews {
             ? 'You have them down for $which.'
             : 'You have them down for $which. Put somebody else in charge.',
         Routes.editBatch(batches.first.id),
+        isSetback: !after.leadsBatches,
       );
     }
   }
@@ -92,10 +103,12 @@ class StandingNews {
     for (final booking in _store.peek(bookingsProvider)) {
       if (booking.userId != after.id || booking.isCancelled) continue;
       for (final batch in _batches((batch) => batch.id == booking.batchId)) {
-        final body =
-            'Their ${counted(booking.heads, 'seat')} on ${_what(batch)} '
-            '${booking.heads == 1 ? 'stays' : 'stay'} booked. They can still cancel, but not '
-            'write in the batch room.';
+        final body = batch.status == BatchStatus.onTrail
+            ? 'They are booked on ${_what(batch)}, which is under way. They can still send an SOS, '
+                  'but not write in the batch room.'
+            : 'Their ${counted(booking.heads, 'seat')} on ${_what(batch)} '
+                  '${booking.heads == 1 ? 'stays' : 'stay'} booked. They can still cancel, but not '
+                  'write in the batch room.';
         final title = '${after.name}’s account is paused';
         _send(batch.organiserId, title, body, Routes.editBatch(batch.id));
         if (batch.leaderId case final leaderId?) _send(leaderId, title, body, Routes.roster);
@@ -112,7 +125,14 @@ class StandingNews {
   String _what(Batch batch) =>
       '${_store.peek(trekByIdProvider(batch.trekId))?.name ?? 'a trek'}, ${shortDate(batch.start)}';
 
-  void _send(String to, String title, String body, String route) => _store
+  void _send(String to, String title, String body, String route, {bool isSetback = false}) => _store
       .peek(noticesProvider.notifier)
-      .send(to: to, kind: NoticeKind.batch, title: title, body: body, route: route);
+      .send(
+        to: to,
+        kind: NoticeKind.batch,
+        title: title,
+        body: body,
+        route: route,
+        isSetback: isSetback,
+      );
 }

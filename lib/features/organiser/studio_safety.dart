@@ -8,9 +8,9 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../data/catalog/safety_data.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
 import 'studio_check.dart';
-import 'studio_draft.dart';
 import 'studio_facts.dart';
 import 'studio_parts.dart';
 

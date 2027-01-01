@@ -30,6 +30,8 @@ class _RoomComposerState extends ConsumerState<RoomComposer> {
   /// Still there after a look at the pass or the packing list.
   late final _text = KeptWords(ref.read(unsentProvider.notifier), 'room/${widget.batchId}');
 
+  static const _edge = 18.0;
+
   bool get _blank => _text.text.trim().isEmpty;
 
   @override
@@ -79,28 +81,33 @@ class _RoomComposerState extends ConsumerState<RoomComposer> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _text,
-                    minLines: 1,
-                    maxLines: 4,
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    inputFormatters: [LengthLimitingTextInputFormatter(500)],
-                    style: Type.body.ink(context),
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'Write to the group',
-                      hintMaxLines: 1,
-                      filled: true,
-                      fillColor: c.sunken,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      enabledBorder: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(25)),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: const BorderRadius.all(Radius.circular(25)),
-                        borderSide: BorderSide(color: c.ink, width: 1.4),
+                  child: LayoutBuilder(
+                    builder: (context, box) => TextField(
+                      controller: _text,
+                      minLines: 1,
+                      maxLines: 4,
+                      keyboardType: TextInputType.multiline,
+                      textCapitalization: TextCapitalization.sentences,
+                      inputFormatters: [LengthLimitingTextInputFormatter(500)],
+                      style: Type.body.ink(context),
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: const ['Write to the group', 'Write here'].firstWhere(
+                          (hint) => Type.body.fitsOnALine(context, hint, box.maxWidth - 2 * _edge),
+                          orElse: () => 'Write',
+                        ),
+                        hintMaxLines: 1,
+                        filled: true,
+                        fillColor: c.sunken,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: _edge, vertical: 12),
+                        enabledBorder: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(25)),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: const BorderRadius.all(Radius.circular(25)),
+                          borderSide: BorderSide(color: c.ink, width: 1.4),
+                        ),
                       ),
                     ),
                   ),

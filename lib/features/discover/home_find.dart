@@ -73,10 +73,12 @@ class DepartureRow extends StatelessWidget {
     final facts = '${Format.days(trek.days)}, ${Format.inr(date.batch.priceInr)}';
     final left = Tag(seats, tone: few ? Tone.warn : Tone.plain);
     final isBelow = hasLargeLetters(context);
+    final warning = (shutNote(trek) ?? avalancheNote(trek, date.batch.start.month))?.text;
     return Pressable(
       onTap: () => context.push(Routes.trek(trek.id)),
       depth: .012,
-      label: '${Format.day(date.batch.start)}, ${trek.name}, $facts, $seats',
+      label:
+          '${Format.day(date.batch.start)}, ${trek.name}, ${[?warning, facts, seats].join(', ')}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 13),
         child: Row(
@@ -109,6 +111,7 @@ class DepartureRow extends StatelessWidget {
                   SnugText(trek.name, lines: isBelow ? null : 1, style: Type.heading.ink(context)),
                   const SizedBox(height: 2),
                   Text(facts, style: Type.small.soft(context)),
+                  if (warning != null) Text(warning, style: Type.smallStrong.tint(c.warn)),
                   if (isBelow) ...[const SizedBox(height: 7), left],
                 ],
               ),

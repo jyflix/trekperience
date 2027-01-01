@@ -1,11 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../core/scenery/scene_spec.dart';
-import '../../data/store/session.dart';
-import '../../domain/domain.dart';
+import '../json.dart';
+import '../models/trek.dart';
 import 'studio_day.dart';
 import 'studio_scene.dart';
 
@@ -15,7 +13,6 @@ typedef LatLng = ({double lat, double lng});
 
 /// A trek while it is being written. Anything may still be missing, which is
 /// why this is not a [Trek]; [toTrek] makes one once nothing is.
-@immutable
 class StudioDraft {
   const StudioDraft({
     this.trekId,
@@ -100,6 +97,101 @@ class StudioDraft {
     seen: {...StudioStep.values},
   );
 
+  factory StudioDraft.fromJson(Json j) {
+    LatLng? place(String key) => switch (j.object(key)) {
+      final at? => (lat: at.real('lat'), lng: at.real('lng')),
+      null => null,
+    };
+    final days = j.objects('days', StudioDay.fromJson), highlights = j.texts('highlights');
+    final step = enumNamed(StudioStep.values, j['step'], StudioStep.where);
+    return StudioDraft(
+      trekId: j.textOrNull('trekId'),
+      name: j.text('name'),
+      devanagari: j.text('devanagari'),
+      state: j.text('state'),
+      region: enumOrNull(TrekRegion.values, j['region']),
+      district: j.text('district'),
+      gettingThere: j.text('gettingThere'),
+      baseName: j.text('baseName'),
+      baseAltitudeM: j.wholeOrNull('baseAltitudeM'),
+      baseAt: place('baseAt'),
+      highAt: place('highAt'),
+      days: days.isEmpty ? const [StudioDay(key: 1)] : days,
+      best: {...j.wholes('best')},
+      avoid: {...j.wholes('avoid')},
+      nightTempC: j.whole('nightTempC', 5),
+      difficulty: enumNamed(Difficulty.values, j['difficulty'], Difficulty.moderate),
+      beginnerFriendly: j.flag('beginnerFriendly'),
+      access: enumNamed(Access.values, j['access'], Access.open),
+      accessNote: j.text('accessNote'),
+      permits: j.objects('permits', Permit.fromJson),
+      safetyNote: j.text('safetyNote'),
+      signal: j.text('signal'),
+      water: j.text('water'),
+      sources: j.text('sources'),
+      checkedOn: DateTime.tryParse(j.text('checkedOn')),
+      tagline: j.text('tagline'),
+      story: j.text('story'),
+      highlights: highlights.isEmpty ? const ['', '', ''] : highlights,
+      flora: j.text('flora'),
+      fauna: j.text('fauna'),
+      ownScene: switch (j.object('ownScene')) {
+        final scene? => SceneSpec.fromJson(scene),
+        null => null,
+      },
+      seed: j.whole('seed', 41),
+      priceInr: j.wholeOrNull('priceInr'),
+      note: j.text('note'),
+      step: step,
+      seen: {for (final page in j.texts('seen')) ?enumOrNull(StudioStep.values, page), step},
+    );
+  }
+
+  Json toJson() {
+    Json? place(LatLng? at) => at == null ? null : {'lat': at.lat, 'lng': at.lng};
+    return {
+      'trekId': trekId,
+      'name': name,
+      'devanagari': devanagari,
+      'state': state,
+      'region': region?.name,
+      'district': district,
+      'gettingThere': gettingThere,
+      'baseName': baseName,
+      'baseAltitudeM': baseAltitudeM,
+      'baseAt': place(baseAt),
+      'highAt': place(highAt),
+      'days': [for (final day in days) day.toJson()],
+      'best': [...best]..sort(),
+      'avoid': [...avoid]..sort(),
+      'nightTempC': nightTempC,
+      'difficulty': difficulty.name,
+      'beginnerFriendly': beginnerFriendly,
+      'access': access.name,
+      'accessNote': accessNote,
+      'permits': [for (final permit in permits) permit.toJson()],
+      'safetyNote': safetyNote,
+      'signal': signal,
+      'water': water,
+      'sources': sources,
+      'checkedOn': switch (checkedOn) {
+        final day? => writeDate(day),
+        null => null,
+      },
+      'tagline': tagline,
+      'story': story,
+      'highlights': highlights,
+      'flora': flora,
+      'fauna': fauna,
+      'ownScene': ownScene?.toJson(),
+      'seed': seed,
+      'priceInr': priceInr,
+      'note': note,
+      'step': step.name,
+      'seen': [for (final page in seen) page.name],
+    };
+  }
+
   final String? trekId;
   final String name, devanagari, state, district, gettingThere, baseName;
   final TrekRegion? region;
@@ -141,9 +233,18 @@ class StudioDraft {
   /// Pages that have been looked at. Only those point out what is missing.
   final Set<StudioStep> seen;
 
-  /// Whether there is anything that would be a pity to lose.
-  bool get isBlank =>
-      name.trim().isEmpty && state.isEmpty && baseName.trim().isEmpty && baseAltitudeM == null;
+  /// Whether nothing has been written yet.
+  bool get isBlank => saysTheSameAs(const StudioDraft());
+
+  /// Whether both would send the same trek with the same words. Which pages
+  /// somebody has been to does not count.
+  bool saysTheSameAs(StudioDraft other) => _words == other._words;
+
+  String get _words =>
+      jsonEncode(toJson()..removeWhere((key, _) => key == 'step' || key == 'seen'));
+
+  /// What to call it in the middle of a sentence, before it has a name too.
+  String get calledSoFar => name.trim().isEmpty ? 'your draft' : name.trim();
 
   /// What the world looks like: chosen by hand, or read out of the facts.
   SceneSpec get scene => ownScene ?? sceneFrom(this);
@@ -421,34 +522,4 @@ AmsRisk amsRiskOf(StudioDraft draft) {
     _ when high >= _lowFrom || sleeps >= _lowFrom => AmsRisk.low,
     _ => AmsRisk.none,
   };
-}
-
-/// Lives as long as the app is open, so that the studio can be left to look
-/// something up.
-final studioDraftProvider = NotifierProvider<StudioDraftNotifier, StudioDraft>(
-  StudioDraftNotifier.new,
-);
-
-class StudioDraftNotifier extends Notifier<StudioDraft> {
-  @override
-  StudioDraft build() {
-    // Nobody finds somebody else's half-written trek.
-    ref.watch(sessionProvider.select((session) => session.userId));
-    return const StudioDraft();
-  }
-
-  void change(StudioDraft Function(StudioDraft draft) next) => state = next(state);
-
-  void go(StudioStep step) => state = state.copyWith(step: step, seen: {...state.seen, step});
-
-  void day(int key, StudioDay Function(StudioDay day) next) => state = state.copyWith(
-    days: [for (final day in state.days) day.key == key ? next(day) : day],
-  );
-
-  /// Opens a listing that was turned down, to put right what was wrong.
-  void reopen(Trek trek) => state = StudioDraft.of(trek);
-
-  void put(StudioDraft draft) => state = draft;
-
-  void clear() => state = const StudioDraft();
 }

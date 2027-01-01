@@ -11,6 +11,7 @@ import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/clock.dart';
+import 'package:trekperience/data/store/headcounts.dart';
 import 'package:trekperience/data/store/health.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/notices.dart';
@@ -332,23 +333,59 @@ void main() {
       expect(find.textContaining(booking.leadName), findsWidgets);
     });
 
-    for (final (day, said) in [
-      (15, 'Starts today.'),
-      (16, 'Began yesterday.'),
-      (18, 'Began 3 days ago.'),
-    ]) {
-      testWidgets('the next one says that it began, on the $day', (tester) async {
-        await late(tester, const Scaffold(body: LeaderTodayScreen()), DateTime(2027, 1, day, 8));
-        final row = find.byType(ComingBatch).hitTestable();
-        await tester.scrollUntilVisible(
-          find.textContaining(said),
-          200,
-          scrollable: find.byType(Scrollable).hitTestable().first,
-        );
-        expect(find.descendant(of: row, matching: find.textContaining('-')), findsNothing);
-        expect(find.descendant(of: row, matching: find.text('days')), findsNothing);
-      });
-    }
+    testWidgets('home is about the one that starts today, and the old one can be closed', (
+      tester,
+    ) async {
+      final read = await late(
+        tester,
+        const Scaffold(body: LeaderTodayScreen()),
+        DateTime(2027, 1, 15, 8),
+      );
+      expect(read.read(currentBatchProvider)!.id, _next);
+      expect(find.text('Check people in'), findsWidgets);
+      await _reach(tester, find.text('Still to close').hitTestable());
+      await _tap(tester, find.textContaining('Over, and not closed yet.').hitTestable());
+      await tester.drag(find.byType(SlideToConfirm), const Offset(400, 0));
+      await letSettle(tester, 2);
+      expect(read.read(batchByIdProvider(_out))!.status, BatchStatus.completed);
+      expect(find.text('Still to close'), findsNothing);
+      expect(read.read(currentBatchProvider)!.id, _next);
+    });
+
+    testWidgets('but whoever is missing on the old one still comes first', (tester) async {
+      final read = await late(
+        tester,
+        const Scaffold(body: LeaderTodayScreen()),
+        DateTime(2027, 1, 16, 8),
+      );
+      final people = [
+        for (final entry in read.read(rosterProvider(_out)))
+          if (entry.checkedIn) entry.participant.id,
+      ];
+      read.read(headcountsProvider.notifier).record(batchId: _out, here: {...people.skip(1)});
+      await letSettle(tester);
+      expect(read.read(currentBatchProvider)!.id, _out);
+      expect(read.read(scannedBatchProvider)!.id, _next);
+      expect(find.text('Open the count'), findsOneWidget);
+      final row = find.byType(ComingBatch).hitTestable();
+      await _reach(tester, find.textContaining('Began yesterday.'));
+      expect(find.descendant(of: row, matching: find.textContaining('-')), findsNothing);
+      expect(find.descendant(of: row, matching: find.text('days')), findsNothing);
+    });
+
+    testWidgets('a call from it is answered before anything of today', (tester) async {
+      final read = await late(
+        tester,
+        const Scaffold(body: LeaderTodayScreen()),
+        DateTime(2027, 1, 15, 8),
+      );
+      read.read(sessionProvider.notifier).signInAs('u-vikram');
+      read.read(incidentsProvider.notifier).raise(kind: IncidentKind.sos);
+      read.read(sessionProvider.notifier).signInAs(_stanzin);
+      await letSettle(tester);
+      expect(read.read(currentBatchProvider)!.id, _next);
+      expect(find.text('Answer Vikram'), findsOneWidget);
+    });
   });
 
   testWidgets('a phone number closes with the trek', (tester) async {

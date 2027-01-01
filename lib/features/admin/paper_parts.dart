@@ -128,7 +128,7 @@ class PaperHistory extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final record = ref.watch(personRecordProvider(userId));
     final figures = [
-      (record.walked.length, record.walked.length == 1 ? 'trek walked' : 'treks walked'),
+      (record.walked, record.walked == 1 ? 'trek walked' : 'treks walked'),
       if (record.led.isNotEmpty)
         (record.led.length, record.led.length == 1 ? 'batch led' : 'batches led'),
       (record.posts, record.posts == 1 ? 'post' : 'posts'),

@@ -131,13 +131,14 @@ void main() {
     await hand.sees('Farida');
     await hand.back();
 
-    // The trek before was never closed. Then off they go, without the others.
+    // Off they go, without the others. The trek before was never closed.
     await hand.tap('Home');
-    await hand.tap('Everyone is down');
-    await hand.slide();
     await hand.tap('Start with the 2 who are here');
     await hand.slide();
     await hand.sees('Day 1 on Brahmatal');
+    await hand.tap('Over, and not closed yet');
+    await hand.slide();
+    await hand.doesNotSee('Still to close');
 
     await _comeBack(hand);
     await hand.sees('Day 1 of 5');

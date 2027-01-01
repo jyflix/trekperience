@@ -35,7 +35,8 @@ class SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final said = shortHint == null || _fits(context, hint, box.maxWidth - _lens - 12)
+      final said =
+          shortHint == null || Type.body.fitsOnALine(context, hint, box.maxWidth - _lens - 12)
           ? hint
           : shortHint!;
       return ValueListenableBuilder(
@@ -76,16 +77,4 @@ class SearchField extends StatelessWidget {
       );
     },
   );
-
-  static bool _fits(BuildContext context, String hint, double room) {
-    final painter = TextPainter(
-      text: TextSpan(text: hint, style: Type.body.asThePhoneHasIt(context)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final fits = painter.width <= room;
-    painter.dispose();
-    return fits;
-  }
 }

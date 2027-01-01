@@ -41,6 +41,15 @@ void main() {
     expect(gearFor(trekOf('kalsubai'), 1).where((item) => item.comfortC != null), isEmpty);
   });
 
+  test('unless the batch stays out for the night', () {
+    final fort = trekOf('kalsubai');
+    final bag = gearFor(fort, 1, days: 2).singleWhere((item) => item.comfortC != null);
+    expect(bag.comfortC, lessThanOrEqualTo(coldestNight(fort, 1)));
+    expect(rentableFor(fort, 1, days: 2).map((item) => item.id), contains(bag.id));
+    expect(gearMovedTo(fort, 1, {bag.id}, days: 2), {bag.id});
+    expect(gearMovedTo(fort, 1, {bag.id}), isEmpty);
+  });
+
   test('the bag somebody rented before there were others is still the same bag', () {
     final old = gearCatalog.singleWhere((item) => item.id == 'sleeping-bag');
     expect((old.comfortC, old.rentPerDayInr), (0, 90));

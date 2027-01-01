@@ -19,6 +19,12 @@ final tripByIdProvider = Provider.family<Trip?, String>((ref, bookingId) {
   return Trip(booking: booking, batch: batch, trek: trek);
 });
 
+/// The name the organiser of [trip] sells under.
+String organiserOf(WidgetRef ref, Trip trip) {
+  final organiser = ref.watch(userByIdProvider(trip.batch.organiserId));
+  return organiser?.company ?? organiser?.name ?? 'the organiser';
+}
+
 /// What the signed-in person wrote down about a trip, if they walked it.
 final logOfTripProvider = Provider.family<TrekLog?, String>((ref, bookingId) {
   final trip = ref.watch(tripByIdProvider(bookingId));

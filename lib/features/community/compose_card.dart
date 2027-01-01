@@ -221,7 +221,7 @@ class ComposeCard extends ConsumerWidget {
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
-            hint: ExcludeSemantics(child: Text(hint, maxLines: 3, style: style.faint(context))),
+            hint: ExcludeSemantics(child: Text(hint, maxLines: 3, style: style.soft(context))),
           ),
         ),
       ),

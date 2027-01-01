@@ -63,7 +63,9 @@ class _EndingsState extends State<_Endings> {
         const SizedBox(height: 10),
         _Option(
           title: simulated ? 'Turn back here' : 'We turned back',
-          detail: 'A good decision. What you walked and climbed counts all the same.',
+          detail: simulated
+              ? 'See the story as far as you came.'
+              : 'A good decision. What you walked and climbed counts all the same.',
           icon: Icons.u_turn_left_rounded,
           onTap: () => _choose(Ending.turnedBack),
         ),

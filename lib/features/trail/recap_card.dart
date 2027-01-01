@@ -7,6 +7,7 @@ import '../../common/outside.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/scenery/diorama.dart';
+import '../../core/scenery/light.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -142,6 +143,7 @@ class WalkCard extends ConsumerWidget {
     final log = story.log;
     final ink = SceneMoment.inkAt(story, story.startHour);
     final trek = story.trek;
+    final scene = trek?.scene ?? EmptyState.quiet;
     const dark = Color(0xFF0E1D26);
     return MediaQuery.withNoTextScaling(
       child: SizedBox.fromSize(
@@ -149,7 +151,7 @@ class WalkCard extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Diorama(scene: trek?.scene ?? EmptyState.quiet, hour: story.startHour, alive: false),
+            Diorama(scene: scene, hour: story.startHour, alive: false),
             CustomPaint(painter: _CardPainter(story.climb)),
             Positioned(
               left: 20,
@@ -162,23 +164,26 @@ class WalkCard extends ConsumerWidget {
                       ? const [Shadow(color: Color(0x66071219), blurRadius: 12)]
                       : null,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      log.simulated
-                          ? 'Simulated walk, ${Format.date(log.startedAt)}'
-                          : Format.date(log.startedAt),
-                      style: Type.smallStrong,
-                    ),
-                    Text(
-                      story.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Type.display,
-                    ),
-                    if (trek != null) Text(trek.devanagari, style: Type.hindi(16)),
-                  ],
+                child: CustomPaint(
+                  painter: QuietSky(Light.at(story.startHour, scene.air).skyTop, ink, fade: 60),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        log.simulated
+                            ? 'Simulated walk, ${Format.date(log.startedAt)}'
+                            : Format.date(log.startedAt),
+                        style: Type.smallStrong,
+                      ),
+                      Text(
+                        story.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.display,
+                      ),
+                      if (trek != null) Text(trek.devanagari, style: Type.hindi(16)),
+                    ],
+                  ),
                 ),
               ),
             ),

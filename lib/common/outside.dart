@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -30,12 +31,19 @@ abstract final class Outside {
     if (isSampleNumber(number)) return _cannotRing(context);
     return _open(
       context,
-      Uri.parse(
-        'sms:${number.replaceAll(RegExp(r'[^\d+]'), '')}?body=${Uri.encodeComponent(body)}',
-      ),
-      'This device cannot send messages. The number is $number.',
+      smsLink(number, body),
+      'This device cannot send messages.${number.isEmpty ? '' : ' The number is $number.'}',
     );
   }
+
+  /// Opens a message to [number] with [body] typed in. iPhones only take the
+  /// text after an ampersand. Apple promises none of it, so whatever matters
+  /// must be there to copy as well.
+  @visibleForTesting
+  static Uri smsLink(String number, String body) => Uri.parse(
+    'sms:${number.replaceAll(RegExp(r'[^\d+]'), '')}'
+    '${defaultTargetPlatform == TargetPlatform.iOS ? '&' : '?'}body=${Uri.encodeComponent(body)}',
+  );
 
   static void _cannotRing(BuildContext context) =>
       showToast(context, '$sampleNumberNote.', icon: Icons.phone_disabled_outlined);

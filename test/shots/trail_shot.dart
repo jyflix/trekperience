@@ -80,7 +80,7 @@ class _ScriptedGps implements PositionSource {
   void say(Fix fix) => _out.add(fix);
 
   @override
-  Future<GpsTrouble?> prepare() async => trouble;
+  Future<GpsTrouble?> prepare({bool toRecord = false}) async => trouble;
 
   @override
   Stream<Fix> watch({required String title, required String text}) => _out.stream;

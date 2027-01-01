@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,9 +16,12 @@ import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/revenue.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/studio_draft.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
+import 'package:trekperience/domain/json.dart';
+import 'package:trekperience/domain/studio/studio_scene.dart';
 import 'package:trekperience/features/organiser/assign_leaders_screen.dart';
 import 'package:trekperience/features/organiser/assign_row.dart';
 import 'package:trekperience/features/organiser/batch_editor_screen.dart';
@@ -35,9 +39,7 @@ import 'package:trekperience/features/organiser/payout_lines.dart';
 import 'package:trekperience/features/organiser/payout_row.dart';
 import 'package:trekperience/features/organiser/payouts_screen.dart';
 import 'package:trekperience/features/organiser/studio_check.dart';
-import 'package:trekperience/features/organiser/studio_draft.dart';
 import 'package:trekperience/features/organiser/studio_map.dart';
-import 'package:trekperience/features/organiser/studio_scene.dart';
 import 'package:trekperience/features/organiser/trek_studio_screen.dart';
 
 import '../support/app.dart';
@@ -375,10 +377,11 @@ void main() {
       await _show(tester, const Scaffold());
       await _show(tester, const TrekStudioScreen());
       expect(find.text('Half a Trek'), findsWidgets);
-      app
-        ..handTo(_zoya)
-        ..handTo(_meera);
+      // Nobody else finds it, and it is still there for whoever wrote it.
+      app.handTo(_zoya);
       expect(app.read(studioDraftProvider).isBlank, isTrue);
+      app.handTo(_meera);
+      expect(app.read(studioDraftProvider).name, 'Half a Trek');
     });
 
     testWidgets('the button leads to the first thing that is missing', (tester) async {
@@ -519,6 +522,25 @@ void main() {
           expect(km[i], greaterThan(km[i - 1]), reason: trek.name);
         }
       }
+    });
+
+    test('a draft reads back as it was written', () {
+      for (final draft in [
+        const StudioDraft(),
+        _whole.copyWith(
+          highAt: () => (lat: 31.1, lng: 78.2),
+          permits: const [Permit(name: 'Forest permit', where: 'Sankri')],
+          ownScene: () => _whole.scene,
+          step: StudioStep.words,
+          seen: {StudioStep.where, StudioStep.words},
+        ),
+        for (final trek in catalogTreks) StudioDraft.of(trek),
+      ]) {
+        final again = StudioDraft.fromJson(jsonDecode(jsonEncode(draft.toJson())) as Json);
+        expect(again.toJson(), draft.toJson(), reason: draft.name);
+        expect(jsonEncode(again.toTrek().toJson()), jsonEncode(draft.toTrek().toJson()));
+      }
+      expect(StudioDraft.fromJson(const {}).isBlank, isTrue);
     });
 
     test('reads coordinates as maps apps write them', () {

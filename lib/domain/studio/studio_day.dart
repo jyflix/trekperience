@@ -1,6 +1,5 @@
-import 'package:flutter/foundation.dart';
-
-import '../../domain/domain.dart';
+import '../json.dart';
+import '../models/trek.dart';
 
 /// The pages of the studio, in the order they are offered. Any can be opened
 /// at any time.
@@ -20,7 +19,6 @@ enum StudioStep {
 }
 
 /// The highest point of a day, when it is higher than where the day ends.
-@immutable
 class StudioTop {
   const StudioTop({this.name = '', this.altitudeM, this.kind = WaypointKind.summit});
 
@@ -33,11 +31,18 @@ class StudioTop {
     altitudeM: altitudeM == null ? this.altitudeM : altitudeM(),
     kind: kind ?? this.kind,
   );
+
+  Json toJson() => {'name': name, 'altitudeM': altitudeM, 'kind': kind.name};
+
+  factory StudioTop.fromJson(Json j) => StudioTop(
+    name: j.text('name'),
+    altitudeM: j.wholeOrNull('altitudeM'),
+    kind: enumNamed(WaypointKind.values, j['kind'], WaypointKind.summit),
+  );
 }
 
 /// One day as an organiser would tell it: where you end up, how far, how long,
 /// how high. Where it starts is where the day before ended.
-@immutable
 class StudioDay {
   const StudioDay({
     required this.key,
@@ -79,5 +84,30 @@ class StudioDay {
     altitudeM: altitudeM == null ? this.altitudeM : altitudeM(),
     top: top == null ? this.top : top(),
     note: note ?? this.note,
+  );
+
+  Json toJson() => {
+    'key': key,
+    'byRoad': byRoad,
+    'place': place,
+    'km': km,
+    'hours': hours,
+    'altitudeM': altitudeM,
+    'top': top?.toJson(),
+    'note': note,
+  };
+
+  factory StudioDay.fromJson(Json j) => StudioDay(
+    key: j.whole('key', 1),
+    byRoad: j.flag('byRoad'),
+    place: j.text('place'),
+    km: j.realOrNull('km'),
+    hours: j.realOrNull('hours'),
+    altitudeM: j.wholeOrNull('altitudeM'),
+    top: switch (j.object('top')) {
+      final top? => StudioTop.fromJson(top),
+      null => null,
+    },
+    note: j.text('note'),
   );
 }

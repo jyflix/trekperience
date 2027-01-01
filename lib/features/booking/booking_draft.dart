@@ -104,7 +104,7 @@ class BookingDraftNotifier extends Notifier<BookingDraft> {
     state = state.copyWith(batchId: id, sureOfNames: state.sureOfNames && id == state.batchId);
     final wanted = {...state.extras.gearIds, ...state.leftOut};
     if (batch == null || trek == null || wanted.isEmpty) return;
-    final gear = gearMovedTo(trek, batch.start.month, wanted);
+    final gear = gearMovedTo(trek, batch.start.month, wanted, days: batch.days);
     state = state.copyWith(
       extras: state.extras.copyWith(gearIds: gear),
       leftOut: gearLeftOut(wanted, gear),

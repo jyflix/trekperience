@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/longest_walk.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -243,7 +244,7 @@ class _Readiness extends ConsumerWidget {
     if (me == null) return const SizedBox();
     final c = context.palette;
     final score = ReadinessScore.forTrek(me, trek);
-    final weakest = score.parts.reduce((a, b) => b.score < a.score ? b : a);
+    final hint = ref.heightsIn(score.parts.reduce((a, b) => b.score < a.score ? b : a).hint);
     final weeks = wholeWeeks(ref.watch(todayProvider).daysUntil(batch.start));
     final tooSoon = !score.isReady && weeks < score.weeksToReady;
     final isGuess = me.fitness.longestWalkKm == 0;
@@ -255,7 +256,7 @@ class _Readiness extends ConsumerWidget {
               ref.watch(seatsLeftProvider(other.id)) > 0,
         );
     final time = score.isReady
-        ? weakest.hint
+        ? hint
         : 'About ${Format.plural(score.weeksToReady, 'week', 'weeks')} of training would get you '
               'there. ${weeks == 0 ? 'These dates are days away.' : 'You have $weeks.'}';
     return Column(
@@ -269,7 +270,7 @@ class _Readiness extends ConsumerWidget {
           focusRadius: Corners.cardAll,
           label:
               '${score.label}, ${score.score} of 100 for ${trek.name}. '
-              '${isGuess ? weakest.hint : '$time Opens your training.'}',
+              '${isGuess ? hint : '$time Opens your training.'}',
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: c.surface, borderRadius: Corners.cardAll),
@@ -296,7 +297,7 @@ class _Readiness extends ConsumerWidget {
                       Text(time, style: Type.small.soft(context)),
                       if (!score.isReady) ...[
                         const SizedBox(height: 6),
-                        Text(weakest.hint, style: Type.small.soft(context)),
+                        Text(hint, style: Type.small.soft(context)),
                       ],
                     ],
                   ),

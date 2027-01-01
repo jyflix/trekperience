@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/data/catalog/treks_data.dart';
+import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/clock.dart';
@@ -11,6 +13,9 @@ import 'package:trekperience/data/store/health.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/roster.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/users.dart';
+import 'package:trekperience/data/weather/weather.dart';
+import 'package:trekperience/data/weather/weather_provider.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/leader/field_screen.dart';
 import 'package:trekperience/features/leader/headcount_screen.dart';
@@ -23,6 +28,7 @@ import 'package:trekperience/features/leader/reading_stone.dart';
 import 'package:trekperience/features/leader/roster_screen.dart';
 import 'package:trekperience/features/leader/scan_desk.dart';
 import 'package:trekperience/features/leader/scan_screen.dart';
+import 'package:trekperience/features/leader/today_parts.dart';
 
 import '../support/whole_app.dart';
 
@@ -32,6 +38,17 @@ const _stanzin = 'u-stanzin';
 const _out = 'ba-brahmatal-20270108';
 const _group = ['Aditya', 'Debjani', 'Harpreet', 'Karthik', 'Lakshmi', 'Sourav', 'Vikram'];
 final _evening = DateTime(2027, 1, 9, 18, 10);
+final _fair = WeatherDay(
+  date: DateTime(2027, 1, 9),
+  kind: WeatherKind.clear,
+  minC: -4,
+  maxC: 6,
+  rainPct: 10,
+  windKmh: 8,
+  uv: 5,
+  sunrise: DateTime(2027, 1, 9, 7, 2),
+  sunset: DateTime(2027, 1, 9, 17, 31),
+);
 
 void main() {
   setUpAll(loadFonts);
@@ -335,6 +352,36 @@ void main() {
     });
   });
 
+  group('a leader who is paused while out', () {
+    Future<void> see(WidgetTester tester, Widget page, String tab) async {
+      final read = await pumpScreen(tester, page, as: DemoAccounts.admin, tab: tab);
+      read.read(usersProvider.notifier).setSuspended(_stanzin, true, reason: 'A trial');
+      read.read(sessionProvider.notifier)
+        ..signOut()
+        ..signInAs(_stanzin);
+      await letSettle(tester);
+    }
+
+    for (final (name, page, tab) in const [
+      ('home', LeaderTodayScreen(), Routes.home),
+      ('the roster', RosterScreen(), Routes.roster),
+      ('the field tab', FieldScreen(), Routes.field),
+    ]) {
+      testWidgets('reads on $name who to call, and not that nobody is there', (tester) async {
+        await see(tester, page, tab);
+        expect(find.text('Your account is paused'), findsOneWidget);
+        expect(find.text('Your group still needs you'), findsOneWidget);
+        expect(find.textContaining('Organiser, '), findsOneWidget);
+        expect(find.textContaining(RegExp('Nobody|are here|not checked in|Scan')), findsNothing);
+      });
+    }
+
+    testWidgets('can still raise an incident', (tester) async {
+      await see(tester, const FieldScreen(), Routes.field);
+      expect(find.text('Raise an incident'), findsOneWidget);
+    });
+  });
+
   group('who may see what', () {
     testWidgets("another leader's people stay closed", (tester) async {
       for (final screen in const [
@@ -402,6 +449,36 @@ void main() {
       await letSettle(tester, 1);
       expect(find.text('Aditya missing at 7:40 am'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Headcount.*, due now')), findsOneWidget);
+    });
+
+    testWidgets('fair weather is not called good to go where avalanches come down', (tester) async {
+      for (final (id, words) in [
+        ('brahmatal', 'Fair weather'),
+        ('rajmachi', 'Weather: good to go'),
+      ]) {
+        await pumpScreen(
+          tester,
+          Material(
+            child: WeatherLine(catalogTreks.firstWhere((trek) => trek.id == id), now: testNow),
+          ),
+          as: _stanzin,
+          overrides: [
+            weatherProvider(id).overrideWith(
+              (ref) async => WeatherReport(
+                now: _fair.at(testNow),
+                days: [_fair],
+                source: WeatherSource.live,
+                fetchedAt: testNow,
+              ),
+            ),
+          ],
+        );
+        expect(find.text(words), findsOneWidget);
+        expect(
+          find.textContaining('There is avalanche danger.'),
+          id == 'brahmatal' ? findsOneWidget : findsNothing,
+        );
+      }
     });
 
     testWidgets('protocols open without anything else', (tester) async {

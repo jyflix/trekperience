@@ -10,10 +10,12 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/store/studio_draft.dart';
+import '../../data/store/treks.dart';
+import '../../domain/domain.dart';
 import 'catalogue_entries.dart';
 import 'catalogue_facts.dart';
 import 'catalogue_rail.dart';
-import 'studio_draft.dart';
 
 /// The organiser's own treks: those they listed and those they run.
 class CatalogueScreen extends ConsumerStatefulWidget {
@@ -73,13 +75,13 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   @override
   Widget build(BuildContext context) {
     final entries = ref.watch(catalogueProvider);
-    final draft = ref.watch(studioDraftProvider);
-    final draftName = draft.isBlank
-        ? null
-        : draft.name.trim().isEmpty
-        ? 'your draft'
-        : draft.name.trim();
-    void write() => context.push(Routes.studio);
+    final draft = ref.watch(waitingDraftProvider);
+    final draftName = draft?.calledSoFar;
+    void write() {
+      ref.read(studioDraftProvider.notifier).makeRoom();
+      context.push(Routes.studio);
+    }
+
     void writeNew() => draftName == null ? write() : _askForNew(draftName);
 
     if (entries.isEmpty) return _Empty(draftName: draftName, onWrite: write);
@@ -128,32 +130,42 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           ),
         ),
       ],
-      children: [if (draftName != null) _Waiting(draftName, onTap: write)],
+      children: [if (draft != null) _Waiting(draft, onTap: write)],
     );
   }
 }
 
 /// What was left halfway, so that nobody has to remember it.
-class _Waiting extends StatelessWidget {
-  const _Waiting(this.name, {required this.onTap});
+class _Waiting extends ConsumerWidget {
+  const _Waiting(this.draft, {required this.onTap});
 
-  final String name;
+  final StudioDraft draft;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: RowGroup(
-      children: [
-        TrailRow(
-          icon: Icons.edit_note_rounded,
-          title: '${name[0].toUpperCase()}${name.substring(1)}',
-          detail: 'Not sent yet. Go on',
-          onTap: onTap,
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = draft.calledSoFar;
+    final listing = draft.trekId == null ? null : ref.watch(trekByIdProvider(draft.trekId!));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: RowGroup(
+        children: [
+          TrailRow(
+            icon: Icons.edit_note_rounded,
+            title: '${name[0].toUpperCase()}${name.substring(1)}',
+            detail: switch (listing?.status) {
+              null => 'Not sent yet. Go on',
+              TrekStatus.inReview || TrekStatus.rejected => 'Your changes are not sent yet. Go on',
+              // An admin said yes while it was being changed.
+              TrekStatus.live || TrekStatus.paused =>
+                'It was listed in the meantime, so these changes cannot be sent any more',
+            },
+            onTap: onTap,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Under the stone that has not been cut yet.

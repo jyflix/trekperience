@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/open_route.dart';
 import '../../common/weather_glyph.dart';
+import '../../common/weather_verdict.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -23,6 +24,7 @@ import '../../data/weather/weather_provider.dart';
 import '../../domain/domain.dart';
 import 'batch_turns.dart';
 import 'health_rounds.dart';
+import 'leader_batches.dart';
 import 'next_step.dart';
 import 'protocols.dart';
 import 'raise_sheet.dart';
@@ -44,7 +46,7 @@ class NextStepBlock extends ConsumerWidget {
         raiseLost(
           context,
           batch: batch,
-          people: [for (final entry in ref.read(missingProvider(batch.id))) entry.participant],
+          people: [for (final entry in ref.read(uncalledProvider(batch.id))) entry.participant],
           at: ref.read(batchHeadcountsProvider(batch.id)).first.at,
         );
       case (_, final route?):
@@ -169,11 +171,12 @@ class WeatherLine extends ConsumerWidget {
     final c = context.palette;
     final day = report.dayOn(now) ?? report.today;
     final window = trekWindow(report, trek, on: day);
+    final (:words, :verdict) = verdictInWords(report, trek, window, day: day);
     final range =
         '${Format.degrees(day.minC)} to ${Format.degrees(day.maxC)}, sunset ${Format.time(day.sunset)}.';
     // A usual January says nothing about today, so without a forecast there is
     // no verdict to give.
-    final (_, tone) = switch (window.verdict) {
+    final (_, tone) = switch (verdict) {
       _ when !report.isLive => Tone.plain,
       Verdict.good => Tone.good,
       Verdict.care => Tone.warn,
@@ -194,16 +197,23 @@ class WeatherLine extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    report.isLive
-                        ? 'Weather: ${window.verdict.label.toLowerCase()}'
-                        : 'No forecast yet',
+                    !report.isLive
+                        ? 'No forecast yet'
+                        : words.endsWith('weather')
+                        ? words
+                        : 'Weather: ${words.toLowerCase()}',
                     style: Type.heading.copyWith(color: report.isLive ? tone : c.ink),
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    report.isLive
-                        ? [range, ...window.reasons.take(2)].join(' ')
-                        : 'Usual for ${Format.month(now.month)}: $range',
+                    [
+                      if (avalancheAlert(trek, now.month)) 'There is avalanche danger.',
+                      if (report.isLive) ...[
+                        range,
+                        ...window.reasons.take(2),
+                      ] else
+                        'Usual for ${Format.month(now.month)}: $range',
+                    ].join(' '),
                     style: Type.body.ink(context),
                   ),
                   const SizedBox(height: 5),

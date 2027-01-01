@@ -37,6 +37,9 @@ class Fix {
   /// old it is.
   bool isCurrentAt(DateTime now) => ageAt(now) <= goesStaleAfter;
 
+  /// Good to half a kilometre or worse: enough to know the valley, and no more.
+  bool get isRough => accuracyM >= 500;
+
   /// How far from here the phone may be by [now], in metres: as vague as it was
   /// then, and as far as somebody walks since.
   double doubtAt(DateTime now) =>
@@ -71,8 +74,9 @@ enum GpsTrouble {
 
 /// Where positions come from: the phone's GPS, or a script in tests.
 abstract interface class PositionSource {
-  /// Asks for permission if it has to. Null when positions will come.
-  Future<GpsTrouble?> prepare();
+  /// Asks for permission if it has to. Null when positions will come. Before
+  /// a walk, [toRecord], it also asks whether its notice may be shown.
+  Future<GpsTrouble?> prepare({bool toRecord = false});
 
   /// Positions until cancelled, with the screen off as well. On Android
   /// [title] and [text] stand in the notification that keeps it alive.
@@ -101,7 +105,7 @@ class GeolocatorSource implements PositionSource {
   final DateTime Function() _clock;
 
   @override
-  Future<GpsTrouble?> prepare() async {
+  Future<GpsTrouble?> prepare({bool toRecord = false}) async {
     if (!await Geolocator.isLocationServiceEnabled()) return GpsTrouble.off;
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
@@ -121,8 +125,9 @@ class GeolocatorSource implements PositionSource {
       await Geolocator.requestPermission();
       if (await _isRough()) return GpsTrouble.rough;
     }
-    // Only now: Android drops a question that is asked during another one.
-    await Phone.askToNotify();
+    // Only now: Android drops a question that is asked during another one. And
+    // not for an SOS, where no second question may keep a position waiting.
+    if (toRecord) await Phone.askToNotify();
     return null;
   }
 

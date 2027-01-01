@@ -70,7 +70,7 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
     peek(noticesProvider.notifier).send(
       to: me.id,
       kind: NoticeKind.role,
-      title: 'You are Trail-ready',
+      title: 'You are trail-ready',
       body: 'Booking, live tracking and the campfire are open to you now.',
       route: Routes.explore,
     );
@@ -102,12 +102,11 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
     if (user.suspended == suspended) return;
     final why = reason.trim();
     final after = user.copyWith(suspended: suspended);
-    final today = now;
     final hasTrips = peek(bookingsProvider).any(
       (booking) =>
           booking.userId == userId &&
           booking.status == BookingStatus.confirmed &&
-          today.daysUntil(peek(batchByIdProvider(booking.batchId))?.start ?? today) >= 0,
+          peek(batchByIdProvider(booking.batchId))?.status == BatchStatus.open,
     );
     patch(userId, (_) => after);
     StandingNews(this, user, after).tell();
@@ -123,6 +122,7 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
         if (suspended && hasTrips) 'Trips you have booked stay booked, and you can cancel them.',
       ].join('\n'),
       route: Routes.you,
+      isSetback: suspended,
     );
     peek(auditProvider.notifier).record(
       '${suspended ? 'Suspended' : 'Reinstated'} ${user.name}${why.isEmpty ? '' : ': $why'}',

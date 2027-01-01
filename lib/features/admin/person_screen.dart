@@ -24,6 +24,7 @@ import 'person_stone.dart';
 import 'reason_sheet.dart';
 import 'role_sheet.dart';
 import 'role_words.dart';
+import 'stranded_batches.dart';
 
 /// One person: who they are, what they have done, and the two things an admin
 /// can do about it.
@@ -184,6 +185,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
               children: [
                 PersonBands(user),
                 PersonFigures(record),
+                StrandedBatches(user.id),
                 if (record.leadingLater.isNotEmpty || record.booked.isNotEmpty) ...[
                   const SectionTitle('Coming up'),
                   PersonAhead(record),

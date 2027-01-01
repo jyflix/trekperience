@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trekperience/app/role_arrival.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/core/ui/milestone.dart';
 import 'package:trekperience/data/store/json_store.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/users.dart';
@@ -94,5 +96,24 @@ void main() {
     await letSettle(tester, 3);
     expect(tester.getCenter(button), there);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('large letters leave room to read what happened before both buttons', (tester) async {
+    await pumpScreen(
+      tester,
+      const RoleArrivalScreen(trekId: 'double-decker-root-bridge'),
+      as: ananya,
+      size: const Size(320, 640),
+      textScale: 2,
+      still: true,
+    );
+    await letSettle(tester, 1);
+    expect(tester.getRect(find.byType(RoadStone)).top, greaterThanOrEqualTo(0));
+    final said = tester.getRect(find.text('Ananya, you are a member now'));
+    expect(said.bottom, lessThan(640 - 34));
+    expect(said.bottom, lessThan(tester.getRect(find.text('Book Double Decker Root Bridge')).top));
+    await tester.ensureVisible(find.text('Not now'));
+    await letSettle(tester, 1);
+    expect(find.text('Not now').hitTestable(), findsOne);
   });
 }

@@ -10,24 +10,29 @@ import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/core/ui/layout.dart';
 import 'package:trekperience/core/util/format.dart';
+import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/store/studio_draft.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/booking/pass_picture.dart';
 import 'package:trekperience/features/booking/pass_screen.dart';
 import 'package:trekperience/features/organiser/assign_leaders_screen.dart';
+import 'package:trekperience/features/organiser/batch_detail.dart';
 import 'package:trekperience/features/organiser/batch_editor_screen.dart';
 import 'package:trekperience/features/organiser/batch_form_parts.dart';
 import 'package:trekperience/features/organiser/batch_seed.dart';
 import 'package:trekperience/features/organiser/batch_sheet.dart';
 import 'package:trekperience/features/organiser/batches_screen.dart';
 import 'package:trekperience/features/organiser/catalogue_screen.dart';
+import 'package:trekperience/features/organiser/departures.dart';
+import 'package:trekperience/features/organiser/needs.dart';
+import 'package:trekperience/features/organiser/organiser_home_screen.dart';
 import 'package:trekperience/features/organiser/season_board.dart';
-import 'package:trekperience/features/organiser/studio_draft.dart';
 import 'package:trekperience/features/organiser/trek_studio_screen.dart';
 import 'package:trekperience/features/you/you_screen.dart';
 
@@ -322,6 +327,104 @@ void main() {
     expect(pushed.last, Routes.studio);
   });
 
+  testWidgets('a waiting draft has its name on You and on a first day too', (tester) async {
+    final app = await pumpScreen(tester, const _Stage(), as: _admin);
+    app.read(usersProvider.notifier).setRole('u-ishaan', Role.organiser);
+    app.handTo('u-ishaan');
+    await _show(tester, const OrganiserHomeScreen());
+    expect(_button('List a trek of your own'), findsOneWidget);
+    app.read(studioDraftProvider.notifier).change((d) => d.copyWith(name: 'Deoria Tal Loop'));
+    await letSettle(tester);
+    expect(_button('Go on with Deoria Tal Loop'), findsOneWidget);
+
+    await _show(tester, const YouScreen());
+    final row = find.byWidgetPredicate(
+      (w) => w is TrailRow && w.title == 'Go on with Deoria Tal Loop',
+    );
+    await tester.scrollUntilVisible(row, 300, scrollable: find.byType(Scrollable).first);
+    await _tap(tester, row);
+    expect(pushed.last, Routes.studio);
+    expect(app.read(studioDraftProvider).name, 'Deoria Tal Loop');
+  });
+
+  testWidgets('a listing that was only looked at is not in the way of a new one', (tester) async {
+    final app = await pumpScreen(tester, const _Stage(), as: _meera);
+    final listing = app.read(trekByIdProvider('phulara-ridge'))!;
+    app.read(studioDraftProvider.notifier).reopen(listing);
+    expect(app.read(waitingDraftProvider), isNull);
+    await _show(tester, const CatalogueScreen());
+    expect(find.textContaining('Go on'), findsNothing);
+    final plus = find.byWidgetPredicate((w) => w is RoundAction && w.label == 'List a new trek');
+    await _tap(tester, plus);
+    expect(pushed.last, Routes.studio);
+    expect(app.read(studioDraftProvider).isBlank, isTrue);
+  });
+
+  testWidgets('a listing with changes that were not sent waits, and says for what', (tester) async {
+    final app = await pumpScreen(tester, const _Stage(), as: _meera);
+    final listing = app.read(trekByIdProvider('phulara-ridge'))!;
+    app.read(studioDraftProvider.notifier)
+      ..reopen(listing)
+      ..change((d) => d.copyWith(water: 'None after the second camp'));
+    await _show(tester, const CatalogueScreen());
+    await tester.scrollUntilVisible(
+      find.text('Your changes are not sent yet. Go on'),
+      200,
+      scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical).first,
+    );
+    app.handTo(_admin);
+    app.read(approvalsProvider.notifier).decide('ap-phulara-ridge', true);
+    app.handTo(_meera);
+    await letSettle(tester);
+    expect(find.textContaining('cannot be sent any more'), findsOneWidget);
+  });
+
+  testWidgets('a trek that was paused offers no new date', (tester) async {
+    final app = await pumpScreen(tester, const _Stage(), as: _admin);
+    app.read(treksProvider.notifier).setPaused('brahmatal', true);
+    app.handTo(_meera);
+    app.read(batchSeedProvider.notifier).plant(trekId: 'brahmatal', around: testNow);
+    await _show(tester, const BatchEditorScreen());
+    expect(find.byType(TrekChoice), findsOneWidget);
+    // What was meant for this page does not turn up on the next one.
+    expect(app.read(batchSeedProvider).around, isNull);
+  });
+
+  testWidgets('a line about a batch on home leads to where it can be dealt with', (tester) async {
+    final app = await pumpScreen(tester, const _Stage(), as: _meera);
+    final ahead = app.read(departuresProvider).firstWhere((d) => d.isAhead).trek;
+    app.read(treksProvider.notifier).put(ahead.copyWith(access: Access.closed));
+    final need = app.read(needsProvider).firstWhere((need) => need.batchId != null);
+    await _show(tester, const OrganiserHomeScreen());
+    final row = find.byWidgetPredicate((w) => w is TrailRow && w.title == need.title).first;
+    await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    await _tap(tester, row);
+    expect(find.byType(BatchDetail), findsOneWidget);
+  });
+
+  testWidgets('a batch that was walked is only left to be closed', (tester) async {
+    final app = await pumpScreen(tester, const _Stage(), as: _meera);
+    final batch = app
+        .read(batchesProvider)
+        .firstWhere(
+          (b) => app.read(batchBookingsProvider(b.id)).any((it) => it.checkedInIds.isNotEmpty),
+        );
+    // Nobody pressed the button on the morning it left.
+    final asIfOpen = batch.copyWith(
+      status: BatchStatus.open,
+      start: testNow.subtract(Duration(days: batch.days + 1)),
+      leaderId: batch.leaderId,
+    );
+    app.read(batchesProvider.notifier).state = [
+      for (final other in app.read(batchesProvider)) other.id == batch.id ? asIfOpen : other,
+    ];
+    final need = app.read(needsProvider).firstWhere((need) => need.batchId == batch.id);
+    expect(need.title, endsWith('back?'));
+    await _show(tester, BatchEditorScreen(batchId: batch.id));
+    expect(find.text('Mark as completed'), findsOneWidget);
+    expect(find.text('Call off'), findsNothing);
+  });
+
   testWidgets('the studio asks where the facts come from and when they were checked', (
     tester,
   ) async {
@@ -350,5 +453,9 @@ void main() {
     final row = find.byWidgetPredicate((w) => w is TrailRow && w.title == 'Assign leaders');
     await tester.scrollUntilVisible(row, 300, scrollable: find.byType(Scrollable).first);
     expect(tester.widget<TrailRow>(row).detail, startsWith('$count '));
+    await _show(tester, const BatchesScreen());
+    final below = find.textContaining('no leader');
+    await tester.scrollUntilVisible(below, 300, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<Text>(below.last).data, startsWith('$count '));
   });
 }

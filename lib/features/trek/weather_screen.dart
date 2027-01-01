@@ -256,7 +256,7 @@ class _WeatherPageState extends ConsumerState<_WeatherPage> with TickerProviderS
             ),
             const SizedBox(height: 14),
             Text(
-              'This is about the weather and nothing else. Mountains make their own, and your leader '
+              'This goes by the season and the weather. Mountains make their own, and your leader '
               'and official warnings come first.',
               style: Type.small.soft(context),
             ),

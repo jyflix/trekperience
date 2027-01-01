@@ -5,7 +5,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/pick_day.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
-import 'studio_draft.dart';
+import '../../data/store/studio_draft.dart';
 import 'studio_parts.dart';
 
 /// The sources of a listing and the day they were checked. Only the organiser

@@ -10,10 +10,10 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/stone_road.dart';
 import '../../core/util/format.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
 import 'batch_form_parts.dart';
 import 'studio_check.dart';
-import 'studio_draft.dart';
 import 'studio_parts.dart';
 
 /// The card as members will meet it, the price, and whatever is still missing.

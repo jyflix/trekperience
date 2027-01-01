@@ -28,11 +28,11 @@ class StoneFace extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _line(first, _first, lines: 2),
-          if (rest.isNotEmpty) _line(rest, _rest),
+          _line(context, first, _first, lines: 2),
+          if (rest.isNotEmpty) _line(context, rest, _rest),
           if (city.isNotEmpty) ...[
             const SizedBox(height: 10),
-            _line(city, Type.label.copyWith(color: StonePaint.inkSoft)),
+            _line(context, city, Type.label.copyWith(color: StonePaint.inkSoft)),
           ],
         ],
       ),
@@ -44,12 +44,12 @@ class StoneFace extends StatelessWidget {
       .copyWith(fontSize: 34, color: StonePaint.ink);
   static final _rest = Type.title.vary(weight: 620, width: 100).copyWith(color: StonePaint.ink);
 
-  Widget _line(String text, TextStyle style, {int lines = 1}) => Text(
+  Widget _line(BuildContext context, String text, TextStyle style, {int lines = 1}) => Text(
     text,
     maxLines: lines,
     overflow: TextOverflow.ellipsis,
     textAlign: TextAlign.center,
-    style: _fitted(text, style, room, lines),
+    style: _fitted(text, style.asThePhoneHasIt(context), room, lines),
   );
 
   static (String, String) _parts(String name) {
@@ -59,10 +59,11 @@ class StoneFace extends StatelessWidget {
 
   /// Whether [name] is broken up or cut off on a stone, so that it should also
   /// be written out nearby.
-  static bool isTight(String name, double room) {
+  static bool isTight(BuildContext context, String name, double room) {
     final (first, rest) = _parts(name);
-    return !_fits(first, _fitted(first, _first, room, 2), room, 1) ||
-        !_fits(rest, _fitted(rest, _rest, room, 1), room, 1);
+    bool fits(String text, TextStyle style, int lines) =>
+        _fits(text, _fitted(text, style.asThePhoneHasIt(context), room, lines), room, 1);
+    return !fits(first, _first, 2) || !fits(rest, _rest, 1);
   }
 
   /// [style], first narrower and then smaller, until [text] fits. It only breaks

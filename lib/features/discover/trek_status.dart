@@ -37,9 +37,9 @@ final goingProvider = Provider.family<DateTime?, String>((ref, trekId) {
 /// What to say about a trek in two or three words.
 typedef TrekNote = ({String text, Tone tone});
 
-/// The one thing to know first. Whether you may go at all comes before your
-/// own booking, that before the season, then what could hurt you there, and only
-/// then the next date.
+/// The one thing to know first. Whether you may go at all, and what could hurt
+/// you there when you do, come before your own booking, that before the season,
+/// and only then the next date.
 TrekNote trekNote(
   Trek trek, {
   required int month,
@@ -47,9 +47,11 @@ TrekNote trekNote(
   DateTime? going,
 }) {
   if (shutNote(trek) case final shut?) return shut;
-  if (going != null) return (text: 'Going ${shortDay(going)}', tone: Tone.good);
+  if (going != null) {
+    return avalancheNote(trek, going.month) ?? (text: 'Going ${shortDay(going)}', tone: Tone.good);
+  }
   if (!trek.isInSeason(month)) return (text: 'Off season', tone: Tone.plain);
-  if (avalancheAlert(trek, month)) return (text: 'Avalanche danger', tone: Tone.warn);
+  if (avalancheNote(trek, month) case final danger?) return danger;
   if (dates.isEmpty) return (text: 'In season', tone: Tone.sun);
   final next = dates.first;
   final day = shortDay(next.batch.start);
@@ -67,6 +69,10 @@ TrekNote? shutNote(Trek trek) => switch (trek.access) {
   _ => null,
 };
 
+/// Said when [month] has danger of avalanches on [trek].
+TrekNote? avalancheNote(Trek trek, int month) =>
+    avalancheAlert(trek, month) ? (text: 'Avalanche danger', tone: Tone.warn) : null;
+
 /// The same in a sentence, where there is room for one.
 String trekStatusLine(
   Trek trek, {
@@ -80,7 +86,10 @@ String trekStatusLine(
         ? trek.access.label
         : '${trek.access.label}, checked on ${Format.date(DateTime.parse(trek.checkedOn))}';
   }
-  if (going != null) return 'You leave on ${Format.day(going)}';
+  if (going != null) {
+    final danger = avalancheAlert(trek, going.month) ? '. There is avalanche danger' : '';
+    return 'You leave on ${Format.day(going)}$danger';
+  }
   if (!trek.isInSeason(month)) return 'Out of season in ${Format.month(month)}. Best $season';
   final now = avalancheAlert(trek, month) ? 'In season, but with avalanche danger' : 'In season';
   if (dates.isEmpty) return '$now, $season. No dates on sale';

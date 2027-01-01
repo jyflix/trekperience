@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:trekperience/core/phone/phone.dart';
 import 'package:trekperience/data/live/position_source.dart';
 
 /// What the phone's location service answers.
@@ -102,6 +104,23 @@ void main() {
       ..accuracy = LocationAccuracyStatus.reduced
       ..afterAsking = LocationAccuracyStatus.precise;
     expect(await source.prepare(), isNull);
+  });
+
+  testWidgets('asks about notices before a walk, and never before an SOS', (tester) async {
+    final asked = <String>[];
+    void mock(Future<Object?> Function(MethodCall call)? answer) =>
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(Phone.channel, answer);
+    mock((call) async {
+      asked.add(call.method);
+      return null;
+    });
+    addTearDown(() => mock(null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(await source.prepare(), isNull);
+    expect(asked, isEmpty);
+    expect(await source.prepare(toRecord: true), isNull);
+    expect(asked, ['askToNotify']);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('hears of a phone that stands still', () async {

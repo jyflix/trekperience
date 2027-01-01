@@ -74,6 +74,27 @@ void main() {
     });
   }
 
+  testWidgets('it does so with less motion too, and on a tablet that is turned', (tester) async {
+    await pumpScreen(tester, const RouteMapScreen(trekId: 'goechala'), still: true);
+    await tester.tap(find.bySemanticsLabel('See the whole route'));
+    await letSettle(tester, 1);
+    expect(_bare(tester), lessThan(.5), reason: 'with less motion');
+
+    const flat = Size(1194, 834), upright = Size(834, 1194);
+    for (final (before, after) in [(flat, upright), (upright, flat)]) {
+      await pumpScreen(tester, const RouteMapScreen(trekId: 'goechala'), size: before);
+      await letSettle(tester);
+      await tester.tap(find.bySemanticsLabel('See the whole route'));
+      await letSettle(tester);
+      tester.view.physicalSize = after * tester.view.devicePixelRatio;
+      await letSettle(tester, 1);
+      expect(_bare(tester), lessThan(.5), reason: 'turned to $after');
+      final painter = _painter(tester), size = tester.getSize(_map);
+      final head = painter.camera.toScreen(painter.sketch.bounds.deflate(190).topCenter, size);
+      expect(head.dy, greaterThan(RoutePainter.coveredAbove - 30), reason: 'all of it in $after');
+    }
+  });
+
   test('no sheet has more points than its triangles can name', () {
     for (final trek in catalogTreks.take(3)) {
       for (final (w, h) in const [(900.0, 1900.0), (4300.0, 3400.0), (9000.0, 9000.0)]) {

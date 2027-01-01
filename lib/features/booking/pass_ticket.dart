@@ -132,7 +132,11 @@ class _PassTicketState extends ConsumerState<PassTicket> with SingleTickerProvid
   void didUpdateWidget(PassTicket old) {
     super.didUpdateWidget(old);
     final mark = _markNow();
-    if (mark?.weight == _mark?.weight) return;
+    if (mark?.weight == _mark?.weight) {
+      // "1 of 3 in" becomes "1 of 2 in" when somebody gives up a seat.
+      _mark = mark;
+      return;
+    }
     _wait?.cancel();
     if (mark == null || mark.weight < (_mark?.weight ?? 0)) {
       _mark = mark;

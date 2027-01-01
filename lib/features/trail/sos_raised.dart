@@ -103,7 +103,7 @@ class SosRaised extends ConsumerWidget {
               ],
             ),
           ),
-          if (call.isOpen) const BottomDock(child: Call112()),
+          if (call.isOpen) BottomDock(child: Call112(isDrill: call.isDrill)),
         ],
       ),
     );
@@ -243,15 +243,6 @@ class _Road extends StatelessWidget {
     IncidentStatus.resolved: Icons.flag_rounded,
   };
 
-  /// Not "Help on the way", which is what a leader calls it: nobody comes
-  /// because of the app.
-  static const _labels = {
-    IncidentStatus.raised: 'Noted',
-    IncidentStatus.acknowledged: 'Seen',
-    IncidentStatus.responding: 'Answered',
-    IncidentStatus.resolved: 'Closed',
-  };
-
   bool _isPast(IncidentStatus status) => status.index < call.status.index;
 
   @override
@@ -259,7 +250,7 @@ class _Road extends StatelessWidget {
     stops: [
       for (final status in IncidentStatus.values)
         RoadStop(
-          _labels[status]!,
+          status.label,
           icon: _icons[status],
           // An answer is also proof that somebody saw it. A call that was closed
           // before anybody did was never answered, and the road says so.

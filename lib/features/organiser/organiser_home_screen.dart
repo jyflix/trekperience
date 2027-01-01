@@ -197,7 +197,10 @@ class _NeedRow extends StatelessWidget {
       ),
       title: need.title,
       detail: need.detail,
-      onTap: () => openRoute(context, need.route),
+      onTap: () => switch (need.batchId) {
+        final id? => showBatch(context, id),
+        null => openRoute(context, need.route),
+      },
     );
   }
 }

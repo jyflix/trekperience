@@ -86,7 +86,7 @@ class _DatesSectionState extends ConsumerState<DatesSection> {
     _ => noDates(trek, month),
   };
 
-  /// This person's own booking on [batch].
+  /// What the signed-in person has booked on [batch].
   /// Their own seat comes before one they have booked for somebody else.
   Booking? _bookingOn(Batch batch) {
     final booked = [

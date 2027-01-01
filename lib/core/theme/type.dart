@@ -106,4 +106,18 @@ extension Inked on TextStyle {
   /// whatever measures words beforehand has to ask.
   TextStyle asThePhoneHasIt(BuildContext context) =>
       MediaQuery.boldTextOf(context) ? copyWith(fontWeight: FontWeight.bold) : this;
+
+  /// Whether [words] stand on one line of [room]. For a hint, which is cut off
+  /// without a word when they do not.
+  bool fitsOnALine(BuildContext context, String words, double room) {
+    final painter = TextPainter(
+      text: TextSpan(text: words, style: asThePhoneHasIt(context)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= room;
+    painter.dispose();
+    return fits;
+  }
 }

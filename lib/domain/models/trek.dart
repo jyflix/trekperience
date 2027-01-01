@@ -182,6 +182,12 @@ class Permit {
   final String where;
   final String note;
 
+  static final _someOnly = RegExp(r'foreign|\bonly\b|^camping', caseSensitive: false);
+
+  /// Asked of some people only: foreign nationals, those who camp. Nobody
+  /// should count a paper they do not need.
+  bool get isForSome => _someOnly.hasMatch(name) || note.startsWith('Foreign nationals only');
+
   Json toJson() => {'name': name, 'where': where, 'note': note};
 
   factory Permit.fromJson(Json j) =>

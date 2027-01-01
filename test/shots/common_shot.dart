@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/common/announcement_banner.dart';
 import 'package:trekperience/common/person.dart';
+import 'package:trekperience/common/stone_rail.dart';
 import 'package:trekperience/common/trek_stone.dart';
 import 'package:trekperience/common/weather_glyph.dart';
 import 'package:trekperience/core/ui/controls.dart';

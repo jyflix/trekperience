@@ -31,7 +31,7 @@ class _ScriptedGps implements PositionSource {
   void fail() => _out!.addError(StateError('switched off'));
 
   @override
-  Future<GpsTrouble?> prepare() async => trouble;
+  Future<GpsTrouble?> prepare({bool toRecord = false}) async => trouble;
 
   @override
   Stream<Fix> watch({required String title, required String text}) {
@@ -306,7 +306,10 @@ void main() {
         expect(log.viaLive, isTrue);
         expect(log.finished, isFalse);
         expect(log.trace.last.lat, isNotNull);
-        expect(w.container.read(currentUserProvider)!.xp, before + Xp.forLog(log));
+        expect(
+          w.container.read(currentUserProvider)!.xp,
+          before + (log.distanceKm * 5 + log.ascentM / 20).round(),
+        );
         expect(w.gps.isListenedTo, isFalse, reason: 'GPS left on empties a battery');
       });
     });
@@ -354,6 +357,60 @@ void main() {
         w.walk(const Duration(minutes: 5));
         expect(w.live.km - km, closeTo(.33, .03));
         expect(w.live.elapsed.inMinutes, 15);
+      });
+    });
+
+    test('a lift up the hill during a pause is not climbed', () {
+      _inWorld((w) {
+        w.control.start(_trek.id);
+        w.async.flushMicrotasks();
+        w.walk(const Duration(minutes: 10), climb: .1);
+        final climbed = w.live.ascentM;
+        w.control.pause();
+        w.pass(const Duration(hours: 1));
+        w._height += 800;
+        w.control.resume();
+        w.async.flushMicrotasks();
+        w.walk(const Duration(minutes: 5), climb: .1);
+        expect(w.live.ascentM - climbed, closeTo(30, 15));
+        expect(w.live.altitudeM, closeTo(w._height, 20));
+      });
+    });
+
+    test('forgotten and ended two weeks later, it ended when it stood still', () {
+      fakeAsync((async) {
+        void endLater(_World w, Duration walked) {
+          w.pass(const Duration(days: 14));
+          // Water and marks are for the walk, and do not wake it up.
+          w.control.drink(250);
+          final nights = w.container.read(passportProvider).totals.nights;
+          final log = w.control.finish(complete: false);
+          final stopped = log.startedAt.add(walked);
+          expect(log.endedAt!.difference(stopped).inSeconds.abs(), lessThan(40));
+          expect(w.container.read(passportProvider).totals.nights, nights);
+        }
+
+        final first = _World(async);
+        first.control.start(_trek.id);
+        async.flushMicrotasks();
+        first.walk(const Duration(minutes: 20));
+        first.control.pause();
+        endLater(first, const Duration(minutes: 20));
+
+        // The same when the phone closed the app, and when it did so twice.
+        first.control.start(_trek.id);
+        async.flushMicrotasks();
+        first.walk(const Duration(minutes: 10));
+        first.close();
+        final began = first.now.subtract(const Duration(minutes: 10));
+        final second = _World(async, store: first.store);
+        expect(second.live.startedAt, began);
+        second.control.mark('Gate');
+        async.flushMicrotasks();
+        second.close();
+        final third = _World(async, store: first.store);
+        endLater(third, const Duration(minutes: 10));
+        third.close();
       });
     });
 
@@ -485,6 +542,31 @@ void main() {
         final third = _World(async, store: first.store);
         expect(third.live.isOn, isFalse);
         third.close();
+      });
+    });
+
+    test('a height from the sky before the app was killed is no climb after it', () {
+      fakeAsync((async) {
+        final first = _World(async);
+        first.control.start(_trek.id);
+        async.flushMicrotasks();
+        // Well below where the route starts by the map.
+        first._height = _trek.waypoints.first.altitudeM - 700;
+        first.walk(const Duration(minutes: 10));
+        final climbed = first.live.ascentM;
+        first.close();
+
+        final second = _World(async, store: first.store);
+        second.control.resume();
+        async.flushMicrotasks();
+        // This time the sky gives a place and no height.
+        for (var metres = 700.0; metres < 1000; metres += 5) {
+          second.pass(const Duration(seconds: 4));
+          second.gps.say(_north(metres, second.now));
+          async.flushMicrotasks();
+        }
+        expect(second.live.ascentM - climbed, lessThan(200));
+        second.close();
       });
     });
 

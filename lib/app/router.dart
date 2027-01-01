@@ -320,6 +320,7 @@ const _openToAll = {
   Routes.welcome,
   Routes.signIn,
   Routes.helplines,
+  Routes.sos,
   Routes.lantern,
   Routes.compass,
   '/sky',

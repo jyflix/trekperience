@@ -6,9 +6,15 @@ import '../../domain/wording.dart';
 import 'trail_day.dart';
 
 /// The plan for a day that [message] holds, or null when it is some other
-/// message. [date] gives times that only stand in its words their day.
-Briefing? briefingIn(RoomMessage message, {required DateTime date}) =>
-    message.briefing ?? BriefingNote.read(message.text, date: date);
+/// message. Its hours are those of [date]: the batch may have been moved to other
+/// days since it was written.
+Briefing? briefingIn(RoomMessage message, {required DateTime date}) {
+  final told = message.briefing;
+  if (told == null) return BriefingNote.read(message.text, date: date);
+  DateTime on(DateTime at) => DateTime(date.year, date.month, date.day, at.hour, at.minute);
+  final turn = told.turnBy;
+  return Briefing(day: told.day, start: on(told.start), turnBy: turn == null ? null : on(turn));
+}
 
 /// Tomorrow in a few lines the whole group can read on a cold screen.
 ///

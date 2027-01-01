@@ -54,7 +54,7 @@ void main() {
     expect(result.totals.km, 0);
     expect(result.totals.highestM, 0);
     expect(result.milestones.every((m) => !m.unlocked && m.progress == 0), isTrue);
-    expect(Xp.forLog(played), 0);
+    expect(result.expeditions, isEmpty, reason: 'and so it earns no XP');
     expect(TrekLog.fromJson(played.toJson()).simulated, isTrue);
   });
 

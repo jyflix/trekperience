@@ -79,6 +79,47 @@ void main() {
       expect(now(booking).paidInr, booking.fare.total);
     });
 
+    test('comes to the sums done by hand, on every step', () {
+      // 2 x 10,000, a mule for 4 days at 350 and the jeep at 1,200 each, 5% GST.
+      const extras = Extras(offloading: true, transport: true);
+      const paid = 26460, share = 13230;
+      for (final (days, back, backForOne) in [
+        (40, 25137, 12568),
+        (20, 18522, 9261),
+        (10, 10584, 5292),
+        (3, 0, 0),
+      ]) {
+        final batch = phone.openBatch(inDays: days);
+        phone.join('Zara Ansari');
+        final both = phone.book(batch, friends: 1, extras: extras);
+        expect((both.fare.total, both.paidInr), (paid, paid));
+        expect(bookings().cancel(both.id), back);
+        // A rupee that is not half a rupee goes missing nowhere.
+        final again = phone.book(batch, friends: 1, extras: extras);
+        expect(bookings().giveUpSeat(again.id, again.people.last.id), backForOne);
+        expect((now(again).fare.total, now(again).paidInr), (share, paid));
+        expect(now(again).returnedInr, backForOne);
+        expect(bookings().cancel(again.id), backForOne);
+        expect(now(again).returnedInr, 2 * backForOne);
+      }
+    });
+
+    test('and then the batch called off brings back what was paid, to the rupee', () {
+      final batch = phone.openBatch(inDays: 3);
+      phone.join('Zara Ansari');
+      final booking = phone.book(batch, friends: 2);
+      bookings().giveUpSeat(booking.id, booking.people.last.id);
+      phone.as(DemoAccounts.organiser);
+      phone.read(batchesProvider.notifier).update(batch.id, priceInr: 20000);
+      // A new price is for whoever books from now on.
+      expect(now(booking).fare.total, 21000);
+      phone.read(batchesProvider.notifier).cancel(batch.id);
+      expect(now(booking).refundInr, 21000);
+      // The seat given up too late stays with the organiser, without the GST.
+      expect(now(booking).returnedInr, 21000);
+      expect(takingsOf(now(booking)), 10000);
+    });
+
     test('gives everything back to nobody who waits until the last week', () {
       final batch = phone.openBatch(inDays: 2);
       phone.join('Zara Ansari');
@@ -171,6 +212,26 @@ void main() {
       expect(now(booking).bookerGoes, isFalse);
       expect(phone.read(nextTripProvider), isNull);
       expect(phone.read(myTripsProvider), hasLength(1));
+    });
+
+    test('may go to whoever booked, if they need one', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(leaderId: leader.id);
+      final zara = phone.join('Zara Ansari');
+      final booking = phone.book(batch, friends: 2, self: false);
+      void take(Booking on, int seat, AppUser who) => bookings().replacePerson(
+        on.id,
+        now(on).people[seat].id,
+        Participant(name: who.name, age: 40, isSelf: true),
+      );
+      take(booking, 0, zara);
+      expect(now(booking).bookerGoes, isTrue);
+      expect(phone.read(nextTripProvider)!.booking.id, booking.id);
+      // Once is enough, and a leader needs none.
+      expect(() => take(booking, 1, zara), refuses(Refusal.clash));
+      phone.as(leader.id);
+      final brought = phone.book(batch, friends: 1, self: false);
+      expect(() => take(brought, 0, leader), refuses(Refusal.clash));
     });
 
     test('is not somebody who is going already, unless that is meant', () {

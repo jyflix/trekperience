@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/util/format.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
-import 'studio_draft.dart';
-import 'studio_scene.dart';
+import '../../domain/studio/studio_scene.dart';
 
 /// Something that is missing or cannot be, and the page it is put right on.
 @immutable

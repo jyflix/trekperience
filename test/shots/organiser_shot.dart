@@ -6,6 +6,7 @@ import 'package:trekperience/common/trek_stone.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
 import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/studio_draft.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/organiser/assign_leaders_screen.dart';
@@ -20,7 +21,6 @@ import 'package:trekperience/features/organiser/payout_row.dart';
 import 'package:trekperience/features/organiser/payouts_screen.dart';
 import 'package:trekperience/features/organiser/season_board.dart';
 import 'package:trekperience/features/organiser/seat_stone.dart';
-import 'package:trekperience/features/organiser/studio_draft.dart';
 import 'package:trekperience/features/organiser/trek_studio_screen.dart';
 
 import '../support/app.dart';

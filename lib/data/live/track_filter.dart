@@ -31,6 +31,9 @@ class TrackFilter {
 
   Fix? _last;
   Fix? _stood;
+
+  /// The height the last counted climb ended at. Null before the first height,
+  /// and again after every break.
   double? _climbedFrom;
   final _places = <Fix>[];
   final _heights = <double>[];
@@ -75,10 +78,13 @@ class TrackFilter {
     return counts;
   }
 
-  /// Forgets where it was, so that a drive during a pause is not walked.
+  /// Forgets where it was and how high, so that a drive during a pause is
+  /// neither walked nor climbed.
   void breakOff() {
     _stood = null;
+    _climbedFrom = null;
     _places.clear();
+    _heights.clear();
     _lately.clear();
     speedKmh = 0;
   }
@@ -93,7 +99,7 @@ class TrackFilter {
   }
 
   void _climb(double middle) {
-    final smooth = altitudeM = altitudeM == null ? middle : altitudeM! * .7 + middle * .3;
+    final smooth = altitudeM = _climbedFrom == null ? middle : altitudeM! * .7 + middle * .3;
     final from = _climbedFrom ??= smooth;
     if ((smooth - from).abs() < _climbStep) return;
     if (smooth > from) ascentM += smooth - from;

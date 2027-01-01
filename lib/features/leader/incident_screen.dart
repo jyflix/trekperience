@@ -28,7 +28,7 @@ import 'incident_parts.dart';
 import 'incident_words.dart';
 import 'protocol_sheet.dart';
 
-/// One incident, for everyone it concerns: how high it is and how far help has
+/// One incident, for everyone it concerns: how high it is and how far it has
 /// come, what was said, who to call, and the one step to take next.
 ///
 /// The leader of the batch and the safety desk move it on. The person who called
@@ -169,7 +169,7 @@ class _IncidentPage extends ConsumerWidget {
   IncidentStatus get _next => IncidentStatus.values[incident.status.index + 1];
 
   static String _actionFor(IncidentStatus to) => switch (to) {
-    IncidentStatus.responding => 'Help is on the way',
+    IncidentStatus.responding => 'Answer the call',
     IncidentStatus.resolved => 'Close it',
     _ => 'I have seen it',
   };
@@ -207,6 +207,9 @@ class _IncidentPage extends ConsumerWidget {
               height: height * .54,
               child: IncidentHill(
                 trek: trek,
+                // Whoever called must not see people walk towards them: nobody
+                // comes because of an answer here.
+                showsHelp: ref.watch(standingProvider(incident.id)).canMove,
                 height: (metres) => ref.altitude(metres),
                 beacons: [(incident: incident, flag: shown ?? '')],
                 label: [
@@ -262,7 +265,7 @@ class _Road extends StatelessWidget {
     stops: [
       for (final status in IncidentStatus.values)
         RoadStop(
-          status.stone,
+          status.label,
           icon: status.icon,
           done: incident.stepTo(status) != null,
           skipped: incident.status.index > status.index && incident.stepTo(status) == null,

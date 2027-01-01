@@ -25,12 +25,18 @@ final preparedTripProvider = Provider.family<Trip?, String>((ref, trekId) {
 });
 
 /// What to bring on a trek, for the month the signed-in person is going in, or
-/// this month when they have no date yet.
+/// this month when they have no date yet. A sleeping bag they rented is on it if
+/// it is warm enough, even where a lighter one would do.
 final packingListProvider = Provider.family<List<GearItem>, String>((ref, trekId) {
   final trek = ref.watch(trekByIdProvider(trekId));
   if (trek == null) return const [];
   final trip = ref.watch(preparedTripProvider(trekId));
-  return gearFor(trek, trip?.batch.start.month ?? ref.watch(todayProvider).month);
+  return gearFor(
+    trek,
+    trip?.batch.start.month ?? ref.watch(todayProvider).month,
+    days: trip?.batch.days,
+    rented: trip?.booking.extras.gearIds ?? const {},
+  );
 });
 
 /// What the ticks for a trek are for at the moment, and before that for what,
@@ -151,6 +157,21 @@ class PackingNotifier extends PersonalNotifier<Packing> with _PerTrip<Packing> {
   /// Unpacks everything. Items people added themselves stay on the list.
   void reset() => state = state.copyWith(packed: const {});
 }
+
+/// How many of the things nobody should go without are packed for a trek.
+final essentialsProvider = Provider.family<({int done, int all}), String>((ref, trekId) {
+  final musts = mustBring(ref.watch(packingListProvider(trekId)));
+  final packed = ref.watch(packingProvider(trekId)).packed;
+  return (done: packed.intersection(musts).length, all: musts.length);
+});
+
+/// The permits that everybody on a trek needs, by name.
+final papersProvider = Provider.family<List<String>, String>(
+  (ref, trekId) => [
+    for (final permit in ref.watch(trekByIdProvider(trekId))?.permits ?? const <Permit>[])
+      if (!permit.isForSome) permit.name,
+  ],
+);
 
 /// The permits for a trek that the signed-in person has sorted out, by name.
 final permitsDoneProvider = NotifierProvider.family<PermitsDoneNotifier, Set<String>, String>(

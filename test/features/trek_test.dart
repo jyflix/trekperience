@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/common/weather_verdict.dart';
 import 'package:trekperience/core/ui/layout.dart';
 import 'package:trekperience/core/util/format.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
@@ -458,10 +459,47 @@ void main() {
           expect(verdict, Verdict.good, reason: trek.id);
         } else if (trek.avoidMonths.contains(month)) {
           expect(words, 'Better not', reason: trek.id);
+        } else if (avalancheAlert(trek, month)) {
+          expect(words, 'Fair weather', reason: trek.id);
         } else {
           expect(words, trek.isInSeason(month) ? 'Good to go' : 'Go with care', reason: trek.id);
         }
       }
+    });
+
+    testWidgets('says no “good” under a warning of avalanches or a trail that is shut', (
+      tester,
+    ) async {
+      for (final id in ['brahmatal', 'kedarkantha']) {
+        for (final overrides in [
+          <Override>[],
+          [_live(id)],
+        ]) {
+          await pumpScreen(tester, WeatherScreen(trekId: id), overrides: overrides);
+          expect(find.textContaining(RegExp('Avalanche danger|Restricted')), findsOneWidget);
+          expect(find.textContaining(RegExp('[Gg]ood')), findsNothing, reason: id);
+        }
+      }
+    });
+
+    testWidgets('the morning after, the trek page speaks of today', (tester) async {
+      final old = _forecast(fetchedAt: testNow.subtract(const Duration(hours: 20)));
+      final report = WeatherReport(
+        now: old.now,
+        days: [
+          _day(8, kind: WeatherKind.snow, low: -12, high: -5, snowCm: 20),
+          ...old.days,
+        ],
+        source: old.source,
+        fetchedAt: old.fetchedAt,
+      );
+      await pumpScreen(
+        tester,
+        const TrekDetailScreen(trekId: 'guru-shikhar'),
+        overrides: [weatherProvider('guru-shikhar').overrideWith((ref) async => report)],
+      );
+      await _reach(tester, find.textContaining('Open-Meteo, '));
+      expect(find.textContaining('new snow'), findsNothing);
     });
 
     test('calls rain rain and snow snow', () {

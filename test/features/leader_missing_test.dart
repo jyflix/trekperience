@@ -111,7 +111,7 @@ void main() {
     count(read, gone: {'Karthik'});
     await letSettle(tester);
     expect(
-      find.textContaining('6 of 11 are with you, Karthik is missing, 4 never checked in.'),
+      find.textContaining('6 of 11 are with you, Karthik is missing, 4 not checked in.'),
       findsOneWidget,
     );
     final hill = tester.widget<GroupHill>(find.byType(GroupHill).first);
@@ -156,7 +156,7 @@ void main() {
     count(read, gone: {'Karthik'});
     await app.go(Routes.home, 3);
     await _tap(tester, find.text('Raise an incident').first);
-    expect(find.textContaining('Not at the headcount at 7:40 am.'), findsOneWidget);
+    expect(find.textContaining('Not at the headcount at 7:40 am on Sat, 9 Jan.'), findsOneWidget);
     await _tap(tester, find.text('Raise it'));
     final call = lost(read);
     expect(call.aboutIds, [
@@ -209,7 +209,7 @@ void main() {
     app.router.push(Routes.incident(call.id)).ignore();
     await letSettle(tester, 2);
     await _tap(tester, find.text('I have seen it').hitTestable());
-    await _tap(tester, find.text('Help is on the way').hitTestable());
+    await _tap(tester, find.text('Answer the call').hitTestable());
     await _tap(tester, find.byType(SunButton).hitTestable().last);
     await _tap(tester, find.text('Close it').hitTestable());
     await _tap(tester, find.text('Found, and back with the group'));
@@ -247,8 +247,8 @@ void main() {
     testWidgets('takes a word about how it ended', (tester) async {
       final read = await pumpScreen(tester, const IncidentScreen(incidentId: 'in-sos'), as: _kabir);
       await _tap(tester, find.text('I have seen it'));
-      await _tap(tester, find.text('Help is on the way'));
-      // Help on the way needs none.
+      await _tap(tester, find.text('Answer the call'));
+      // An answer needs none.
       expect(tester.widget<SunButton>(find.byType(SunButton).last).onPressed, isNotNull);
       await _tap(tester, find.byType(SunButton).last);
       await _tap(tester, find.text('Close it'));
@@ -272,8 +272,8 @@ void main() {
       await _tap(tester, find.text('Closed'));
       await _tap(tester, find.text('Raised by mistake'));
       await _tap(tester, find.text('Close it').last);
-      expect(find.bySemanticsLabel(RegExp('Help on the way, skipped')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Help on the way, done')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('Answered, skipped')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Answered, done')), findsNothing);
     });
   });
 }

@@ -8,6 +8,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/stone_road.dart';
 import '../../data/store/approvals.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
 
 /// What a company with no batches sees: the way to its first group.
@@ -19,6 +20,7 @@ class FirstBatch extends ConsumerWidget {
     final listed = ref
         .watch(myApprovalsProvider)
         .any((approval) => approval.kind == ApprovalKind.trekListing);
+    final draft = ref.watch(waitingDraftProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -49,9 +51,17 @@ class FirstBatch extends ConsumerWidget {
         SunButton(label: 'Open a batch', onPressed: () => context.push(Routes.newBatch)),
         const SizedBox(height: 10),
         QuietButton(
-          label: listed ? 'See your listing' : 'List a trek of your own',
+          label: listed
+              ? 'See your listing'
+              : draft == null
+              ? 'List a trek of your own'
+              : 'Go on with ${draft.calledSoFar}',
           expand: true,
-          onPressed: () => listed ? context.go(Routes.catalogue) : context.push(Routes.studio),
+          onPressed: () {
+            if (listed) return context.go(Routes.catalogue);
+            ref.read(studioDraftProvider.notifier).makeRoom();
+            context.push(Routes.studio);
+          },
         ),
       ],
     );

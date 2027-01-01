@@ -12,7 +12,13 @@ class WalkedWay {
     final left = trek.routeKm - log.startKm;
     // A phone never measures quite what the guidebook says. Somebody who came
     // to the end of the route walked all of it, whatever the phone made of it.
-    final isToTheEnd = log.finished && last > 0 && (left - last).abs() < left * .2;
+    // The height tells them from somebody who stopped at a camp just before.
+    double offBy(double km) => (trace.last.altitudeM - trek.altitudeAt(km)).abs();
+    final isToTheEnd =
+        log.finished &&
+        last > 0 &&
+        (left - last).abs() < left * .2 &&
+        offBy(trek.routeKm) < offBy(log.startKm + last) + 40;
     var until = last;
     if (!log.finished && trace.isNotEmpty) {
       // They turned round at the highest place, and went back past places that

@@ -90,7 +90,8 @@ class _WalkRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final log = walk.log, trek = walk.trek;
-    final stampedBy = ref.watch(passportProvider).expeditionOf(log.id)?.stampedBy;
+    final expedition = ref.watch(passportProvider).expeditionOf(log.id);
+    final stampedBy = expedition?.stampedBy;
     final facts = [
       Format.day(log.startedAt),
       Format.km(log.distanceKm),
@@ -116,7 +117,9 @@ class _WalkRow extends ConsumerWidget {
       detail: switch (log) {
         TrekLog(simulated: true) => '$facts\nPlayed on the sofa, so it does not count',
         TrekLog(finished: false) => '$facts\nTurned back',
-        _ when stampedBy?.id != log.id => '$facts\nA part of the trek',
+        _ when expedition == null => '$facts\nOver before the first steps',
+        // What a batch or a memory wrote down beside a recording is all of it.
+        _ when log.viaLive && stampedBy?.id != log.id => '$facts\nA part of the trek',
         _ => facts,
       },
       onTap: () => context.push(Routes.journalEntry(log.id)),

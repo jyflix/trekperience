@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/store/session.dart';
+import '../../domain/json.dart';
+import 'drafts.dart';
 
 /// A briefing that is being written: the hours on the wheel, what goes into the
 /// daypack, and the words.
 class BriefingDraft {
   const BriefingDraft({
+    required this.at,
     required this.start,
     required this.turn,
     required this.carry,
@@ -13,6 +15,8 @@ class BriefingDraft {
     required this.own,
   });
 
+  /// When it was last touched.
+  final DateTime at;
   final DateTime start;
 
   /// Null follows the start.
@@ -26,24 +30,42 @@ class BriefingDraft {
   final String? own;
 }
 
-/// Briefings that were begun and not pinned yet, by [BriefingDrafts.key], so
-/// that looking up the weather in between costs nothing. They are more than the
-/// words that `unsentProvider` keeps, or they would wait there.
+/// Briefings that were begun and not pinned yet, by [BriefingDrafts.keyOf].
 final briefingDraftsProvider = NotifierProvider<BriefingDrafts, Map<String, BriefingDraft>>(
   BriefingDrafts.new,
 );
 
-class BriefingDrafts extends Notifier<Map<String, BriefingDraft>> {
+class BriefingDrafts extends Drafts<BriefingDraft> {
   @override
-  Map<String, BriefingDraft> build() {
-    // Another account on this phone does not find them.
-    ref.watch(sessionProvider.select((session) => session.userId));
-    return const {};
-  }
+  String get topic => 'half-briefings';
 
-  static String key(String batchId, int day) => '$batchId $day';
+  /// The first day can be written long before the trek.
+  @override
+  Duration get keptFor => const Duration(days: 7);
 
-  void keep(String key, BriefingDraft draft) => state = {...state, key: draft};
+  @override
+  DateTime touchedAt(BriefingDraft draft) => draft.at;
 
-  void drop(String key) => state = {...state}..remove(key);
+  @override
+  BriefingDraft read(Json json) => BriefingDraft(
+    at: json.instant('at'),
+    start: json.instant('start'),
+    turn: json.instantOrNull('turn'),
+    carry: {...json.texts('carry')},
+    words: json.text('words'),
+    own: json.textOrNull('own'),
+  );
+
+  @override
+  Json write(BriefingDraft draft) => {
+    'at': writeInstant(draft.at),
+    'start': writeInstant(draft.start),
+    'turn': draft.turn == null ? null : writeInstant(draft.turn!),
+    'carry': [...draft.carry],
+    'words': draft.words,
+    'own': draft.own,
+  };
+
+  /// By the date and not only the day's number: a batch may move to other days.
+  static String keyOf(String batchId, DateTime date) => '$batchId ${writeDate(date)}';
 }

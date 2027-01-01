@@ -328,7 +328,7 @@ class _Key extends StatelessWidget {
             children: [
               TextSpan(
                 // Number and unit stay on one line.
-                text: '  ${Format.km(trek.distanceKm).replaceAll(' ', '\u00A0')}',
+                text: '  ${Format.km(trek.distanceKm)}',
                 style: Type.small.soft(context),
               ),
             ],

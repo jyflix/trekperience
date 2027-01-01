@@ -8,7 +8,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
-import 'studio_draft.dart';
+import '../../data/store/studio_draft.dart';
 
 /// Names as the treks in the app write them, for the codes on the map.
 List<String> statesAt(String code) => code == 'jk'

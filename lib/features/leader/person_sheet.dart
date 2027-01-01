@@ -11,6 +11,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/util/format.dart';
+import '../../data/seed/people.dart' show isSampleNumber;
 import '../../data/store/batches.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/health.dart';
@@ -282,6 +283,10 @@ class _Calls extends StatelessWidget {
 /// A person or a service and a button that opens the dialler with their number.
 class CallRow extends StatelessWidget {
   const CallRow({required this.name, required this.about, required this.number, super.key});
+
+  /// For a person, by [who] they are. Says so when nobody can be reached there.
+  CallRow.of({required this.name, required String who, required this.number, super.key})
+    : about = '$who, $number${isSampleNumber(number) ? '. $sampleNumberNote.' : ''}';
 
   final String name;
 

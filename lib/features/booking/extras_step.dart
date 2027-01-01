@@ -29,25 +29,30 @@ class ExtrasStep extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final batch = ref.watch(draftBatchProvider(trek.id));
     if (batch == null) return const SizedBox();
-    final heads = ref.watch(draftPeopleProvider(trek.id)).length;
+    final people = ref.watch(draftPeopleProvider(trek.id));
+    final heads = people.length, goes = people.any((person) => person.isSelf);
     final extras = ref.watch(bookingDraftProvider(trek.id).select((draft) => draft.extras));
     final packed = ref.watch(packingProvider(trek.id)).packed;
     final leftOut = ref.watch(bookingDraftProvider(trek.id).select((draft) => draft.leftOut));
     final month = Format.month(batch.start.month);
-    final gear = rentableFor(trek, batch.start.month);
+    final gear = rentableFor(trek, batch.start.month, days: batch.days);
     void set(Extras next) {
       Haptics.tap();
       ref.read(bookingDraftProvider(trek.id).notifier).setExtras(next);
     }
 
-    final all = heads > 1 ? 'For $heads people' : 'For you';
+    final all = heads > 1
+        ? 'For $heads people'
+        : goes || people.isEmpty
+        ? 'For you'
+        : 'For ${firstName(people.single.name)}';
     final span = Format.days(batch.days);
     return StepFrame(
       title: 'Anything to make it easier?',
       children: [
         Text(
           heads > 1
-              ? 'All of this is optional. What you pick is for ${heads == 2 ? 'both' : 'all $heads'} of you.'
+              ? 'All of this is optional. What you pick is for ${heads == 2 ? 'both' : 'all $heads'} of ${goes ? 'you' : 'them'}.'
               : 'All of this is optional.',
           style: Type.body.soft(context),
         ),
@@ -102,7 +107,7 @@ class ExtrasStep extends ConsumerWidget {
                 ),
             ],
           ),
-          if (noBagFor(trek, batch.start.month) case final colder?)
+          if (noBagFor(trek, batch.start.month, days: batch.days) case final colder?)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(colder, style: Type.small.ink(context)),

@@ -9,6 +9,7 @@ import '../../common/tell_home.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/expenses.dart';
@@ -40,6 +41,7 @@ class PassDetails extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        LeftAloneNote(trip, padding: const EdgeInsets.only(top: 18)),
         MovedNote(trip, padding: const EdgeInsets.only(top: 18)),
         if (ahead) ...[
           const SectionTitle('Before and on the day'),
@@ -115,7 +117,8 @@ class PassDetails extends ConsumerWidget {
                 detail: splitWords(ref, booking),
                 onTap: () => context.push(Routes.split(booking.id)),
               ),
-            if (ahead && canCancel(trip))
+            // Their days may go by while nobody is there to call it off.
+            if (canCancel(trip) && (ahead || ref.watch(isLeftAloneProvider(batch.id))))
               TrailRow(
                 icon: Icons.event_busy_outlined,
                 title: 'Cancel this trip',
@@ -136,22 +139,29 @@ class PassDetails extends ConsumerWidget {
 /// "Cancelled on 9 Jan 2027.", and by whom and why if it was not them.
 String _cancelledWords(WidgetRef ref, Booking booking) {
   final on = Format.date(booking.cancelledAt ?? booking.createdAt);
-  if (!booking.cancelledByOther) return 'Cancelled on $on.';
-  final by = ref.watch(userByIdProvider(booking.cancelledById!));
+  final by = booking.cancelledByOther ? ref.watch(userByIdProvider(booking.cancelledById!)) : null;
   return [
-    '${by?.company ?? by?.name ?? 'The organiser'} cancelled this booking on $on.',
+    if (booking.cancelledByOther)
+      // The name of an admin says nothing to whoever booked.
+      '${by?.role == Role.admin ? 'An admin' : by?.company ?? by?.name ?? 'The organiser'} '
+          'cancelled this booking on $on.'
+    else
+      'Cancelled on $on.',
     if (booking.cancelReason.isNotEmpty) asSentence(booking.cancelReason),
   ].join(' ');
 }
 
-/// "12 of 38 in the rucksack"
+/// "8 of 22 essentials are in"
 String packedWords(WidgetRef ref, String trekId) {
   final (:done, :all) = ref.watch(packedProvider(trekId));
+  final musts = ref.watch(essentialsProvider(trekId));
   return done == 0
       ? '$all things on the list'
       : done == all
       ? 'All $all things are in'
-      : '$done of $all in the rucksack';
+      : musts.done == musts.all
+      ? 'The essentials are in, $done of $all things'
+      : '${musts.done} of ${musts.all} essentials are in';
 }
 
 /// Who wrote last in the room.
@@ -166,9 +176,11 @@ String roomWords(WidgetRef ref, String batchId) {
 /// Whether there is anybody to share bills with. Those of a booking that was
 /// cancelled stay until nobody wants to read them any more.
 bool sharesBills(WidgetRef ref, Booking booking) {
-  if (!ref.watch(guardProvider).can(Permission.splitExpenses)) return false;
-  final bills = ref.watch(expensesForProvider(booking.id));
-  return bills.isNotEmpty || (!booking.isCancelled && booking.heads > 1);
+  // A paused account may still read what is owed.
+  if (ref.watch(expensesForProvider(booking.id)).isNotEmpty) return true;
+  return ref.watch(guardProvider).can(Permission.splitExpenses) &&
+      !booking.isCancelled &&
+      booking.heads > 1;
 }
 
 /// The state of the shared bills in a few words.

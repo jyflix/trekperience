@@ -1,4 +1,5 @@
 import '../../app/routes.dart';
+import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import '../../domain/wording.dart';
 import 'batches.dart';
@@ -58,7 +59,7 @@ void _ishaans(_Pen pen, Moments when) => pen
     NoticeKind.tip,
     when.ago(minutes: 38),
     'Welcome, Ishaan',
-    'Four short steps make you Trail-ready. Then you can book.',
+    'Four short steps make you trail-ready. Then you can book.',
     Routes.trailReady,
     to: DemoAccounts.explorer,
   )
@@ -131,6 +132,7 @@ void _ananyas(
       '${rupees(booking.refundInr!)} is on its way back to your ${booking.paidWith}.',
       Routes.pass(booking.id),
       to: her,
+      isSetback: true,
       readBy: const {her},
     );
   }
@@ -141,7 +143,7 @@ void _ananyas(
       NoticeKind.community,
       latest.startedAt.plusDays(trek.days - 1).add(const Duration(hours: 19)),
       '${trek.name} is in your passport',
-      'Stamped. Add your notes and photos while you remember them.',
+      'Add your notes and photos while you remember them.',
       Routes.journalEntry(latest.id),
       to: her,
       readBy: const {her},
@@ -176,7 +178,7 @@ void _stanzins(
       NoticeKind.batch,
       assignedAt(when),
       'You are leading $what',
-      'Meet at ${next.meetingPoint}, ${next.reportAt}.',
+      'Meet at ${next.meetingPoint}, ${Format.time(next.reportsAt)}.',
       Routes.roster,
       to: her,
       readBy: const {her},
@@ -304,6 +306,7 @@ class _Pen {
     String route, {
     String? to,
     Set<Role>? roles,
+    bool isSetback = false,
     Set<String> readBy = const {},
   }) => notices.add(
     Notice(
@@ -315,6 +318,7 @@ class _Pen {
       body: body,
       at: at,
       route: route,
+      isSetback: isSetback,
       readBy: readBy,
     ),
   );

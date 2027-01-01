@@ -18,6 +18,7 @@ import '../../data/store/headcounts.dart';
 import '../../domain/domain.dart';
 import 'batch_gaps.dart';
 import 'batch_gate.dart';
+import 'count_draft.dart';
 import 'every_minute.dart';
 import 'head_ring.dart';
 import 'headcount_middle.dart';
@@ -30,6 +31,7 @@ import 'missing_person.dart';
 import 'protocol_sheet.dart';
 import 'protocols.dart';
 import 'raise_sheet.dart';
+import 'today_ahead.dart' show openRoster;
 
 /// Is everyone here? By name, or as fast as a thumb can tap. Ends with a closed
 /// ring or with somebody to look for, and the safety desk can read either.
@@ -67,13 +69,32 @@ class _CountingState extends ConsumerState<_Counting> {
 
   /// The count this visit ended with. Null while counting.
   Headcount? _noted;
+
+  /// When the count they go on with was broken off. Null for a fresh one.
+  DateTime? _brokenOff;
+  late final _drafts = ref.read(countDraftsProvider.notifier);
   final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    // Somebody is still missing from the last count: that is where it goes on.
-    if (ref.read(missingProvider(widget.batch.id)).isNotEmpty) _takeUp();
+    final last = ref.read(batchHeadcountsProvider(widget.batch.id)).firstOrNull;
+    if (_drafts.of(widget.batch.id, lastCount: last?.at) case final draft?) {
+      _brokenOff = draft.at;
+      _way = draft.byTaps ? _Way.taps : _Way.names;
+      _seen.addAll(draft.seen);
+      _taps = draft.taps;
+    } else if (ref.read(missingProvider(widget.batch.id)).isNotEmpty) {
+      // Somebody is still missing from the last count: that is where it goes on.
+      _takeUp();
+    }
+  }
+
+  /// Makes a change to the count that waits here until it is noted, also when
+  /// they leave or the phone closes the app.
+  void _count(VoidCallback change) {
+    setState(change);
+    _drafts.keep(widget.batch.id, byTaps: _way == _Way.taps, seen: _seen, taps: _taps);
   }
 
   /// Shows the last count and goes on from there.
@@ -103,6 +124,7 @@ class _CountingState extends ConsumerState<_Counting> {
       () => ref.read(headcountsProvider.notifier).record(batchId: widget.batch.id, here: here),
     );
     if (count == null) return;
+    _drafts.drop(widget.batch.id);
     count.everyoneHere ? Haptics.land() : Haptics.strike();
     setState(() => _noted = count);
     // What was noted stands at the top.
@@ -111,7 +133,7 @@ class _CountingState extends ConsumerState<_Counting> {
 
   void _toggle(Participant person) {
     Haptics.tick();
-    setState(() {
+    _count(() {
       if (!_seen.remove(person.id)) _seen.add(person.id);
     });
   }
@@ -122,8 +144,9 @@ class _CountingState extends ConsumerState<_Counting> {
     _note({..._seen});
   }
 
-  void _restart() => setState(() {
+  void _restart() => _count(() {
     _noted = null;
+    _brokenOff = null;
     _seen.clear();
     _taps = 0;
   });
@@ -157,7 +180,8 @@ class _CountingState extends ConsumerState<_Counting> {
     final absent = ref.watch(headsProvider(batch.id)) - people.length;
     final closed = !counting && missing.isEmpty;
     final ended = counting ? null : ref.watch(endedSearchesProvider(batch.id)).firstOrNull;
-    final open = ref.watch(searchesProvider(batch.id)).firstOrNull?.call;
+    final open = ref.watch(ongoingSearchProvider(batch.id));
+    final uncalled = [for (final entry in ref.watch(uncalledProvider(batch.id))) entry.participant];
 
     return ScreenLight(
       child: Scaffold(
@@ -176,11 +200,7 @@ class _CountingState extends ConsumerState<_Counting> {
                       Grow(
                         duration: Motion.settle,
                         child: counting
-                            ? Segments<_Way>(
-                                options: const {_Way.names: 'By name', _Way.taps: 'Just count'},
-                                value: _way,
-                                onChanged: (way) => setState(() => _way = way),
-                              )
+                            ? _ways()
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -239,7 +259,7 @@ class _CountingState extends ConsumerState<_Counting> {
                           child: QuietButton(
                             label: 'Take one back',
                             icon: Icons.undo_rounded,
-                            onPressed: () => setState(() => _taps--),
+                            onPressed: () => _count(() => _taps--),
                           ),
                         ),
                       if (!counting && missing.isNotEmpty) ...[
@@ -257,13 +277,22 @@ class _CountingState extends ConsumerState<_Counting> {
                           expand: true,
                           onPressed: _restart,
                         ),
+                        const SizedBox(height: 10),
+                        TrailRow(
+                          icon: Icons.logout_rounded,
+                          title: 'Somebody has left the trek',
+                          detail:
+                              'Gone home, or to a doctor? Take their tick off on the roster, and '
+                              'the count goes on without them.',
+                          onTap: () => openRoster(context, ref, batch),
+                        ),
                       ],
                       if (absent > 0 && counting && (!byTaps || _taps == 0))
                         Padding(
                           padding: const EdgeInsets.only(top: 14),
                           child: Text(
-                            '${absent == 1 ? '1 more has' : '$absent more have'} a seat and never '
-                            'checked in. They are not counted.',
+                            '${absent == 1 ? '1 more has a seat and is' : '$absent more have a seat and are'} '
+                            'not checked in. They are not counted.',
                             textAlign: TextAlign.center,
                             style: Type.small.soft(context),
                           ),
@@ -276,7 +305,7 @@ class _CountingState extends ConsumerState<_Counting> {
             BottomDock(
               child: counting
                   ? (byTaps ? _tapDock(people) : _nameDock(people, missing.length))
-                  : _notedDock([for (final entry in missing) entry.participant], ended?.call, open),
+                  : _notedDock(closed: closed, ended: ended?.call, open: open, uncalled: uncalled),
             ),
           ],
         ),
@@ -288,8 +317,31 @@ class _CountingState extends ConsumerState<_Counting> {
     // One too many is worth knowing, ten are a phone in a pocket.
     if (_taps > ref.read(groupProvider(widget.batch.id)).length) return;
     Haptics.tick();
-    setState(() => _taps++);
+    _count(() => _taps++);
   }
+
+  Widget _ways() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Segments<_Way>(
+        options: const {_Way.names: 'By name', _Way.taps: 'Just count'},
+        value: _way,
+        onChanged: (way) => _count(() => _way = way),
+      ),
+      if (_brokenOff case final at?) ...[
+        const SizedBox(height: 12),
+        Text(
+          'This is the count you began, last touched at ${Format.time(at)}.',
+          style: Type.small.soft(context),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: QuietButton(label: 'Start over', icon: Icons.refresh_rounded, onPressed: _restart),
+        ),
+      ],
+    ],
+  );
 
   Widget _nameDock(List<Participant> people, int missing) => missing == 0
       ? SunButton(
@@ -320,18 +372,24 @@ class _CountingState extends ConsumerState<_Counting> {
       label: 'Count again',
       icon: Icons.refresh_rounded,
       expand: true,
-      onPressed: () => setState(() => _taps = 0),
+      onPressed: () => _count(() => _taps = 0),
     ),
     _ => QuietButton(
       label: _taps == 0 ? 'Tap once for each person' : 'Find out who is missing',
       expand: true,
-      onPressed: _taps == 0 ? null : () => setState(() => _way = _Way.names),
+      onPressed: _taps == 0 ? null : () => _count(() => _way = _Way.names),
     ),
   };
 
   /// [ended] is a call that nobody has to answer any more, [open] one that is
-  /// out for somebody who is still missing.
-  Widget _notedDock(List<Participant> missing, Incident? ended, Incident? open) => missing.isEmpty
+  /// out for somebody who is still missing. For those who are [uncalled] there is
+  /// none yet.
+  Widget _notedDock({
+    required bool closed,
+    required Incident? ended,
+    required Incident? open,
+    required List<Participant> uncalled,
+  }) => closed
       ? ended != null
             ? SunButton(
                 label: 'Close the call',
@@ -339,7 +397,7 @@ class _CountingState extends ConsumerState<_Counting> {
                 onPressed: () => _callOff(ended),
               )
             : SunButton(label: 'Done', onPressed: () => leaveTool(context))
-      : open != null
+      : open != null && uncalled.isEmpty
       ? SunButton(
           label: 'Open the call',
           icon: Icons.emergency_rounded,
@@ -349,7 +407,7 @@ class _CountingState extends ConsumerState<_Counting> {
           label: 'Raise an incident',
           icon: Icons.emergency_rounded,
           danger: true,
-          onPressed: () => _raise(missing),
+          onPressed: () => _raise(uncalled),
         );
 
   static String _everyone(int count) => switch (count) {

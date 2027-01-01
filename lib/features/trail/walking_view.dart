@@ -96,8 +96,9 @@ class WalkingView extends ConsumerWidget {
               child: ColoredBox(color: context.palette.ground),
             ),
             Positioned(
-              left: 12,
-              right: 12,
+              // On a tablet no wider than what stands above it.
+              left: Space.sideOf(context) - 8,
+              right: Space.sideOf(context) - 8,
               bottom: below + 8,
               child: WalkControls(onFinish: onFinish),
             ),

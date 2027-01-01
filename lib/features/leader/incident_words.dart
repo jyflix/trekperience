@@ -15,12 +15,9 @@ extension StatusRoad on IncidentStatus {
   IconData get icon => switch (this) {
     IncidentStatus.raised => Icons.campaign_rounded,
     IncidentStatus.acknowledged => Icons.visibility_rounded,
-    IncidentStatus.responding => Icons.directions_walk_rounded,
+    IncidentStatus.responding => Icons.chat_bubble_rounded,
     IncidentStatus.resolved => Icons.flag_rounded,
   };
-
-  /// Its name on the stone.
-  String get stone => this == IncidentStatus.resolved ? 'Closed' : label;
 }
 
 extension IncidentReading on Incident {
@@ -43,12 +40,12 @@ extension IncidentReading on Incident {
   /// "Seen by Kabir Menon 7 min ago", or what has not happened.
   String standing(DateTime now) {
     final step = stepTo(status);
-    if (step == null) return status.stone;
+    if (step == null) return status.label;
     final when = Format.ago(step.at, now);
     return switch (status) {
       IncidentStatus.raised => 'Nobody has answered yet',
       IncidentStatus.acknowledged => 'Seen by ${step.byName} $when',
-      IncidentStatus.responding => 'Help on the way since ${Format.time(step.at)}',
+      IncidentStatus.responding => 'Answered by ${step.byName} $when',
       IncidentStatus.resolved => 'Closed by ${step.byName}',
     };
   }
@@ -122,8 +119,9 @@ final standingProvider = Provider.family<Standing, String>((ref, incidentId) {
   );
 });
 
-/// What can be said with one tap about the help that is coming.
-const onTheWayWords = [
+/// What can be said with one tap about what is being done. Whoever says it knows
+/// whether it is so; the app adds to it that nobody comes because of an answer.
+const answerWords = [
   'I am coming myself.',
   'Two of us are on the way.',
   '112 has been called.',

@@ -51,8 +51,9 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
   late final _climb = ClimbLine.of(widget.log, widget.trek);
   bool _struck = false, _left = false;
 
-  /// The scene grows by this much to make room for the climb in front of it.
-  static const _more = 96.0;
+  /// The scene grows by this much to make room for the climb in front of it,
+  /// and by less where the words below need the room too.
+  static double _moreOf(BuildContext context) => WalkScene.isShort(context) ? 56 : 96;
 
   @override
   void initState() {
@@ -87,7 +88,7 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
     final c = context.palette;
     final now = ref.watch(clockProvider)();
     final hour = hoursSinceStart(widget.walk, now) % 24;
-    final scene = MediaQuery.paddingOf(context).top + WalkScene.heightOf(context);
+    final base = MediaQuery.paddingOf(context).top + WalkScene.heightOf(context) + _moreOf(context);
     final still = Motion.reduced(context);
     final log = widget.log;
     final atTop = log.maxAltitudeM >= widget.trek.high.altitudeM - 15;
@@ -106,7 +107,7 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: scene + _more,
+                  height: base,
                   child: Diorama(scene: widget.trek.scene, hour: hour, alive: !still),
                 ),
                 Positioned.fill(
@@ -114,7 +115,7 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
                     painter: FlagPainter(
                       climb: _climb,
                       play: _play,
-                      base: scene + _more,
+                      base: base,
                       light: Light.at(hour, widget.trek.scene.air),
                       ground: c.ground,
                       pole: c.ink,
@@ -124,9 +125,10 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
                   ),
                 ),
                 Positioned(
-                  top: scene + _more + 26,
+                  top: base + 26,
                   left: Space.sideOf(context),
                   right: Space.sideOf(context),
+                  bottom: MediaQuery.paddingOf(context).bottom + 12,
                   child: FadeTransition(
                     opacity: CurvedAnimation(
                       parent: _play,
@@ -134,25 +136,39 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
                           ? Curves.linear
                           : const Interval(.56, .72, curve: Curves.easeOut),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          atTop ? widget.trek.high.name : 'You stood at',
-                          style: Type.title.soft(context),
+                    // There is nothing to scroll here. What large letters push
+                    // below the tabs has to come closer instead.
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.25,
+                      child: LayoutBuilder(
+                        builder: (context, room) => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topLeft,
+                          child: SizedBox(
+                            width: room.maxWidth,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  atTop ? widget.trek.high.name : 'You stood at',
+                                  style: Type.title.soft(context),
+                                ),
+                                const SizedBox(height: 6),
+                                AltitudeFigure(log.maxAltitudeM, size: 72),
+                                const SizedBox(height: 14),
+                                Text(
+                                  log.simulated
+                                      ? 'A simulated walk. Kept in your journal as that.'
+                                      : log.finished
+                                      ? 'Written into your journal.'
+                                      : 'Turning back is part of it. Written into your journal.',
+                                  style: Type.body.soft(context),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 6),
-                        AltitudeFigure(log.maxAltitudeM, size: 72),
-                        const SizedBox(height: 14),
-                        Text(
-                          log.simulated
-                              ? 'A simulated walk. Kept in your journal as that.'
-                              : log.finished
-                              ? 'Written into your journal.'
-                              : 'Turning back is part of it. Written into your journal.',
-                          style: Type.body.soft(context),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

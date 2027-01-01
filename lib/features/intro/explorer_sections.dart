@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/access_look.dart';
-import '../../common/trek_stone.dart';
+import '../../common/access_note.dart';
+import '../../common/stone_rail.dart';
 import '../../core/scenery/diorama.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -21,7 +22,6 @@ import 'balanced.dart';
 import 'large_text.dart';
 import 'match_land.dart';
 import 'match_rules.dart';
-import 'ready_steps.dart';
 
 /// Someone has asked to lead or to organise and nobody has answered yet.
 class ApplicationWaiting extends ConsumerWidget {
@@ -141,7 +141,7 @@ class FirstTreksRail extends ConsumerWidget {
     final month = ref.watch(todayProvider.select((day) => day.month));
     final treks = firstTreks(ref.watch(liveTreksProvider), month);
     if (treks.isEmpty) return const SizedBox.shrink();
-    final checked = checkedOn(treks.first);
+    final checked = checkedDay(treks.first);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -161,7 +161,7 @@ class FirstTreksRail extends ConsumerWidget {
                 child: Balanced(
                   child: Text(
                     'Marked for beginners, with a guide.'
-                    '${checked == null ? '' : ' Access checked on $checked.'}',
+                    '${checked.isEmpty ? '' : ' Access checked on $checked.'}',
                     style: Type.small.soft(context),
                   ),
                 ),

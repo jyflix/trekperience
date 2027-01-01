@@ -159,6 +159,8 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
                       label: 'Open pass',
                       onPressed: () => context.pushReplacement(Routes.pass(booking.id)),
                     );
+                    // Whoever only books for others has nothing to pack.
+                    if (!booking.bookerGoes) return open;
                     final pack = QuietButton(
                       label: 'Pack for it',
                       expand: true,

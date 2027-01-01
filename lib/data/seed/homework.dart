@@ -16,7 +16,7 @@ typedef PackingByTrek = Map<(String userId, String trekId), Packing>;
 PackingByTrek seedPacking(SeedBatches batches, List<Trek> treks) {
   final next = batches.next;
   final trek = treks.firstWhere((trek) => trek.id == next.trekId);
-  final list = gearFor(trek, next.start.month);
+  final list = gearFor(trek, next.start.month, days: next.days);
   return {
     (DemoAccounts.member, trek.id): Packing(
       packed: {for (final item in list.take(list.length ~/ 3)) item.id, 'my-chivda'},

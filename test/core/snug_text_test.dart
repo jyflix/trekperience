@@ -52,6 +52,13 @@ void main() {
     });
   }
 
+  testWidgets('closes up rather than being cut off on its last line', (tester) async {
+    await write(tester, SnugText('Four steps to go', lines: 2, style: Type.display), 185, scale: 2);
+    final text = tester.renderObject<RenderParagraph>(find.byType(RichText));
+    expect(text.didExceedMaxLines, isFalse);
+    expect(splitWords(tester), isEmpty);
+  });
+
   testWidgets('what is held together does not count as two words', (tester) async {
     await write(
       tester,

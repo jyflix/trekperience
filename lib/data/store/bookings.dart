@@ -97,20 +97,7 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
       throw const StoreRefusal(Refusal.tooLate, 'Its organiser is not selling seats right now.');
     }
     checkPeople(people);
-    if (people.any((person) => person.isSelf)) {
-      if (batch.leaderId == me.id) {
-        throw const StoreRefusal(
-          Refusal.clash,
-          'You lead this batch, so you need no seat. Add only your friends.',
-        );
-      }
-      if (_isOn(batchId, me.id)) {
-        throw const StoreRefusal(
-          Refusal.clash,
-          'You already have a seat on this batch. Add only your friends.',
-        );
-      }
-    }
+    if (people.any((person) => person.isSelf)) _checkOwnSeat(batch);
     final left = peek(seatsLeftProvider(batchId));
     if (people.length > left) {
       throw StoreRefusal(
@@ -147,8 +134,8 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
 
   /// Gives up a booking and returns the refund. Trekkers cancel their own and
   /// get what [RefundPolicy] says, which is everything for some days after the
-  /// organiser moved the trip; an organiser cancelling for them pays everything
-  /// back.
+  /// organiser moved the trip, and everything while there is no organiser to
+  /// run it; an organiser cancelling for them pays everything back.
   ///
   /// A paused account may still give up its own: the money is theirs, and it
   /// harms nobody.
@@ -172,7 +159,8 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
       );
     }
     final refund = _refundOf(booking.fare, batch, byOrganiser: !isMine, moved: booking.moved);
-    final gone = _put(_cancelled(booking, refund, reason: reason));
+    final why = isMine ? _whyAllBack(batch) : reason;
+    final gone = _put(_cancelled(booking, refund, reason: why));
     // Otherwise booking and cancelling in turn would be the quickest way up
     // the levels.
     if (isMine) peek(usersProvider.notifier).award(me.id, -Xp.booking);
@@ -208,8 +196,9 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
     return refund;
   }
 
-  /// Puts [next] on the seat of somebody who cannot come. Nothing is paid and
-  /// nothing comes back; the pass keeps its code.
+  /// Puts [next] on the seat of somebody who cannot come: a friend, or whoever
+  /// booked when they had no seat. Nothing is paid and nothing comes back; the
+  /// pass keeps its code.
   void replacePerson(
     String bookingId,
     String participantId,
@@ -219,12 +208,12 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
     guard.requireActive();
     final (booking, batch) = _stillOpen(bookingId);
     final person = _seatOn(booking, participantId);
+    if (next.isSelf) _checkOwnSeat(batch);
     final comer = next.copyWith(
       // A number nobody on this booking has had: bills may still name whoever
       // had the seat before.
       id: '${booking.id}-${booking.people.length + booking.former.length + 1}',
       name: next.name.trim(),
-      isSelf: false,
     );
     final people = [for (final other in booking.people) other.id == person.id ? comer : other];
     checkPeople(people);
@@ -343,6 +332,22 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
         booking.people.any((person) => person.isSelf),
   );
 
+  /// Refuses a seat for the signed-in person where they need none.
+  void _checkOwnSeat(Batch batch) {
+    if (batch.leaderId == me.id) {
+      throw const StoreRefusal(
+        Refusal.clash,
+        'You lead this batch, so you need no seat. Add only your friends.',
+      );
+    }
+    if (_isOn(batch.id, me.id)) {
+      throw const StoreRefusal(
+        Refusal.clash,
+        'You already have a seat on this batch. Add only your friends.',
+      );
+    }
+  }
+
   /// One of your own bookings that can still be changed, with its batch.
   (Booking, Batch) _stillOpen(String bookingId) {
     final booking = _find(bookingId);
@@ -378,8 +383,18 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
         batch.start,
         now,
         cancelledByOrganiser: byOrganiser,
+        noOrganiser: peek(isLeftAloneProvider(batch.id)),
         freeUntil: moved?.freeUntil,
       );
+
+  /// Kept with the booking: once the organiser is back, nothing else says why
+  /// so much came back.
+  String _whyAllBack(Batch batch) {
+    if (!peek(isLeftAloneProvider(batch.id))) return '';
+    final organiser = peek(userByIdProvider(batch.organiserId));
+    return '${organiser?.company ?? organiser?.name ?? 'The organiser'} had stopped selling seats, '
+        'so all of it came back.';
+  }
 
   Booking _onMyRoster(String bookingId) {
     guard.require(Permission.checkInTrekkers);

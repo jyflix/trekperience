@@ -168,14 +168,15 @@ abstract final class RefundPolicy {
 
   /// When the organiser calls a batch off, trekkers get everything back
   /// however late it is. So they do when its days were changed and they leave
-  /// by [freeUntil].
+  /// by [freeUntil], and for as long as there is [noOrganiser] to run it.
   static int refundFor(
     int fareTotal,
     DateTime startDate,
     DateTime now, {
     bool cancelledByOrganiser = false,
+    bool noOrganiser = false,
     DateTime? freeUntil,
-  }) => cancelledByOrganiser || (freeUntil != null && now.daysUntil(freeUntil) >= 0)
+  }) => cancelledByOrganiser || noOrganiser || (freeUntil != null && now.daysUntil(freeUntil) >= 0)
       ? fareTotal
       : fareTotal * percentFor(startDate, now) ~/ 100;
 }

@@ -11,6 +11,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/store/batches.dart';
 import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
 import 'batch_seed.dart';
@@ -67,7 +68,7 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
     final today = ref.watch(todayProvider);
     final monday = _monday ?? mondayOf(today);
     final trek = all.where((d) => d.trek.id == _trekId).firstOrNull?.trek;
-    final leaderless = all.where((d) => d.needsLeader && !d.trek.isClosed).length;
+    final leaderless = ref.watch(leaderlessProvider).length;
     return TabPage(
       title: 'Batches',
       actions: [
@@ -222,7 +223,7 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
       ),
       if (now.isEmpty) Text('No dates are open.', style: Type.body.soft(context)),
       ..._rows(now, of: trek.id, byDate: true),
-      if (!trek.isClosed) ...[
+      if (!trek.isClosed && trek.status == TrekStatus.live) ...[
         const SizedBox(height: 10),
         QuietButton(
           label: 'New batch on ${trek.name}',

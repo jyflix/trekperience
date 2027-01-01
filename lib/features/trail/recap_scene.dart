@@ -129,9 +129,7 @@ class SceneMoment extends StatelessWidget {
         Align(
           alignment: Alignment.topLeft,
           child: CustomPaint(
-            painter: _QuietSky(
-              Color.lerp(sky, ink == Colors.white ? const Color(0xFF071C2E) : Colors.white, .5)!,
-            ),
+            painter: QuietSky(sky, ink),
             child: MomentWords(ink: ink, hasShadow: true, children: words(ink)),
           ),
         ),
@@ -142,18 +140,20 @@ class SceneMoment extends StatelessWidget {
 
 /// The sky behind the words, in its own colour but deeper, or paler under dark
 /// ink. Without it a cloud passing behind a line takes half its letters along.
-class _QuietSky extends CustomPainter {
-  const _QuietSky(this.color);
+class QuietSky extends CustomPainter {
+  /// For words in [ink] on a sky that is [sky] at the top.
+  QuietSky(Color sky, Color ink, {this.fade = 130})
+    : color = Color.lerp(sky, ink == Colors.white ? const Color(0xFF071C2E) : Colors.white, .5)!;
 
   final Color color;
 
   /// What it takes to fade out again below the last line.
-  static const _fade = 130.0;
+  final double fade;
 
   @override
   void paint(Canvas canvas, Size size) {
     // The words are as wide as they need to be; the sky is not.
-    final sky = Rect.fromLTRB(-200, -40, 3000, size.height + _fade);
+    final sky = Rect.fromLTRB(-200, -40, 3000, size.height + fade);
     final words = (size.height + 40) / sky.height;
     canvas.drawRect(
       sky,
@@ -170,7 +170,7 @@ class _QuietSky extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_QuietSky old) => old.color != color;
+  bool shouldRepaint(QuietSky old) => old.color != color || old.fade != fade;
 }
 
 /// Setting out.
@@ -331,6 +331,8 @@ class TurnedMoment extends ConsumerWidget {
         Text(
           log.simulated
               ? 'This one was simulated, so it leaves nothing in your passport.'
+              : story.expedition == null
+              ? 'It ended before the first steps, so there is nothing in it to count.'
               : 'All ${Format.km(log.distanceKm)} count in your passport, and so does every metre.',
           style: Type.bodyStrong,
         ),

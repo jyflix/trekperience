@@ -9,13 +9,16 @@ import 'package:trekperience/core/map/india_map.dart';
 import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/core/util/format.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
+import 'package:trekperience/data/gear_for.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/journal.dart';
+import 'package:trekperience/data/store/prepare.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/discover/compare_facts.dart';
 import 'package:trekperience/features/discover/compare_screen.dart';
 import 'package:trekperience/features/discover/explore_screen.dart';
+import 'package:trekperience/features/discover/home_find.dart';
 import 'package:trekperience/features/discover/home_plan.dart';
 import 'package:trekperience/features/discover/home_prepare.dart';
 import 'package:trekperience/features/discover/home_screen.dart';
@@ -23,10 +26,12 @@ import 'package:trekperience/features/discover/saved_screen.dart';
 import 'package:trekperience/features/discover/season_bar.dart';
 import 'package:trekperience/features/discover/season_data.dart';
 import 'package:trekperience/features/discover/season_dial_screen.dart';
+import 'package:trekperience/features/discover/season_stones.dart';
 import 'package:trekperience/features/discover/trek_deck.dart';
 import 'package:trekperience/features/discover/trek_filter.dart';
 import 'package:trekperience/features/discover/trek_status.dart';
 import 'package:trekperience/features/discover/twin_profile.dart';
+import 'package:trekperience/features/prepare/packing_plan.dart';
 
 import '../support/app.dart';
 import '../support/reading.dart';
@@ -232,7 +237,17 @@ void main() {
     final dates = [(batch: batch, seats: 9)];
     expect(trekNote(trek, month: 1, dates: dates).text, 'Avalanche danger');
     expect(trekStatusLine(trek, month: 1, dates: dates), contains('avalanche danger'));
+    expect(monthNote(trek, 1, dates)?.text, 'Avalanche danger');
     expect(trekNote(trekOf('rajmachi'), month: 1, dates: dates).text, 'Next 16 Jan');
+  });
+
+  test('a booking does not hide it, in the month they go', () {
+    final trek = trekOf('brahmatal');
+    final january = DateTime(2027, 1, 16), april = DateTime(2027, 4, 3);
+    expect(trekNote(trek, month: 1, going: january).text, 'Avalanche danger');
+    expect(trekStatusLine(trek, month: 1, going: january), contains('avalanche danger'));
+    expect(trekNote(trek, month: 1, going: april).text, 'Going 3 Apr');
+    expect(trekStatusLine(trek, month: 1, going: april), 'You leave on Sat, 3 Apr');
   });
 
   group('Explore', () {
@@ -471,7 +486,8 @@ void main() {
       );
       expect(find.text('Day 2 of 5'), findsOneWidget);
       expect(find.byType(BeforeYouGo), findsNothing);
-      await tester.tap(find.text('Open the trail'));
+      // In reach of a cold thumb, and not under the tabs.
+      await tester.tap(find.text('Open the trail').hitTestable());
       await letSettle(tester);
       expect(pushed, [Routes.trail]);
     });
@@ -499,20 +515,132 @@ void main() {
       expect(pushed, [Routes.explore]);
     });
 
-    test('a trek is news for ten days after its last', () {
-      TrekLog log(DateTime start) => TrekLog(
-        id: 'l',
+    group('just back', () {
+      TrekLog log(
+        DateTime start, {
+        bool recorded = false,
+        bool simulated = false,
+        double startKm = 0,
+        double km = 24,
+        int highest = 3734,
+      }) => TrekLog(
+        id: 'l${start.day}',
         userId: 'u',
         trekId: 'brahmatal',
         startedAt: start,
         duration: const Duration(hours: 20),
-        distanceKm: 24,
+        distanceKm: km,
         ascentM: 1400,
-        maxAltitudeM: 3734,
+        maxAltitudeM: highest,
+        viaLive: recorded,
+        simulated: simulated,
+        startKm: startKm,
       );
-      final today = DateTime(2027, 1, 20);
-      expect(isJustBack(log(DateTime(2027, 1, 6, 7)), 5, today), isTrue);
-      expect(isJustBack(log(DateTime(2027, 1, 5, 7)), 5, today), isFalse);
+      Expedition? back(List<TrekLog> logs, DateTime today) =>
+          justBackFrom(Passport.of('u', logs, catalogTreks), today);
+
+      test('a trek is news for ten days after its last', () {
+        final today = DateTime(2027, 1, 20);
+        expect(back([log(DateTime(2027, 1, 6, 7))], today), isNotNull);
+        expect(back([log(DateTime(2027, 1, 5, 7))], today), isNull);
+      });
+
+      test('nobody is back after the first day, nor from its top', () {
+        final first = log(DateTime(2027, 1, 6, 7), recorded: true, km: 5, highest: 2900);
+        final top = log(DateTime(2027, 1, 8, 7), recorded: true, startKm: 10, km: 6);
+        expect(back([first], DateTime(2027, 1, 7)), isNull);
+        expect(back([first, top], DateTime(2027, 1, 8, 18)), isNull);
+        expect(back([first, top], DateTime(2027, 1, 10, 18))?.stampedBy, top);
+      });
+
+      test('a walk on the sofa does not hide the one before it', () {
+        final real = log(DateTime(2027, 1, 4, 7));
+        final sofa = log(DateTime(2027, 1, 9, 20), simulated: true);
+        expect(back([sofa], DateTime(2027, 1, 10)), isNull);
+        expect(back([real, sofa], DateTime(2027, 1, 10))?.stampedBy, real);
+      });
+    });
+
+    test('whoever leaves in December hears of avalanches in November', () {
+      Trip trip(DateTime start) => Trip(
+        booking: Booking(
+          id: 'b',
+          code: 'TRK-00000',
+          userId: 'u',
+          trekId: 'brahmatal',
+          batchId: 'ba',
+          people: const [Participant(name: 'Me', age: 30, isSelf: true)],
+          extras: const Extras(),
+          fare: const Fare(base: 1, extras: 0, discount: 0, gst: 0),
+          status: BookingStatus.confirmed,
+          paidWith: 'UPI',
+          createdAt: DateTime(2027),
+        ),
+        batch: Batch(
+          id: 'ba',
+          trekId: 'brahmatal',
+          organiserId: 'o',
+          start: start,
+          days: 5,
+          capacity: 10,
+          priceInr: 1,
+          meetingPoint: '',
+        ),
+        trek: trekOf('brahmatal'),
+      );
+      final today = DateTime(2027, 11, 28);
+      expect(homeParts(trip(DateTime(2027, 12, 3)), today), contains(HomePart.access));
+      expect(homeParts(trip(DateTime(2027, 11, 30)), today), isNot(contains(HomePart.access)));
+    });
+
+    testWidgets('a trip for friends is there without one of your own', (tester) async {
+      final world = await pumpScreen(tester, const HomeScreen(), tab: Routes.home);
+      cancelTrips(world);
+      final date = world.read(openDatesProvider('rajmachi')).first;
+      final booking = world
+          .read(bookingsProvider.notifier)
+          .book(
+            batchId: date.batch.id,
+            people: const [Participant(name: 'Tejas Deshmukh', age: 24, phone: '+91 98765 43210')],
+          );
+      await letSettle(tester);
+      expect(find.text('Where to next?'), findsOneWidget);
+      await tester.ensureVisible(find.text('Booked for others'));
+      await letSettle(tester);
+      expect(find.textContaining('in 7 days, for Tejas'), findsOneWidget);
+      await tester.tap(find.textContaining('for Tejas'));
+      await letSettle(tester);
+      expect(pushed, [Routes.pass(booking.id)]);
+    });
+
+    testWidgets('the next group is not offered without its danger', (tester) async {
+      final world = await pumpScreen(tester, const HomeScreen(), tab: Routes.home);
+      cancelTrips(world);
+      await letSettle(tester);
+      final line = find.ancestor(of: find.text('Brahmatal'), matching: find.byType(DepartureRow));
+      await tester.ensureVisible(line);
+      expect(find.descendant(of: line, matching: find.text('Avalanche danger')), findsOneWidget);
+    });
+
+    testWidgets('counts the same as the page that gets them ready', (tester) async {
+      final world = await pumpScreen(tester, const HomeScreen(), tab: Routes.home);
+      final gear = world.read(packingListProvider('brahmatal'));
+      for (final trek in catalogTreks) {
+        final month = trek.bestMonths.first;
+        final all = gearFor(trek, month);
+        expect(PackPlan(all, Packing(packed: mustBring(all))).ready, isTrue, reason: trek.name);
+        for (final needed in mustBring(all)) {
+          expect(PackPlan(all, Packing(packed: mustBring(all)..remove(needed))).ready, isFalse);
+        }
+      }
+      for (final id in mustBring(
+        gear,
+      ).difference(world.read(packingProvider('brahmatal')).packed)) {
+        world.read(packingProvider('brahmatal').notifier).toggle(id);
+      }
+      await letSettle(tester);
+      expect(find.textContaining('more thing'), findsNothing);
+      expect(find.text('Sort your permits'), findsOneWidget);
     });
   });
 

@@ -12,9 +12,9 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/util/format.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
 import 'studio_check.dart';
-import 'studio_draft.dart';
 import 'studio_parts.dart';
 
 /// The days, one under the other. One is open at a time, and the hill above

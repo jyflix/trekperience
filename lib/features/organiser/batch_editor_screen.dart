@@ -26,7 +26,7 @@ import 'departures.dart';
 import 'move_batch.dart';
 
 /// Opens a new date, or changes one that has not left yet. A batch that is out,
-/// over or on a closed trek cannot be changed, so it is shown instead.
+/// over, walked or on a closed trek cannot be changed, so it is shown instead.
 class BatchEditorScreen extends ConsumerStatefulWidget {
   const BatchEditorScreen({this.batchId, super.key});
 
@@ -67,8 +67,13 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
     }
     final seed = ref.read(batchSeedProvider);
     final trek = seed.trekId == null ? null : ref.read(trekByIdProvider(seed.trekId!));
-    if (trek != null) _pick(trek, around: seed.around);
     _around = seed.around;
+    // A paused trek takes no new dates, and the form would only say so at the end.
+    if (trek != null && trek.status == TrekStatus.live) _pick(trek, around: seed.around);
+    // It was meant for this page, and not for the next new batch too.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(batchSeedProvider.notifier).clear();
+    });
   }
 
   DateTime? _around;
@@ -144,7 +149,7 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
   }
 
   Map<BatchField, String> _problems(BatchDraft draft, Departure? d) {
-    final leader = draft.leaderId == null ? null : ref.read(userByIdProvider(draft.leaderId!));
+    final leader = ref.read(activeLeaderProvider(draft.leaderId));
     return problemsWith(
       draft,
       today: ref.read(todayProvider),
@@ -191,7 +196,6 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
       ),
     );
     if (batch == null) return;
-    ref.read(batchSeedProvider.notifier).clear();
     final what = '${draft.trek.name}, ${Format.range(batch.start, batch.end)},';
     _leave(
       batch,
@@ -278,7 +282,9 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
   Widget build(BuildContext context) {
     final id = widget.batchId;
     final d = id == null ? null : ref.watch(departureProvider(id));
-    if (id != null && !_done && (d == null || !d.isAhead || d.trek.isClosed)) {
+    if (id != null &&
+        !_done &&
+        (d == null || !d.isAhead || d.trek.isClosed || ref.watch(wasWalkedProvider(id)))) {
       return _Shown(departure: d, batchId: id);
     }
     final draft = _draft;

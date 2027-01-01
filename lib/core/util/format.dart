@@ -32,8 +32,11 @@ abstract final class Format {
   static String altitude(num metres, {bool feet = false}) =>
       '${count(altitudeValue(metres, feet: feet))}\u00a0${feet ? 'ft' : 'm'}';
 
-  static String km(num v) =>
-      '${v == v.roundToDouble() || v >= 100 ? v.round() : v.toStringAsFixed(1)}\u00a0km';
+  static String km(num v) => '${kmValue(v)}\u00a0km';
+
+  /// 20 or 4.6, for where the unit stands by itself.
+  static String kmValue(num v) =>
+      v == v.roundToDouble() || v >= 100 ? '${v.round()}' : v.toStringAsFixed(1);
 
   /// −9°, with a real minus.
   static String degrees(num celsius) {

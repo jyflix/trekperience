@@ -7,7 +7,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/util/format.dart';
-import 'studio_draft.dart';
+import '../../data/store/studio_draft.dart';
 import 'studio_parts.dart';
 
 /// The year as twelve windows. A tap lights one, a second shuts it, a third

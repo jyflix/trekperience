@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/heights.dart';
 import '../../common/units.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
@@ -13,7 +14,7 @@ import '../../domain/domain.dart';
 
 /// What the answers below mean for a trek they have in mind. It moves with
 /// every answer, so nobody has to guess what the questions are for.
-class ReadyFor extends StatelessWidget {
+class ReadyFor extends ConsumerWidget {
   const ReadyFor({required this.trek, required this.user, super.key});
 
   final Trek trek;
@@ -22,10 +23,13 @@ class ReadyFor extends StatelessWidget {
   final AppUser user;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.palette;
     final score = ReadinessScore.forTrek(user, trek);
     final weakest = score.parts.reduce((a, b) => b.score < a.score ? b : a);
+    final word = score.isReady
+        ? 'That is your fitness. Weather and access are another matter.'
+        : ref.heightsIn(weakest.hint);
     return Row(
       children: [
         RingGauge(
@@ -49,11 +53,7 @@ class ReadyFor extends StatelessWidget {
                 transitionBuilder: plainFade,
                 layoutBuilder: (now, before) =>
                     Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
-                child: Text(
-                  _word(score, weakest),
-                  key: ValueKey(_word(score, weakest)),
-                  style: Type.small.soft(context),
-                ),
+                child: Text(word, key: ValueKey(word), style: Type.small.soft(context)),
               ),
             ],
           ),
@@ -62,9 +62,6 @@ class ReadyFor extends StatelessWidget {
     );
   }
 }
-
-String _word(ReadinessScore score, ReadinessPart weakest) =>
-    score.isReady ? 'That is your fitness. Weather and access are another matter.' : weakest.hint;
 
 /// The four figures a readiness is worked out from.
 class FitnessLines extends ConsumerWidget {

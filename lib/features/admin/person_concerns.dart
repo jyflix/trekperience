@@ -21,7 +21,7 @@ List<String> concernsOf(WidgetRef ref, AppUser user, AppUser after) {
     for (final batch in record.selling)
       if (batch.status == BatchStatus.open) batch,
   ];
-  final heads = record.selling.fold(0, (sum, batch) => sum + ref.read(headsProvider(batch.id)));
+  final heads = onSale.fold(0, (sum, batch) => sum + ref.read(headsProvider(batch.id)));
   final trips = record.booked;
   return [
     if (user.leadsBatches && !after.leadsBatches) ...[
@@ -34,9 +34,10 @@ List<String> concernsOf(WidgetRef ref, AppUser user, AppUser after) {
     if (user.sellsBatches && !after.sellsBatches) ...[
       if (onSale.isNotEmpty)
         '${Format.plural(onSale.length, 'batch', 'batches')} of theirs would stop selling seats, '
-            'and nobody could change them or call them off.',
+            'and nobody could change them. You could call them off here, one at a time.',
       if (heads > 0)
-        '${Format.plural(heads, 'person has', 'people have')} a seat with them and would be told.',
+        '${Format.plural(heads, 'person has', 'people have')} a seat with them and would be told. '
+            'Until it is settled, whoever has not set off could cancel for all their money.',
     ],
     if (!user.suspended && after.suspended && trips.isNotEmpty)
       '${trips.length == 1 ? 'Their trip to ${trips.first.trek.name}' : 'Their ${trips.length} trips to come'}, '

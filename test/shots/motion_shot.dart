@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/common/scene_hero.dart';
+import 'package:trekperience/common/stone_rail.dart';
 import 'package:trekperience/common/trek_stone.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/core/motion/pages.dart';

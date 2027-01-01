@@ -90,11 +90,15 @@ class SosReady extends StatelessWidget {
 /// The one number that reaches a rescue. In the same place before and after the
 /// call, so that a thumb finds it without looking.
 class Call112 extends ConsumerWidget {
-  const Call112({super.key});
+  const Call112({this.isDrill, super.key});
+
+  /// What the call itself is. Null before there is one: then it is whatever the
+  /// admin has switched on.
+  final bool? isDrill;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final drill = ref.watch(flagsProvider.select((flags) => flags.sosDrill));
+    final bool drill = isDrill ?? ref.watch(flagsProvider.select((flags) => flags.sosDrill));
     return SunButton(
       label: drill ? 'Call 112, only if it is real' : 'Call 112',
       icon: Icons.call_rounded,
@@ -263,7 +267,7 @@ String positionGoesAlong(Fix? fix, DateTime now) {
     return 'Where you are now is not known. The place from $ago goes along, marked as old. '
         'The phone keeps looking.';
   }
-  final rough = fix.accuracyM >= 500 ? 'Only a rough position' : 'Your position';
+  final rough = fix.isRough ? 'Only a rough position' : 'Your position';
   return '$rough${ago == null ? '' : ' from $ago'} goes with it, ${fix.within}.';
 }
 

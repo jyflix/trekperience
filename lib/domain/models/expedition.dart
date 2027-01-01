@@ -77,6 +77,11 @@ class Expedition {
     _told.fold(0, (most, log) => math.max(most, log.ascentM)),
   );
 
+  Duration get duration {
+    final recorded = _recorded.fold(Duration.zero, (sum, log) => sum + log.duration);
+    return _told.fold(recorded, (most, log) => log.duration > most ? log.duration : most);
+  }
+
   int get highestM => logs.fold(0, (best, log) => math.max(best, log.maxAltitudeM));
 
   /// Nights between the first and the last day on foot, and never more than
@@ -115,7 +120,7 @@ class Expedition {
             userId: best.userId,
             trekId: trekId,
             startedAt: start,
-            duration: _recorded.fold(Duration.zero, (sum, log) => sum + log.duration),
+            duration: duration,
             distanceKm: km,
             ascentM: ascentM,
             maxAltitudeM: highestM,

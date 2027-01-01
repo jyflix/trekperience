@@ -59,7 +59,8 @@ class NoticesNotifier extends PersistedList<Notice> with SeededState {
   }
 
   /// For the store's own use. Goes to one person ([to]) or to everyone who
-  /// holds one of [roles]. Those in [readBy] know already.
+  /// holds one of [roles]. Those in [readBy] know already. [isSetback] when it
+  /// says that something somebody counted on will not happen.
   void send({
     String? to,
     Set<Role>? roles,
@@ -67,6 +68,7 @@ class NoticesNotifier extends PersistedList<Notice> with SeededState {
     required String title,
     required String body,
     String? route,
+    bool isSetback = false,
     Set<String> readBy = const {},
   }) => state = [
     Notice(
@@ -78,6 +80,7 @@ class NoticesNotifier extends PersistedList<Notice> with SeededState {
       body: body,
       at: now,
       route: route,
+      isSetback: isSetback,
       readBy: readBy,
     ),
     ...state.take(_keep - 1),

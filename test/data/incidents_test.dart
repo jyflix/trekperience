@@ -247,6 +247,27 @@ void main() {
     expect(now(sos).lat, 30.07, reason: 'nobody else moves ${member.firstName}');
   });
 
+  test('a rough position that becomes an exact one has not moved', () {
+    final (leader, _, _) = walking();
+    final sos = incidents.raise(
+      kind: IncidentKind.sos,
+      lat: 30.05,
+      lng: 79.58,
+      positionAt: phone.now,
+      positionWithinM: 2000,
+    );
+    void place(double lat) =>
+        incidents.placeMe(sos.id, lat: lat, lng: 79.58, at: phone.now, withinM: 12);
+    place(30.06);
+    expect(now(sos).events.last.text, asWritten('More exact position found, to within 12 m.'));
+    final member = now(sos).reporterId;
+    phone.as(leader.id);
+    expect(phone.read(myNoticesProvider).first.title, endsWith(': more exact position found'));
+    phone.as(member);
+    place(30.07);
+    expect(now(sos).events.last.text, startsWith('Has moved.'));
+  });
+
   test('works without signing in, and calling it off is theirs alone', () {
     final sos = incidents.raise(kind: IncidentKind.sos, note: 'Lost the path');
     expect(sos.reporterId, guestId);

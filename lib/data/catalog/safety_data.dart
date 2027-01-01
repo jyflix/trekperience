@@ -24,10 +24,13 @@ abstract final class Safety {
       'Wait until you have been at this height for 6 hours. Before that, '
       'tiredness from travel can look like altitude sickness.';
 
-  static const redFlagRule =
-      'Any one of these is an emergency. Start down at once if the path is '
-      'safe, never leave the person alone, and call 112. Do not wait to see if '
-      'it passes.';
+  /// Goes under a list of the signs.
+  static const redFlagRule = 'Any one of these is an emergency. $redFlagAct';
+
+  /// What to do about one, where the signs are not listed.
+  static const redFlagAct =
+      'Start down at once if the path is safe, never leave the person alone, '
+      'and call 112. Do not wait to see if it passes.';
 
   static const brain = (
     name: 'HACE',

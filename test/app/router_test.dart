@@ -154,7 +154,7 @@ void main() {
     app.container.read(sessionProvider.notifier).finishWelcome();
     await app.go(Routes.explore);
     expect(app.at, Routes.signIn);
-    for (final path in [Routes.helplines, Routes.lantern, Routes.compass]) {
+    for (final path in [Routes.helplines, Routes.sos, Routes.lantern, Routes.compass]) {
       await app.go(path);
       expect(app.at, path);
     }

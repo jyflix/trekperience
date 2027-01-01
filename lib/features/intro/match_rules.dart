@@ -39,13 +39,16 @@ enum Legs {
 /// The highest place someone has spent a night, by the most we can count on.
 enum Slept {
   plains(0),
-  hills(2500),
-  high(3500),
-  veryHigh(4500);
+  hills(2500, atLeast: 0),
+  high(3500, atLeast: 2500),
+  veryHigh(4500, atLeast: 3500);
 
-  const Slept(this.metres);
+  const Slept(this.metres, {this.atLeast = 0});
 
   final int metres;
+
+  /// What the answer says for certain.
+  final int atLeast;
 }
 
 /// The part of the country someone starts from.

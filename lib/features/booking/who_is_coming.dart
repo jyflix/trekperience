@@ -11,30 +11,33 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
-import '../../data/store/clock.dart';
+import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'cancel_trip.dart';
 import 'person_sheet.dart';
 import 'refund_slope.dart';
+import 'trip_lookup.dart';
 import 'trip_words.dart';
 
 /// On the pass: somebody cannot come, and the others still want to.
-class WhoIsComingRow extends StatelessWidget {
+class WhoIsComingRow extends ConsumerWidget {
   const WhoIsComingRow(this.trip, {super.key});
 
   final Trip trip;
 
   @override
-  Widget build(BuildContext context) => TrailRow(
+  Widget build(BuildContext context, WidgetRef ref) => TrailRow(
     icon: Icons.manage_accounts_outlined,
     title: 'Change who is coming',
-    detail: trip.booking.heads == 1
+    detail: ref.watch(currentUserProvider)?.suspended ?? false
+        ? 'You can give up a seat'
+        : trip.booking.heads == 1
         ? 'Somebody else can take the seat'
         : 'Another name, or one seat less',
-    onTap: () => _pickPerson(context),
+    onTap: () => _pickPerson(context, ref),
   );
 
-  Future<void> _pickPerson(BuildContext context) async {
+  Future<void> _pickPerson(BuildContext context, WidgetRef ref) async {
     final booking = trip.booking;
     final person = booking.heads == 1
         ? booking.people.single
@@ -61,16 +64,38 @@ class WhoIsComingRow extends StatelessWidget {
             ),
           );
     if (person == null || !context.mounted) return;
+    final me = ref.read(currentUserProvider);
+    // A paused account may only give up what it has.
+    final mayReplace = me != null && !me.suspended;
     await showChoices(
       context,
       title: person.isSelf ? 'If you cannot come' : 'If ${firstName(person.name)} cannot come',
       choices: [
-        SheetChoice(
-          icon: Icons.swap_horiz_rounded,
-          title: 'Somebody else takes the seat',
-          detail: 'Nothing to pay. The pass and its code stay the same.',
-          then: () => _replace(context, person),
-        ),
+        if (mayReplace)
+          SheetChoice(
+            icon: Icons.swap_horiz_rounded,
+            title: 'Somebody else takes the seat',
+            detail: 'Nothing to pay. The pass and its code stay the same.',
+            then: () => _replace(context, person),
+          ),
+        // Typed in like a friend, they would not be on a trip of their own.
+        if (mayReplace && ref.read(needsSeatProvider(trip.batch.id)))
+          SheetChoice(
+            icon: Icons.hiking_rounded,
+            title: 'I take the seat myself',
+            detail: 'Nothing to pay. The pass and its code stay the same.',
+            then: () => _replace(
+              context,
+              person,
+              by: Participant(
+                name: me.name,
+                age: 0,
+                phone: me.phone,
+                bloodGroup: me.bloodGroup,
+                isSelf: true,
+              ),
+            ),
+          ),
         SheetChoice(
           icon: Icons.person_remove_outlined,
           title: booking.heads == 1 ? 'Cancel this trip' : 'Give up this seat',
@@ -82,11 +107,14 @@ class WhoIsComingRow extends StatelessWidget {
     );
   }
 
-  Future<void> _replace(BuildContext context, Participant gone) async {
+  /// Asks about whoever comes instead of [gone], or about the signed-in person
+  /// when it is them: [by].
+  Future<void> _replace(BuildContext context, Participant gone, {Participant? by}) async {
     final edit = await showPersonSheet(
       context,
-      title: 'Who comes instead?',
-      save: 'Put them on the pass',
+      person: by,
+      title: by == null ? 'Who comes instead?' : null,
+      save: by == null ? 'Put them on the pass' : 'Put me on the pass',
     );
     if (edit is! PersonSaved || !context.mounted) return;
     final next = edit.person;
@@ -102,7 +130,7 @@ class WhoIsComingRow extends StatelessWidget {
       Haptics.land();
       showToast(
         context,
-        '${firstName(next.name)} comes instead of '
+        '${next.isSelf ? 'You come' : '${firstName(next.name)} comes'} instead of '
         '${gone.isSelf ? 'you' : firstName(gone.name)}.',
         icon: Icons.check_rounded,
       );
@@ -176,15 +204,10 @@ class _GiveUpSheetState extends ConsumerState<_GiveUpSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Trip(:booking, :batch) = widget.trip;
+    final booking = widget.trip.booking;
     final c = context.palette;
     final share = booking.fare.shareOf(booking.heads).total;
-    final now = refundSteps(
-      start: batch.start,
-      today: ref.watch(todayProvider),
-      totalInr: share,
-      freeUntil: booking.moved?.freeUntil,
-    ).first;
+    final now = refundStepsOf(ref, widget.trip, totalInr: share).first;
     final left = booking.heads - 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -201,7 +224,7 @@ class _GiveUpSheetState extends ConsumerState<_GiveUpSheet> {
         const SizedBox(height: 16),
         Text(
           'The other ${left == 1 ? 'seat stays' : '$left seats stay'} booked at the same price, '
-          'extras included. The seat goes back on sale, and this cannot be undone.',
+          'extras included. The seat is free again, and this cannot be undone.',
           style: Type.body.ink(context),
         ),
         const SizedBox(height: 6),

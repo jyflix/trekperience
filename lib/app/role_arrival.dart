@@ -105,7 +105,8 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
     final role = ref.watch(roleProvider);
     final user = ref.watch(currentUserProvider);
     final size = MediaQuery.sizeOf(context);
-    final view = size.height * .50;
+    // Large letters need the room for what is said.
+    final view = size.height * (hasLargeLetters(context) ? .34 : .5);
     return AnnotatedRegion(
       value: TrailTheme.overScene,
       child: Scaffold(
@@ -142,29 +143,32 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
                     child: Ascend(
                       rise: 90,
                       duration: const Duration(milliseconds: 900),
-                      child: RoadStone(
-                        cap: _cap.cap,
-                        width: 168,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              user?.initials ?? '',
-                              style: Type.figure(54, weight: 700).copyWith(color: StonePaint.ink),
-                            ),
-                            const SizedBox(height: 6),
-                            AnimatedSwitcher(
-                              duration: Motion.settle,
-                              transitionBuilder: plainFade,
-                              child: SnugText(
-                                _cap.label,
-                                key: ValueKey(_cap),
-                                lines: null,
-                                align: TextAlign.center,
-                                style: Type.heading.copyWith(color: StonePaint.ink),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: RoadStone(
+                          cap: _cap.cap,
+                          width: 168,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                user?.initials ?? '',
+                                style: Type.figure(54, weight: 700).copyWith(color: StonePaint.ink),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 6),
+                              AnimatedSwitcher(
+                                duration: Motion.settle,
+                                transitionBuilder: plainFade,
+                                child: SnugText(
+                                  _cap.label,
+                                  key: ValueKey(_cap),
+                                  lines: null,
+                                  align: TextAlign.center,
+                                  style: Type.heading.copyWith(color: StonePaint.ink),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -250,6 +254,18 @@ class _Opened extends StatelessWidget {
       Role.explorer || Role.organiser || Role.admin => 'an',
       _ => 'a',
     };
+    final onwards = wanted == null
+        ? SunButton(label: 'Start', onPressed: onStart)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SunButton(label: 'Book $wanted', onPressed: onBook),
+              const SizedBox(height: 10),
+              QuietButton(label: 'Not now', expand: true, onPressed: onStart),
+            ],
+          );
+    // Two buttons in large letters would cover the very news they follow from.
+    final follows = wanted != null && hasLargeLetters(context);
     return Padding(
       padding: Space.pageOf(context).copyWith(top: 22),
       child: Column(
@@ -280,23 +296,12 @@ class _Opened extends StatelessWidget {
                         ],
                       ),
                     ),
+                  if (follows) Padding(padding: const EdgeInsets.only(top: 6), child: onwards),
                 ]),
               ),
             ),
           ),
-          Ascend(
-            order: 6,
-            child: wanted == null
-                ? SunButton(label: 'Start', onPressed: onStart)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SunButton(label: 'Book $wanted', onPressed: onBook),
-                      const SizedBox(height: 10),
-                      QuietButton(label: 'Not now', expand: true, onPressed: onStart),
-                    ],
-                  ),
-          ),
+          if (!follows) Ascend(order: 6, child: onwards),
         ],
       ),
     );

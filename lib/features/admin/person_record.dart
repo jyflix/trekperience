@@ -9,6 +9,7 @@ import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/incidents.dart';
+import '../../data/store/journal.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
@@ -36,8 +37,9 @@ class PersonRecord {
     required this.deeds,
   });
 
-  /// Trips that are over.
-  final List<Trip> walked;
+  /// Treks finished, as their own passport counts them. A booking alone says
+  /// nothing: they may not have turned up, or only their friends went.
+  final int walked;
 
   /// Trips booked and still to come, or being walked now.
   final List<Trip> ahead;
@@ -62,7 +64,11 @@ class PersonRecord {
 
   /// The batch they are out with right now, leading it or walking in it.
   Batch? get onTrail {
-    for (final batch in [...leading, for (final trip in ahead) trip.batch]) {
+    for (final batch in [
+      ...leading,
+      for (final trip in ahead)
+        if (_cameAlong(trip.booking)) trip.batch,
+    ]) {
       if (_isOut(batch)) return batch;
     }
     return null;
@@ -73,6 +79,10 @@ class PersonRecord {
 
   /// Trips that have yet to start.
   List<Trip> get booked => ahead.where((trip) => !_isOut(trip.batch)).toList();
+
+  /// Not when only their friends went, or when they never turned up.
+  static bool _cameAlong(Booking booking) =>
+      booking.people.any((person) => person.isSelf && booking.checkedInIds.contains(person.id));
 
   static bool _isOut(Batch batch) => batch.status == BatchStatus.onTrail;
 }
@@ -126,7 +136,9 @@ final personRecordProvider = Provider.family<PersonRecord, String>((ref, userId)
         // Nobody is held to what somebody else did.
         text:
             '${!booking.cancelledByOther ? 'Cancelled' : '${by?.name ?? 'The organiser'} cancelled their booking,'} '
-            '${trek.name}, ${Format.range(batch.start, batch.end)}',
+            '${trek.name}, ${Format.range(batch.start, batch.end)}'
+            // Why they got everything back, if that was not by the steps.
+            '${booking.cancelledByOther || booking.cancelReason.isEmpty ? '' : '. ${booking.cancelReason}'}',
         route: null,
       ));
     }
@@ -191,7 +203,7 @@ final personRecordProvider = Provider.family<PersonRecord, String>((ref, userId)
 
   final kept = trips.where((trip) => !trip.booking.isCancelled);
   return PersonRecord(
-    walked: kept.where((trip) => !trip.isAhead(today)).toList(),
+    walked: Passport.of(userId, ref.watch(journalProvider), ref.watch(treksProvider)).totals.treks,
     ahead: kept.where((trip) => trip.isAhead(today)).toList()
       ..sort((a, b) => a.batch.start.compareTo(b.batch.start)),
     led: batches.where((batch) => batch.isOver).toList(),

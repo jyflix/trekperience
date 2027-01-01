@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/paused_note.dart';
 import '../../common/reach_tiles.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/palette.dart';
@@ -21,6 +22,7 @@ import 'every_minute.dart';
 import 'field_tile.dart';
 import 'leader_batches.dart';
 import 'next_step.dart';
+import 'paused_leader.dart';
 import 'protocol_sheet.dart';
 import 'protocols.dart';
 import 'raise_sheet.dart';
@@ -45,7 +47,12 @@ class FieldScreen extends StatelessWidget {
           if (batch == null)
             const _NoBatch()
           else ...[
-            _GroupTools(batch: batch, now: now),
+            if (ref.watch(isPausedProvider)) ...[
+              const PausedNote(padding: EdgeInsets.zero),
+              HandOver(batch, now: now),
+              const SizedBox(height: 8),
+            ] else
+              _GroupTools(batch: batch, now: now),
             const SizedBox(height: 12),
             _Raise(batch: batch, now: now),
           ],

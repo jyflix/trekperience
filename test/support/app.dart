@@ -122,7 +122,7 @@ class NoGps implements PositionSource {
   const NoGps();
 
   @override
-  Future<GpsTrouble?> prepare() async => GpsTrouble.denied;
+  Future<GpsTrouble?> prepare({bool toRecord = false}) async => GpsTrouble.denied;
 
   @override
   Stream<Fix> watch({required String title, required String text}) => const Stream.empty();

@@ -289,7 +289,7 @@ class _TrailState extends State<_Trail> with SingleTickerProviderStateMixin {
   double _heightOf(BuildContext context, Lesson lesson, int i, double width, TextScaler scale) {
     double tall(String text, TextStyle style) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: text, style: style.asThePhoneHasIt(context)),
         textDirection: TextDirection.ltr,
         textScaler: scale,
       )..layout(maxWidth: width);

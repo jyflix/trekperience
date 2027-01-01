@@ -11,17 +11,14 @@ class PermitAsk {
 
   String get name => permit.name;
 
-  static final _someOnly = RegExp(r'foreign|\bonly\b|^camping', caseSensitive: false);
   static final _site = RegExp(
     r'\b(?:[a-z0-9-]+\.)+(?:gov\.in|nic\.in|com|org|in)\b(?:/[\w/-]*\w)?',
     caseSensitive: false,
   );
   static final _phone = RegExp(r'\+91[\d ]{8,}\d');
 
-  /// Asked of some people only: foreign nationals, those who camp. These are
-  /// listed apart, so that nobody counts a paper they do not need.
-  bool get sometimes =>
-      _someOnly.hasMatch(name) || permit.note.startsWith('Foreign nationals only');
+  /// These are listed apart, so that nobody counts a paper they do not need.
+  bool get sometimes => permit.isForSome;
 
   /// The web page to apply on, when the place to go is one.
   String? get site => _site.firstMatch(permit.where)?[0];

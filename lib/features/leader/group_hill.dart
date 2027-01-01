@@ -362,7 +362,9 @@ class _HillPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      final height = name.height + 5, width = name.width + 18;
+      // On a short phone the words of the header come down to here.
+      final isNamed = ridge.size.height > 230;
+      final height = name.height + 5, width = isNamed ? name.width + 18 : 20.0;
       // One flag over the other when people stand close.
       final top = foot.dy - 12 - height - raised * (height + 3);
       // It flies towards the middle of the picture, where there is room.
@@ -379,9 +381,8 @@ class _HillPainter extends CustomPainter {
             ..close(),
           Paint()..color = palette.danger,
         );
-      name
-        ..paint(canvas, Offset(way > 0 ? x + 6 : x - name.width - 6, top + 2.5))
-        ..dispose();
+      if (isNamed) name.paint(canvas, Offset(way > 0 ? x + 6 : x - name.width - 6, top + 2.5));
+      name.dispose();
       raised++;
     }
   }

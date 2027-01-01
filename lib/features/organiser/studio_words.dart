@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ui/controls.dart';
-import 'studio_draft.dart';
+import '../../data/store/studio_draft.dart';
 import 'studio_parts.dart';
 
 /// What people read: why, what it is like, and what they will meet.

@@ -188,18 +188,6 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                       RidgeEdge(color: ridge, open: (1 - t) * landed.value, seed: h.scene.seed),
                 ),
               ),
-              if (h.foot case final foot?)
-                Positioned(
-                  left: side,
-                  right: side,
-                  bottom: 34 - shrink * .12,
-                  child: _arriving(
-                    IgnorePointer(
-                      ignoring: t > .4,
-                      child: Opacity(opacity: clamp01(1 - t * 2.2), child: foot),
-                    ),
-                  ),
-                ),
               Positioned(
                 left: lerp(side, left, t),
                 right: side + (onBack == null ? beside : beside * t),
@@ -217,6 +205,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                       children: [
                         if (h.kicker case final kicker?)
                           ClipRect(
+                            clipper: const _WithHeadroom(),
                             child: Align(
                               alignment: Alignment.topLeft,
                               heightFactor: 1 - t,
@@ -261,6 +250,19 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                   ),
                 ),
               ),
+              // Over the sky that is deepened for the title, which may reach down to it.
+              if (h.foot case final foot?)
+                Positioned(
+                  left: side,
+                  right: side,
+                  bottom: 34 - shrink * .12,
+                  child: _arriving(
+                    IgnorePointer(
+                      ignoring: t > .4,
+                      child: Opacity(opacity: clamp01(1 - t * 2.2), child: foot),
+                    ),
+                  ),
+                ),
               Positioned(
                 top: top + 8,
                 left: side,
@@ -303,6 +305,18 @@ class _Delegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_Delegate old) => true;
+}
+
+/// Leaves room above a line for what stands out of it: the vowel signs of
+/// Devanagari do.
+class _WithHeadroom extends CustomClipper<Rect> {
+  const _WithHeadroom();
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-12, -12, size.width + 12, size.height);
+
+  @override
+  bool shouldReclip(_WithHeadroom old) => false;
 }
 
 /// Deepens the sky from the top down to just below the words, the way a

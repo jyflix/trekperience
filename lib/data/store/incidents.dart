@@ -199,19 +199,33 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       altitudeM: altitudeM,
     );
     final isFirst = !incident.hasPosition;
-    if (!isFirst && metresBetween(incident.lat!, incident.lng!, lat, lng) < _farMetres) {
+    final metresAway = isFirst ? 0.0 : metresBetween(incident.lat!, incident.lng!, lat, lng);
+    if (!isFirst && metresAway < _farMetres) {
       _put(moved);
       return;
     }
+    // Within the doubt about the old one it is the same place, better known.
+    final isCloser = metresAway <= (incident.positionWithinM ?? 0);
     final within = withinM == null || withinM <= 0 ? '' : ', to within ${metres(withinM)}';
     final updated = moved.copyWith(
       events: [
         ...moved.events,
-        _event('${isFirst ? 'Position found' : 'Has moved. New position'}$within.'),
+        _event(
+          '${isFirst
+              ? 'Position found'
+              : isCloser
+              ? 'More exact position found'
+              : 'Has moved. New position'}$within.',
+        ),
       ],
     );
     _put(updated);
-    _alert(updated, '${incident.reporterName}: ${isFirst ? 'position found' : 'has moved'}');
+    final news = isFirst
+        ? 'position found'
+        : isCloser
+        ? 'more exact position found'
+        : 'has moved';
+    _alert(updated, '${incident.reporterName}: $news');
   }
 
   /// Further than this, a rescue would go to the wrong place.

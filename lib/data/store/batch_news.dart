@@ -1,4 +1,5 @@
 import '../../app/routes.dart';
+import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import '../../domain/wording.dart';
 import 'audit.dart';
@@ -59,14 +60,25 @@ class BatchNews {
     body:
         'It runs ${daysInWords(after.start, after.end)} now, '
         'not ${daysInWords(before.start, before.end)}.$_why '
-        'Report at ${after.meetingPoint}, ${after.reportAt}.',
+        'Report at ${after.meetingPoint}, $_reportTime.$_wasPlace',
   );
+
+  String get _reportTime => Format.time(after.reportsAt);
+
+  /// " It was The lower gate, 6:30 am.", or nothing when both are as they were.
+  String get _wasPlace {
+    final was = [
+      if (after.meetingPoint != before.meetingPoint) before.meetingPoint,
+      if (after.reportAt != before.reportAt) Format.time(before.reportsAt),
+    ];
+    return was.isEmpty ? '' : ' It was ${was.join(', ')}.';
+  }
 
   ({String title, String body}) _place() => (
     title: 'New plan for $_trek',
     body:
-        'Report at ${after.meetingPoint} on ${shortDate(after.start)}, ${after.reportAt}. '
-        'It was ${[if (after.meetingPoint != before.meetingPoint) before.meetingPoint, if (after.reportAt != before.reportAt) before.reportAt].join(', ')}.$_why',
+        'Report at ${after.meetingPoint} on ${shortDate(after.start)}, $_reportTime.'
+        '$_wasPlace$_why',
   );
 
   /// What an admin reads later, when somebody complains about a changed trip.
@@ -78,7 +90,8 @@ class BatchNews {
       if (before.capacity != after.capacity) 'seats ${before.capacity} to ${after.capacity}',
       if (before.offlineSeats != after.offlineSeats)
         'sold outside the app ${before.offlineSeats} to ${after.offlineSeats}',
-      if (before.reportAt != after.reportAt) 'report at ${after.reportAt}, not ${before.reportAt}',
+      if (before.reportAt != after.reportAt)
+        'report at $_reportTime, not ${Format.time(before.reportsAt)}',
       if (before.meetingPoint != after.meetingPoint)
         'meet at ${after.meetingPoint}, not ${before.meetingPoint}',
       if (before.note != after.note) 'a new note',

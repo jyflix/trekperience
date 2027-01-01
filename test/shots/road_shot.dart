@@ -33,9 +33,9 @@ void main() {
                   StoneRoad(
                     cap: Role.leader.cap,
                     stops: const [
-                      RoadStop('Raised', done: true, detail: '5:42 am'),
+                      RoadStop('Noted', done: true, detail: '5:42 am'),
                       RoadStop('Seen', done: true, detail: '5:44 am'),
-                      RoadStop('Help on the way'),
+                      RoadStop('Answered'),
                       RoadStop('Closed'),
                     ],
                   ),

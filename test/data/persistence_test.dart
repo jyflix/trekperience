@@ -33,6 +33,7 @@ import 'package:trekperience/data/store/room.dart';
 import 'package:trekperience/data/store/roster.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/store/studio_draft.dart';
 import 'package:trekperience/data/store/trail_reports.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
@@ -62,6 +63,32 @@ void main() {
       expect(after[key], value, reason: key);
     }
     expect(phone.read(currentUserProvider)!.id, member);
+  });
+
+  test('a half-written listing waits for whoever wrote it, and goes with the demo', () async {
+    final phone = Phone()..as(DemoAccounts.organiser);
+    phone.read(studioDraftProvider.notifier)
+      ..change((draft) => draft.copyWith(name: 'Deoria Tal Loop', story: 'Oak, then water.'))
+      ..go(StudioStep.words);
+    await phone.restart();
+    final draft = phone.read(studioDraftProvider);
+    expect(draft.name, 'Deoria Tal Loop');
+    expect(draft.story, 'Oak, then water.');
+    expect(draft.step, StudioStep.words);
+    phone.as('u-zoya');
+    expect(phone.read(waitingDraftProvider), isNull);
+    phone.as(DemoAccounts.organiser);
+    expect(phone.read(waitingDraftProvider)!.calledSoFar, 'Deoria Tal Loop');
+
+    for (final payload in const ['{broken', '42', '[]', '{}', '{"days":[1,{}],"baseAt":"here"}']) {
+      final key = phone.storage.raw.keys.singleWhere((key) => key.startsWith('listing'));
+      final bad = _phoneWith({...phone.storage.raw, key: payload})..as(DemoAccounts.organiser);
+      expect(bad.read(studioDraftProvider).days, isNotEmpty, reason: payload);
+    }
+
+    await phone.read(demoResetProvider)();
+    phone.as(DemoAccounts.organiser);
+    expect(phone.read(studioDraftProvider).isBlank, isTrue);
   });
 
   group('a damaged store', () {

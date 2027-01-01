@@ -11,8 +11,8 @@ typedef Outing = ({Trek trek, OpenDate? date});
 ///
 /// A group that walks in just those days comes first, then the longest that
 /// still leaves a day for the road, then those that fill every day. What is
-/// restricted today comes last: it may be open again by then. What is closed
-/// until further notice is left out.
+/// restricted today comes last: it may be open again by then. So does what has
+/// danger of avalanches. What is closed until further notice is left out.
 List<Outing> outingsIn(
   Break free,
   Iterable<Trek> treks,
@@ -28,7 +28,7 @@ List<Outing> outingsIn(
               .firstOrNull,
         ),
   ];
-  int rank(Outing outing) => outing.trek.access == Access.restricted
+  int rank(Outing outing) => warningOf(outing.trek, free) != null
       ? 3
       : outing.date != null
       ? 0
@@ -43,10 +43,16 @@ List<Outing> outingsIn(
   });
 }
 
+/// What stands in the way of [trek] in the days of [free], null for nothing we
+/// know of.
+TrekNote? warningOf(Trek trek, Break free) =>
+    shutNote(trek) ?? avalancheNote(trek, free.from.month) ?? avalancheNote(trek, free.to.month);
+
 /// The treks one day too long for [free].
 List<Trek> oneDayShortOf(Break free, Iterable<Trek> treks) => [
   for (final trek in treks)
-    if (shutNote(trek) == null && trek.days == free.length + 1 && _inSeason(trek, free)) trek,
+    if (warningOf(trek, free) == null && trek.days == free.length + 1 && _inSeason(trek, free))
+      trek,
 ];
 
 bool _inSeason(Trek trek, Break free) =>

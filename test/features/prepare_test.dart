@@ -24,6 +24,7 @@ import 'package:trekperience/features/prepare/permit_check.dart';
 import 'package:trekperience/features/prepare/permit_rows.dart';
 import 'package:trekperience/features/prepare/permits_screen.dart';
 import 'package:trekperience/features/prepare/prep_road.dart';
+import 'package:trekperience/features/prepare/prep_words.dart';
 import 'package:trekperience/features/prepare/prepare_screen.dart';
 import 'package:trekperience/features/prepare/training_screen.dart';
 
@@ -288,6 +289,27 @@ void main() {
       await withExtras(tester, const Extras(gearIds: {'sleeping-bag-minus-20'}));
       expect(find.text('The sleeping bag you rented is too thin'), findsNothing);
     });
+
+    testWidgets('one that is warmer than it has to be is the one to pack', (tester) async {
+      final container = await pumpScreen(tester, const PackingScreen(trekId: 'rajmachi'));
+      final me = container.read(currentUserProvider)!;
+      final batch = container
+          .read(openBatchesForProvider('rajmachi'))
+          .firstWhere((batch) => container.read(seatsLeftProvider(batch.id)) > 0);
+      List<String> bags() => [
+        for (final item in container.read(packingListProvider('rajmachi')))
+          if (item.comfortC != null) item.id,
+      ];
+      expect(bags(), ['sleeping-bag-5']);
+      container
+          .read(bookingsProvider.notifier)
+          .book(
+            batchId: batch.id,
+            people: [Participant(name: me.name, age: 29, phone: me.phone, isSelf: true)],
+            extras: const Extras(gearIds: {'sleeping-bag'}),
+          );
+      expect(bags(), ['sleeping-bag']);
+    });
   });
 
   testWidgets('a source is named in words, and never by the numbers of its site', (tester) async {
@@ -368,6 +390,36 @@ void main() {
       expect(find.textContaining('All that fits before you leave is done'), findsOneWidget);
       await press(tester, 'Show the boarding pass');
       expect(pushed.single, Routes.pass(container.read(nextTripProvider)!.booking.id));
+    });
+
+    testWidgets('who did all that fitted has nothing open on the day they leave', (tester) async {
+      final container = await pumpScreen(
+        tester,
+        const PrepareScreen(),
+        overrides: [todayProvider.overrideWith((ref) => DateTime(2027, 1, 15))],
+      );
+      final training = container.read(trainingProvider.notifier);
+      final done = container.read(trainingProvider);
+      for (final session in ClimbPlan.last.sessions) {
+        if (!done.contains(session.id)) training.toggle(session.id);
+      }
+      await letSettle(tester);
+      final prep = container.read(prepStateProvider)!;
+      expect(prep.isUnderWay, isTrue);
+      expect(prep.isDone(PrepPart.train), isTrue);
+      final (:title, :days, :state) = PrepWords(prep).of(PrepPart.train);
+      expect((title, days, state), ('Train', 'Done', 'All that fitted before you left is done'));
+    });
+
+    testWidgets('nobody is sent to a next week of training from the trail', (tester) async {
+      final container = await pumpScreen(
+        tester,
+        const PrepareScreen(),
+        overrides: [todayProvider.overrideWith((ref) => DateTime(2027, 1, 16))],
+      );
+      final prep = container.read(prepStateProvider)!;
+      expect(prep.isUnderWay, isTrue);
+      expect(PrepWords(prep).of(PrepPart.train).state, endsWith('sessions done'));
     });
 
     testWidgets('without a trip there is a trek to pick', (tester) async {

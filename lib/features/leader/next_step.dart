@@ -64,7 +64,9 @@ class LeaderMoment {
     required this.absent,
     required this.lastCount,
     required this.missing,
-    required this.searches,
+    required this.search,
+    required this.isAnyoneUncalled,
+    required this.wasCalledFor,
     required this.unanswered,
     required this.isTomorrowBriefed,
   });
@@ -86,10 +88,17 @@ class LeaderMoment {
   /// Who the last count missed and nobody has found yet.
   final List<Participant> missing;
 
-  /// Open calls about somebody who is lost, latest first.
-  final List<Incident> searches;
+  /// The open call about somebody who is [missing], if there is one.
+  final Incident? search;
 
-  /// Calls for help on this batch that nobody has marked as seen.
+  /// Whether one of the [missing] has no call out for them.
+  final bool isAnyoneUncalled;
+
+  /// Whether there has been a call about one of the [missing], also if it is
+  /// closed by now.
+  final bool wasCalledFor;
+
+  /// Calls for help on their batches that nobody has marked as seen.
   final List<Incident> unanswered;
   final bool isTomorrowBriefed;
 
@@ -158,7 +167,7 @@ NextStep nextStep(LeaderMoment m) {
 /// Until they are counted, whatever the hour: nothing else on the day matters as
 /// much.
 NextStep _find(LeaderMoment m) {
-  final counted = m.lastCount!, now = m.now, call = m.searches.firstOrNull;
+  final counted = m.lastCount!, now = m.now, call = m.search;
   final at = counted.at.isSameDay(now)
       ? 'at ${Format.time(counted.at)}'
       : 'on ${Format.day(counted.at)}, ${Format.time(counted.at)}';
@@ -173,11 +182,11 @@ NextStep _find(LeaderMoment m) {
     ].join(' '),
     action: 'Open the count',
     route: Routes.headcount(m.batch.id),
-    orElse: call == null
-        ? const NextStep(StepKind.raise, '', '', action: 'Raise an incident')
-        : isOver
+    orElse: isOver && m.wasCalledFor
         // Whoever never came back to the group must not keep it open for ever.
         ? const NextStep(StepKind.finish, '', '', action: 'Close the trek all the same')
+        : call == null || m.isAnyoneUncalled
+        ? const NextStep(StepKind.raise, '', '', action: 'Raise an incident')
         : NextStep(
             StepKind.answer,
             '',

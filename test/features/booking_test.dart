@@ -4,14 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/data/fares.dart';
+import 'package:trekperience/data/gear_for.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/expenses.dart';
 import 'package:trekperience/data/store/notices.dart';
+import 'package:trekperience/data/store/prepare.dart';
 import 'package:trekperience/data/store/room.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/booking/batch_room_screen.dart';
@@ -377,6 +380,25 @@ void main() {
         await _tap(tester, label);
         expect(pushed.last, route);
       }
+    });
+
+    testWidgets('is ready once everything that matters is in', (tester) async {
+      final read = await pumpScreen(tester, const TripsScreen());
+      final trek = read.read(trekByIdProvider('brahmatal'))!;
+      expect(find.text('Still to do'), findsOneWidget);
+      for (final permit in read.read(papersProvider(trek.id))) {
+        if (!read.read(permitsDoneProvider(trek.id)).contains(permit)) {
+          read.read(permitsDoneProvider(trek.id).notifier).toggle(permit);
+        }
+      }
+      final packing = read.read(packingProvider(trek.id).notifier);
+      for (final id in mustBring(read.read(packingListProvider(trek.id)))) {
+        if (!read.read(packingProvider(trek.id)).packed.contains(id)) packing.toggle(id);
+      }
+      await letSettle(tester);
+      final (:done, :all) = read.read(essentialsProvider(trek.id));
+      expect(done, all);
+      expect(find.textContaining('The essentials are in, '), findsOneWidget);
     });
 
     testWidgets('a cancelled next trip makes way for the one after', (tester) async {

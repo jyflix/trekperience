@@ -51,7 +51,7 @@ class UpThere extends ConsumerWidget {
             TrailRow(
               icon: Icons.bedtime_outlined,
               title: 'Nights around ${Format.celsius(trek.nightTempC)}',
-              detail: 'A typical night in season',
+              detail: 'A typical night, taken over the whole season',
             ),
             TrailRow(
               icon: Icons.auto_awesome_outlined,
@@ -107,7 +107,10 @@ class _WeatherNow extends ConsumerWidget {
             style: Type.heading.ink(context),
           ),
           const SizedBox(height: 3),
-          Text(report == null ? 'Asking for it' : _detail(report), style: Type.small.soft(context)),
+          Text(
+            report == null ? 'Asking for it' : _detail(report, ref.read(clockProvider)()),
+            style: Type.small.soft(context),
+          ),
           if (report != null) ...[
             const SizedBox(height: 3),
             Text(weatherSource(report, ref.read(clockProvider)()), style: Type.small.soft(context)),
@@ -122,8 +125,8 @@ class _WeatherNow extends ConsumerWidget {
     return '${Format.degrees(report.now.tempC)}, ${report.now.kind.label.toLowerCase()} now';
   }
 
-  String _detail(WeatherReport report) {
-    final window = trekWindow(report, trek);
+  String _detail(WeatherReport report, DateTime now) {
+    final window = trekWindow(report, trek, on: report.currentDay(now));
     final why = window.reasons.firstOrNull;
     return [if (report.isLive) 'At ${trek.high.name}.', ?why].join(' ');
   }

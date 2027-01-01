@@ -33,7 +33,7 @@ class CallSign extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width - Space.sideOf(context) * 2;
     double heightOf(String text, TextStyle style) {
       final words = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: text, style: style.asThePhoneHasIt(context)),
         textDirection: TextDirection.ltr,
         textScaler: MediaQuery.textScalerOf(context),
       )..layout(maxWidth: width);
@@ -210,10 +210,7 @@ class _Sign extends StatelessWidget {
             ),
             Text(CallSign._invitation, style: Type.title.copyWith(color: c.onSun)),
             const SizedBox(height: 4),
-            Text(
-              'Police, fire, ambulance and disaster response, day and night.',
-              style: Type.body.copyWith(color: c.onSun),
-            ),
+            Text(CallSign._reaches, style: Type.body.copyWith(color: c.onSun)),
           ],
         ),
       ),

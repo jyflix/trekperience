@@ -23,11 +23,8 @@ import 'home_plan.dart';
 List<PrepState> prepOf(WidgetRef ref, Trip trip) {
   final trek = trip.trek;
   final me = ref.watch(currentUserProvider)?.id;
-  final packing = ref.watch(packingProvider(trek.id));
-  final things = {
-    for (final item in ref.watch(packingListProvider(trek.id))) item.id,
-    for (final item in packing.custom) item.id,
-  };
+  final musts = ref.watch(essentialsProvider(trek.id));
+  final papers = ref.watch(papersProvider(trek.id));
   final climb = ClimbPlan(
     ref.watch(trainingProvider),
     daysToGo: trip.daysToGo(ref.watch(todayProvider)),
@@ -39,13 +36,10 @@ List<PrepState> prepOf(WidgetRef ref, Trip trip) {
     PrepState(Prep.room, done: talked ? 1 : 0, of: 1),
     // Out of what there is time for, not out of all eight weeks.
     PrepState(Prep.training, done: climb.climbed, of: climb.climbed + climb.left),
-    if (trek.permits.isNotEmpty)
-      PrepState(
-        Prep.permits,
-        done: trek.permits.where((permit) => sorted.contains(permit.name)).length,
-        of: trek.permits.length,
-      ),
-    PrepState(Prep.packing, done: packing.packed.intersection(things).length, of: things.length),
+    if (papers.isNotEmpty)
+      PrepState(Prep.permits, done: papers.where(sorted.contains).length, of: papers.length),
+    // What may stay at home keeps nobody from being ready.
+    PrepState(Prep.packing, done: musts.done, of: musts.all),
   ];
 }
 
@@ -123,10 +117,10 @@ class BeforeYouGo extends ConsumerWidget {
 
 /// For the days after a trek: the way back into it.
 class JustBack extends StatelessWidget {
-  const JustBack({required this.log, required this.trek, super.key});
+  const JustBack(this.expedition, {super.key});
 
-  final TrekLog log;
-  final Trek trek;
+  /// One that is done, on a trek that is still listed.
+  final Expedition expedition;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -134,18 +128,16 @@ class JustBack extends StatelessWidget {
     children: [
       const SectionTitle('Back from the trail', padding: EdgeInsets.only(top: 20, bottom: 4)),
       TrekLine(
-        trek: trek,
-        detail: log.simulated
-            ? 'A simulated walk. See it again'
-            : '${Format.km(log.distanceKm)} on foot. See the walk again',
+        trek: expedition.trek!,
+        detail: '${Format.km(expedition.km)} on foot. See the walk again',
         trailing: Icon(Icons.play_arrow_rounded, color: context.palette.inkSoft, size: 26),
-        onTap: () => context.push(Routes.recap(log.id)),
+        onTap: () => context.push(Routes.recap(expedition.stampedBy!.id)),
       ),
     ],
   );
 }
 
-/// Trips after the next one.
+/// Trips after the next one, and those somebody has booked for others.
 class LaterTrips extends ConsumerWidget {
   const LaterTrips({required this.trips, super.key});
 
@@ -157,26 +149,28 @@ class LaterTrips extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Also booked'),
+        SectionTitle(trips.any((trip) => trip.bookerGoes) ? 'Also booked' : 'Booked for others'),
         for (final trip in trips)
-          // Larger than this, a long name breaks inside the word.
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.4,
-            child: TrekLine(
-              trek: trip.trek,
-              detail:
-                  '${Format.day(trip.batch.start)}, in ${Format.days(trip.daysToGo(today))}, '
-                  '${Format.plural(trip.booking.heads, 'seat')}',
-              trailing: Icon(
-                Icons.chevron_right_rounded,
-                color: context.palette.inkFaint,
-                size: 22,
-              ),
-              onTap: () => context.push(Routes.pass(trip.booking.id)),
-            ),
+          TrekLine(
+            trek: trip.trek,
+            detail: '${Format.day(trip.batch.start)}, ${_when(trip, today)}, ${_who(trip.booking)}',
+            trailing: Icon(Icons.chevron_right_rounded, color: context.palette.inkFaint, size: 22),
+            onTap: () => context.push(Routes.pass(trip.booking.id)),
           ),
       ],
     );
+  }
+
+  static String _when(Trip trip, DateTime today) => switch (trip.daysToGo(today)) {
+    <= 0 => 'on the trail now',
+    1 => 'tomorrow',
+    final days => 'in ${Format.days(days)}',
+  };
+
+  static String _who(Booking booking) {
+    if (booking.bookerGoes) return Format.plural(booking.heads, 'seat');
+    final first = booking.people.first.name.trim().split(' ').first;
+    return booking.heads == 1 ? 'for $first' : 'for $first and ${booking.heads - 1} more';
   }
 }
 

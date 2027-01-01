@@ -200,8 +200,8 @@ final pagesGone = <String>[
 ];
 
 /// Opens [paths] one after the other, scrolls each to its end and writes down
-/// whatever goes wrong: exceptions, things that do not fit, words broken in two,
-/// buttons and sliders without a name or too small to hit.
+/// whatever goes wrong: exceptions, things that do not fit, words broken in two
+/// or written twice, buttons and sliders without a name or too small to hit.
 Future<void> walkPages(WholeApp app, Iterable<String> paths) async {
   final tester = app.tester;
   final semantics = tester.ensureSemantics();
@@ -236,6 +236,7 @@ Future<void> walkPages(WholeApp app, Iterable<String> paths) async {
       void read() {
         problems
           ..addAll([for (final word in splitWords(tester)) '$where: "$word" is broken in two'])
+          ..addAll([for (final words in saidTwice()) '$where: "$words" says it twice'])
           ..addAll([for (final at in namelessSliders(tester)) '$where: nothing says what $at is'])
           ..addAll([for (final size in smallAndSilent(tester)) '$where: a button of only $size']);
       }

@@ -190,7 +190,7 @@ class _Card extends StatelessWidget {
           final head = scaler.scale(18) + 14;
           double tall(TextStyle style) {
             final text = TextPainter(
-              text: TextSpan(text: words, style: style),
+              text: TextSpan(text: words, style: style.asThePhoneHasIt(context)),
               textDirection: TextDirection.ltr,
               textScaler: scaler,
             )..layout(maxWidth: width);
@@ -251,7 +251,8 @@ class _Card extends StatelessWidget {
                   child: SingleChildScrollView(
                     key: PageStorageKey('card-$index'),
                     padding: padding,
-                    child: body,
+                    // Or the edge of the next card shows half a line.
+                    child: Opacity(opacity: clamp01((1 - shade) * 2), child: body),
                   ),
                 );
         },

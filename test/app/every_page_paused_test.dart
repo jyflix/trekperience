@@ -4,6 +4,7 @@ import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 
 import '../support/every_page.dart';
@@ -18,6 +19,16 @@ void main() {
     Role.member,
     (read) => read.read(sessionProvider.notifier).signInAs('u-pankaj'),
   );
+
+  for (final role in [Role.leader, Role.organiser]) {
+    testUnusual('${role.label}, whose account is paused', role, (read) {
+      final session = read.read(sessionProvider.notifier)..signInAs(DemoAccounts.admin);
+      read.read(usersProvider.notifier).setSuspended(accountOf(role), true, reason: 'A trial');
+      session
+        ..signOut()
+        ..signInAs(accountOf(role));
+    });
+  }
 
   for (final role in [Role.explorer, Role.member]) {
     testUnusual('${role.label}, while the app is closed', role, (read) {

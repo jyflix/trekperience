@@ -96,6 +96,8 @@ class _DayFigures extends ConsumerWidget {
   const _DayFigures({required this.day, required this.last});
 
   final TrekDay day;
+
+  /// The day they go home, and sleep wherever that is.
   final bool last;
 
   @override
@@ -118,7 +120,7 @@ class _DayFigures extends ConsumerWidget {
           Figure(
             value: Format.count(Format.altitudeValue(climb.abs(), feet: ref.feet)),
             unit: ref.feet ? 'ft' : 'm',
-            label: climb > 0 ? 'higher tonight' : 'lower tonight',
+            label: '${climb > 0 ? 'higher' : 'lower'} ${last ? 'at the end' : 'tonight'}',
           ),
       ],
     );

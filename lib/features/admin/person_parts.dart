@@ -88,7 +88,7 @@ class PersonFigures extends StatelessWidget {
   Widget build(BuildContext context) {
     final figures = [
       for (final (count, one, many) in [
-        (record.walked.length, 'trek walked', 'treks walked'),
+        (record.walked, 'trek walked', 'treks walked'),
         (record.led.length, 'batch led', 'batches led'),
         (record.listed.length, 'trek listed', 'treks listed'),
         (record.selling.length, 'batch to come', 'batches to come'),
@@ -131,7 +131,8 @@ class PersonAhead extends ConsumerWidget {
           title: trip.trek.name,
           detail:
               '${Format.range(trip.batch.start, trip.batch.end)}, '
-              '${Format.plural(trip.booking.heads, 'seat')}',
+              '${Format.plural(trip.booking.heads, 'seat')}'
+              '${trip.bookerGoes ? '' : ' for others'}',
           onTap: () => context.push(Routes.trek(trip.trek.id)),
         ),
     ],

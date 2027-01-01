@@ -17,6 +17,7 @@ import '../../data/store/clock.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/revenue.dart';
 import '../../data/store/settings.dart';
+import '../../data/store/studio_draft.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 
@@ -86,6 +87,7 @@ class CompanyDesk extends ConsumerWidget {
     final due = nextPayouts(books.batches, books.bookings, now);
     final sum = due.fold(0, (sum, payout) => sum + payout.amountInr);
     final leaderless = ref.watch(leaderlessProvider).length;
+    final draft = ref.watch(waitingDraftProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -111,10 +113,15 @@ class CompanyDesk extends ConsumerWidget {
               onTap: () => context.push(Routes.assign),
             ),
             TrailRow(
-              icon: Icons.add_road_rounded,
-              title: 'List a new trek',
-              detail: 'An admin reads it before it goes live',
-              onTap: () => context.push(Routes.studio),
+              icon: draft == null ? Icons.add_road_rounded : Icons.edit_note_rounded,
+              title: draft == null ? 'List a new trek' : 'Go on with ${draft.calledSoFar}',
+              detail: draft == null
+                  ? 'An admin reads it before it goes live'
+                  : 'What you wrote has not been sent yet',
+              onTap: () {
+                ref.read(studioDraftProvider.notifier).makeRoom();
+                context.push(Routes.studio);
+              },
             ),
           ],
         ),

@@ -365,13 +365,8 @@ abstract final class Xp {
   /// For getting to the top of a trek, or to the end of its route.
   static const finish = 50;
 
-  /// What the way itself is worth. A simulated walk earns nothing.
-  static int forLog(TrekLog log) => log.simulated ? 0 : _onFoot(log.distanceKm, log.ascentM);
-
   /// A weekend fort earns about 120, a Himalayan week about 400, however many
   /// logs it was written down in.
   static int forExpedition(Expedition expedition) =>
-      _onFoot(expedition.km, expedition.ascentM) + (expedition.isDone ? finish : 0);
-
-  static int _onFoot(double km, int ascentM) => (km * 5 + ascentM / 20).round();
+      (expedition.km * 5 + expedition.ascentM / 20).round() + (expedition.isDone ? finish : 0);
 }

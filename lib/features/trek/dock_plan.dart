@@ -55,6 +55,8 @@ class DockPlan {
           Trek(isClosed: true) =>
             'This trek is closed for now. Your booking is still there. Ask your organiser before '
                 'you travel.',
+          Trek(access: Access.restricted) =>
+            'The trail is restricted for now. Ask your organiser before you travel.',
           Trek(status: TrekStatus.live) => null,
           _ => 'No longer on sale. Your booking stays as it is.',
         },

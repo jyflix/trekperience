@@ -12,7 +12,7 @@ import 'incident_words.dart';
 import 'leader_batches.dart';
 
 /// Moves an incident on to [to]. Having seen it takes one tap and no words;
-/// sending help and closing ask what to tell the person who called. Nothing is
+/// answering and closing ask what to tell the person who called. Nothing is
 /// closed without a word about how it ended: there is no way back, and the log
 /// is all that is left. [picked] are words the page already knows to be true.
 Future<void> moveOn(
@@ -32,13 +32,16 @@ Future<void> moveOn(
   final closing = to == IncidentStatus.resolved;
   final words = await _askWords(
     context,
-    title: closing ? 'How did it end?' : 'What help is coming?',
-    why: isCaller
-        ? 'It goes into the log, where the safety desk and your organiser read it.'
-        : '$first gets this as a notice.',
-    picks: closing ? endingWords(incident.kind) : onTheWayWords,
+    title: closing ? 'How did it end?' : 'What is being done?',
+    why: switch ((isCaller, closing)) {
+      (true, false) => 'It goes into the log, where the safety desk and the organiser read it.',
+      (true, true) => 'The safety desk and the organiser are told, and it goes into the log.',
+      (false, false) => '$first gets this as a notice.',
+      (false, true) => '$first is told, and so is everybody else who heard of the call.',
+    },
+    picks: closing ? endingWords(incident.kind) : answerWords,
     picked: picked,
-    action: closing ? 'Close it' : 'Help is on the way',
+    action: closing ? 'Close it' : 'Answer the call',
     wordless: !closing,
   );
   if (words == null || !context.mounted) return;

@@ -16,12 +16,12 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/approvals.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
+import '../../domain/studio/studio_scene.dart';
 import 'studio_check.dart';
-import 'studio_draft.dart';
 import 'studio_parts.dart';
 import 'studio_safety.dart';
-import 'studio_scene.dart';
 import 'studio_scenery.dart';
 import 'studio_season.dart';
 import 'studio_send.dart';
@@ -112,8 +112,8 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return PopScope(
       onPopInvokedWithResult: (popped, _) {
-        if (popped && !draft.isBlank) {
-          showToast(context, 'Your draft stays here until you close the app.');
+        if (popped && ref.read(waitingDraftProvider) != null) {
+          showToast(context, 'Your draft is kept. You find it under Your treks.');
         }
       },
       child: Scaffold(

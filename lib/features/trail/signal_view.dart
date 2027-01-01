@@ -92,6 +92,7 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
   /// Once a second or so, for the words.
   final _beat = ValueNotifier(SignalBeat.at(Duration.zero));
   late final Ticker _ticker;
+  late final AppLifecycleListener _life;
   bool _torchOn = false;
 
   /// Null until the torch has been asked once.
@@ -102,6 +103,19 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
     super.initState();
     _ticker = createTicker(_tick)..start();
     _flash(true);
+    _life = AppLifecycleListener(onHide: _goDark);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!TickerMode.valuesOf(context).enabled) _goDark();
+  }
+
+  /// Behind another page, and with the phone locked, the beat stands still. The
+  /// torch must not go on shining through it and empty the battery.
+  void _goDark() {
+    if (_torchOn) _flash(false);
   }
 
   void _tick(Duration since) {
@@ -125,6 +139,7 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
   @override
   void dispose() {
     _ticker.dispose();
+    _life.dispose();
     Phone.torch(false);
     _since.dispose();
     _beat.dispose();

@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/access_look.dart';
 import '../../common/units.dart';
 import '../../common/weather_glyph.dart';
+import '../../common/weather_verdict.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -47,14 +48,14 @@ class WeatherAnswer extends ConsumerWidget {
     final c = context.palette;
     final now = ref.read(clockProvider)();
     final window = trekWindow(report, trek, on: day);
-    final (:words, :verdict) = verdictInWords(report, trek, window);
+    final (:words, :verdict) = verdictInWords(report, trek, window, day: day);
     final colour = switch (verdict) {
       Verdict.good => c.good,
       Verdict.care => c.warn,
       Verdict.avoid => c.danger,
     };
     // The unit stays with its number.
-    final height = ref.altitude(heightOf(report, trek)).replaceAll(' ', '\u00a0');
+    final height = ref.altitude(heightOf(report, trek));
     return Padding(
       padding: Space.pageOf(context).copyWith(top: 4),
       child: Row(

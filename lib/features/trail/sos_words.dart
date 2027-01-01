@@ -48,6 +48,26 @@ class Whereabouts {
 
   final Trek? trek;
 
+  /// The position that went out with [call]. Null when it does not say when the
+  /// phone was there: then nobody can tell how old it is.
+  static Fix? keptIn(Incident call) => call.hasPosition && call.positionAt != null
+      ? Fix(
+          lat: call.lat!,
+          lng: call.lng!,
+          accuracyM: (call.positionWithinM ?? 0).toDouble(),
+          at: call.positionAt!,
+          altitudeM: call.altitudeM?.toDouble(),
+        )
+      : null;
+
+  /// Whether [live] says on which trek somebody is. A walk that was paused and
+  /// forgotten stays on for weeks, and would send a rescue to the wrong valley.
+  static bool isOut(LiveTrek live, Trek trek, DateTime now) {
+    if (!live.isOn || live.simulated) return false;
+    final began = live.startedAt;
+    return live.isMoving || (began != null && now.difference(began) < Duration(days: trek.days));
+  }
+
   /// The part of the route they are on, going by the distance walked.
   final String? stretch;
   final int? heightM;
@@ -93,9 +113,14 @@ class Whereabouts {
 String trustIn(Fix fix, DateTime now) => '${Format.capital(fix.within)}, ${fix.foundWhen(now)}';
 
 /// For the people who get the call, when nobody knows where the phone is now.
-String lastPlaceNote(Fix fix, DateTime now) =>
-    'Position not known. The phone was last at ${fix.coordinates}, ${fix.foundWhen(now)}, '
-    '${fix.within}.';
+/// It is kept and read later, perhaps next to a position found since, so it goes
+/// by the day and the hour and not by how long ago that was.
+String lastPlaceNote(Fix fix) =>
+    'The position was not known at the time of the call. The phone was last at '
+    '${fix.coordinates}, at ${Format.time(fix.at)} on ${Format.day(fix.at)}, ${fix.within}.';
+
+/// Stands before whatever leaves the app in a drill.
+const drillWarning = 'DRILL. This is a practice, not an emergency.';
 
 /// The text message to the emergency contact. It opens ready to send; the
 /// person holding the phone presses send.
@@ -107,11 +132,11 @@ String sosMessage({
   String? name,
   String? reason,
 }) => [
-  if (isDrill) 'DRILL. This is a practice, not an emergency.',
+  if (isDrill) drillWarning,
   'SOS. I need help.${reason == null ? '' : ' $reason.'}',
   ?name,
   if (at.region case final region?) 'On the trek $region',
-  ?at.stretch,
+  if (at.stretch case final stretch?) '$stretch, going by the distance walked',
   if (at.heightM case final height?) 'Height about ${Format.altitude(height, feet: feet)}',
   if (at.fix case final fix?) ...[
     'Position ${fix.coordinates}. ${trustIn(fix, now)}.',
@@ -133,7 +158,8 @@ String _map(Fix fix) =>
 /// do, and never that somebody has been reached: the app reaches nobody.
 String sosHeadline(Incident call) => switch (call.status) {
   IncidentStatus.resolved => isSafeByOwnWord(call) ? 'You are safe' : 'Your SOS is closed',
-  _ when call.isDrill => 'Drill: now you would call 112',
+  // The band above it says that it is a drill, and "I am safe" needs the room.
+  _ when call.isDrill => 'You would call 112',
   IncidentStatus.raised => 'Now call 112',
   IncidentStatus.acknowledged || IncidentStatus.responding => 'Have you called 112?',
 };

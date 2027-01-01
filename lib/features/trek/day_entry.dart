@@ -168,7 +168,7 @@ class _BigJump extends ConsumerWidget {
                     style: Type.smallStrong.tint(c.warn),
                   ),
                   const SizedBox(height: 3),
-                  Text(Safety.acclimatise.first.text, style: Type.small.ink(context)),
+                  HeightText(Safety.acclimatise.first.text, style: Type.small.ink(context)),
                 ],
               ),
             ),

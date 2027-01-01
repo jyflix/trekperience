@@ -385,6 +385,24 @@ void main() {
       expect(tileIn('Booking cancelled: Rajmachi').look.tone, NoticeTone.setback);
     });
 
+    test('a notice says itself whether something is off, and an old one by its words', () {
+      Notice saved(String title, {bool? isSetback}) => Notice.fromJson(
+        Notice(
+          id: 'n',
+          kind: NoticeKind.booking,
+          title: title,
+          body: '',
+          at: testNow,
+          isSetback: isSetback,
+        ).toJson(),
+      );
+      NoticeTone toneOf(Notice notice) => NoticeLook.of(notice).tone;
+      expect(toneOf(saved('The trip does not run', isSetback: true)), NoticeTone.setback);
+      expect(toneOf(saved('The pass is closed again', isSetback: false)), NoticeTone.plain);
+      expect(toneOf(saved('Booking cancelled: Rajmachi')), NoticeTone.setback);
+      expect(toneOf(saved('6 days to go')), NoticeTone.plain);
+    });
+
     testWidgets('say so when there are none', (tester) async {
       await pumpScreen(
         tester,

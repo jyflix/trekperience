@@ -10,10 +10,12 @@ import '../../data/store/incidents.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'batch_gaps.dart';
+import 'batch_turns.dart';
 import 'every_minute.dart';
 import 'group_hill.dart';
 import 'leader_batches.dart';
 import 'next_step.dart';
+import 'paused_leader.dart';
 import 'person_sheet.dart';
 import 'today_ahead.dart';
 import 'today_parts.dart';
@@ -22,7 +24,8 @@ import 'trail_day.dart';
 /// A leader's day: where the group should be by now, and the one thing to do.
 ///
 /// Out with a batch it follows the day. Between batches it looks ahead to the
-/// next one, and without any it says how one comes about.
+/// next one, and without any it says how one comes about. While their account is
+/// paused it says what is left for them to do.
 class LeaderTodayScreen extends StatelessWidget {
   const LeaderTodayScreen({super.key});
 
@@ -33,6 +36,7 @@ class LeaderTodayScreen extends StatelessWidget {
       final batch = current ?? ref.watch(nextBatchProvider);
       final trek = batch == null ? null : ref.watch(trekByIdProvider(batch.trekId));
       if (batch == null || trek == null) return TodayQuiet(now: now);
+      if (ref.watch(isPausedProvider)) return TodayPaused(batch: batch, trek: trek, now: now);
       if (current == null) return TodayAhead(batch: batch, trek: trek, now: now);
       return _OnTrail(batch: batch, trek: trek, moment: ref.moment(batch));
     },
@@ -53,7 +57,7 @@ class _OnTrail extends ConsumerWidget {
   String get _count {
     final away = moment.absent, missing = moment.missing.length;
     if (away == 0 && missing == 0) return '';
-    return '${['${moment.present} of ${moment.group + away} are with you', if (missing > 0) '$_missing ${missing == 1 ? 'is' : 'are'} missing', if (away > 0) '$away never checked in'].join(', ')}. ';
+    return '${['${moment.present} of ${moment.group + away} are with you', if (missing > 0) '$_missing ${missing == 1 ? 'is' : 'are'} missing', if (away > 0) '$away not checked in'].join(', ')}. ';
   }
 
   /// The same picture for somebody who cannot see it.
@@ -82,9 +86,9 @@ class _OnTrail extends ConsumerWidget {
     final missing = {for (final person in moment.missing) person.id};
     final open = [
       for (final incident in ref.watch(visibleIncidentsProvider))
-        if (incident.isOpen && incident.batchId == batch.id) incident,
+        if (incident.isOpen && ref.watch(ledIdsProvider).contains(incident.batchId)) incident,
     ];
-    final next = ref.watch(nextBatchProvider);
+    final next = ref.watch(nextBatchProvider), toClose = ref.watch(toCloseProvider);
     final step = nextStep(moment);
     return TabPage(
       header: HillHeader(
@@ -127,6 +131,11 @@ class _OnTrail extends ConsumerWidget {
           for (final incident in open) OpenIncidentRow(incident: incident, now: now),
           for (final one in watch)
             WatchRow(one: one, now: now, onTap: () => showPerson(context, batch.id, one.person.id)),
+        ],
+        if (toClose.isNotEmpty) ...[
+          const SectionTitle('Still to close', padding: EdgeInsets.only(top: 24, bottom: 4)),
+          for (final old in toClose)
+            ComingBatch(batch: old, now: now, onTap: () => askToClose(context, old)),
         ],
         if (next != null) ...[
           const SectionTitle('Your next batch', padding: EdgeInsets.only(top: 24, bottom: 4)),

@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../data/store/studio_draft.dart';
 import 'studio_check.dart';
-import 'studio_draft.dart';
 
 /// What every page of the studio is given: the draft, and how to change it.
 typedef Change = void Function(StudioDraft Function(StudioDraft draft) next);

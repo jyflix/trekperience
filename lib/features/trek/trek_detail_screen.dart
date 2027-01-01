@@ -154,10 +154,11 @@ class _TrekPageState extends ConsumerState<_TrekPage> with TickerProviderStateMi
               // see the mountain.
               SliverList.list(
                 children: [
-                  DatesSection(trek: trek),
+                  LookOutFor(trek: trek),
                   UpThere(trek: trek),
                   TrailReportsSection(trek: trek),
-                  LookOutFor(trek: trek),
+                  // Nobody picks a date before they know what it is like.
+                  DatesSection(trek: trek),
                   BeforeYouGo(trek: trek),
                   Sources(trek: trek),
                   ReviewsSection(trek: trek),

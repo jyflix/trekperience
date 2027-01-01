@@ -115,6 +115,7 @@ class TreksNotifier extends PersistedNotifier<List<Trek>> with SeededState {
             ? 'Nobody can book it until it is opened again. $keep'
             : '$batches back on sale.',
         route: Routes.batches,
+        isSetback: paused,
       );
     }
   }

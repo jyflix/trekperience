@@ -343,6 +343,33 @@ void main() {
       );
     });
 
+    testWidgets('spares them the same questions when they get trail-ready', (tester) async {
+      final read = await pumpScreen(tester, const MatchQuizScreen(), as: 'u-ishaan');
+      await press(tester, 'A weekend', 1);
+      await letSettle(tester, 1);
+      await press(tester, 'Next', 1);
+      await press(tester, 'Next', 1);
+      await press(tester, 'I trek for days at a time');
+      await press(tester, 'The west');
+      await press(tester, 'Between 2,500 m and 3,500 m'.replaceAll(' m', '\u00a0m'), 1);
+      await press(tester, 'Show my treks');
+      final draft = read.read(readyDraftsProvider).of(read.read(currentUserProvider)!);
+      expect((draft.slept, draft.experience), (2500, Experience.few));
+    });
+
+    test('but leaves alone what they said before', () {
+      final me = AppUser(id: 'u-new', name: 'Nila', joined: testNow);
+      final known = me.copyWith(
+        experience: Experience.seasoned,
+        fitness: me.fitness.copyWith(highestSleptM: 3100),
+      );
+      final drafts = ReadyDrafts()..heard(known, legs: Legs.trekked, slept: Slept.veryHigh);
+      expect((drafts.of(known).slept, drafts.of(known).experience), (3100, Experience.seasoned));
+      // "In the hills, below 2,500 m" says nothing for certain.
+      drafts.heard(me, legs: Legs.strong, slept: Slept.hills);
+      expect((drafts.of(me).slept, drafts.of(me).experience), (0, me.experience));
+    });
+
     testWidgets('six answers lead to three treks that can be saved', (tester) async {
       final read = await pumpScreen(tester, const MatchQuizScreen(), as: 'u-ishaan');
       await press(tester, 'A weekend', 1);

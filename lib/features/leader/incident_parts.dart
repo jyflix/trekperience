@@ -18,7 +18,6 @@ import '../../core/ui/milestone.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/helplines_data.dart';
 import '../../data/catalog/safety_data.dart';
-import '../../data/seed/people.dart' show isSampleNumber;
 import '../../data/store/batches.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/roster.dart';
@@ -111,12 +110,12 @@ class _LogLine extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    wordless ? status.stone : event.text,
+                    wordless ? status.label : event.text,
                     style: (status == null ? Type.body : Type.bodyStrong).copyWith(color: c.ink),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${status == null || wordless ? '' : '${status.stone}: '}${event.byName}, '
+                    '${status == null || wordless ? '' : '${status.label}: '}${event.byName}, '
                     '${event.byRole.label.toLowerCase()}, $when',
                     style: Type.small.soft(context),
                   ),
@@ -159,20 +158,26 @@ class IncidentPeople extends ConsumerWidget {
           caller != null &&
           caller.phone.isNotEmpty) ...[
         if (!about.any((entry) => entry.participant.phone == caller.phone))
-          _call(
-            caller.name,
-            '${_role(caller, batch)}, who ${incident.kind == IncidentKind.sos ? 'called' : 'raised it'}',
-            caller.phone,
+          CallRow.of(
+            name: caller.name,
+            who:
+                '${_role(caller, batch)}, who '
+                '${incident.kind == IncidentKind.sos ? 'called' : 'raised it'}',
+            number: caller.phone,
           ),
         if (incident.isOpen &&
             about.isEmpty &&
             caller.id != leaderId &&
             contact != null &&
             contact.phone.isNotEmpty)
-          _call(contact.name, '${contact.relation} of ${caller.firstName}'.trim(), contact.phone),
+          CallRow.of(
+            name: contact.name,
+            who: '${contact.relation} of ${caller.firstName}'.trim(),
+            number: contact.phone,
+          ),
       ],
       if (leader != null && leader.id != me && leader.id != incident.reporterId)
-        _call(leader.name, 'Leads the batch', leader.phone),
+        CallRow.of(name: leader.name, who: 'Leads the batch', number: leader.phone),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -186,12 +191,6 @@ class IncidentPeople extends ConsumerWidget {
 
   static String _role(AppUser user, Batch? batch) =>
       batch?.leaderId == user.id ? 'Leads the batch' : user.role.label;
-
-  static Widget _call(String name, String who, String number) => CallRow(
-    name: name,
-    about: '$who, $number${isSampleNumber(number) ? '. $sampleNumberNote.' : ''}',
-    number: number,
-  );
 }
 
 /// The person it is about with what a doctor asks first. Opens their card, which
@@ -307,7 +306,8 @@ class IncidentPlace extends ConsumerWidget {
 /// The incident in a few lines, to paste into a message or read out on 112.
 String handOver(Incident incident, Trek? trek, String? height) => [
   if (incident.isDrill) 'DRILL. This is a practice, not an emergency.',
-  '${incident.kind.label}, ${incident.severity.label.toLowerCase()}. ${incident.status.stone}.',
+  '${incident.kind.label}, ${incident.severity.label.toLowerCase()}.'
+      '${incident.isWaiting ? '' : ' ${incident.status.label}.'}',
   'Raised ${Format.day(incident.createdAt)}, ${Format.time(incident.createdAt)} by '
       '${incident.reporterName}',
   if (trek != null) '${trek.name}, ${trek.district} district, ${trek.state}',

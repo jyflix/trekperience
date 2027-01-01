@@ -29,7 +29,7 @@ extension NoticeWords on NoticeKind {
 enum NoticeTone {
   plain,
 
-  /// Something somebody counted on will not happen: a cancellation, a closure.
+  /// Something somebody counted on will not happen: see [Notice.isSetback].
   setback,
 
   /// Somebody is in trouble.
@@ -47,15 +47,15 @@ class NoticeLook {
     tone: switch (notice.kind) {
       _ when incident != null => incident.isOpen ? NoticeTone.danger : NoticeTone.plain,
       NoticeKind.safety => NoticeTone.setback,
-      _ when _isOff.hasMatch(notice.title) => NoticeTone.setback,
+      _ when notice.isSetback ?? _isOff.hasMatch(notice.title) => NoticeTone.setback,
       _ => NoticeTone.plain,
     },
     // The words of a reply are the notice, so they say who wrote it.
     personId: post?.comments.where((reply) => reply.text == notice.body).lastOrNull?.authorId,
   );
 
-  /// A notice keeps no more than its words, and these are the ones the store
-  /// uses when something does not take place.
+  /// For notices saved before they said so themselves: the words the store used
+  /// when something did not take place.
   static final _isOff = RegExp('cancelled|called off|closed|not coming|no longer');
 
   final IconData icon;

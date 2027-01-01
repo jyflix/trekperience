@@ -7,6 +7,7 @@ import '../../core/theme/palette.dart';
 import '../../core/ui/charts.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/expenses.dart';
@@ -16,7 +17,6 @@ import 'moved_note.dart';
 import 'pass_details.dart';
 import 'refund_slope.dart';
 import 'split_words.dart';
-import 'trip_lookup.dart';
 
 /// What is left to do for the next trip, each with how far it is.
 class TripTodo extends ConsumerWidget {
@@ -27,20 +27,22 @@ class TripTodo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final Trip(:booking, :batch, :trek) = trip;
-    final packed = ref.watch(packedProvider(trek.id));
-    final permits = [for (final permit in trek.permits) permit.name];
+    // What may stay at home keeps nobody from being ready.
+    final musts = ref.watch(essentialsProvider(trek.id));
+    final papers = ref.watch(papersProvider(trek.id));
     final sorted = ref.watch(permitsDoneProvider(trek.id));
-    final ready = permits.where(sorted.contains).length;
+    final ready = papers.where(sorted.contains).length;
     final shares = sharesBills(ref, booking);
     final bills = ref.watch(expensesForProvider(booking.id));
     final even = bills.isNotEmpty && openIn(booking, bills) == 0;
-    final done = packed.done == packed.all && ready == permits.length && (even || bills.isEmpty);
+    final done = musts.done == musts.all && ready == papers.length && (even || bills.isEmpty);
     final today = ref.watch(todayProvider);
     final ahead = trip.daysToGo(today) > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        LeftAloneNote(trip, padding: const EdgeInsets.only(top: 22)),
         MovedNote(trip, padding: const EdgeInsets.only(top: 22)),
         SectionTitle(
           !ahead
@@ -53,23 +55,20 @@ class TripTodo extends ConsumerWidget {
           children: [
             if (ahead) ...[
               TrailRow(
-                leading: _Progress(
-                  Icons.backpack_outlined,
-                  packed.all == 0 ? 1 : packed.done / packed.all,
-                ),
+                leading: _Progress(Icons.backpack_outlined, musts.done / musts.all),
                 title: 'Packing',
                 detail: packedWords(ref, trek.id),
                 onTap: () => context.push(Routes.packing(trek.id)),
               ),
-              if (permits.isNotEmpty)
+              if (papers.isNotEmpty)
                 TrailRow(
-                  leading: _Progress(Icons.badge_outlined, ready / permits.length),
-                  title: permits.length == 1 ? permits.single : 'Permits',
-                  detail: ready == permits.length
+                  leading: _Progress(Icons.badge_outlined, ready / papers.length),
+                  title: papers.length == 1 ? papers.single : 'Permits',
+                  detail: ready == papers.length
                       ? 'Sorted'
-                      : permits.length == 1
+                      : papers.length == 1
                       ? 'See where to get it'
-                      : '$ready of ${permits.length} sorted',
+                      : '$ready of ${papers.length} sorted',
                   onTap: () => context.push(Routes.permits(trek.id)),
                 ),
             ],
@@ -97,13 +96,13 @@ class TripTodo extends ConsumerWidget {
           ],
         ),
         // Not something to do, so it stands apart.
-        if (ahead && canCancel(trip))
+        if (canCancel(trip) && (ahead || ref.watch(isLeftAloneProvider(batch.id))))
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
             child: TrailRow(
               leading: const _Progress(Icons.event_busy_outlined, null),
               title: 'Cancel this trip',
-              detail: _refundToday(today),
+              detail: _refundToday(ref),
               onTap: () => showCancelTrip(context, trip),
             ),
           ),
@@ -111,18 +110,16 @@ class TripTodo extends ConsumerWidget {
     );
   }
 
-  String _refundToday(DateTime today) {
-    final now = refundSteps(
-      start: trip.batch.start,
-      today: today,
-      totalInr: trip.booking.fare.total,
-      freeUntil: trip.booking.moved?.freeUntil,
-    ).first;
+  String _refundToday(WidgetRef ref) {
+    final now = refundStepsOf(ref, trip).first;
+    final amount = Format.inr(now.amountInr);
     return now.percent == 0
         ? 'Too close to the start for a refund'
-        : now.percent == 100
-        ? 'Until ${Format.day(now.until!)} all ${Format.inr(now.amountInr)} comes back'
-        : 'Today ${Format.inr(now.amountInr)} would come back';
+        : now.percent < 100
+        ? 'Today $amount would come back'
+        : now.until == null
+        ? 'For now all $amount comes back'
+        : 'Until ${Format.day(now.until!)} all $amount comes back';
   }
 }
 

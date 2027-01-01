@@ -231,7 +231,8 @@ class Booking {
   /// cancelled before this was kept.
   final String? cancelledById;
 
-  /// What the organiser gave as the reason.
+  /// What the organiser gave as the reason. When whoever booked cancelled it
+  /// themselves, why they got all of it back, if that was not by the steps.
   final String cancelReason;
 
   /// What came back of [fare] when all of it was cancelled.

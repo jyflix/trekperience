@@ -253,7 +253,7 @@ class _LeaderPickerState extends ConsumerState<LeaderPicker> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _later(context),
+                _later(context, picked: shown == null),
                 for (final leader in leaders)
                   Pressable(
                     onTap: () {
@@ -297,9 +297,8 @@ class _LeaderPickerState extends ConsumerState<LeaderPicker> {
     );
   }
 
-  Widget _later(BuildContext context) {
+  Widget _later(BuildContext context, {required bool picked}) {
     final c = context.palette;
-    final picked = widget.picked == null;
     return Pressable(
       onTap: () {
         Haptics.tick();

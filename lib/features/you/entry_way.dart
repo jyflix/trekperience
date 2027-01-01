@@ -36,11 +36,7 @@ class EntryFigures extends ConsumerWidget {
       children: [
         Figure(value: height(log.maxAltitudeM), unit: unit, label: 'highest', size: 44),
         Figure(value: height(log.ascentM), unit: unit, label: 'climbed'),
-        Figure(
-          value: Format.km(log.distanceKm).replaceAll(' km', ''),
-          unit: 'km',
-          label: 'on foot',
-        ),
+        Figure(value: Format.kmValue(log.distanceKm), unit: 'km', label: 'on foot'),
         // Without a recording nobody knows.
         if (log.viaLive && hours > 0)
           Figure(

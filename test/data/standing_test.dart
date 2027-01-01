@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/notices.dart';
+import 'package:trekperience/data/store/revenue.dart';
 import 'package:trekperience/data/store/users.dart';
 
 import 'phone.dart';
@@ -58,6 +60,63 @@ void main() {
       expect(newest(leader.id).title, 'Kedar Ridge Treks is back');
     });
 
+    test('lets everybody leave with all their money until they are back', () {
+      final batch = phone.openBatch(inDays: 10);
+      final trekker = phone.join('Zara Ansari');
+      final first = phone.book(batch, friends: 2);
+      final other = phone.join('Om Negi');
+      final second = phone.book(batch);
+      phone.as(trekker.id);
+      int steps(int paid) => RefundPolicy.refundFor(paid, batch.start, phone.now);
+
+      suspend(DemoAccounts.organiser);
+      expect(newest(trekker.id).body, contains('If you cancel before that, all ₹'));
+      expect(newest(other.id).body, contains('If you cancel before that, all ₹'));
+      phone.as(trekker.id);
+      final share = first.fare.shareOf(3).total;
+      expect(
+        phone.read(bookingsProvider.notifier).giveUpSeat(first.id, first.people.last.id),
+        share,
+      );
+      expect(phone.read(bookingsProvider.notifier).cancel(first.id), first.fare.total - share);
+      final gone = Booking.fromJson(phone.read(bookingByIdProvider(first.id))!.toJson());
+      expect(gone.returnedInr, gone.paidInr);
+      expect(takingsOf(gone), 0);
+      // Nothing else says later why so much came back.
+      expect(gone.cancelReason, startsWith('Kedar Ridge Treks had stopped selling seats'));
+      expect(gone.cancelledByOther, isFalse);
+      expect(newest(trekker.id).body, contains('all of it came back'));
+      expect(newest(DemoAccounts.organiser).body, contains('you are not selling seats'));
+
+      suspend(DemoAccounts.organiser, suspended: false);
+      expect(newest(other.id).body, contains('the usual refund steps count'));
+      expect(steps(second.fare.total), lessThan(second.fare.total));
+      expect(phone.read(bookingsProvider.notifier).cancel(second.id), steps(second.fare.total));
+      expect(phone.read(bookingByIdProvider(second.id))!.cancelReason, isEmpty);
+    });
+
+    test('gives nothing back for a trek that was walked and only not closed', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(inDays: 2, leaderId: leader.id);
+      phone.join('Zara Ansari');
+      final walked = phone.book(batch);
+      final late = phone.join('Om Negi');
+      final missed = phone.book(batch);
+      phone
+        ..now = batch.start
+        ..wake()
+        ..as(leader.id);
+      phone.read(bookingsProvider.notifier).checkIn(walked.id, walked.people.single.id);
+      suspend(DemoAccounts.organiser);
+      phone.as(late.id);
+      expect(phone.read(isLeftAloneProvider(batch.id)), isTrue);
+      phone
+        ..now = batch.end.plusDays(1)
+        ..wake();
+      expect(phone.read(isLeftAloneProvider(batch.id)), isFalse);
+      expect(phone.read(bookingsProvider.notifier).cancel(missed.id), 0);
+    });
+
     test('and one who is no longer an organiser come to the same', () {
       final batch = phone.openBatch();
       final trekker = phone.join('Zara Ansari');
@@ -73,6 +132,76 @@ void main() {
         phone.read(myNoticesProvider).where((notice) => notice.title.startsWith('Kedar Ridge')),
         hasLength(1),
       );
+    });
+  });
+
+  group('the batches of an organiser who is paused', () {
+    void callOff(Batch batch, {String by = DemoAccounts.admin, String reason = ''}) {
+      phone.as(by);
+      phone.read(batchesProvider.notifier).cancel(batch.id, reason: reason);
+    }
+
+    test('can be called off by an admin, with everything back and everybody told', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      // So near that a trekker who cancels would get nothing.
+      final batch = phone.openBatch(inDays: 3, leaderId: leader.id);
+      final trekker = phone.join('Zara Ansari');
+      final booking = phone.book(batch, friends: 1);
+      suspend(DemoAccounts.organiser);
+      callOff(batch, reason: 'nobody can run it');
+
+      expect(phone.read(batchByIdProvider(batch.id))!.status, BatchStatus.cancelled);
+      final after = phone.read(bookingByIdProvider(booking.id))!;
+      expect((after.isCancelled, after.refundInr), (true, booking.fare.total));
+      expect(phone.read(auditProvider).first.text, contains('Kedar Ridge Treks'));
+      expect(newest(trekker.id).title, contains('is called off'));
+      expect(newest(trekker.id).body, contains('Nobody can run it.'));
+      expect(newest(leader.id).title, contains('is called off'));
+      expect(newest(DemoAccounts.organiser).title, contains('is called off'));
+      expect(newest(DemoAccounts.organiser).body, contains('An admin'));
+    });
+
+    test('are theirs alone again once they are back', () {
+      final batch = phone.openBatch();
+      expect(() => callOff(batch), refuses(Refusal.notYours));
+      suspend(DemoAccounts.organiser);
+      suspend(DemoAccounts.organiser, suspended: false);
+      expect(() => callOff(batch), refuses(Refusal.notYours));
+      callOff(batch, by: DemoAccounts.organiser);
+      expect(phone.read(batchByIdProvider(batch.id))!.status, BatchStatus.cancelled);
+    });
+
+    test('are nobody else’s business, and the admin can change nothing else', () {
+      final batch = phone.openBatch();
+      suspend(DemoAccounts.organiser);
+      expect(() => callOff(batch, by: DemoAccounts.leader), isDenied);
+      expect(() => callOff(batch, by: 'u-rohan'), refuses(Refusal.notYours));
+      expect(() => callOff(batch, by: DemoAccounts.organiser), refuses(Refusal.suspended));
+      phone.as(DemoAccounts.admin);
+      final batches = phone.read(batchesProvider.notifier);
+      expect(() => batches.update(batch.id, priceInr: 1), isDenied);
+      expect(() => batches.assignLeader(batch.id, null), isDenied);
+    });
+
+    test('go on when they are out already, and nobody on the way is alarmed', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(inDays: 1, leaderId: leader.id);
+      final trekker = phone.join('Zara Ansari');
+      phone.book(batch);
+      phone
+        ..now = phone.now.plusDays(1)
+        ..wake()
+        ..as(leader.id);
+      phone.read(batchesProvider.notifier).setStatus(batch.id, BatchStatus.onTrail);
+      suspend(DemoAccounts.organiser);
+      for (final id in [trekker.id, leader.id]) {
+        phone.as(id);
+        expect(
+          phone.read(myNoticesProvider).where((notice) => notice.title.startsWith('Kedar Ridge')),
+          isEmpty,
+        );
+      }
+      expect(() => callOff(batch), refuses(Refusal.tooLate));
     });
   });
 
@@ -119,6 +248,24 @@ void main() {
       expect(newest(DemoAccounts.organiser).title, startsWith('1 seat freed on Test Ridge'));
       phone.as(trekker.id);
       expect(() => phone.book(batch), refuses(Refusal.suspended));
+    });
+
+    test('who is out already is not said to be able to cancel', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(inDays: 1, leaderId: leader.id);
+      final trekker = phone.join('Zara Ansari');
+      phone.book(batch);
+      phone
+        ..now = phone.now.plusDays(1)
+        ..wake()
+        ..as(leader.id);
+      phone.read(batchesProvider.notifier).setStatus(batch.id, BatchStatus.onTrail);
+      suspend(trekker.id);
+      expect(newest(trekker.id).body, isNot(contains('cancel')));
+      final told = newest(leader.id);
+      expect(told.title, 'Zara Ansari’s account is paused');
+      expect(told.body, isNot(contains('cancel')));
+      expect(told.body, contains('SOS'));
     });
 
     test('cannot give up somebody else’s', () {

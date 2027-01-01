@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/person.dart';
-import '../../common/trek_stone.dart';
+import '../../common/stone_rail.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/diorama.dart';
@@ -164,12 +164,8 @@ class _ReportRow extends ConsumerWidget {
                     style: Type.heading.ink(context),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    report.text,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: Type.small.ink(context),
-                  ),
+                  // Whole, because what is cut off may be the warning.
+                  Text(report.text, style: Type.small.ink(context)),
                   const SizedBox(height: 6),
                   Row(
                     children: [

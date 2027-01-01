@@ -159,6 +159,7 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
       title: what.title,
       body: reason.trim().isEmpty ? what.body : reason.trim(),
       route: what.route,
+      isSetback: !approved,
     );
     final name = peek(userByIdProvider(approval.userId))?.name ?? 'Someone';
     peek(auditProvider.notifier).record(

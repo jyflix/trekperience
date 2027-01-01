@@ -244,20 +244,10 @@ class SourceRow extends StatelessWidget {
     if (uri == null) return TrailRow(title: url);
     return TrailRow(
       title: sourceName(url),
-      detail: _pageOf(uri),
+      detail: pageName(uri),
       trailing: Icon(Icons.open_in_new_rounded, size: 18, color: context.palette.inkFaint),
       onTap: () => Outside.web(context, '$uri'),
     );
-  }
-
-  /// "Triund trek", from an address that ends in `/triund-trek`. Null when it
-  /// has numbers in it: those are the site's own, and mean nothing to a reader.
-  static String? _pageOf(Uri uri) {
-    final page = uri.pathSegments.where((part) => part.contains('-')).lastOrNull;
-    if (page == null || page.contains(RegExp('[0-9._%]'))) return null;
-    // Some sites write a hard hyphen, which the letters of the app do not have.
-    final words = page.split(RegExp('[-\u2010\u2011]')).where((word) => word.isNotEmpty).join(' ');
-    return words.isEmpty ? null : '${words[0].toUpperCase()}${words.substring(1)}';
   }
 }
 

@@ -77,10 +77,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 900));
     await shoot(tester, 'leader_move_seen');
     await letSettle(tester, 4);
-    await tester.tap(find.text('Help is on the way').last);
+    await tester.tap(find.text('Answer the call').last);
     await letSettle(tester);
     await shoot(tester, 'leader_move_sheet');
-    Navigator.of(tester.element(find.text('What help is coming?'))).pop();
+    Navigator.of(tester.element(find.text('What is being done?'))).pop();
     await letSettle(tester);
     store.advance('in-sos', IncidentStatus.responding, 'Two of us are on the way.');
     await tester.pump();

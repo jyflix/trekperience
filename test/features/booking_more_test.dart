@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,18 +7,22 @@ import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/theme/theme.dart';
 import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/core/util/format.dart';
+import 'package:trekperience/data/fares.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/expenses.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/treks.dart';
+import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/booking/batch_room_screen.dart';
+import 'package:trekperience/features/booking/booking_done.dart';
 import 'package:trekperience/features/booking/booking_draft.dart';
 import 'package:trekperience/features/booking/booking_flow_screen.dart';
 import 'package:trekperience/features/booking/pass_screen.dart';
 import 'package:trekperience/features/booking/people_step.dart';
 import 'package:trekperience/features/booking/split_words.dart';
+import 'package:trekperience/features/booking/ticket_stamp.dart';
 import 'package:trekperience/features/booking/trip_lookup.dart';
 import 'package:trekperience/features/booking/trips_screen.dart';
 import 'package:trekperience/features/organiser/bookings_desk_screen.dart';
@@ -73,6 +78,17 @@ Booking _bookFriends(ProviderContainer container, String batchId) => container
       ],
     );
 
+/// Pauses the account of whoever sells [batchId], and comes back as [me].
+String _pauseOrganiser(ProviderContainer container, String batchId, {String me = 'u-ananya'}) {
+  final organiser = container.read(
+    userByIdProvider(container.read(batchByIdProvider(batchId))!.organiserId),
+  )!;
+  container.read(sessionProvider.notifier).signInAs('u-kabir');
+  container.read(usersProvider.notifier).setSuspended(organiser.id, true, reason: 'Not real');
+  container.read(sessionProvider.notifier).signInAs(me);
+  return organiser.company!;
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -101,6 +117,44 @@ void main() {
       expect(flow.read(bookingDraftProvider(trek.id)).extras.gearIds, {'poles', 'microspikes'});
       await letSettle(tester);
       expect(gone, findsNothing);
+    });
+
+    testWidgets('a dearer and a cheaper date cost what they say, extras included', (tester) async {
+      final container = await pumpScreen(tester, const SizedBox(), as: 'u-stanzin');
+      final trek = container
+          .read(liveTreksProvider)
+          .map((trek) => container.read(openBatchesForProvider(trek.id)))
+          .firstWhere(
+            (batches) =>
+                {for (final batch in batches) batch.priceInr}.length > 1 &&
+                batches.every((batch) => batch.leaderId != 'u-stanzin'),
+          );
+      final byPrice = [...trek]..sort((a, b) => a.priceInr.compareTo(b.priceInr));
+      final id = trek.first.trekId;
+      final draft = container.read(bookingDraftProvider(id).notifier)
+        ..setMe(age: 30)
+        ..add(const Participant(name: 'Norbu Dolma', age: 30))
+        ..setExtras(const Extras(offloading: true, transport: true));
+      for (final batch in [byPrice.first, byPrice.last, byPrice.first]) {
+        draft.pickBatch(batch.id);
+        final before = 2 * (batch.priceInr + 1200 + 350 * batch.days);
+        final chosen = container.read(draftBatchProvider(id))!;
+        final extras = container.read(bookingDraftProvider(id)).extras;
+        final people = container.read(draftPeopleProvider(id));
+        expect(
+          fareFor(chosen, heads: people.length, extras: extras).total,
+          before + (before * 5 + 50) ~/ 100,
+        );
+      }
+      final paid = container
+          .read(bookingsProvider.notifier)
+          .book(
+            batchId: container.read(draftBatchProvider(id))!.id,
+            people: container.read(draftPeopleProvider(id)),
+            extras: container.read(bookingDraftProvider(id)).extras,
+          );
+      final before = 2 * (byPrice.first.priceInr + 1200 + 350 * byPrice.first.days);
+      expect(paid.fare.total, before + (before * 5 + 50) ~/ 100);
     });
 
     testWidgets('a leader is no walker on their own batch', (tester) async {
@@ -294,7 +348,77 @@ void main() {
     });
   });
 
+  group('while the organiser is paused', () {
+    testWidgets('the pass says that all of it comes back, and all of it does', (tester) async {
+      final container = await pumpScreen(tester, const PassScreen(bookingId: _trip));
+      final paid = container.read(bookingByIdProvider(_trip))!.fare.total;
+      expect(find.textContaining('has stopped selling seats'), findsNothing);
+      final company = _pauseOrganiser(container, _batch);
+      await letSettle(tester);
+      await _see(tester, find.text('$company has stopped selling seats'));
+      expect(find.textContaining('all ${Format.inr(paid)} comes back'), findsOneWidget);
+      await _see(tester, find.text('Cancel this trip'));
+      await _tap(tester, 'Cancel this trip');
+      // The batch is six days off, so the steps would give nothing.
+      expect(find.textContaining('That is all you paid, because $company'), findsOneWidget);
+      await _slide(tester);
+      final after = container.read(bookingByIdProvider(_trip))!;
+      expect(after.returnedInr, paid);
+      await _see(tester, find.text('${Format.inr(paid)} came back'));
+      await _see(tester, find.textContaining('$company had stopped selling seats'));
+    });
+
+    testWidgets('My trips says so, and stops when they are back', (tester) async {
+      final container = await pumpScreen(tester, const TripsScreen(), size: const Size(390, 2400));
+      final paid = Format.inr(container.read(bookingByIdProvider(_trip))!.fare.total);
+      expect(find.text('Too close to the start for a refund'), findsOneWidget);
+      final company = _pauseOrganiser(container, _batch);
+      await letSettle(tester);
+      expect(find.text('$company has stopped selling seats'), findsOneWidget);
+      expect(find.text('For now all $paid comes back'), findsOneWidget);
+      container.read(sessionProvider.notifier).signInAs('u-kabir');
+      container.read(usersProvider.notifier).setSuspended('u-meera', false);
+      container.read(sessionProvider.notifier).signInAs('u-ananya');
+      await letSettle(tester);
+      expect(find.text('Too close to the start for a refund'), findsOneWidget);
+    });
+  });
+
   group('changing who is coming', () {
+    testWidgets('whoever booked for others takes a seat themselves', (tester) async {
+      final container = await pumpScreen(tester, const SizedBox());
+      final booking = _bookFriends(container, _free);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: _app(PassScreen(bookingId: booking.id)),
+        ),
+      );
+      await letSettle(tester, 3);
+      await _see(tester, find.text('Change who is coming'));
+      await _tap(tester, 'Change who is coming');
+      await _tap(tester, 'Norbu Dolma');
+      await _tap(tester, 'I take the seat myself');
+      await tester.enterText(find.byType(TextField), '31');
+      await _tap(tester, 'Put me on the pass');
+      final after = container.read(bookingByIdProvider(booking.id))!;
+      expect([for (final person in after.people) person.name], ['Ananya Deshmukh', 'Tashi']);
+      expect(after.bookerGoes, isTrue);
+    });
+
+    testWidgets('the stamp counts only those who still come', (tester) async {
+      final container = await pumpScreen(tester, const PassScreen(bookingId: _trip));
+      final people = container.read(bookingByIdProvider(_trip))!.people;
+      container.read(sessionProvider.notifier).signInAs('u-stanzin');
+      container.read(bookingsProvider.notifier).checkIn(_trip, people.first.id);
+      container.read(sessionProvider.notifier).signInAs('u-ananya');
+      await letSettle(tester, 4);
+      expect(tester.widget<TicketStamp>(find.byType(TicketStamp)).title, '1 of 2 in');
+      container.read(bookingsProvider.notifier).giveUpSeat(_trip, people.last.id);
+      await letSettle(tester, 4);
+      expect(tester.widget<TicketStamp>(find.byType(TicketStamp)).title, isNot('1 of 2 in'));
+    });
+
     testWidgets('one seat is given up from the pass, for its share of the money', (tester) async {
       final container = await pumpScreen(tester, const PassScreen(bookingId: _trip));
       final before = container.read(bookingByIdProvider(_trip))!;
@@ -368,6 +492,89 @@ void main() {
     await tester.pumpWidget(room(const BatchRoomScreen(batchId: _batch)));
     await letSettle(tester);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+  });
+
+  test('the desk of the organiser names the sums that are on the pass', () {
+    Booking gone(int first, int last) => Booking(
+      id: 'bk-x',
+      code: 'TKX',
+      trekId: 'brahmatal',
+      batchId: _batch,
+      userId: 'u-ananya',
+      people: const [Participant(id: 'bk-x-1', name: 'Ananya', age: 30, isSelf: true)],
+      fare: const Fare(base: 10000, extras: 0, discount: 0, gst: 500),
+      status: BookingStatus.cancelled,
+      createdAt: testNow,
+      paidWith: 'UPI',
+      refundInr: last,
+      former: [
+        FormerSeat(
+          person: const Participant(id: 'bk-x-2', name: 'Tejas', age: 31),
+          at: testNow,
+          fare: const Fare(base: 10000, extras: 0, discount: 0, gst: 500),
+          refundInr: first,
+        ),
+      ],
+    );
+    expect(standingOf(gone(0, 0)).$2, 'Cancelled, nothing back');
+    expect(standingOf(gone(7350, 4200)).$2, 'Cancelled, ₹11,550 back');
+    expect(standingOf(gone(10500, 10500)).$2, 'Cancelled, all of it back');
+  });
+
+  testWidgets('the room asks for a message in words that fit', (tester) async {
+    for (final (size, scale) in const [(Size(390, 844), 1.0), (Size(320, 640), 2.0)]) {
+      await pumpScreen(
+        tester,
+        const BatchRoomScreen(batchId: _batch),
+        size: size,
+        textScale: scale,
+      );
+      final hint = tester.widget<TextField>(find.byType(TextField)).decoration!.hintText!;
+      expect(hint, scale == 1 ? 'Write to the group' : startsWith('Write'));
+      final shown = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(hint), matching: find.byType(RichText)),
+      );
+      expect(shown.didExceedMaxLines, isFalse, reason: '"$hint" is cut off at $scale');
+    }
+  });
+
+  testWidgets('extras for friends are not said to be for you', (tester) async {
+    final container = await pumpScreen(
+      tester,
+      const BookingFlowScreen(trekId: 'brahmatal', batchId: _free),
+    );
+    final draft = container.read(bookingDraftProvider('brahmatal').notifier);
+    draft
+      ..setComing(coming: false)
+      ..add(const Participant(name: 'Norbu Dolma', age: 30));
+    await letSettle(tester);
+    await _tap(tester, 'Choose people');
+    await _tap(tester, 'Choose extras');
+    expect(find.textContaining('For you'), findsNothing);
+    expect(find.textContaining('For Norbu'), findsWidgets);
+    draft.add(const Participant(name: 'Tashi', age: 31));
+    await letSettle(tester);
+    expect(find.textContaining('both of them'), findsOneWidget);
+  });
+
+  testWidgets('whoever books only for others is not asked to pack', (tester) async {
+    final container = await pumpScreen(tester, const SizedBox());
+    Future<void> done(Booking booking) async {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: _app(
+            BookingDone(container.read(tripByIdProvider(booking.id))!, key: ValueKey(booking.id)),
+          ),
+        ),
+      );
+      await letSettle(tester, 4);
+    }
+
+    await done(_bookFriends(container, _free));
+    expect(find.text('Pack for it'), findsNothing);
+    await done(container.read(bookingByIdProvider(_trip))!);
+    expect(find.text('Pack for it'), findsOneWidget);
   });
 
   testWidgets('the pass shows all of the meeting place in large letters', (tester) async {

@@ -67,7 +67,7 @@ extension StatusWords on IncidentStatus {
   String get short => switch (this) {
     IncidentStatus.raised => 'not answered',
     IncidentStatus.acknowledged => 'seen',
-    IncidentStatus.responding => 'help on the way',
+    IncidentStatus.responding => 'answered',
     IncidentStatus.resolved => 'closed',
   };
 }

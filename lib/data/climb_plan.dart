@@ -119,7 +119,8 @@ class ClimbPlan {
   };
 
   /// When [week] falls, in days from today, so that the last one ends the day
-  /// before departure. When time is short the first one begins today. Null without a date, or for a week that does not fit.
+  /// before departure. When time is short the first one begins today. Null
+  /// without a date, or for a week that does not fit.
   ({int from, int to})? daysOf(ClimbWeek week) {
     final at = route.indexOf(week);
     final days = daysToGo;

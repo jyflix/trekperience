@@ -166,7 +166,7 @@ typedef Carry = ({String name, bool usual});
 
 /// What could go into a daypack on [trek] in [month], from the packing list.
 List<Carry> daypackFor(Trek trek, int month, List<GearItem> catalog) {
-  final list = {for (final item in gearFor(trek, month, catalog)) item.id: item};
+  final list = {for (final item in gearFor(trek, month, catalog: catalog)) item.id: item};
   return [
     for (final MapEntry(key: id, value: name) in _daypack.entries)
       if (list[id] case final item?) (name: name, usual: item.essential),

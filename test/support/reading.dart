@@ -33,6 +33,14 @@ Set<String> splitWords(WidgetTester tester) {
   return split;
 }
 
+/// Words that stand twice in a row, as in "20 km km".
+Set<String> saidTwice() => {
+  for (final part in find.byType(RichText).evaluate())
+    for (final twice in _twice.allMatches((part.widget as RichText).text.toPlainText())) twice[0]!,
+};
+
+final _twice = RegExp(r'(?<![\p{L}\p{M}\p{N}])(\p{L}+)\s+\1(?![\p{L}\p{M}\p{N}])', unicode: true);
+
 /// [words] as the app writes them: a hard space keeps every unit on the line of
 /// its number.
 String asWritten(String words) =>

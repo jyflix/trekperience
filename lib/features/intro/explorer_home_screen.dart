@@ -14,7 +14,9 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/scene_header.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/ui/stone_road.dart';
+import '../../core/util/format.dart';
 import '../../data/store/approvals.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/notices.dart';
@@ -85,7 +87,7 @@ class ExplorerHomeScreen extends ConsumerWidget {
       moonPhase: moonPhaseAt(now),
       height: 300,
       trekker: at,
-      kicker: Text('${greetingAt(now)}, ${me?.firstName ?? 'there'}'),
+      kicker: SnugText('${Format.greeting(now)}, ${me?.firstName ?? 'there'}', lines: 2),
       title: stepsToGo(done.length),
       detail: next == null ? null : 'Next: ${next.title.toLowerCase()}',
       actions: [
@@ -101,15 +103,6 @@ class ExplorerHomeScreen extends ConsumerWidget {
     );
   }
 }
-
-/// How someone is greeted at this time of day.
-String greetingAt(DateTime now) => switch (now.hour) {
-  >= 4 && < 12 => 'Good morning',
-  >= 12 && < 17 => 'Good afternoon',
-  >= 17 && < 22 => 'Good evening',
-  // Anyone awake now is either starting for a summit or cannot sleep.
-  _ => 'You are up late',
-};
 
 class _RoadToReady extends StatelessWidget {
   const _RoadToReady({required this.me, required this.done});

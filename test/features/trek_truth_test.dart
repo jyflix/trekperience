@@ -120,6 +120,7 @@ void main() {
     for (final trek in [
       trip.trek.copyWith(status: TrekStatus.paused),
       trip.trek.copyWith(access: Access.closed),
+      trip.trek.copyWith(access: Access.restricted),
     ]) {
       final plan = DockPlan.of(
         trek: trek,
@@ -131,6 +132,7 @@ void main() {
         mine: trip.batch,
       );
       expect(plan.action, DockAction.openPass);
+      expect(plan.warning, isNotNull, reason: 'they are told what became of it');
     }
   });
 

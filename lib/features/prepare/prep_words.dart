@@ -52,7 +52,9 @@ class PrepWords {
       state: s.climb.isComplete
           ? 'All ${ClimbPlan.steps} sessions done'
           : s.climb.isReady
-          ? 'All that fits before you leave is done'
+          ? 'All that ${s.isUnderWay ? 'fitted before you left' : 'fits before you leave'} is done'
+          : s.isUnderWay
+          ? '${s.climb.climbed} of ${ClimbPlan.steps} sessions done'
           : s.climb.climbed == 0
           ? 'Not started. Week 1 is an easy one.'
           : '${s.climb.climbed} of ${ClimbPlan.steps} sessions done. '

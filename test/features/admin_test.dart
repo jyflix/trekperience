@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/core/util/format.dart';
 import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/batches.dart';
@@ -12,6 +13,7 @@ import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/guard.dart';
 import 'package:trekperience/data/store/incidents.dart';
+import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/json_store.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/posts.dart';
@@ -248,6 +250,60 @@ void main() {
       expect(find.textContaining('stay booked. They can cancel'), findsOne);
       await ask('u-lucky');
       expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    });
+
+    testWidgets('batches left behind by an organiser can be called off, one at a time', (
+      tester,
+    ) async {
+      final app = await pumpScreen(tester, const PersonScreen(userId: 'u-meera'), as: _admin);
+      expect(find.text('Batches nobody runs'), findsNothing);
+      app.read(usersProvider.notifier).setSuspended('u-meera', true, reason: 'Not real');
+      await letSettle(tester);
+      expect(find.text('Batches nobody runs'), findsOne);
+
+      final batch = app
+          .read(personRecordProvider('u-meera'))
+          .selling
+          .firstWhere(
+            (batch) => batch.status == BatchStatus.open && app.read(headsProvider(batch.id)) > 0,
+          );
+      final trek = app.read(trekByIdProvider(batch.trekId))!;
+      final booked = app
+          .read(batchBookingsProvider(batch.id))
+          .where((booking) => !booking.isCancelled)
+          .toList();
+      await _tap(tester, find.textContaining('${Format.range(batch.start, batch.end)}, ').first);
+      expect(find.textContaining('No real money moves'), findsOne);
+      await _slide(tester);
+      expect(
+        app.read(batchByIdProvider(batch.id))!.status,
+        BatchStatus.open,
+        reason: 'not without a reason',
+      );
+      await _tap(tester, find.text('The organiser cannot run it'));
+      await _slide(tester);
+
+      expect(app.read(batchByIdProvider(batch.id))!.status, BatchStatus.cancelled);
+      expect(app.lastLine, contains('Cancelled ${trek.name}'));
+      for (final booking in booked) {
+        expect(app.read(bookingByIdProvider(booking.id))!.refundInr, booking.fare.total);
+      }
+      app.read(usersProvider.notifier).setSuspended('u-meera', false, reason: 'Sorted out');
+      await letSettle(tester);
+      expect(find.text('Batches nobody runs'), findsNothing);
+    });
+
+    testWidgets('the treks somebody walked are the ones in their passport', (tester) async {
+      final app = await pumpScreen(tester, const SizedBox(), as: _member);
+      for (final user in app.read(usersProvider)) {
+        app.handTo(user.id);
+        expect(
+          app.read(personRecordProvider(user.id)).walked,
+          app.read(passportProvider).totals.treks,
+          reason: user.name,
+        );
+      }
+      expect(app.read(personRecordProvider(_member)).walked, greaterThan(0));
     });
 
     testWidgets('a new role is painted on, and holds on their phone', (tester) async {

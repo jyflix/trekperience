@@ -4,9 +4,9 @@ import '../../core/map/india_shapes.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../data/store/studio_draft.dart';
 import '../../domain/domain.dart';
 import 'studio_check.dart';
-import 'studio_draft.dart';
 import 'studio_map.dart';
 import 'studio_parts.dart';
 

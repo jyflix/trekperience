@@ -24,7 +24,7 @@ Indian roads are marked by painted milestones, and the colour of the cap tells y
 
 **Every state.** Design the empty, loading, error, full, closed and not-allowed states. `EmptyState` says what belongs here and how to start. Permission problems explain who can do it.
 
-**Both themes, all sizes.** Colours come from `context.palette` and nowhere else (scenery and the painted milestone are the exceptions). Nothing may overflow at 320 px wide, or at text scale 1.6.
+**Both themes, all sizes.** Colours come from `context.palette` and nowhere else (scenery and the painted milestone are the exceptions). Nothing may overflow at 320 px wide, or with letters at twice their size.
 
 ## Words
 
@@ -94,7 +94,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 - `TrekStone({trek, width, height, note, noteTone, canSave})`: the signature card, with the heart on its shoulder. Opening it grows the scene into the trek page. A closed trek says so by itself when there is no other `note`. A name that does not fit on one line takes two, and the peaks go under the height where both do not fit: give it about 210 of height at least.
 - `Shouldered({child, badge})`, `StoneBadge`, `StoneHeart` (`common/stone_badge.dart`): a round button on the shoulder of any other stone.
 - `accessLook(trek, {month})` and `AccessSign(trek)` (`common/access_look.dart`): the one colour, icon and word for closed, restricted, permit only, out of season and open. Given a month with an avalanche alert it says "Avalanche danger". Keep no table of your own. Open is plain, never green, because open is not the same as safe.
-- `HeightText(text, {style})`, `ref.heightsIn(text)` (`common/heights.dart`): a sentence from the catalogue with its heights in the unit the person chose. Distances stay in metres, and so does what nobody can tell apart.
+- `HeightText(text, {style})`, `ref.heightsIn(text)` (`common/heights.dart`): a sentence from the catalogue with its heights in the unit the person chose, and no unit cut off from its number at the end of a line. Distances stay in metres, and so does what nobody can tell apart.
 - `AccessNote(trek)`: whether a trek can be walked, as of which day, and why. It shows the whole first part of the note, and the rest at a tap. Nothing that warns of danger may end in dots: where there is little room, show the `lead` of `splitNote(trek.accessNote)`, never the first lines.
 - `HelpButton()` (`common/help_button.dart`): the helplines, in the header of every home, beside the bell. Always there, so that nobody has to look for it. `showReviewSheet(context, trek, {mine})`: the one place to write or change a review.
 - `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin. `noteFor` is `(Trek) => ({String text, Tone tone})?`, for example `(t) => (text: '3 seats left', tone: Tone.warn)`.
@@ -107,7 +107,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 - `whoSeesHealth` (`common/who_sees_health.dart`): the one sentence about who reads health notes. Say it wherever they are asked for.
 - `Announcements({padding})`: admin banners, for home screens, under a `PausedNote` when the account is paused. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
 - `SearchField({controller, hint, shortHint, onChanged, focusNode})` (`core/ui/search_field.dart`): every search. `shortHint` stands in where letters are large.
-- `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split, and with `lines: null` they take as many lines as they need.
+- `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split, and close up before the last one is cut, and with `lines: null` they take as many lines as they need.
 - `TrailMark({height, t})` (`core/ui/trail_mark.dart`): the app's own mark. `t` paints it from nothing to done.
 
 ### Scenery and maps
@@ -167,7 +167,7 @@ void main() {
 
 Movement is looked at the same way: `Film.start(tester, name)` from `test/support/film.dart` records what happens between `.tap`, `.drag` and `.roll(seconds)` into `build/film/<name>.mp4`. `flutter test test/shots/film_shot.dart && tool/make_tour.sh` makes the moving picture of the README.
 
-Look at the pictures. Day and dark, top and scrolled, a small phone (`Size(320, 640)`), text scale 1.6, the empty state. Fix what looks wrong, then look again.
+Look at the pictures. Day and dark, top and scrolled, a small phone (`Size(320, 640)`), text scale 2, the empty state. Fix what looks wrong, then look again.
 
 ## Before you call it done
 

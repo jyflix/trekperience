@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/climb_plan.dart';
@@ -113,7 +115,14 @@ final prepStateProvider = Provider.autoDispose<PrepState?>((ref) {
     trek: trek,
     trip: trip,
     today: today,
-    climb: ClimbPlan(ref.watch(trainingProvider), daysToGo: trip?.daysToGo(today)),
+    // Once they have left, what counts is still what fitted before that.
+    climb: ClimbPlan(
+      ref.watch(trainingProvider),
+      daysToGo: switch (trip?.daysToGo(today)) {
+        final days? => math.max(1, days),
+        null => null,
+      },
+    ),
     permits: PermitCheck(
       trek,
       ref.watch(permitsDoneProvider(trek.id)),

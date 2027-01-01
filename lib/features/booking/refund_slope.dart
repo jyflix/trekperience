@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/ascend.dart';
@@ -9,22 +10,28 @@ import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/util/format.dart';
+import '../../data/store/batches.dart';
+import '../../data/store/bookings.dart';
+import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
 
 /// One step of the refund rule for a departure: cancel up to and including
 /// [until] and [percent] comes back. [until] is null for the last step, which
-/// has no end.
+/// has no end that is known.
 typedef RefundStep = ({int percent, DateTime? until, int amountInr});
 
 /// [RefundPolicy] as dates for a trip that starts on [start]. What applies
 /// today comes first; what is over is left out. [freeUntil] is the last day to
-/// leave with everything when the organiser has changed the days.
+/// leave with everything when the organiser has changed the days. While there is
+/// [noOrganiser] everything comes back, and nobody can say until when.
 List<RefundStep> refundSteps({
   required DateTime start,
   required DateTime today,
   required int totalInr,
   DateTime? freeUntil,
+  bool noOrganiser = false,
 }) {
+  if (noOrganiser) return [(percent: 100, until: null, amountInr: totalInr)];
   final free = freeUntil != null && today.daysUntil(freeUntil) >= 0 ? freeUntil : null;
   // The rule takes over on the day after that.
   final from = free == null ? today : free.plusDays(1);
@@ -40,7 +47,17 @@ List<RefundStep> refundSteps({
   ];
 }
 
-/// The same in a sentence or two, for what is true today.
+/// [refundSteps] for [trip] as it stands today: for all of it, or for the part
+/// of it that cost [totalInr].
+List<RefundStep> refundStepsOf(WidgetRef ref, Trip trip, {int? totalInr}) => refundSteps(
+  start: trip.batch.start,
+  today: ref.watch(todayProvider),
+  totalInr: totalInr ?? trip.booking.fare.total,
+  freeUntil: trip.booking.moved?.freeUntil,
+  noOrganiser: ref.watch(isLeftAloneProvider(trip.batch.id)),
+);
+
+/// The steps in a sentence or two, for what is true before anything is booked.
 String refundWords(List<RefundStep> steps) {
   final now = steps.first;
   if (now.percent == 0) return 'It starts too soon for a refund. Nothing comes back if you cancel.';

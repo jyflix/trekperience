@@ -285,7 +285,7 @@ const List<_Line> _others = [
     role: Role.member,
   ),
   (id: Cast.imran, name: 'Imran Qureshi', city: 'Bhopal', speaks: 'Urdu', role: Role.member),
-  (id: Cast.joel, name: "Joel D'Souza", city: 'Panaji', speaks: 'Konkani', role: Role.member),
+  (id: Cast.joel, name: 'Joel D’Souza', city: 'Panaji', speaks: 'Konkani', role: Role.member),
   (id: Cast.kavya, name: 'Kavya Reddy', city: 'Visakhapatnam', speaks: 'Telugu', role: Role.member),
   (id: Cast.lalrin, name: 'Lalrinpuii Sailo', city: 'Aizawl', speaks: 'Mizo', role: Role.member),
   (

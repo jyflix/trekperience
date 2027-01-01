@@ -9,7 +9,7 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/util/format.dart';
-import 'studio_draft.dart';
+import '../../data/store/studio_draft.dart';
 import 'studio_parts.dart';
 
 /// Takes the world into the organiser's own hands.

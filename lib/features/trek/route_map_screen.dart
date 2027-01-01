@@ -116,7 +116,8 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
   /// The pictures follow the theme and the unit of height.
   RouteSheet? _sheetFor({required bool night, required bool feet}) {
     if (_inFeet != feet) _stones = stonesOf(_sketch, widget.trek, feet: _inFeet = feet);
-    if (!_hasLand && !Motion.reduced(context)) return null;
+    // How much land is needed is known once the map has been laid out.
+    if (_camera.land == null || !_hasLand && !Motion.reduced(context)) return null;
     final sheet = _sheet;
     if (sheet != null && _look == (night, feet)) return sheet;
     _look = (night, feet);
@@ -151,20 +152,27 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
     (RoutePainter.coveredBelow(_view.height) - RoutePainter.coveredAbove - 26) / 2 / _wide,
   );
 
+  /// As much land as the window shows of the whole route, and some to spare,
+  /// because it grows and shrinks a little with the words below it.
+  void _measureLand() {
+    _camera.land = null;
+    _camera.land = Rect.fromCenter(
+      center: _wholeView,
+      width: _view.width / _wide * 1.1,
+      height: _view.height / _wide * 1.1,
+    ).expandToInclude(_sketch.bounds);
+  }
+
   void _onView(Size view) {
     if (view == _view || view.isEmpty) return;
+    final isTurned = _opened && view.width != _view.width;
     _view = _camera.view = view;
-    // Some to spare, because the window grows and shrinks a little with the
-    // words below it.
-    _camera.land ??= Rect.fromCenter(
-      center: _wholeView,
-      width: view.width / _wide * 1.1,
-      height: view.height / _wide * 1.1,
-    ).expandToInclude(_sketch.bounds);
     final still = Motion.reduced(context);
     _camera.still = still;
+    if (isTurned) WidgetsBinding.instance.addPostFrameCallback((_) => _onTurned());
     if (_opened) return;
     _opened = true;
+    _measureLand();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (still) {
@@ -183,6 +191,17 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
         });
       }
     });
+  }
+
+  /// A tablet that is laid on its side needs land of another shape.
+  void _onTurned() {
+    if (!mounted) return;
+    setState(() {
+      _measureLand();
+      _land = null;
+      _look = null;
+    });
+    _whole ? _camera.jump(_wholeView, _wide) : _camera.jump(_walkerView(), _near);
   }
 
   /// A little ahead of the walker, and low enough for the hill at the foot.

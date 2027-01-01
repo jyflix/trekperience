@@ -26,7 +26,7 @@ enum HomePart {
   /// Somewhere to go, for someone without a trip.
   find,
 
-  /// Trips after the next one.
+  /// Trips after the next one, and those of friends.
   later,
 
   /// Notices that can wait.
@@ -44,17 +44,23 @@ enum HomePart {
 
 /// Which parts there are, in the order that matters [today].
 List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
-  final warned = switch (trip?.trek) {
-    null => false,
-    Trek(access: Access.closed || Access.restricted) => true,
-    final trek => avalancheAlert(trek, today.month),
+  final out = trip != null && isOnTrail(trip, today);
+  final shut = switch (trip?.trek.access) {
+    Access.closed || Access.restricted => true,
+    _ => false,
   };
+  // Who leaves in December has to hear of avalanches in November.
+  final slides =
+      trip != null &&
+      !shut &&
+      [today.month, trip.batch.start.month].any((month) => avalancheAlert(trip.trek, month));
   return [
     HomePart.alerts,
-    if (warned) HomePart.access,
+    if (shut || (slides && !out)) HomePart.access,
     ...switch (trip) {
       null => [
         if (back) HomePart.back,
+        HomePart.later,
         HomePart.find,
         HomePart.weekend,
         HomePart.season,
@@ -64,7 +70,13 @@ List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
         HomePart.dial,
       ],
       // Out there, battery and attention are short: today and what others saw.
-      _ when isOnTrail(trip, today) => const [HomePart.today, HomePart.notices, HomePart.reports],
+      // The note was for before they went up. The button must not wait below it.
+      _ when out => [
+        HomePart.today,
+        if (slides) HomePart.access,
+        HomePart.notices,
+        HomePart.reports,
+      ],
       // In the last two weeks the state of the trail beats the next idea.
       _ when trip.daysToGo(today) <= 14 => [
         HomePart.prepare,
@@ -95,11 +107,16 @@ List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
 /// How long a trek stays news at home.
 const _freshFor = 10;
 
-/// Whether [log] is of a trek of [days] days that ended a few days ago.
-bool isJustBack(TrekLog log, int days, DateTime today) =>
-    log.finished &&
-    log.startedAt.daysUntil(today) >= 0 &&
-    log.startedAt.plusDays(days - 1).daysUntil(today) <= _freshFor;
+/// The trek that ended a few days ago, null when there is none. Somebody who
+/// has recorded its first day, or stands at its top, is not back yet.
+Expedition? justBackFrom(Passport passport, DateTime today) {
+  final done = passport.expeditions.where((expedition) => expedition.isDone).lastOrNull;
+  final days = done?.trek?.days;
+  if (done == null || days == null) return null;
+  final end = done.start.plusDays(days - 1);
+  final isOver = !done.stampedBy!.viaLive || done.isRecordedWhole || today.daysUntil(end) <= 0;
+  return isOver && end.daysUntil(today) <= _freshFor ? done : null;
+}
 
 /// From the day it starts to the day it ends.
 bool isOnTrail(Trip trip, DateTime today) => trip.isAhead(today) && trip.daysToGo(today) <= 0;

@@ -70,10 +70,15 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
   /// What keeps people from booking it, when something does.
   SalesStop? _stop;
 
+  /// Out and back, though nobody ever marked it as started. Closing it is all
+  /// that is left to do.
+  bool _walked = false;
+
   @override
   Widget build(BuildContext context) {
     final d = ref.watch(departureProvider(widget.batchId));
     _stop = d == null || d.trek.isClosed ? null : ref.watch(salesStopProvider(d.trek.id));
+    _walked = ref.watch(wasWalkedProvider(widget.batchId));
     if (d == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
@@ -141,8 +146,8 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
   Widget _main(Departure d, DateTime now) {
     final id = d.batch.id;
     final started = now.daysUntil(d.batch.start) <= 0;
-    if (d.isOut) {
-      return now.daysUntil(d.batch.end) <= 0
+    if (d.isOut || _walked) {
+      return _walked || now.daysUntil(d.batch.end) <= 0
           ? SunButton(
               label: 'Mark as completed',
               onPressed: () => _move(
@@ -184,7 +189,7 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
 
   Widget _others(Departure d, DateTime now) {
     final id = d.batch.id;
-    final canEdit = d.isAhead && !d.trek.isClosed;
+    final canEdit = d.isAhead && !d.trek.isClosed && !_walked;
     final started = now.daysUntil(d.batch.start) <= 0;
     final sells = d.left > 0 && _stop == null;
     return Wrap(

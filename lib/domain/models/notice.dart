@@ -15,6 +15,7 @@ class Notice {
     required this.body,
     required this.at,
     this.route,
+    this.isSetback,
     this.readBy = const {},
   });
 
@@ -30,6 +31,10 @@ class Notice {
 
   /// Where tapping it leads, one of `Routes`.
   final String? route;
+
+  /// Whether it says that something will not happen: a cancellation, a closure.
+  /// Null in what was saved before this was kept.
+  final bool? isSetback;
 
   /// Shared notices are read by each person separately.
   final Set<String> readBy;
@@ -49,6 +54,7 @@ class Notice {
     body: body,
     at: at,
     route: route,
+    isSetback: isSetback,
     readBy: readBy ?? this.readBy,
   );
 
@@ -61,6 +67,7 @@ class Notice {
     'body': body,
     'at': writeInstant(at),
     'route': route,
+    'isSetback': isSetback,
     'readBy': [...readBy],
   };
 
@@ -73,6 +80,10 @@ class Notice {
     body: j.text('body'),
     at: j.instant('at'),
     route: j.textOrNull('route'),
+    isSetback: switch (j['isSetback']) {
+      final bool known => known,
+      _ => null,
+    },
     readBy: j.texts('readBy').toSet(),
   );
 }

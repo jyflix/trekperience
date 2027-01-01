@@ -332,9 +332,11 @@ class _PassportBookState extends ConsumerState<PassportBook> with TickerProvider
     }
     return LayoutBuilder(
       builder: (context, box) {
-        final screen = MediaQuery.sizeOf(context);
+        final tall = (MediaQuery.sizeOf(context).height * .46).clamp(230.0, 420.0);
+        // On a tablet a little less is enough to have room for both pages.
+        final half = box.maxWidth / 2 - Space.gutter;
         _layOut(
-          math.min(box.maxWidth - 56, (screen.height * .46).clamp(230.0, 420.0)),
+          math.min(half < 290 ? box.maxWidth - 56 : half, tall),
           math.min(2.5, MediaQuery.devicePixelRatioOf(context)),
           passport: passport,
           treks: treks,
@@ -351,7 +353,7 @@ class _PassportBookState extends ConsumerState<PassportBook> with TickerProvider
     final spine = Offset((maxWidth - width) / 2, 14);
     // Where both pages have room, the open book lies in the middle. On a phone
     // the left one stays out of sight.
-    final hasRoom = maxWidth >= 2 * width + 2 * Space.gutter;
+    final hasRoom = maxWidth / 2 - Space.gutter >= width;
     final openSpine = hasRoom ? Offset(maxWidth / 2, 14) : spine;
     final leaf = _leaves[_goal];
     return Column(

@@ -125,9 +125,11 @@ class _RenderWornInk extends RenderProxyBox {
     final path = Path();
     for (var i = 0; i < 190; i++) {
       final at = Offset(n.next() * size.width, n.next() * size.height);
-      // Worn towards one foot, where the hand pressed less.
-      final bare = 1 - at.dx / size.width * .5 + at.dy / size.height * .5;
-      path.addOval(Rect.fromCircle(center: at, radius: .25 + n.next() * n.next() * 1.35 * bare));
+      // Worn towards one foot, where the hand pressed less. Only a little where
+      // the words are: one large speck makes another letter of a small t.
+      final x = at.dx / size.width, y = at.dy / size.height;
+      final bare = (x - .5).abs() < .36 && (y - .6).abs() < .2 ? .3 : 1.35 * (1 - x * .5 + y * .5);
+      path.addOval(Rect.fromCircle(center: at, radius: .25 + n.next() * n.next() * bare));
     }
     return _specks = path;
   }

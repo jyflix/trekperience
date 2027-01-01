@@ -42,7 +42,7 @@ On the sign-in page, **Look around as** opens the app as one of these people. Yo
 
 | | Role | What to look at |
 | --- | --- | --- |
-| Ishaan | Explorer, signed up today | The quiz, lessons, four steps to become Trail-ready |
+| Ishaan | Explorer, signed up today | The quiz, lessons, four steps to become trail-ready |
 | Ananya | Member with a trip next week | Boarding pass, packing, a simulated walk, passport, campfire |
 | Stanzin | Trek leader, out today with a batch | Roster, scanner, health round, headcount, briefing |
 | Meera | Organiser | Batches, leaders, trek studio, bookings, payouts |

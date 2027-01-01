@@ -47,7 +47,7 @@ class Scene {
   final List<_Plane> _planes = [];
   late final Path _ground;
   late final List<Offset> _trail;
-  late final List<(Offset, double, double)> _stars;
+  late final List<(List<Offset>, double, double)> _stars;
   late final List<_Cloud> _clouds;
   late final List<(double, double, double)> _specks;
   final Path _tufts = Path();
@@ -777,9 +777,12 @@ class Scene {
 
   void _sky(Noise n) {
     _stars = [
-      for (var i = 0; i < 120; i++)
+      for (var i = 0; i < 9; i++)
         (
-          Offset(n.next() * _w, math.pow(n.next(), 1.3) * horizon * .95),
+          [
+            for (var j = 0; j < 13; j++)
+              Offset(n.next() * _w, math.pow(n.next(), 1.3) * horizon * .95),
+          ],
           n.range(.4, 1.5) * size.shortestSide * .0026,
           n.next() * 6.28,
         ),
@@ -804,7 +807,17 @@ class Scene {
       Air.rain => 84,
       _ => 26,
     };
-    _specks = [for (var i = 0; i < specks; i++) (n.next(), n.next(), n.next())];
+    _specks = [for (var i = 0; i < specks; i++) (n.next(), n.next(), n.next())]
+      ..sort((a, b) => a.$3.compareTo(b.$3));
+  }
+
+  /// Far, middling and near specks, each with the depth they are drawn at. One
+  /// size at a time lets the phone draw seventy flakes as quickly as three.
+  Iterable<(List<(double, double, double)>, double)> get _depths sync* {
+    final third = (_specks.length / 3).ceil();
+    for (var i = 0; i < 3; i++) {
+      yield (_specks.sublist(i * third, math.min(_specks.length, (i + 1) * third)), (i + .5) / 3);
+    }
   }
 
   // ------------------------------------------------------------------- paint
@@ -864,17 +877,22 @@ class Scene {
       Air.rain => .08,
     };
     if (light.night > .15) {
-      final paint = Paint();
-      for (final (p, r, phase) in _stars) {
+      final paint = Paint()..strokeCap = StrokeCap.round;
+      canvas
+        ..save()
+        ..translate(m.shift.dx * _w * .006, 0);
+      for (final (stars, r, phase) in _stars) {
         final twinkle = .62 + .38 * math.sin(m.time * 1.3 + phase);
-        canvas.drawCircle(
-          p + Offset(m.shift.dx * _w * .006, 0),
-          r,
+        canvas.drawPoints(
+          PointMode.points,
+          stars,
           paint
+            ..strokeWidth = r * 2
             ..color = const Color(0xFFFDFBFF)
                 .withValues(alpha: (light.night - .15) * clear * twinkle),
         );
       }
+      canvas.restore();
       // Now and then, if you wait, a meteor.
       final cycle = m.time % 11;
       if (cycle < .9 && clear > .6 && light.night > .8) {
@@ -1372,29 +1390,41 @@ class Scene {
     final light = m.light;
     switch (spec.air) {
       case Air.snow:
-        final paint = Paint()..color = light.flat(Matter.snow).withValues(alpha: .92);
-        for (final (x, y, z) in _specks) {
-          final r = lerp(.7, 2.7, z) * size.shortestSide / 390;
-          final fall = (y + m.time * lerp(.035, .10, z)) % 1.05;
-          final drift = math.sin(m.time * .7 + x * 20) * .02 + m.time * .008 * z;
-          canvas.drawCircle(
-            Offset(((x + drift + m.shift.dx * z * .1) % 1.04) * _w, fall * _h),
-            r,
-            paint,
-          );
+        final paint = Paint()
+          ..strokeCap = StrokeCap.round
+          ..color = light.flat(Matter.snow).withValues(alpha: .92);
+        for (final (specks, depth) in _depths) {
+          canvas.drawPoints(PointMode.points, [
+            for (final (x, y, z) in specks)
+              Offset(
+                ((x +
+                            math.sin(m.time * .7 + x * 20) * .02 +
+                            m.time * .008 * z +
+                            m.shift.dx * z * .1) %
+                        1.04) *
+                    _w,
+                ((y + m.time * lerp(.035, .10, z)) % 1.05) * _h,
+              ),
+          ], paint..strokeWidth = 2 * lerp(.7, 2.7, depth) * size.shortestSide / 390);
         }
       case Air.rain:
         final paint = Paint()
           ..strokeCap = StrokeCap.round
           ..color = light.lit(const Color(0xFFE6F2F8)).withValues(alpha: .34);
-        for (final (x, y, z) in _specks) {
-          final len = _h * lerp(.02, .05, z);
-          final fy = ((y + m.time * lerp(.9, 1.5, z)) % 1.1 - .05) * _h;
-          final fx = ((x - fy / _h * .10) % 1.0) * _w;
-          canvas.drawLine(
-            Offset(fx, fy),
-            Offset(fx - len * .14, fy + len),
-            paint..strokeWidth = lerp(.5, 1.3, z) * size.shortestSide / 390,
+        for (final (specks, depth) in _depths) {
+          final drops = <Offset>[];
+          for (final (x, y, z) in specks) {
+            final len = _h * lerp(.02, .05, z);
+            final fy = ((y + m.time * lerp(.9, 1.5, z)) % 1.1 - .05) * _h;
+            final fx = ((x - fy / _h * .10) % 1.0) * _w;
+            drops
+              ..add(Offset(fx, fy))
+              ..add(Offset(fx - len * .14, fy + len));
+          }
+          canvas.drawPoints(
+            PointMode.lines,
+            drops,
+            paint..strokeWidth = lerp(.5, 1.3, depth) * size.shortestSide / 390,
           );
         }
       case Air.clear || Air.cloud || Air.mist:

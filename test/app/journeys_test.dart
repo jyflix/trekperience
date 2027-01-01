@@ -22,7 +22,7 @@ void main() {
     }
     await hand.tap('Start');
     await _signUp(hand);
-    await hand.sees('Three steps to go');
+    await hand.sees('Three steps to\u00A0go');
 
     await hand.tap('Which trek should I do?');
     await hand.tap('A weekend');

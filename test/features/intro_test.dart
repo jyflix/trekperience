@@ -88,7 +88,7 @@ void main() {
       await type(tester, 0, 'Farida Khan');
       await press(tester, 'Start as an explorer');
       expect(app.at, Routes.home);
-      expect(find.text('Four steps to go'), findsOne);
+      expect(find.text('Four steps to\u00A0go'), findsOne);
 
       // The button on home says which step it is, so that one opens at once.
       await press(tester, 'Tell us about you');

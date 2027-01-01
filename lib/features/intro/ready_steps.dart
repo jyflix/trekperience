@@ -56,11 +56,11 @@ String readyAction(ReadyStep step, AppUser me) =>
     ? 'Add your mobile number'
     : step.action;
 
-/// "Two steps to go", for titles.
+/// "Two steps to go", for titles. Its last word never stands on a line alone.
 String stepsToGo(int done) => switch (ReadyStep.values.length - done) {
   0 => 'All four steps done',
-  1 => 'One step to go',
-  final left => '${const ['Two', 'Three', 'Four'][left - 2]} steps to go',
+  1 => 'One step to\u00A0go',
+  final left => '${const ['Two', 'Three', 'Four'][left - 2]} steps to\u00A0go',
 };
 
 /// A place to compare a height with: the name of a village or camp from the

@@ -91,7 +91,12 @@ class _RenderSameHeight extends _RenderSlots {
       height = math.max(height, child.size.height);
     }
     for (final (i, child) in _all.indexed) {
-      child.layout(BoxConstraints.tight(Size(width, height)), parentUsesSize: true);
+      // At least that high, which comes to the same. Whoever is told exactly how
+      // high to be keeps to it, and does not speak up when letters grow.
+      child.layout(
+        BoxConstraints(minWidth: width, maxWidth: width, minHeight: height),
+        parentUsesSize: true,
+      );
       _place(child, Offset(gap == null ? 0 : i * (width + gap), 0));
     }
     size = constraints.constrain(Size(constraints.maxWidth, height));

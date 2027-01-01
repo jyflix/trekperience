@@ -563,7 +563,7 @@ class _MapPainter extends CustomPainter {
       c.onSun,
       c.night,
     ]);
-    final look = (size, s._fit, s._camera.value, colours, scaler);
+    final look = (size, s._fit, s._middle, s._camera.value, colours, scaler);
     final isAtRest = (s._plates?.turnTo(look, pixelRatio) ?? false) && t == 1;
     (isAtRest ? s._plates : null).keep(
       canvas,

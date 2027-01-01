@@ -20,6 +20,7 @@ import 'package:trekperience/features/booking/booking_done.dart';
 import 'package:trekperience/features/booking/booking_draft.dart';
 import 'package:trekperience/features/booking/booking_flow_screen.dart';
 import 'package:trekperience/features/booking/pass_screen.dart';
+import 'package:trekperience/features/booking/pass_ticket.dart';
 import 'package:trekperience/features/booking/people_step.dart';
 import 'package:trekperience/features/booking/split_words.dart';
 import 'package:trekperience/features/booking/ticket_paper.dart';
@@ -30,7 +31,7 @@ import 'package:trekperience/features/organiser/bookings_desk_screen.dart';
 import 'package:trekperience/features/organiser/desk_ticket.dart';
 import 'package:trekperience/features/trek/trek_dock.dart';
 
-import '../support/app.dart';
+import '../support/whole_app.dart';
 
 /// Ananya's next trip, with Tejas, led by Stanzin.
 const _trip = 'bk-6', _batch = 'ba-brahmatal-20270115';
@@ -636,6 +637,23 @@ void main() {
       expect(text.maxLines, isNull);
       expect(text.textScaler.scale(10), greaterThanOrEqualTo(15.9));
     }
+  });
+
+  testWidgets('a pass that lies open grows with the letters', (tester) async {
+    final app = await WholeApp.start(tester, as: 'u-ananya');
+    await letSettle(tester, 3);
+    double height() => tester.getSize(find.byType(PassTicket)).height;
+
+    await app.go(Routes.pass(_trip));
+    final before = height();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    await letSettle(tester, 1);
+    final grown = height();
+    expect(grown, greaterThan(before + 40));
+
+    await app.go(Routes.trips);
+    await app.go(Routes.pass(_trip));
+    expect(grown, height(), reason: 'as high as one that is opened now');
   });
 
   testWidgets('the gate shows the same four steps as everywhere', (tester) async {

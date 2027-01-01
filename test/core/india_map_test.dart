@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/core/map/india_map.dart';
@@ -135,6 +138,47 @@ void main() {
       await letSettle(tester, 1);
       expect(places, isEmpty);
     });
+  });
+
+  testWidgets('the land goes along with its pins when the room under it changes', (tester) async {
+    usePhone(tester, size: const Size(360, 880));
+    final paper = GlobalKey();
+
+    /// The map with a strip of [room] under it, as somebody sees it.
+    Future<Uint8List> seen(double room, {required String as}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TrailTheme.day,
+          home: RepaintBoundary(
+            key: paper,
+            child: IndiaMap(
+              key: ValueKey(as),
+              drawIn: false,
+              padding: EdgeInsets.only(bottom: room),
+              pins: const [MapPin(id: 'triund', lat: 32.26, lng: 76.35, color: Color(0xFF2E9160))],
+            ),
+          ),
+        ),
+      );
+      await letSettle(tester, 1);
+      late Uint8List points;
+      await tester.runAsync(() async {
+        final image = await (paper.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+            .toImage();
+        points = (await image.toByteData())!.buffer.asUint8List();
+        image.dispose();
+      });
+      return points;
+    }
+
+    await seen(20, as: 'the map that stays open');
+    final open = await seen(78, as: 'the map that stays open');
+    final fresh = await seen(78, as: 'a new one');
+    var other = 0;
+    for (var i = 0; i < fresh.length; i += 4) {
+      if ((fresh[i] - open[i]).abs() > 24) other++;
+    }
+    expect(other, lessThan(50));
   });
 
   testWidgets('a stone answers at once, and open country when no second tap follows', (

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/motion/motion.dart';
@@ -24,6 +25,7 @@ class SceneHero extends StatelessWidget {
     required this.scene,
     required Object this.card,
     required this.child,
+    this.shift,
     super.key,
   }) : seen = 1;
 
@@ -34,7 +36,8 @@ class SceneHero extends StatelessWidget {
     required this.child,
     this.seen = 1,
     super.key,
-  }) : card = null;
+  }) : card = null,
+       shift = null;
 
   final String trekId;
   final SceneSpec scene;
@@ -44,6 +47,9 @@ class SceneHero extends StatelessWidget {
   /// page that was scrolled over it, and a flight must not uncover it. At 0
   /// there is nothing to fly from.
   final double seen;
+
+  /// How far the land on the card has slid, so that it sets off from there.
+  final ValueListenable<Offset>? shift;
   final Widget child;
 
   @override
@@ -68,10 +74,11 @@ class SceneHero extends StatelessWidget {
     BuildContext to,
   ) {
     final pushing = direction == HeroFlightDirection.push;
-    final pageEnd = pushing ? to : from;
+    final pageEnd = pushing ? to : from, cardEnd = pushing ? from : to;
     final page = _sizeOf(pageEnd) ?? const Size(390, 400);
     final seen = pageEnd.findAncestorWidgetOfExactType<SceneHero>()?.seen ?? 1;
-    final cardSize = _sizeOf(pushing ? from : to) ?? const Size(220, 200);
+    final cardSize = _sizeOf(cardEnd) ?? const Size(220, 200);
+    final shift = cardEnd.findAncestorWidgetOfExactType<SceneHero>()?.shift;
     // Built once at each end's real size and then only scaled, so no frame of
     // the flight has to lay out new mountains.
     final wide = SizedBox.fromSize(
@@ -80,7 +87,7 @@ class SceneHero extends StatelessWidget {
     );
     final small = SizedBox.fromSize(
       size: cardSize,
-      child: Diorama(scene: scene),
+      child: Diorama(scene: scene, shift: shift),
     );
     return AnimatedBuilder(
       animation: animation,

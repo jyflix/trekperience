@@ -7,6 +7,7 @@ import 'package:trekperience/core/scenery/light.dart';
 import 'package:trekperience/core/scenery/plates.dart';
 import 'package:trekperience/core/scenery/scene.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
+import 'package:trekperience/data/catalog/scenes.dart';
 
 const _size = Size(300, 260);
 
@@ -119,6 +120,29 @@ void main() {
       }
     });
   }
+
+  test('leave the turf on a table mountain whole, also as large as a tablet', () async {
+    const size = Size(834, 1194);
+    final spec = Scenes.all['harishchandragad']!;
+    final scene = Scene(spec, size);
+    final now = SceneMoment(light: Light.at(spec.hour, spec.air), time: 2);
+    final plates = Plates()..turnTo(spec, 2);
+    addTearDown(plates.dispose);
+    final painted = await _seen((canvas) => scene.paint(canvas, now), size);
+    final laid = await _seen((canvas) => scene.paint(canvas, now, plates), size);
+    // Around the top of its thumb, where nothing moves.
+    var gone = 0;
+    for (var y = 800; y < 840; y++) {
+      for (var x = 300; x < 380; x++) {
+        final at = (y * size.width.toInt() * 2 + x) * 4;
+        if ([for (var c = 0; c < 3; c++) (painted[at + c] - laid[at + c]).abs()]
+            .any((d) => d > 20)) {
+          gone++;
+        }
+      }
+    }
+    expect(gone, 0);
+  });
 
   test('the breath of light over a scene is soft light', () async {
     for (final air in Air.values) {

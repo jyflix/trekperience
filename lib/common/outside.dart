@@ -104,7 +104,8 @@ abstract final class Outside {
     }
   }
 
-  /// Shares what the `RepaintBoundary` behind [key] shows, as a picture.
+  /// Shares what the `RepaintBoundary` behind [key] shows, as a picture. What is
+  /// in there belongs into [AsPicture].
   static Future<void> sharePicture(
     BuildContext context,
     GlobalKey key, {
@@ -114,7 +115,7 @@ abstract final class Outside {
     final origin = _originOf(context);
     try {
       final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
+      final image = await boundary.toImage(pixelRatio: AsPicture.ratio);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       await SharePlus.instance.share(
@@ -137,4 +138,23 @@ abstract final class Outside {
     final box = context.findRenderObject();
     return box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
   }
+}
+
+/// Something that is sent as a picture. It looks the same from every phone: the
+/// letters have their usual size, and landscapes are drawn as sharply as the
+/// picture is taken, however coarse the screen.
+class AsPicture extends StatelessWidget {
+  const AsPicture({required this.child, super.key});
+
+  /// Pixels to the point.
+  static const ratio = 3.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery(
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: TextScaler.noScaling, devicePixelRatio: ratio),
+    child: child,
+  );
 }

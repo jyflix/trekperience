@@ -5,14 +5,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/common/outside.dart';
+import 'package:trekperience/core/scenery/diorama.dart';
 import 'package:trekperience/core/theme/type.dart';
 import 'package:trekperience/core/ui/snug_text.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/live/live_trek.dart';
+import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/domain/domain.dart';
+import 'package:trekperience/features/booking/pass_picture.dart';
 import 'package:trekperience/features/trail/flag_planting.dart';
+import 'package:trekperience/features/trail/recap_card.dart';
 import 'package:trekperience/features/trail/recap_screen.dart';
 import 'package:trekperience/features/trail/recap_story.dart';
 import 'package:trekperience/features/you/certificate_screen.dart';
@@ -231,6 +236,19 @@ void main() {
       expect(find.textContaining('A simulated walk'), findsOneWidget);
       expect(find.textContaining('You set out'), findsNothing);
     });
+  });
+
+  testWidgets('a picture of a walk or a pass is as sharp from a coarse screen', (tester) async {
+    for (final picture in [
+      WalkCard(story: _story(_recording(km: 12))),
+      Consumer(builder: (_, ref, _) => PassPicture(ref.watch(myTripsProvider).first)),
+    ]) {
+      await pumpScreen(tester, OverflowBox(maxWidth: 900, child: picture), textScale: 2);
+      final land = tester.element(find.byType(Diorama));
+      expect(View.of(land).devicePixelRatio, lessThan(AsPicture.ratio));
+      expect(MediaQuery.devicePixelRatioOf(land), AsPicture.ratio);
+      expect(MediaQuery.textScalerOf(land), TextScaler.noScaling);
+    }
   });
 
   group('the words of the recap', () {

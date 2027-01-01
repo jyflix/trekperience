@@ -115,7 +115,9 @@ class Scene {
       final woods = [for (final g in plane.groves) g.bounds.top];
       plane.area = Rect.fromLTRB(
         -side,
-        [ridge.top - plane.headroom, ...woods].reduce(math.min) - 3,
+        // Turf lies along a skyline, and more of it the larger the picture is.
+        [ridge.top - plane.headroom, ...woods].reduce(math.min) -
+            math.max(3, size.shortestSide * .0075),
         _w + side,
         math.min(plane.clipTo ?? hidden + sway, _h * 1.05),
       );

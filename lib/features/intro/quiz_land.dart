@@ -91,22 +91,28 @@ class _QuizLandState extends State<QuizLand> with SingleTickerProviderStateMixin
       valueListenable: _now,
       builder: (_, now, land) =>
           Transform.scale(scale: now.near, alignment: const Alignment(0, .62), child: land),
-      child: TiltBuilder(
-        builder: (_, tilt) => AnimatedSwitcher(
-          duration: Motion.grand * .8,
-          reverseDuration: Motion.grand * .8,
-          switchInCurve: Curves.easeInOut,
-          // The old land stays whole until the new one covers it. Fading both
-          // would let the page show through half way.
-          switchOutCurve: const Threshold(0),
-          transitionBuilder: plainFade,
-          layoutBuilder: (now, before) => Stack(fit: StackFit.expand, children: [...before, ?now]),
-          child: _Layer(
-            key: ValueKey(widget.scene),
-            scene: widget.scene,
-            now: _now,
-            tilt: tilt,
-            walkers: widget.walked != null,
+      // What the land keeps as a picture has to be sharp from this near.
+      child: MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(devicePixelRatio: MediaQuery.devicePixelRatioOf(context) * widget.closeness),
+        child: TiltBuilder(
+          builder: (_, tilt) => AnimatedSwitcher(
+            duration: Motion.grand * .8,
+            reverseDuration: Motion.grand * .8,
+            switchInCurve: Curves.easeInOut,
+            // The old land stays whole until the new one covers it. Fading both
+            // would let the page show through half way.
+            switchOutCurve: const Threshold(0),
+            transitionBuilder: plainFade,
+            layoutBuilder: (now, before) =>
+                Stack(fit: StackFit.expand, children: [...before, ?now]),
+            child: _Layer(
+              key: ValueKey(widget.scene),
+              scene: widget.scene,
+              now: _now,
+              tilt: tilt,
+              walkers: widget.walked != null,
+            ),
           ),
         ),
       ),

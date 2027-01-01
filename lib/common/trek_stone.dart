@@ -107,6 +107,7 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
                           trekId: trek.id,
                           scene: trek.scene,
                           card: this,
+                          shift: widget.shift,
                           child: Diorama(
                             scene: trek.scene,
                             alive: widget.alive,

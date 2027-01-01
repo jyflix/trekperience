@@ -48,9 +48,16 @@ class _StoneRailState extends State<StoneRail> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _slide();
+  }
+
+  @override
   void didUpdateWidget(StoneRail old) {
     super.didUpdateWidget(old);
     _fill();
+    _slide();
   }
 
   void _fill() {
@@ -61,9 +68,10 @@ class _StoneRailState extends State<StoneRail> {
 
   void _slide() {
     if (Motion.reduced(context)) return;
+    final at = _scroll.hasClients ? _scroll.offset / _step : 0.0;
     for (final (i, s) in _shifts.indexed) {
-      final away = i - _scroll.offset / _step;
-      if (away.abs() < 3) s.value = Offset((away * .8).clamp(-1.6, 1.6), 0);
+      // No land is drawn any further out than this.
+      s.value = Offset(((i - at) * .8).clamp(-1, 1), 0);
     }
   }
 

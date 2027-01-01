@@ -145,7 +145,7 @@ class WalkCard extends ConsumerWidget {
     final trek = story.trek;
     final scene = trek?.scene ?? EmptyState.quiet;
     const dark = Color(0xFF0E1D26);
-    return MediaQuery.withNoTextScaling(
+    return AsPicture(
       child: SizedBox.fromSize(
         size: size,
         child: Stack(

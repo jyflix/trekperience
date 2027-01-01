@@ -25,7 +25,7 @@ class PassPicture extends StatelessWidget {
   static const _noLight = AlwaysStoppedAnimation<double>(-1);
 
   @override
-  Widget build(BuildContext context) => MediaQuery.withNoTextScaling(
+  Widget build(BuildContext context) => AsPicture(
     child: Material(
       color: context.palette.ground,
       child: SizedBox(

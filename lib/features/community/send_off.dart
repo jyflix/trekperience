@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp, smoothstep;
-import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import 'spark_flight.dart';
 
@@ -66,11 +65,7 @@ class SendOff extends StatelessWidget {
               if (t == 0) return const SizedBox.shrink();
               final size = MediaQuery.sizeOf(context);
               return ColoredBox(
-                color: Color.lerp(
-                  context.palette.ground,
-                  Light.at(2.4).skyTop,
-                  .9,
-                )!.withValues(alpha: .96 * smoothstep(.25, .6, t)),
+                color: Light.at(2.4).skyTop.withValues(alpha: .97 * smoothstep(.25, .6, t)),
                 child: t < gathers * .8
                     ? null
                     : CustomPaint(

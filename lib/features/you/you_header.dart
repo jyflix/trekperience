@@ -21,6 +21,7 @@ import '../../core/ui/scene_header.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/notices.dart';
 import '../../domain/domain.dart';
+import 'stone_face.dart';
 import 'turning_stone.dart';
 import 'you_facts.dart';
 
@@ -89,43 +90,9 @@ class YouHeader extends ConsumerWidget {
         for (final (what, value) in facts) '$what: $value',
       ].join(', '),
       frontCap: Text(role.label, style: cap),
-      front: _Front(user: user),
+      front: StoneFace(name: user.name, city: user.city),
       backCap: Text(level.name, style: cap),
       back: _Back(facts: facts),
-    );
-  }
-}
-
-class _Front extends StatelessWidget {
-  const _Front({required this.user});
-
-  final AppUser user;
-
-  @override
-  Widget build(BuildContext context) {
-    final words = user.name.trim().split(RegExp(r'\s+'));
-    final rest = words.skip(1).join(' ');
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          words.first,
-          style: Type.hero
-              .vary(weight: 740, width: words.first.length > 8 ? 88 : 104)
-              .copyWith(fontSize: 34, color: StonePaint.ink),
-        ),
-        if (rest.isNotEmpty)
-          Text(
-            rest,
-            style: Type.title
-                .vary(weight: 620, width: rest.length > 12 ? 86 : 100)
-                .copyWith(color: StonePaint.ink),
-          ),
-        if (user.city.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(user.city, style: Type.label.copyWith(color: StonePaint.inkSoft)),
-        ],
-      ],
     );
   }
 }

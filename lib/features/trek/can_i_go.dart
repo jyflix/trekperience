@@ -112,7 +112,14 @@ class _Readiness extends StatelessWidget {
           size: 84,
           color: score.isReady ? c.good : c.sun,
           semanticsLabel: 'Your readiness is ${score.score} out of 100',
-          child: RollingNumber(score.score, style: Type.figure(28).ink(context)),
+          // Large text may not push the number through the ring.
+          child: SizedBox(
+            width: 52,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: RollingNumber(score.score, style: Type.figure(28).ink(context)),
+            ),
+          ),
         ),
         words: [
           Text(_verdict, style: Type.heading.ink(context)),

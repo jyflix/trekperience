@@ -163,12 +163,28 @@ class _Place extends StatelessWidget {
   Widget build(BuildContext context) {
     final white = Light.at(trek.scene.hour, trek.scene.air).wantsWhiteText;
     final ink = white ? Colors.white : const Color(0xFF0E1D26);
+    // Clouds and snow are as white as the name, so something has to stand
+    // between them.
+    final behind = white ? const Color(0xFF06182A) : Colors.white;
+    final shade = [
+      Shadow(color: behind.withValues(alpha: .6), blurRadius: 14),
+      Shadow(color: behind.withValues(alpha: .4), blurRadius: 3),
+    ];
     return Stack(
       fit: StackFit.expand,
       children: [
         CustomPaint(
           foregroundPainter: TicketSheen(light),
           child: Diorama(scene: trek.scene, alive: alive),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-.85, -.75),
+              radius: 1.1,
+              colors: [behind.withValues(alpha: .42), behind.withValues(alpha: 0)],
+            ),
+          ),
         ),
         Positioned(
           left: TicketFront.margin,
@@ -181,9 +197,16 @@ class _Place extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SnugText(trek.name, lines: 2, style: Type.display.copyWith(color: ink)),
+                    SnugText(
+                      trek.name,
+                      lines: 2,
+                      style: Type.display.copyWith(color: ink, shadows: shade),
+                    ),
                     const SizedBox(height: 2),
-                    Text(trek.devanagari, style: Type.hindi(15, weight: 620).copyWith(color: ink)),
+                    Text(
+                      trek.devanagari,
+                      style: Type.hindi(15, weight: 620).copyWith(color: ink, shadows: shade),
+                    ),
                   ],
                 ),
               ),

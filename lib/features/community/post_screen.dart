@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,19 +115,13 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                       Align(alignment: Alignment.centerLeft, child: ShabashButton(post, size: 40)),
                       if (trek != null) ...[
                         const SizedBox(height: 14),
-                        Panel(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                          child: TrekLine(
-                            trek: trek,
-                            onTap: () => context.push(Routes.trek(trek.id)),
-                          ),
-                        ),
+                        TrekLine(trek: trek, onTap: () => context.push(Routes.trek(trek.id))),
                       ],
                       SectionTitle(
                         _heading(post),
                         padding: const EdgeInsets.only(top: 34, bottom: 4),
                       ),
-                      if (post.buddy != null || comments.isEmpty)
+                      if (!post.hidden && (post.buddy != null || comments.isEmpty))
                         Padding(
                           padding: const EdgeInsets.only(top: 2, bottom: 6),
                           child: Text(switch (post.kind) {
@@ -190,11 +186,17 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     return SceneHeader(
       // A photo brings its own light, so the words on it are always white.
       scene: post.scene ?? (post.photo == null ? sceneOf(ref, post.trekId) : _unlit),
-      height: MediaQuery.sizeOf(context).height * (post.photo == null ? .40 : .48),
-      kicker: trek == null ? null : Text(trek.devanagari, style: Type.hindi(15, weight: 600)),
-      title: post.buddy == null
-          ? trek?.name ?? post.kind.label
-          : '${post.buddy!.fromCity} to ${trek?.name ?? 'the trailhead'}',
+      // A ride needs room below its title, also on a short screen.
+      height: math.max(
+        MediaQuery.sizeOf(context).height * (post.photo == null ? .40 : .48),
+        post.buddy == null ? 0 : 320,
+      ),
+      kicker: switch (post.buddy) {
+        // Above the name instead of in front of it, so that both always fit.
+        final plan? => Text('From ${plan.fromCity} to', style: Type.bodyStrong),
+        null => trek == null ? null : Text(trek.devanagari, style: Type.hindi(15, weight: 600)),
+      },
+      title: trek?.name ?? (post.buddy == null ? post.kind.label : 'The trailhead'),
       actions: [PostMenuButton(post, onScene: true, onGone: () => _gone(post))],
       wrapScene: (diorama) => PictureFlight(
         post: post,

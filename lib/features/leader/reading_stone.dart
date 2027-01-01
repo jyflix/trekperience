@@ -9,6 +9,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/milestone.dart';
+import '../../core/ui/snug_text.dart';
 import '../../domain/domain.dart';
 
 /// What a [ReadingStone] measures.
@@ -303,10 +304,9 @@ class _ReadingStoneState extends State<ReadingStone> with SingleTickerProviderSt
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
-            child: Text(
+            child: SnugText(
               isSet || widget.onChanged == null ? widget.lastSaid ?? ' ' : 'Push up or down',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              align: TextAlign.center,
               style: Type.caption.copyWith(
                 fontSize: 13,
                 color: isSet || !context.palette.night

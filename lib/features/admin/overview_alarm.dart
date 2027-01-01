@@ -96,14 +96,21 @@ class _First extends ConsumerWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Since(
+                            SinceWithin(
+                              .4,
                               incident.createdAt,
                               style: Type.figure(waiting ? 38 : 26, weight: 700).tint(ink),
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              waiting ? 'not answered' : 'running',
-                              style: Type.caption.tint(ink),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: MediaQuery.sizeOf(context).width * .4,
+                              ),
+                              child: Text(
+                                waiting ? 'not answered' : 'running',
+                                textAlign: TextAlign.end,
+                                style: Type.caption.tint(ink),
+                              ),
                             ),
                           ],
                         ),

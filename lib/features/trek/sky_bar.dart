@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../common/scene_hero.dart';
 import '../../core/motion/landing.dart';
+import '../../core/motion/pressable.dart';
 import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
+import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
@@ -31,12 +35,29 @@ class SkyBar extends StatefulWidget {
     required this.time,
     required this.moonPhase,
     required this.height,
-    required this.below,
+    this.below,
+    this.scene,
+    this.title,
+    this.wrapScene,
+    this.home = true,
     this.actions = const [],
     super.key,
   });
 
   final Trek trek;
+
+  /// Defaults to the trek's own.
+  final SceneSpec? scene;
+
+  /// Stands in the folded bar. Defaults to the trek's name.
+  final String? title;
+
+  /// Wraps the diorama. On the trek's own page, where this is null, it is the
+  /// place a card's scene lands.
+  final Widget Function(Widget diorama)? wrapScene;
+
+  /// Whether the light drifts back to now after it has been let go.
+  final bool home;
   final SunTime time;
   final double moonPhase;
 
@@ -44,8 +65,10 @@ class SkyBar extends StatefulWidget {
   final double height;
 
   /// The bar takes on this sky as it comes near, so that the two read as one.
-  final ValueListenable<SkyBelow> below;
+  final ValueListenable<SkyBelow>? below;
   final List<Widget> actions;
+
+  SceneSpec get shown => scene ?? trek.scene;
 
   /// The bar when it is folded, not counting the status bar.
   static const double folded = 62;
@@ -57,10 +80,11 @@ class SkyBar extends StatefulWidget {
 class _SkyBarState extends State<SkyBar> {
   @override
   Widget build(BuildContext context) => Landing(
+    enabled: widget.wrapScene == null,
     builder: (context, landed) => _Sunrise(
       landed: landed,
       time: widget.time,
-      paintedHour: widget.trek.scene.hour,
+      paintedHour: widget.shown.hour,
       child: SliverPersistentHeader(
         pinned: true,
         delegate: _SkyBarDelegate(
@@ -171,12 +195,14 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
               right: 0,
               height: maxExtent,
               child: SunScene(
-                scene: trek.scene,
+                scene: bar.shown,
                 time: bar.time,
                 moonPhase: bar.moonPhase,
                 alive: t < 1,
-                wrap: (diorama) =>
-                    SceneHero.page(trekId: trek.id, scene: trek.scene, child: diorama),
+                home: bar.home,
+                wrap:
+                    bar.wrapScene ??
+                    (diorama) => SceneHero.page(trekId: trek.id, scene: trek.scene, child: diorama),
               ),
             ),
             Positioned.fill(
@@ -193,6 +219,24 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
                     RidgeEdge(color: ground, open: (1 - t) * landed.value, seed: trek.scene.seed),
               ),
             ),
+            if (bar.wrapScene == null)
+              Positioned(
+                left: Space.gutter,
+                bottom: 42,
+                child: FadeTransition(
+                  opacity: landed,
+                  child: _ToTheStars(
+                    time: bar.time,
+                    trekId: trek.id,
+                    folding: t,
+                    room:
+                        MediaQuery.sizeOf(context).width -
+                        Space.gutter * 2 -
+                        bar.actions.length * 54 -
+                        8,
+                  ),
+                ),
+              ),
             if (onBack case final back?)
               Positioned(
                 top: top + 8,
@@ -233,6 +277,72 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_SkyBarDelegate old) => true;
 }
 
+/// Once the sun is down, the way to the stars over the camp.
+class _ToTheStars extends StatelessWidget {
+  const _ToTheStars({
+    required this.time,
+    required this.trekId,
+    required this.folding,
+    required this.room,
+  });
+
+  final SunTime time;
+  final String trekId;
+
+  /// 0 while the scene is open, 1 when it is a bar.
+  final double folding;
+
+  /// How wide it may be before it runs into the actions.
+  final double room;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: time,
+    builder: (context, _) {
+      final dark = clamp01(Light.at(time.painted).night * 2.4 - .6);
+      final shown = time.opening ? 0.0 : dark * clamp01(1 - folding * 3);
+      void open() => context.push(Routes.sky(trekId));
+      return IgnorePointer(
+        ignoring: shown < .5,
+        child: ExcludeSemantics(
+          excluding: shown < .5,
+          child: Opacity(
+            opacity: shown,
+            child: room < 128
+                ? RoundAction(
+                    icon: Icons.auto_awesome_outlined,
+                    label: 'The night sky',
+                    onPressed: open,
+                    onScene: true,
+                  )
+                : Pressable(
+                    onTap: open,
+                    label: 'The night sky',
+                    focusRadius: BorderRadius.circular(23),
+                    child: Container(
+                      height: 46,
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      decoration: BoxDecoration(
+                        color: const Color(0x66101B24),
+                        borderRadius: BorderRadius.circular(23),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.auto_awesome_outlined, size: 20, color: Colors.white),
+                          const SizedBox(width: 8),
+                          Text('The stars', style: Type.smallStrong.tint(Colors.white)),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// The strip of sky the header folds into, with the trek's name.
 class _Strip extends StatelessWidget {
   const _Strip({
@@ -251,9 +361,9 @@ class _Strip extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([bar.time, bar.below]),
     builder: (context, _) {
-      final below = bar.below.value;
+      final below = bar.below?.value ?? (hour: 0.0, near: 0.0);
       final sky = Color.lerp(
-        Light.at(bar.time.painted, bar.trek.scene.air).skyTop,
+        Light.at(bar.time.painted, bar.shown.air).skyTop,
         Light.at(below.hour).skyTop,
         below.near,
       )!;
@@ -284,7 +394,7 @@ class _Strip extends StatelessWidget {
                             child: Transform.translate(
                               offset: Offset(0, lerp(10, 0, name)),
                               child: Text(
-                                bar.trek.name,
+                                bar.title ?? bar.trek.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Type.heading.copyWith(

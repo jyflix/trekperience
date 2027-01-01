@@ -224,10 +224,9 @@ class PriceWords extends StatelessWidget {
 /// Every half hour people could be asked to report at, from one edge of the
 /// screen to the other.
 class ReportTimes extends StatefulWidget {
-  const ReportTimes({required this.value, required this.onChanged, super.key});
+  const ReportTimes({required this.batch, required this.onChanged, super.key});
 
-  /// "06:30"
-  final String value;
+  final Batch batch;
   final ValueChanged<String> onChanged;
 
   @override
@@ -241,11 +240,11 @@ class _ReportTimesState extends State<ReportTimes> {
     for (var half = 8; half <= 40; half++)
       '${'${half ~/ 2}'.padLeft(2, '0')}:${half.isEven ? '00' : '30'}',
     // A time from elsewhere that falls between two halves.
-    widget.value,
+    widget.batch.reportAt,
   }.toList()..sort();
 
   late final _scroll = ScrollController(
-    initialScrollOffset: math.max(0, (_times.indexOf(widget.value) - 1) * _wide),
+    initialScrollOffset: math.max(0, (_times.indexOf(widget.batch.reportAt) - 1) * _wide),
   );
 
   @override
@@ -265,8 +264,8 @@ class _ReportTimesState extends State<ReportTimes> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: PickChip(
-              label: reportTimeInWords(time),
-              picked: time == widget.value,
+              label: widget.batch.copyWith(reportAt: time).reportTime,
+              picked: time == widget.batch.reportAt,
               onTap: () {
                 Haptics.tick();
                 widget.onChanged(time);

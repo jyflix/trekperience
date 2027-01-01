@@ -268,7 +268,7 @@ class MeetingStone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final batch = trip.batch;
-    final time = Format.time(reportTime(batch));
+    final time = Format.time(batch.reportsAt);
     return HeaderStone(
       cap: shortDay(batch.start),
       name: placeOf(batch.meetingPoint),
@@ -299,17 +299,4 @@ class TonightStone extends ConsumerWidget {
       onTap: () => context.push(Routes.route(trip.trek.id)),
     );
   }
-}
-
-/// The reporting time on the first day.
-DateTime reportTime(Batch batch) {
-  final parts = batch.reportAt.split(':');
-  final start = batch.start;
-  return DateTime(
-    start.year,
-    start.month,
-    start.day,
-    int.tryParse(parts.first) ?? 0,
-    parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
-  );
 }

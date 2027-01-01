@@ -19,7 +19,9 @@ WayOut wayOut(
   required ValueChanged<TrekQuery> onQuery,
 }) {
   final typed = query.text.trim();
-  final near = typed.isEmpty ? null : nearestName(treks, typed);
+  // Only a name nobody has is a slip; one that exists is hidden by a filter.
+  final known = treks.any((trek) => matches(trek, TrekQuery(text: typed), desk));
+  final near = known ? null : nearestName(treks, typed);
   if (near != null) {
     return (
       title: 'No trek by that name',

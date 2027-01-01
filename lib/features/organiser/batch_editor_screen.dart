@@ -25,17 +25,28 @@ import 'departures.dart';
 
 /// Opens a new date, or changes one that has not left yet. A batch that is out,
 /// over or on a closed trek cannot be changed, so it is shown instead.
-class BatchEditorScreen extends ConsumerStatefulWidget {
+class BatchEditorScreen extends StatelessWidget {
   const BatchEditorScreen({this.batchId, super.key});
 
   /// Null for a new batch.
   final String? batchId;
 
+  /// A link from one batch to another keeps the page and changes only the id,
+  /// so what was typed hangs on the id and not on the page.
   @override
-  ConsumerState<BatchEditorScreen> createState() => _BatchEditorScreenState();
+  Widget build(BuildContext context) => _Editor(key: ValueKey(batchId), batchId: batchId);
 }
 
-class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
+class _Editor extends ConsumerStatefulWidget {
+  const _Editor({required this.batchId, super.key});
+
+  final String? batchId;
+
+  @override
+  ConsumerState<_Editor> createState() => _EditorState();
+}
+
+class _EditorState extends ConsumerState<_Editor> {
   final _parts = {for (final field in BatchField.values) field: GlobalKey()};
   final _price = TextEditingController();
   final _meeting = TextEditingController();

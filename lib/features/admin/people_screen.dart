@@ -69,6 +69,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     final people = ref.watch(usersProvider);
     final found = _filter.find(people);
     final suspended = people.where((user) => user.suspended).length;
+    // Beside a tag in large letters there is no room left for a name.
+    final roomy = MediaQuery.textScalerOf(context).scale(1) < 1.3;
     final everyone = Format.plural(people.length, 'person', 'people');
     return TabPage(
       title: _filter.isEmpty ? everyone : '${found.isEmpty ? 'None' : found.length} of $everyone',
@@ -133,11 +135,12 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               child: PersonRow(
                 user: user,
                 detail: [
+                  if (user.suspended && !roomy) 'Suspended',
                   user.role.label,
                   if (user.city.isNotEmpty) user.city,
                   ?user.company,
                 ].join(', '),
-                trailing: user.suspended
+                trailing: user.suspended && roomy
                     ? const Tag('Suspended', tone: Tone.warn, icon: Icons.pause_rounded)
                     : null,
                 onTap: () => context.push(Routes.person(user.id)),

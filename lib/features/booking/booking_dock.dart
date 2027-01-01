@@ -47,26 +47,7 @@ class BookingDock extends StatelessWidget {
         switchInCurve: const Interval(.4, 1, curve: Curves.easeOut),
         switchOutCurve: const Interval(.6, 1, curve: Curves.easeIn),
         child: paying
-            ? Column(
-                key: const ValueKey('pay'),
-                children: [
-                  Text(
-                    'Demo payment. No money moves.',
-                    textAlign: TextAlign.center,
-                    style: Type.smallStrong.soft(context),
-                  ),
-                  const SizedBox(height: 9),
-                  MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.35,
-                    child: SlideToConfirm(
-                      label: 'Slide to pay ${Format.inr(totalInr ?? 0)}',
-                      doneLabel: 'Booked',
-                      enabled: totalInr != null,
-                      onConfirmed: onPay,
-                    ),
-                  ),
-                ],
-              )
+            ? _Pay(key: const ValueKey('pay'), totalInr: totalInr, onPay: onPay)
             : _Fare(
                 key: const ValueKey('fare'),
                 totalInr: totalInr,
@@ -77,6 +58,52 @@ class BookingDock extends StatelessWidget {
               ),
       ),
     ),
+  );
+}
+
+class _Pay extends StatelessWidget {
+  const _Pay({required this.totalInr, required this.onPay, super.key});
+
+  final int? totalInr;
+  final Future<bool> Function() onPay;
+
+  /// What the walker on the slide takes on the left, and the same on the right
+  /// because the words stand in the middle.
+  static const _walker = 68.0;
+  static const _maxScale = 1.35;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final total = Format.inr(totalInr ?? 0);
+      final full = 'Slide to pay $total';
+      final words = TextPainter(
+        text: TextSpan(text: full, style: Type.label),
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _maxScale),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final fits = words.width <= box.maxWidth - 2 * _walker;
+      words.dispose();
+      return Column(
+        children: [
+          Text(
+            fits ? 'Demo payment. No money moves.' : '$total in all. Demo, no money moves.',
+            textAlign: TextAlign.center,
+            style: Type.smallStrong.soft(context),
+          ),
+          const SizedBox(height: 9),
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: _maxScale,
+            child: SlideToConfirm(
+              label: fits ? full : 'Slide to pay',
+              doneLabel: 'Booked',
+              enabled: totalInr != null,
+              onConfirmed: onPay,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
 

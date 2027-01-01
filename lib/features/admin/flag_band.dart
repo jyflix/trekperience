@@ -13,10 +13,14 @@ import 'flag_words.dart';
 /// What has been switched off, or a drill that is running. Takes no room when
 /// everything is as usual.
 class FlagBands extends ConsumerWidget {
-  const FlagBands({this.only = PlatformFlag.values, super.key});
+  const FlagBands({this.only = PlatformFlag.values, this.action, super.key});
 
   /// The ones this screen has to know about.
   final List<PlatformFlag> only;
+
+  /// What can be done about it right here. Without it a tap goes to the
+  /// controls.
+  final (String, VoidCallback)? action;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,16 +30,20 @@ class FlagBands extends ConsumerWidget {
       children: [
         for (final flag in only)
           if (!flag.isUsual(flags))
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: _Band(flag)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _Band(flag, action: action),
+            ),
       ],
     );
   }
 }
 
 class _Band extends StatelessWidget {
-  const _Band(this.flag);
+  const _Band(this.flag, {required this.action});
 
   final PlatformFlag flag;
+  final (String, VoidCallback)? action;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +52,7 @@ class _Band extends StatelessWidget {
     return Panel(
       color: wash,
       padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      onTap: () => context.push(Routes.controls),
+      onTap: action == null ? () => context.push(Routes.controls) : null,
       child: Row(
         children: [
           Icon(flag.unusualIcon, color: ink, size: 22),
@@ -56,11 +64,17 @@ class _Band extends StatelessWidget {
                 Text(flag.unusual, style: Type.bodyStrong.copyWith(color: c.ink, height: 1.3)),
                 const SizedBox(height: 2),
                 Text(flag.effect, style: Type.small.ink(context)),
+                if (action case (final label, final act)?) ...[
+                  const SizedBox(height: 10),
+                  QuietButton(label: label, onPressed: act),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, color: ink, size: 22),
+          if (action == null) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.chevron_right_rounded, color: ink, size: 22),
+          ],
         ],
       ),
     );

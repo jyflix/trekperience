@@ -146,7 +146,10 @@ class _LineRow extends StatelessWidget {
         ),
     ];
     // The short ones everybody dials fit beside their name.
-    final short = line.numbers.length == 1 && line.number.length <= 4;
+    final short =
+        line.numbers.length == 1 &&
+        line.number.length <= 4 &&
+        MediaQuery.textScalerOf(context).scale(1) < 1.3;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: short

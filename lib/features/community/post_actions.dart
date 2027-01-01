@@ -23,11 +23,10 @@ class PostActions extends StatelessWidget {
     spacing: 12,
     runSpacing: 4,
     children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
+      Wrap(
+        spacing: 20,
         children: [
-          Flexible(child: ShabashButton(post)),
-          const SizedBox(width: 20),
+          ShabashButton(post),
           _Comments(post.comments.length, onTap: onComments),
         ],
       ),

@@ -135,7 +135,7 @@ NextStep _beforeSettingOff(LeaderMoment m) {
       startsToday ? 'Check people in' : 'Get to know the group',
       startsToday
           ? '${Format.plural(m.absent, 'person is', 'people are')} not here yet. Report time is '
-                '${reportTime(m.batch)} at ${m.batch.meetingPoint}.'
+                '${Format.time(m.batch.reportsAt)} at ${m.batch.meetingPoint}.'
           : 'Everyone who has booked is on the roster, with what they told us about themselves.',
       action: startsToday ? 'Scan a pass' : 'Open the roster',
       route: startsToday ? Routes.scan : Routes.roster,

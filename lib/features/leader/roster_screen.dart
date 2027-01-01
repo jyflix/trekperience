@@ -16,6 +16,7 @@ import '../../data/store/clock.dart';
 import '../../data/store/roster.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
+import 'grow.dart';
 import 'leader_batches.dart';
 import 'person_sheet.dart';
 import 'roster_header.dart';
@@ -131,10 +132,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
               }),
       ),
       children: [
-        AnimatedSize(
-          duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-          curve: Motion.ascend,
-          alignment: Alignment.topCenter,
+        Grow(
           child: _searching
               ? Padding(
                   padding: const EdgeInsets.only(bottom: 14),
@@ -162,7 +160,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
           const SizedBox(height: 14),
         ],
         if (roster.isNotEmpty && !batch.isOver && daysAway <= 0) ...[
-          Segments<_Show>(
+          _ShowPicker(
             options: {
               _Show.everyone: 'Everyone',
               _Show.away: 'Not here ${roster.length - here}',
@@ -229,5 +227,29 @@ class _Notice extends StatelessWidget {
         child: Text(text, style: Type.small.ink(context)),
       ),
     ),
+  );
+}
+
+/// Which people to list. Three words side by side, or chips that wrap when the
+/// letters are too large for that: the numbers in them must not be cut off.
+class _ShowPicker extends StatelessWidget {
+  const _ShowPicker({required this.options, required this.value, required this.onChanged});
+
+  final Map<_Show, String> options;
+  final _Show value;
+  final ValueChanged<_Show> onChanged;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth / MediaQuery.textScalerOf(context).scale(1) > 270
+        ? Segments(options: options, value: value, onChanged: onChanged)
+        : Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final MapEntry(key: show, value: label) in options.entries)
+                PickChip(label: label, picked: show == value, onTap: () => onChanged(show)),
+            ],
+          ),
   );
 }

@@ -155,16 +155,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
                     child: PrayerFlags(height: 90, flags: 13, sag: .12),
                   ),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    Space.gutter,
-                    pad.top + 8,
-                    Space.gutter,
-                    pad.bottom + 12,
-                  ),
+                  padding: EdgeInsets.only(top: pad.top + 8, bottom: pad.bottom + 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _TopBar(hidden: atTop, label: again ? 'Close' : 'Skip', onLeave: _leave),
+                      Padding(
+                        padding: Space.page,
+                        child: _TopBar(
+                          hidden: atTop,
+                          label: again ? 'Close' : 'Skip',
+                          onLeave: _leave,
+                        ),
+                      ),
                       const SizedBox(height: 14),
                       Expanded(
                         child: Stack(
@@ -172,25 +174,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
                             for (final (i, (title, body)) in stops.indexed)
                               ExcludeSemantics(
                                 excluding: i != _goal,
-                                child: _Words(
-                                  climb: _climb,
-                                  stop: i,
-                                  title: title,
-                                  body: body,
-                                  // By the summit it is day, and white no longer reads.
-                                  color: i == _top && !crowded ? Palette.day.ink : Colors.white,
-                                  drop: i == _top && !crowded ? 46 : 0,
-                                  roomy: !crowded,
+                                child: IgnorePointer(
+                                  ignoring: i != _goal,
+                                  // Only moves when large letters need more
+                                  // room than there is. Otherwise every drag
+                                  // is for the climb.
+                                  child: SingleChildScrollView(
+                                    padding: Space.page,
+                                    child: _Words(
+                                      climb: _climb,
+                                      stop: i,
+                                      title: title,
+                                      body: body,
+                                      // By the summit it is day, and white no longer reads.
+                                      color: i == _top && !crowded ? Palette.day.ink : Colors.white,
+                                      drop: i == _top && !crowded ? 46 : 0,
+                                      roomy: !crowded,
+                                    ),
+                                  ),
                                 ),
                               ),
                           ],
                         ),
                       ),
-                      _Progress(climb: _climb, goal: _goal, onStop: _go),
+                      Padding(
+                        padding: Space.page,
+                        child: _Progress(climb: _climb, goal: _goal, onStop: _go),
+                      ),
                       const SizedBox(height: 14),
-                      SunButton(
-                        label: atTop ? (again ? 'Done' : 'Start') : 'Next',
-                        onPressed: atTop ? _leave : () => _go(_goal + 1),
+                      Padding(
+                        padding: Space.page,
+                        child: SunButton(
+                          label: atTop ? (again ? 'Done' : 'Start') : 'Next',
+                          onPressed: atTop ? _leave : () => _go(_goal + 1),
+                        ),
                       ),
                     ],
                   ),
@@ -355,39 +372,46 @@ class _Progress extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.15,
-                child: AnimatedBuilder(
-                  animation: climb,
-                  builder: (_, _) => RollingNumber(
-                    ClimbWorld.metres(climb.value) * scale,
-                    style: Type.figure(34).copyWith(color: Colors.white),
-                    suffix: feet ? ' ft' : ' m',
-                    suffixStyle: Type.figure(19, weight: 560).copyWith(color: Colors.white),
-                    duration: Duration.zero,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 3),
-              // All four keep their room, so the line beside them never moves.
-              Stack(
-                children: [
-                  for (final (i, place) in _places.indexed)
-                    AnimatedOpacity(
-                      opacity: i == goal ? 1 : 0,
-                      duration: Motion.base,
-                      child: Text(
-                        place,
-                        style: Type.small.copyWith(color: const Color(0xFFD5DEEE)),
+          ConstrainedBox(
+            // The line needs room too, however large the letters are.
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .52),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.15,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AnimatedBuilder(
+                      animation: climb,
+                      builder: (_, _) => RollingNumber(
+                        ClimbWorld.metres(climb.value) * scale,
+                        style: Type.figure(34).copyWith(color: Colors.white),
+                        suffix: feet ? ' ft' : ' m',
+                        suffixStyle: Type.figure(19, weight: 560).copyWith(color: Colors.white),
+                        duration: Duration.zero,
                       ),
                     ),
-                ],
-              ),
-            ],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                // All four keep their room, so the line beside them never moves.
+                Stack(
+                  children: [
+                    for (final (i, place) in _places.indexed)
+                      AnimatedOpacity(
+                        opacity: i == goal ? 1 : 0,
+                        duration: Motion.base,
+                        child: Text(
+                          place,
+                          style: Type.small.copyWith(color: const Color(0xFFD5DEEE)),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(width: 22),
           Expanded(

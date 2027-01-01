@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/outside.dart';
+import '../../common/reminder_row.dart';
+import '../../common/tell_home.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
@@ -57,6 +59,8 @@ class PassDetails extends ConsumerWidget {
                 detail: packedWords(ref, trek.id),
                 onTap: () => context.push(Routes.packing(trek.id)),
               ),
+              TellHomeRow(trek, batch: batch),
+              const ReminderRow(),
             ],
           ),
         ],

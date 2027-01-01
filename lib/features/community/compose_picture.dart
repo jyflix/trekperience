@@ -11,6 +11,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../data/weather/weather.dart';
 import 'draft.dart';
+import 'grow.dart';
 import 'plan_ticket.dart' show SideBySide;
 import 'post_picture.dart';
 import 'sky_strip.dart';
@@ -42,10 +43,7 @@ class PictureDesk extends StatelessWidget {
   static const _height = 212.0;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-    curve: Motion.ascend,
-    alignment: Alignment.topCenter,
+  Widget build(BuildContext context) => Grow(
     child: !draft.hasScene && !draft.hasPhoto
         ? _Blank(draft, onPickTrek: onPickTrek, onPhoto: onPhoto)
         : Column(

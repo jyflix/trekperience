@@ -217,19 +217,25 @@ class _Top extends ConsumerWidget {
             onScene: true,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Center(
               child: today == null
-                  ? Text('No batch today', style: style)
-                  : RollingNumber(
-                      here,
-                      style: style,
-                      suffix: ' of $all are here',
-                      suffixStyle: style,
-                      semanticsLabel: '$here of $all are here',
+                  ? Text('No batch today', style: style, textAlign: TextAlign.center)
+                  // Between two buttons, large letters have to give a little.
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: RollingNumber(
+                        here,
+                        style: style,
+                        suffix: ' of $all are here',
+                        suffixStyle: style,
+                        semanticsLabel: '$here of $all are here',
+                      ),
                     ),
             ),
           ),
+          const SizedBox(width: 8),
           if (torch case final on?)
             RoundAction(
               icon: on ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded,

@@ -40,6 +40,9 @@ class PhotoFailed extends PhotoAnswer {
 /// Where photos come from. Replaced in tests, which have no gallery.
 abstract interface class PhotoSource {
   Future<PhotoAnswer> take({required bool camera});
+
+  /// Throws away the copy that [take] made.
+  Future<void> forget(String path);
 }
 
 final photoSourceProvider = Provider<PhotoSource>((ref) => const PhonePhotos());
@@ -66,6 +69,17 @@ class PhonePhotos implements PhotoSource {
           : const PhotoFailed();
     } on Object {
       return const PhotoFailed();
+    }
+  }
+
+  @override
+  Future<void> forget(String path) async {
+    if (kIsWeb) return;
+    try {
+      // By name, because the folder may have moved since.
+      await File('${await _home()}/${_nameOf(path)}').delete();
+    } on Object {
+      // Gone already, which is what was asked for.
     }
   }
 

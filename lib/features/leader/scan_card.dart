@@ -194,27 +194,30 @@ class _PersonTick extends ConsumerWidget {
       label: '${person.name} is ${here ? '' : 'not '}here',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 62),
-        child: Row(
-          children: [
-            RoadStone(
-              cap: Role.leader.cap,
-              unpainted: !here,
-              width: 36,
-              planted: false,
-              onCap: here ? Icon(Icons.check_rounded, color: Role.leader.onCap) : null,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                person.name,
-                style: Type.heading.copyWith(
-                  color: here ? context.palette.ink : context.palette.inkSoft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(
+            children: [
+              RoadStone(
+                cap: Role.leader.cap,
+                unpainted: !here,
+                width: 36,
+                planted: false,
+                onCap: here ? Icon(Icons.check_rounded, color: Role.leader.onCap) : null,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  person.name,
+                  style: Type.heading.copyWith(
+                    color: here ? context.palette.ink : context.palette.inkSoft,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Text(here ? 'Here' : 'Not here', style: Type.small.soft(context)),
-          ],
+              const SizedBox(width: 10),
+              Text(here ? 'Here' : 'Not here', style: Type.small.soft(context)),
+            ],
+          ),
         ),
       ),
     );

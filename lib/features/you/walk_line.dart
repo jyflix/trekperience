@@ -60,7 +60,12 @@ class WalkLine {
   static List<ProfilePoint> _recorded(TrekLog log, Trek? trek) {
     final points = <ProfilePoint>[
       for (final point in log.trace)
-        (km: point.km, altitudeM: point.altitudeM.toDouble(), name: null),
+        // The smoothed high point is the one the log goes by.
+        (
+          km: point.km,
+          altitudeM: math.min(point.altitudeM, log.maxAltitudeM).toDouble(),
+          name: null,
+        ),
     ];
     if (trek == null || trek.routeKm <= 0) return points;
     // A phone never measures quite what the guidebook says, so names go where

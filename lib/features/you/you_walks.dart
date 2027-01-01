@@ -55,7 +55,9 @@ class PassportSlip extends ConsumerWidget {
         }, style: Type.body.soft(context)),
         if (next != null) ...[
           const SizedBox(height: 18),
-          NextMilestone(milestone: next, passport: passport),
+          MergeSemantics(
+            child: NextMilestone(milestone: next, passport: passport),
+          ),
         ],
       ],
     );
@@ -80,23 +82,21 @@ class NextMilestone extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feet = ref.feet;
-    return MergeSemantics(
-      child: Row(
-        children: [
-          MilestoneStone(milestone, feet: feet, width: 62),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_name(feet), style: Type.heading.ink(context)),
-                const SizedBox(height: 3),
-                Text(gapTo(milestone, passport, feet: feet), style: Type.body.soft(context)),
-              ],
-            ),
+    return Row(
+      children: [
+        MilestoneStone(milestone, feet: feet, width: 62),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_name(feet), style: Type.heading.ink(context)),
+              const SizedBox(height: 3),
+              Text(gapTo(milestone, passport, feet: feet), style: Type.body.soft(context)),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

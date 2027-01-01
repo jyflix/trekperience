@@ -32,13 +32,8 @@ Waypoint destinationOf(Trek trek) {
 }
 
 extension BatchWords on Batch {
-  /// "6:30 am". Stored as "06:30", so that it never depends on a time zone.
-  String get reportTime {
-    final parts = reportAt.split(':');
-    final hour = int.tryParse(parts.first), minute = parts.length > 1 ? int.tryParse(parts[1]) : 0;
-    if (hour == null || minute == null) return reportAt;
-    return Format.time(DateTime(start.year, start.month, start.day, hour, minute));
-  }
+  /// "6:30 am"
+  String get reportTime => Format.time(reportsAt);
 
   /// "15–19 Jan"
   String get dates => Format.range(start, end);
@@ -85,10 +80,6 @@ String payWayWords(String way) => way == 'UPI' ? way : way.toLowerCase();
 
 /// The first of a full name, for lists of people who know each other.
 String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
-
-/// The people in the demo world have numbers that cannot ring. Say so, rather
-/// than let someone count on one.
-bool isSampleNumber(String phone) => phone.replaceAll(' ', '').startsWith('+9100000');
 
 extension RoleWords on Role {
   /// "an organiser", "a trek leader"

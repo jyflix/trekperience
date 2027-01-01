@@ -168,7 +168,7 @@ TrekMatch _match(Trek trek, MatchAnswers answers, int order) {
     seasonFrom: (answers.month - 1 + wait) % 12 + 1,
     score:
         tier -
-        (trek.access == Access.restricted || _avalanches(trek, answers.month) ? 400 : 0) +
+        (trek.access == Access.restricted || avalancheAlert(trek, answers.month) ? 400 : 0) +
         _taste(trek, answers, found) -
         // Equal scores keep the order of the catalogue.
         order * .001,
@@ -176,7 +176,7 @@ TrekMatch _match(Trek trek, MatchAnswers answers, int order) {
 }
 
 /// Whether the access note warns of avalanches, in the months they come down.
-bool _avalanches(Trek trek, int month) =>
+bool avalancheAlert(Trek trek, int month) =>
     const {12, 1, 2, 3}.contains(month) && trek.accessNote.toLowerCase().contains('avalanche');
 
 double _taste(Trek trek, MatchAnswers answers, Set<Wish> found) {
@@ -289,7 +289,7 @@ String reasonFor(TrekMatch match, MatchAnswers answers, {required String Functio
   final missed = answers.wishes.difference({for (final match in matches) ...match.found});
   bool keeps(Trek trek) => offers(trek).intersection(missed).isNotEmpty;
   bool barred(Trek trek) =>
-      trek.isClosed || trek.access == Access.restricted || _avalanches(trek, answers.month);
+      trek.isClosed || trek.access == Access.restricted || avalancheAlert(trek, answers.month);
   final could = [
     for (final trek in treks)
       if (trek.bestMonths.contains(answers.month) &&
@@ -303,7 +303,7 @@ String reasonFor(TrekMatch match, MatchAnswers answers, {required String Functio
   final reasons = [
     if (could.any((t) => t.isClosed)) 'closed',
     if (could.any((t) => t.access == Access.restricted)) 'restricted',
-    if (could.any((t) => !t.isClosed && _avalanches(t, answers.month)))
+    if (could.any((t) => !t.isClosed && avalancheAlert(t, answers.month)))
       'under an avalanche warning',
   ];
   return (
@@ -330,7 +330,7 @@ List<String> cautionsFor(
           '${Format.month(match.seasonFrom)}.',
     if (trek.days > answers.days)
       'It takes ${Format.days(trek.days)}, and you have ${Format.days(answers.days)}.',
-    if (match.fit != Fit.later && _avalanches(trek, answers.month))
+    if (match.fit != Fit.later && avalancheAlert(trek, answers.month))
       'Its access note speaks of an avalanche alert. Read it before you plan.',
     if (answers.slept.metres < 3000 && night > 3000)
       'This would be your first night above ${height(3000)}. Plan an extra day.'

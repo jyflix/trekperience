@@ -44,7 +44,7 @@ enum _Step {
   month(9.5, 'When would you go?', null),
   wishes(13, 'What do you want to see?', 'Pick as many as you like.'),
   legs(16.2, 'How much do you walk these days?', null),
-  home(18.2, 'Where do you start from?', 'Short trips stay close to home.'),
+  home(18.2, 'Where do you start from?', 'So that a short trip can stay close to home.'),
   slept(
     20.6,
     'What is the highest place you have slept?',

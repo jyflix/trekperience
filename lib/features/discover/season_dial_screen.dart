@@ -20,6 +20,7 @@ import 'season_dial.dart';
 import 'season_ring.dart';
 import 'season_stones.dart';
 import 'trek_status.dart';
+import 'stone_badge.dart';
 
 /// The year under a thumb: turn it, and see what each month is good for.
 class SeasonDialScreen extends ConsumerStatefulWidget {
@@ -267,6 +268,7 @@ class _MonthWords extends StatelessWidget {
     alignment: Alignment.topCenter,
     child: AnimatedSwitcher(
       duration: Motion.base,
+      transitionBuilder: plainFade,
       reverseDuration: Motion.quick,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.topCenter,

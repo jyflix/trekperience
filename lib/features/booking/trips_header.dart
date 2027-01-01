@@ -139,7 +139,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               Positioned(
                 left: Space.gutter,
                 right: Space.gutter,
-                bottom: 2 - shrink * .5,
+                bottom: 2,
                 child: IgnorePointer(
                   child: Opacity(
                     opacity: clamp01(1.25 - t * 2.4),

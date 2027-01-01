@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
@@ -88,6 +89,9 @@ class _PackRowState extends State<PackRow> {
       child: MergeSemantics(
         child: Semantics(
           checked: packed,
+          customSemanticsActions: {
+            CustomSemanticsAction(label: 'Take ${item.name} off the list'): ?widget.onRemove,
+          },
           child: Pressable(
             onTap: () => widget.onToggle(_glyphRect),
             depth: .012,
@@ -112,11 +116,14 @@ class _PackRowState extends State<PackRow> {
                   ),
                   const SizedBox(width: 12),
                   if (widget.onRemove case final remove?)
-                    RoundAction(
-                      icon: Icons.close_rounded,
-                      label: 'Take ${item.name} off the list',
-                      onPressed: remove,
-                      size: 40,
+                    // The row reads as one thing, so a screen reader finds this
+                    // among its actions.
+                    ExcludeSemantics(
+                      child: RoundAction(
+                        icon: Icons.close_rounded,
+                        label: 'Take ${item.name} off the list',
+                        onPressed: remove,
+                      ),
                     ),
                   if (widget.onRemove != null) const SizedBox(width: 8),
                   TickMark(packed),
@@ -166,9 +173,7 @@ class _Words extends StatelessWidget {
           child: Text(item.name),
         ),
         // The reason has done its work once the thing is packed.
-        AnimatedSize(
-          duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-          curve: Motion.ascend,
+        Settling(
           alignment: Alignment.topLeft,
           child: packed || item.why.isEmpty
               ? const SizedBox(width: double.infinity)

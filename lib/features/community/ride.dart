@@ -14,6 +14,7 @@ import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'ride_painter.dart';
+import 'road_painter.dart';
 
 /// Someone in a ride.
 typedef Rider = ({String id, Role role, bool me});
@@ -207,8 +208,9 @@ class _RideState extends State<Ride> with SingleTickerProviderStateMixin {
     return SlideTransition(
       position: CurvedAnimation(
         parent: drive,
-        curve: Motion.ascend,
-        reverseCurve: Curves.easeOutSine,
+        // The road is clear before the next one comes.
+        curve: const Interval(.3, 1, curve: Motion.ascend),
+        reverseCurve: const Interval(.5, 1, curve: Curves.easeOutSine),
       ).drive(Tween(begin: Offset(coming ? -1.1 : 1.1, 0), end: Offset.zero)),
       child: child,
     );

@@ -163,6 +163,7 @@ List<FigureRow> figuresOf(
         better: least(readyB.score, readyA.score),
         mark: 'readier',
       ),
+    FigureRow('Access', a.access.label, b.access.label),
     FigureRow(
       'Highest point',
       height(a.high.altitudeM),
@@ -339,7 +340,7 @@ Answer _gentler(Trek a, Trek b, {required int month, required HeightWords height
     '${gentle.name} is the gentler one',
     [
       'It is ${_list(why)}.',
-      if (!gentle.isInSeason(month)) 'Its best months are ${Format.monthList(gentle.bestMonths)}.',
+      if (!gentle.isInSeason(month)) 'Its best months are ${_months(gentle.bestMonths)}.',
     ].join(' '),
     pick: pick,
   );
@@ -347,11 +348,34 @@ Answer _gentler(Trek a, Trek b, {required int month, required HeightWords height
 
 String _shut(Trek trek) => trek.isClosed ? 'closed for now' : 'restricted right now';
 
-String _when(Trek trek) => 'in ${Format.monthList(trek.bestMonths)}';
+String _when(Trek trek) => 'in ${_months(trek.bestMonths)}';
+
+/// "Mar–May and Oct–Dec"
+String _months(List<int> months) => _list(Format.monthList(months).split(', '));
 
 String _list(List<String> parts) => parts.length < 2
     ? parts.join()
     : '${parts.take(parts.length - 1).join(', ')} and ${parts.last}';
+
+/// The months both are at their best, in a sentence.
+String sharedSeason(Trek a, Trek b) {
+  final both = [
+    for (final month in a.bestMonths)
+      if (b.isInSeason(month)) month,
+  ];
+  return both.isEmpty
+      ? 'No month is the best for both.'
+      : 'Both are at their best in ${_months(both)}.';
+}
+
+/// The first two sentences of a long [note], and what comes after them. The
+/// notes put what decides first.
+(String lead, String rest) leadOf(String note) {
+  final parts = note.split(RegExp(r'(?<=[.])\s+(?=[A-Z0-9])'));
+  // A first sentence of a few words only makes sense with the next.
+  final take = parts.first.length < 60 ? 2 : 1;
+  return (parts.take(take).join(' '), parts.skip(take).join(' '));
+}
 
 /// Treks most like [trek], the closest first: about as high, as long and as
 /// hard. Those that cannot be walked at the moment come last.

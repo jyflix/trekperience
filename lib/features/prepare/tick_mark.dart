@@ -40,10 +40,30 @@ class Fold extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-    duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-    curve: Motion.ascend,
+  Widget build(BuildContext context) => Settling(
     alignment: Alignment.topCenter,
     child: open ? child : const SizedBox(width: double.infinity),
   );
+}
+
+/// Takes the size of its child gently, or at once for people who asked for
+/// less movement.
+class Settling extends StatelessWidget {
+  const Settling({
+    required this.child,
+    this.alignment = Alignment.topCenter,
+    this.duration = Motion.settle,
+    super.key,
+  });
+
+  final Widget child;
+  final Alignment alignment;
+  final Duration duration;
+
+  // An AnimatedSize that takes no time finishes during layout, which it may
+  // not. So without motion there is none.
+  @override
+  Widget build(BuildContext context) => Motion.reduced(context)
+      ? child
+      : AnimatedSize(duration: duration, curve: Motion.ascend, alignment: alignment, child: child);
 }

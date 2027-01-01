@@ -169,7 +169,7 @@ class _Words extends StatelessWidget {
           PostActions(post, onComments: open),
         ],
       ),
-      Positioned(top: -2, right: -11, child: PostMenuButton(post)),
+      Positioned(top: -2, right: 0, child: PostMenuButton(post, flush: true)),
     ],
   );
 }

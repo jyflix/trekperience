@@ -7,7 +7,9 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/util/format.dart';
 import '../../data/catalog/rules_data.dart';
+import '../../domain/domain.dart';
 import 'permit_check.dart';
 import 'tick_mark.dart';
 
@@ -127,7 +129,7 @@ class TextLink extends StatelessWidget {
 
 /// A long text that starts with its first lines, and says so.
 class LongNote extends StatefulWidget {
-  const LongNote(this.text, {this.lines = 5, super.key});
+  const LongNote(this.text, {this.lines = 8, super.key});
 
   final String text;
   final int lines;
@@ -156,9 +158,7 @@ class _LongNoteState extends State<LongNote> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AnimatedSize(
-              duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-              curve: Motion.ascend,
+            Settling(
               alignment: Alignment.topLeft,
               child: Text(
                 widget.text,
@@ -241,7 +241,19 @@ class SourceRow extends StatelessWidget {
 
 /// How a trek stands today, as far as anyone could find out, and when that was.
 class AccessLine extends StatelessWidget {
-  const AccessLine({required this.label, required this.tone, required this.checked, super.key});
+  AccessLine.of(Trek trek, {super.key})
+    : label = trek.access.label,
+      tone = switch (trek.access) {
+        Access.closed => Tone.danger,
+        Access.restricted => Tone.warn,
+        Access.permitOnly || Access.seasonal => Tone.plain,
+        Access.open => Tone.good,
+      },
+      // "2027-01-01" as people write it, or null when nobody noted it down.
+      checked = switch (DateTime.tryParse(trek.checkedOn)) {
+        final day? => Format.date(day),
+        null => null,
+      };
 
   final String label;
   final Tone tone;

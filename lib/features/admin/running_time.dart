@@ -74,3 +74,23 @@ class _SinceState extends ConsumerState<Since> {
     style: widget.style,
   );
 }
+
+/// [Since] for a large figure beside other words: it gets smaller rather than
+/// wider than [share] of the screen. "23 h 59 min" is a lot longer than
+/// "26:14".
+class SinceWithin extends StatelessWidget {
+  const SinceWithin(this.share, this.at, {required this.style, super.key});
+
+  final double share;
+  final DateTime at;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * share),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Since(at, style: style),
+    ),
+  );
+}

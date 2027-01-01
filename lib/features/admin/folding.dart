@@ -68,7 +68,7 @@ class _Back extends StatelessWidget {
     final c = context.palette;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Color.lerp(c.surface, c.night ? Colors.black : c.inkFaint, .16),
+        color: c.night ? c.line : Color.lerp(c.surface, c.inkFaint, .3),
         borderRadius: Corners.cardAll,
       ),
       child: const SizedBox.expand(),

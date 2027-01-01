@@ -11,7 +11,6 @@ import '../../core/motion/pressable.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'beacons.dart';
@@ -194,7 +193,10 @@ class _SignalsState extends State<_Signals> with SingleTickerProviderStateMixin 
         bay = Offset(f.of(398, 0).dx, f.of(0, 418).dy);
     final free = [
       for (final corner in [north, bay])
-        for (final row in const [0, 1]) corner + Offset(0, row * (height + 8)),
+        for (final row in const [0, 1])
+          // On a small map the second name in the north would lie on Arunachal.
+          if (corner == bay || row == 0 || (row + 1) * (height + 8) - 8 <= f.of(0, 196).dy)
+            corner + Offset(0, row * (height + 8)),
     ];
     final signs = <_Sign>[];
     for (final incident in widget.incidents.take(free.length)) {
@@ -315,7 +317,8 @@ class _Name extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     onTap: () => context.push(Routes.incident(sign.incident.id)),
     depth: .04,
-    child: Align(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
       alignment: sign.hangs ? Alignment.topLeft : Alignment.bottomLeft,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -323,7 +326,7 @@ class _Name extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SnugText(_text(sign.incident), style: _first.ink(context)),
+            Text(_text(sign.incident), style: _first.ink(context)),
             Since(
               sign.incident.createdAt,
               after: ', ${sign.incident.status.short}',

@@ -15,6 +15,7 @@ import 'flag_words.dart';
 import 'person_record.dart';
 import 'reason_sheet.dart';
 import 'reported_post.dart';
+import 'sides.dart';
 
 /// Posts that somebody flagged, with what they said about them, and the ones
 /// that were taken down.
@@ -98,7 +99,7 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
       lede: 'An author hears why a post was taken down, and never who reported it.',
       children: [
         const FlagBands(only: [PlatformFlag.campfire]),
-        Segments(
+        Sides(
           options: {
             false: reported.isEmpty ? 'Reported' : 'Reported, ${reported.length}',
             true: hidden.isEmpty ? 'Taken down' : 'Taken down, ${hidden.length}',

@@ -118,6 +118,13 @@ IconData iconOf(Access access) => switch (access) {
   Access.closed => Icons.block_rounded,
 };
 
+/// "Closed for now. Checked on 1 Jan 2027." Where there is no room for the
+/// whole panel but someone could still start planning.
+String accessInShort(Trek trek) {
+  final on = DateTime.tryParse(trek.checkedOn);
+  return ['${trek.access.label}.', if (on != null) 'Checked on ${Format.date(on)}.'].join(' ');
+}
+
 /// Cuts a long note after the sentence that answers the question. A sentence
 /// that starts with "But" takes back part of the one before it, so it is never
 /// left behind.

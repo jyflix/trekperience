@@ -289,6 +289,7 @@ class CampfireStory extends ConsumerWidget {
                       PersonAvatar(post.authorId, size: 34),
                       const SizedBox(width: 10),
                       Expanded(
+                        flex: 2,
                         child: Text(
                           [
                             author?.name ?? 'Someone who left',
@@ -298,9 +299,12 @@ class CampfireStory extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        '${Format.count(post.shabashCount)} shabash',
-                        style: Type.small.soft(context),
+                      Expanded(
+                        child: Text(
+                          '${Format.count(post.shabashCount)} shabash',
+                          textAlign: TextAlign.end,
+                          style: Type.small.soft(context),
+                        ),
                       ),
                     ],
                   ),

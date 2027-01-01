@@ -195,13 +195,23 @@ class _TrekDeckState extends ConsumerState<TrekDeck> {
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 12, 6),
-                child: TrekLine(
-                  trek: trek,
-                  detail: ref.statusOf(trek, widget.month),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: context.palette.inkFaint,
-                    size: 22,
+                child: LayoutBuilder(
+                  // On a small phone with large text a long name takes the
+                  // room of the lines under it; then the card shrinks a little.
+                  builder: (context, box) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: TrekLine(
+                        trek: trek,
+                        detail: ref.statusOf(trek, widget.month),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: context.palette.inkFaint,
+                          size: 22,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

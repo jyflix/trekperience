@@ -37,7 +37,7 @@ class _ClimbStripState extends ConsumerState<ClimbStrip> {
   WalkReader get _reader => widget.reader;
 
   /// Room for the height being read, above the hill.
-  static const _head = 56.0, _foot = 46.0, _readoutWidth = 160.0;
+  static const _head = 56.0, _foot = 46.0, _readoutWidth = 160.0, _shortReadoutWidth = 92.0;
 
   ClimbShape _shapeFor(Size size) {
     final now = _shape;
@@ -98,7 +98,10 @@ class _ClimbStripState extends ConsumerState<ClimbStrip> {
       child: LayoutBuilder(
         builder: (context, box) {
           final shape = _shapeFor(box.biggest);
-          final width = MediaQuery.textScalerOf(context).scale(_readoutWidth);
+          // On a narrow phone the height alone, or it runs into the summit.
+          final isNarrow = box.maxWidth < 350;
+          final width = MediaQuery.textScalerOf(context)
+              .scale(isNarrow ? _shortReadoutWidth : _readoutWidth);
           final side = shape.clearestSide(width);
           return ValueListenableBuilder(
             valueListenable: _reader.spot,
@@ -184,7 +187,7 @@ class _ClimbStripState extends ConsumerState<ClimbStrip> {
                     right: Space.gutter,
                     child: Align(
                       alignment: Alignment(side, 0),
-                      child: _Altimeter(reader: _reader),
+                      child: _Altimeter(reader: _reader, isShort: isNarrow),
                     ),
                   ),
                   Positioned(
@@ -206,9 +209,12 @@ class _ClimbStripState extends ConsumerState<ClimbStrip> {
 
 /// The height at the walker and how far along that is, as they change.
 class _Altimeter extends ConsumerWidget {
-  const _Altimeter({required this.reader});
+  const _Altimeter({required this.reader, required this.isShort});
 
   final WalkReader reader;
+
+  /// Without the distance.
+  final bool isShort;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -225,10 +231,11 @@ class _Altimeter extends ConsumerWidget {
             text: Format.count(height),
             children: [
               TextSpan(text: feet ? ' ft' : ' m', style: Type.figure(16, weight: 560)),
-              TextSpan(
-                text: '    ${spot.km.toStringAsFixed(1)} km',
-                style: Type.figure(16, weight: 560),
-              ),
+              if (!isShort)
+                TextSpan(
+                  text: '    ${spot.km.toStringAsFixed(1)} km',
+                  style: Type.figure(16, weight: 560),
+                ),
             ],
           ),
           style: Type.figure(28).tint(ink),

@@ -9,7 +9,6 @@ import '../../common/announcement_banner.dart';
 import '../../common/open_route.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
-import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -26,6 +25,7 @@ import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'batch_gaps.dart';
 import 'group_hill.dart';
+import 'grow.dart';
 import 'leader_batches.dart';
 import 'trail_day.dart';
 
@@ -175,7 +175,7 @@ class BatchOutlook extends ConsumerWidget {
         const SizedBox(height: 20),
         Text(
           '$heads of ${batch.capacity} seats are taken. You meet at ${batch.meetingPoint} at '
-          '${reportTime(batch)}.',
+          '${Format.time(batch.reportsAt)}.',
           style: Type.body.ink(context),
         ),
         if (batch.note.isNotEmpty) ...[
@@ -258,9 +258,7 @@ class _AccessLinesState extends State<AccessLines> {
           ),
           if (trek.accessNote.isNotEmpty) ...[
             const SizedBox(height: 10),
-            AnimatedSize(
-              duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-              curve: Motion.ascend,
+            Grow(
               alignment: Alignment.topLeft,
               child: Text(
                 trek.accessNote,

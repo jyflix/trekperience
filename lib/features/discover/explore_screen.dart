@@ -179,12 +179,15 @@ class _Heading extends StatelessWidget {
             header: true,
             label: Format.plural(count, 'trek'),
             excludeSemantics: true,
-            child: RollingNumber(
-              count,
-              style: Type.display
-                  .ink(context)
-                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-              suffix: count == 1 ? ' trek' : ' treks',
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: RollingNumber(
+                count,
+                style: Type.display
+                    .ink(context)
+                    .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                suffix: count == 1 ? ' trek' : ' treks',
+              ),
             ),
           ),
           if (count > 1)

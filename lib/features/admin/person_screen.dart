@@ -197,7 +197,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
             ),
           ),
           SliverPadding(
-            padding: Space.page.copyWith(top: 14, bottom: 32),
+            padding: Space.page.copyWith(top: 14, bottom: 46),
             sliver: SliverList.list(
               children: [
                 PersonBands(user),

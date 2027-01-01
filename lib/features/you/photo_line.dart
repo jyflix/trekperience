@@ -166,6 +166,8 @@ class _PhotoLineState extends State<PhotoLine> with SingleTickerProviderStateMix
             else
               SingleChildScrollView(
                 controller: _scroll,
+                // They fall in from above the line.
+                clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
                   width: math.max(box.maxWidth, Space.gutter * 2 - 20 + count * _spacing),

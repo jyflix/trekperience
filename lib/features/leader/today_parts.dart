@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/open_route.dart';
 import '../../common/weather_glyph.dart';
-import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -18,6 +17,7 @@ import '../../data/weather/weather.dart';
 import '../../data/weather/weather_provider.dart';
 import '../../domain/domain.dart';
 import 'batch_turns.dart';
+import 'grow.dart';
 import 'health_rounds.dart';
 import 'next_step.dart';
 import 'protocols.dart';
@@ -45,10 +45,7 @@ class NextStepBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final action = step.action;
-    return AnimatedSize(
-      duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-      curve: Motion.ascend,
-      alignment: Alignment.topCenter,
+    return Grow(
       child: Column(
         key: ValueKey(step.title),
         crossAxisAlignment: CrossAxisAlignment.stretch,

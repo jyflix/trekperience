@@ -234,14 +234,18 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                   ),
                 ),
                 SizedBox(height: lerp(12, 20, t)),
-                RollingNumber(
-                  // Rounded first, or the last wheel would stop between digits.
-                  (plan.carriedGrams / 100).round() / 10,
-                  decimals: 1,
-                  suffix: ' kg',
-                  style: on(Type.figure(lerp(46, 29, t))),
-                  suffixStyle: on(Type.figure(lerp(24, 17, t), weight: 560)),
-                  semanticsLabel: '${weightOf(plan.carriedGrams)} on your back',
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: RollingNumber(
+                    // Rounded first, or the last wheel would stop between digits.
+                    (plan.carriedGrams / 100).round() / 10,
+                    decimals: 1,
+                    suffix: ' kg',
+                    style: on(Type.figure(lerp(46, 29, t))),
+                    suffixStyle: on(Type.figure(lerp(24, 17, t), weight: 560)),
+                    semanticsLabel: '${weightOf(plan.carriedGrams)} on your back',
+                  ),
                 ),
                 SizedBox(height: lerp(3, 1, t)),
                 ExcludeSemantics(child: Text('on your back', style: on(Type.smallStrong))),

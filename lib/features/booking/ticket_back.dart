@@ -13,6 +13,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/helplines_data.dart';
+import '../../data/seed/people.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';

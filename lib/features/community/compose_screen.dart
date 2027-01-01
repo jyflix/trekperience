@@ -21,6 +21,7 @@ import 'city_sheet.dart';
 import 'compose_card.dart';
 import 'compose_picture.dart';
 import 'draft.dart';
+import 'few_picks.dart';
 import 'just_shared.dart';
 import 'photos.dart';
 import 'send_off.dart';
@@ -54,7 +55,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   double _from = 0, _to = 0;
 
   late final _sending =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 940))
         ..addStatusListener((status) {
           if (status.isCompleted) _arrive();
         });
@@ -62,6 +63,10 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   Draft? _begun;
   Draft get _draft => _begun!;
   bool _done = false;
+
+  /// Whether the photo belongs to a post now.
+  bool _shared = false;
+  late final PhotoSource _photos = ref.read(photoSourceProvider);
 
   @override
   void didChangeDependencies() {
@@ -88,12 +93,18 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
 
   @override
   void dispose() {
+    if (!_shared) _forgetPhoto();
     _words.dispose();
     _typing.dispose();
     _sunrise.dispose();
     _sending.dispose();
     _hour.dispose();
     super.dispose();
+  }
+
+  /// Nobody needs a copy of a photo that was never shared.
+  void _forgetPhoto() {
+    if (_begun?.photo case final photo?) _photos.forget(photo);
   }
 
   void _change(Draft draft) => setState(() => _begun = draft);
@@ -154,10 +165,11 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   }
 
   Future<void> _addPhoto({required bool camera}) async {
-    final answer = await ref.read(photoSourceProvider).take(camera: camera);
+    final answer = await _photos.take(camera: camera);
     if (!mounted) return;
     switch (answer) {
       case PhotoPicked(:final path):
+        _forgetPhoto();
         _change(_draft.copyWith(picture: Picture.photo, photo: path));
       case PhotoRefused(:final camera):
         if (context.mounted) {
@@ -217,6 +229,8 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
     );
     if (post == null) return;
     Haptics.strike();
+    if (post.photo == null) _forgetPhoto();
+    _shared = true;
     setState(() => _done = true);
     ref.read(justSharedProvider.notifier).send(post.id);
     Motion.reduced(context) ? _arrive() : _sending.forward();
@@ -288,14 +302,15 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
             onPressed: _done ? null : _share,
           ),
           children: [
-            Segments<PostKind>(
-              options: const {
-                PostKind.story: 'Story',
-                PostKind.question: 'Question',
-                PostKind.buddy: 'Buddy plan',
+            FewPicks(
+              options: {
+                PostKind.story.name: 'Story',
+                PostKind.question.name: 'Question',
+                PostKind.buddy.name: 'Buddy plan',
               },
-              value: _draft.kind,
-              onChanged: (kind) {
+              value: _draft.kind.name,
+              onChanged: (name) {
+                final kind = PostKind.values.byName(name);
                 // A closed trek can be remembered, but not travelled to.
                 final shut = kind == PostKind.buddy && (_draft.trek?.isClosed ?? false);
                 _change(shut ? _withoutTrek(kind) : _draft.copyWith(kind: kind));

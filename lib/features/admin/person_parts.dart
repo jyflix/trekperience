@@ -10,6 +10,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/seed/people.dart' show isSampleNumber;
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'person_record.dart';
@@ -45,7 +46,9 @@ class PersonFacts extends StatelessWidget {
               TrailRow(
                 icon: Icons.call_outlined,
                 title: user.phone,
-                detail: 'Call ${user.firstName}',
+                detail: isSampleNumber(user.phone)
+                    ? 'Sample person: this number cannot ring'
+                    : 'Call ${user.firstName}',
                 onTap: () => Outside.call(context, user.phone),
               ),
             if (user.company case final name?)

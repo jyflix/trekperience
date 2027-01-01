@@ -140,10 +140,14 @@ class _PulseRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 74 * scale,
-            child: RollingNumber(
-              trend.now,
-              from: 0,
-              style: Type.figure(46, weight: 680).ink(context),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: RollingNumber(
+                trend.now,
+                from: 0,
+                style: Type.figure(46, weight: 680).ink(context),
+              ),
             ),
           ),
           Expanded(
@@ -231,8 +235,10 @@ class AdminRooms extends ConsumerWidget {
       children: [
         TrailRow(
           icon: Icons.campaign_outlined,
-          title: 'Announcements',
-          detail: showing == 0 ? 'None showing' : '$showing showing now',
+          title: 'Tell everyone',
+          detail: showing == 0
+              ? 'No banner is up'
+              : '${Format.plural(showing, 'banner')} on people’s home',
           onTap: () => context.push(Routes.broadcast),
         ),
         TrailRow(

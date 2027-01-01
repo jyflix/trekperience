@@ -89,23 +89,30 @@ class _ShabashButtonState extends ConsumerState<ShabashButton> with SingleTicker
           '${said ? 'You said shabash' : 'Say shabash'}, ${Format.plural(count, 'person has', 'people have')}',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 46),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: said ? 1 : 0),
-              duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-              curve: Motion.ascend,
-              builder: (_, closed, _) => CustomPaint(
-                size: Size(widget.size * 1.16, widget.size),
-                painter: HandsPainter(clap: _clap, closed: closed, round: _throw, palette: c),
+        // Smaller rather than cut off, where there is very little room.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: said ? 1 : 0),
+                duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+                curve: Motion.ascend,
+                builder: (_, closed, _) => CustomPaint(
+                  size: Size(widget.size * 1.16, widget.size),
+                  painter: HandsPainter(clap: _clap, closed: closed, round: _throw, palette: c),
+                ),
               ),
-            ),
-            SizedBox(width: widget.size * .26),
-            Text('Shabash', style: word),
-            const SizedBox(width: 6),
-            RollingNumber(count, style: Type.figure(widget.size * .54).copyWith(color: c.ink)),
-          ],
+              SizedBox(width: widget.size * .26),
+              Text('Shabash', style: word),
+              if (count > 0) ...[
+                const SizedBox(width: 6),
+                RollingNumber(count, style: Type.figure(widget.size * .54).copyWith(color: c.ink)),
+              ],
+            ],
+          ),
         ),
       ),
     );

@@ -197,9 +197,16 @@ class _PlaceLabel extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text(name, maxLines: 1, style: Type.smallStrong.ink(context)),
       ),
-      Text(height, maxLines: 1, textAlign: align, style: Type.caption.soft(context)),
-      if (time case final time?)
-        Text('about $time', maxLines: 1, textAlign: align, style: Type.caption.soft(context)),
+      // With large letters there is room for one line more, and when to be there
+      // matters more than how high it is.
+      for (final line in [
+        if (time == null || MediaQuery.textScalerOf(context).scale(1) < 1.15) height,
+        if (time != null) 'about $time',
+      ])
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(line, maxLines: 1, style: Type.caption.soft(context)),
+        ),
     ],
   );
 }

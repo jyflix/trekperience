@@ -1,10 +1,322 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
+import '../../common/attempt.dart';
+import '../../common/units.dart';
+import '../../core/motion/ascend.dart';
+import '../../core/motion/motion.dart';
+import '../../core/motion/pressable.dart';
+import '../../core/theme/palette.dart';
+import '../../core/theme/type.dart';
+import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/milestone.dart';
+import '../../core/util/format.dart';
+import '../../data/store/guard.dart';
+import '../../data/store/users.dart';
+import '../../domain/domain.dart';
+import 'large_text.dart';
+import 'painted_stone.dart';
+import 'ready_draft.dart';
+import 'ready_sheet.dart';
+import 'ready_steps.dart';
 
-class TrailReadyScreen extends StatelessWidget {
+/// Four steps that turn an explorer into a member, because a leader has to
+/// know someone before they walk together. Every finished step is a brush
+/// stroke on their own milestone.
+class TrailReadyScreen extends ConsumerStatefulWidget {
   const TrailReadyScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const TrailPage(title: 'Trail ready', children: []);
+  ConsumerState<TrailReadyScreen> createState() => _TrailReadyScreenState();
+}
+
+class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
+  final _scroll = ScrollController();
+
+  /// What is half typed, for whoever is signed in. Null once it is saved.
+  ReadyDraft? _draft;
+
+  /// Drafts that have been saved. A sheet on its way out still holds on to its
+  /// text, so they are let go together with the page.
+  final _spent = <ReadyDraft>[];
+
+  /// The strokes to show while a sheet hides the stone, so that the new one is
+  /// painted when there is someone to see it.
+  Set<ReadyStep>? _held;
+
+  /// Between the last stroke and the moment the app says what it opened.
+  bool _arriving = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    for (final draft in [..._spent, ?_draft]) {
+      draft.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _ask(ReadyStep step) async {
+    // A paused account may look but not change anything. Say so before the
+    // questions and not after them.
+    final me = attempt(context, () => ref.read(guardProvider).requireActive());
+    if (me == null || _arriving) return;
+    final draft = _draft ??= ReadyDraft(me);
+    final before = ReadyStep.allDoneBy(me);
+    setState(() => _held = before);
+    final saved = await askReadyStep(context, step, draft);
+    if (!mounted) return;
+    if (!saved) return setState(() => _held = null);
+    // The next sheet starts from what is saved now.
+    _spent.add(draft);
+    _draft = null;
+    final now = ref.read(currentUserProvider);
+    final news = now != null && ReadyStep.allDoneBy(now).length > before.length;
+    if (news && _scroll.hasClients && _scroll.offset > 0) {
+      final still = Motion.reduced(context);
+      still ? _scroll.jumpTo(0) : _scroll.animateTo(0, duration: Motion.base, curve: Motion.ascend);
+    }
+    setState(() => _held = null);
+    if (news && now.role == Role.explorer && TrailReady.of(now).complete) await _arrive();
+  }
+
+  /// Lets the last stroke dry. The app itself shows what a new role opens, so
+  /// there is no party here.
+  Future<void> _arrive() async {
+    setState(() => _arriving = true);
+    if (!Motion.reduced(context)) {
+      await Future<void>.delayed(PaintedStone.stroke + Motion.base);
+      if (!mounted) return;
+    }
+    _becomeMember();
+  }
+
+  void _becomeMember() {
+    attemptDo(context, () => ref.read(usersProvider.notifier).promoteIfTrailReady());
+    if (mounted) setState(() => _arriving = false);
+  }
+
+  void _leave() => context.canPop() ? context.pop() : context.go(Routes.home);
+
+  @override
+  Widget build(BuildContext context) {
+    final me = ref.watch(currentUserProvider);
+    // Signed out from under this page: it is on its way off the screen.
+    if (me == null) return const Scaffold();
+    final done = ReadyStep.allDoneBy(me);
+    final ready = done.length == ReadyStep.values.length;
+    final feet = ref.feet;
+    return TrailPage(
+      controller: _scroll,
+      onBack: _leave,
+      title: ready ? 'You are trail-ready' : 'Get trail-ready',
+      lede: ready
+          ? 'This is what a leader knows about you.'
+          : 'A leader has to know you before you walk together.',
+      bottom: _bottom(me, ready),
+      children: Ascend.all([
+        _Progress(me: me, strokes: _held ?? done),
+        const SizedBox(height: 22),
+        RowGroup(
+          children: [
+            for (final step in ReadyStep.values)
+              _StepRow(
+                step: step,
+                done: done.contains(step),
+                detail: readyDetail(
+                  step,
+                  me,
+                  height: (metres) => Format.altitude(metres, feet: feet),
+                ),
+                onTap: () => _ask(step),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 19, color: context.palette.inkSoft),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'You see your answers, and so does the leader of a batch you book. In this demo '
+                'they stay on this phone.',
+                style: Type.small.soft(context),
+              ),
+            ),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  Widget _bottom(AppUser me, bool ready) {
+    final next = ReadyStep.nextFor(me);
+    if (next != null) return SunButton(label: readyAction(next, me), onPressed: () => _ask(next));
+    if (me.role == Role.explorer) {
+      return SunButton(
+        label: 'Become a member',
+        busy: _arriving,
+        onPressed: _arriving ? null : _becomeMember,
+      );
+    }
+    return RolePolicy.can(me.role, Permission.bookTreks)
+        ? SunButton(label: 'Find a trek', onPressed: () => context.go(Routes.explore))
+        : SunButton(label: 'Go home', onPressed: () => context.go(Routes.home));
+  }
+}
+
+/// The stone with its strokes, and how many are left in words.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.me, required this.strokes});
+
+  final AppUser me;
+  final Set<ReadyStep> strokes;
+
+  @override
+  Widget build(BuildContext context) {
+    final of = ReadyStep.values.length, left = of - strokes.length;
+    final large = largeText(context);
+    final stone = Semantics(
+      image: true,
+      label: 'Your milestone. ${strokes.length} of $of strokes painted',
+      excludeSemantics: true,
+      child: PaintedStone(
+        strokes: {for (final step in strokes) step.index},
+        of: of,
+        from: Role.explorer.cap,
+        // Everyone else keeps the colour they already have.
+        to: me.role == Role.explorer ? Role.member.cap : me.role.cap,
+        width: large ? 112 : 128,
+        child: Text(
+          me.initials,
+          textScaler: TextScaler.noScaling,
+          style: Type.figure(54).copyWith(color: StonePaint.ink),
+        ),
+      ),
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: AnimatedSwitcher(
+                  duration: Motion.settle,
+                  transitionBuilder: (child, a) => ScaleTransition(
+                    scale: a,
+                    child: FadeTransition(opacity: a, child: child),
+                  ),
+                  child: Text(
+                    '${strokes.length}',
+                    key: ValueKey(strokes.length),
+                    textScaler: TextScaler.noScaling,
+                    style: Type.figure(64).ink(context),
+                  ),
+                ),
+              ),
+              TextSpan(text: ' of $of', style: Type.title.soft(context)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          left > 0
+              ? 'Do them in any order. Booking opens with the fourth.'
+              : me.role == Role.explorer
+              ? 'All four strokes are on.'
+              : 'Tap an answer to change it. Keep it up to date before a trek.',
+          style: Type.body.soft(context),
+        ),
+      ],
+    );
+    // Room for the handle of the brush, which reaches above the stone.
+    return Padding(
+      padding: const EdgeInsets.only(top: 22, left: 4),
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [stone, const SizedBox(height: 14), words],
+            )
+          : Row(
+              children: [
+                stone,
+                const SizedBox(width: 26),
+                Expanded(child: words),
+              ],
+            ),
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({
+    required this.step,
+    required this.done,
+    required this.detail,
+    required this.onTap,
+  });
+
+  final ReadyStep step;
+  final bool done;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return Pressable(
+      onTap: onTap,
+      depth: .015,
+      label: '${step.title}, ${done ? 'done' : 'to do'}. $detail',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedContainer(
+              duration: Motion.settle,
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: done ? c.sun : c.sunken, shape: BoxShape.circle),
+              child: Icon(
+                done ? Icons.check_rounded : step.icon,
+                size: 21,
+                color: done ? c.onSun : c.ink,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(step.title, style: Type.heading.ink(context)),
+                  const SizedBox(height: 3),
+                  Text(
+                    detail,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: Type.small.soft(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 9),
+              child: Icon(Icons.chevron_right_rounded, color: c.inkFaint, size: 22),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

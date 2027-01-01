@@ -8,6 +8,7 @@ import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../domain/domain.dart';
+import 'stone_badge.dart';
 import 'trek_status.dart';
 
 /// Turns the road into the map and back. Floats above both.
@@ -35,6 +36,7 @@ class ViewSwitch extends StatelessWidget {
           curve: Motion.ascend,
           child: AnimatedSwitcher(
             duration: Motion.quick,
+            transitionBuilder: plainFade,
             child: Row(
               key: ValueKey(onMap),
               mainAxisSize: MainAxisSize.min,
@@ -108,19 +110,19 @@ class _RoadsideStoneState extends ConsumerState<RoadsideStone> with SingleTicker
   @override
   Widget build(BuildContext context) {
     final note = ref.noteOf(widget.trek, widget.month);
-    // On the smallest phones the heart would cover the note, and whether a
-    // trek is closed matters more. It can still be saved on its own page.
-    final narrow = widget.place.width < 150;
     final stone = MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
-      child: TrekStone(
-        trek: widget.trek,
-        width: widget.place.width,
-        height: widget.place.height,
-        alive: false,
-        note: note.text,
-        noteTone: note.tone,
-        canSave: !narrow,
+      child: Shouldered(
+        badge: StoneHeart(widget.trek),
+        child: TrekStone(
+          trek: widget.trek,
+          width: widget.place.width,
+          height: widget.place.height,
+          alive: false,
+          note: note.text,
+          noteTone: note.tone,
+          canSave: false,
+        ),
       ),
     );
     return AnimatedBuilder(

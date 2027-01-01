@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/map/india_map.dart';
 import 'package:trekperience/data/store/bookings.dart';
+import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/prepare.dart';
 import 'package:trekperience/data/store/treks.dart';
+import 'package:trekperience/features/discover/compare_screen.dart';
 import 'package:trekperience/features/discover/explore_screen.dart';
 import 'package:trekperience/features/discover/home_screen.dart';
+import 'package:trekperience/features/discover/saved_screen.dart';
 import 'package:trekperience/features/discover/season_dial.dart';
 import 'package:trekperience/features/discover/season_dial_screen.dart';
 
@@ -108,8 +111,8 @@ void main() {
     await tester.tap(find.text('Map'));
     await letSettle(tester);
     await shoot(tester, 'discover_map_small');
-    final map = tester.getRect(find.byType(IndiaMap));
-    await tester.tapAt(map.topLeft + const Offset(235, 180));
+    // Saddle Peak, out at sea.
+    await tester.tapAt(const Offset(214, 332));
     await letSettle(tester);
     await shoot(tester, 'discover_map_small_picked');
   });
@@ -117,6 +120,9 @@ void main() {
   Future<void> down(WidgetTester tester, String name, {int times = 2}) async {
     for (var i = 1; i <= times; i++) {
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -560));
+      await tester.pump();
+      // Whatever draws itself on arrival looks again with the next movement.
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -24));
       await letSettle(tester);
       await shoot(tester, '${name}_$i');
     }
@@ -260,5 +266,165 @@ void main() {
     await pumpScreen(tester, const SeasonDialScreen(), size: const Size(320, 640), textScale: 1.6);
     await shoot(tester, 'discover_season_small');
     await belowDial(tester, 'discover_season_small', times: 3);
+  });
+
+  /// Opens the comparison on top of another page, and hands it over.
+  Future<void> compare(
+    WidgetTester tester, {
+    String? a,
+    String? b,
+    bool dark = false,
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    String as = 'u-ananya',
+  }) async {
+    await pumpScreen(
+      tester,
+      const Placeholder(),
+      dark: dark,
+      size: size,
+      textScale: textScale,
+      as: as,
+    );
+    await push(tester, CompareScreen(a: a, b: b));
+  }
+
+  testWidgets('compare two', (tester) async {
+    await compare(tester, a: 'brahmatal', b: 'sandakphu');
+    await shoot(tester, 'discover_compare');
+    await down(tester, 'discover_compare', times: 3);
+  });
+
+  testWidgets('compare shut', (tester) async {
+    await compare(tester, a: 'kedarkantha', b: 'brahmatal', dark: true);
+    await shoot(tester, 'discover_compare_dark');
+    await down(tester, 'discover_compare_dark', times: 3);
+  });
+
+  testWidgets('compare swap', (tester) async {
+    await compare(tester, a: 'rajmachi', b: 'goechala');
+    await shoot(tester, 'discover_swap_0');
+    await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
+    await tester.pump();
+    for (var i = 1; i <= 4; i++) {
+      for (var n = 0; n < 11; n++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await shoot(tester, 'discover_swap_$i');
+    }
+  });
+
+  testWidgets('compare one', (tester) async {
+    await compare(tester, a: 'brahmatal');
+    await shoot(tester, 'discover_compare_one');
+    await tester.tap(find.text('Goechala'));
+    await tester.pump();
+    for (var i = 1; i <= 2; i++) {
+      for (var n = 0; n < 9; n++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await shoot(tester, 'discover_compare_arrive_$i');
+    }
+  });
+
+  testWidgets('compare none', (tester) async {
+    await compare(tester, as: 'u-ishaan');
+    await shoot(tester, 'discover_compare_none');
+  });
+
+  testWidgets('compare small', (tester) async {
+    await compare(
+      tester,
+      a: 'double-decker-root-bridge',
+      b: 'kashmir-great-lakes',
+      size: const Size(320, 640),
+      textScale: 1.6,
+    );
+    await shoot(tester, 'discover_compare_small');
+    await down(tester, 'discover_compare_small', times: 7);
+  });
+
+  testWidgets('saved stones', (tester) async {
+    final world = await pumpScreen(tester, const Placeholder());
+    for (final id in ['rajmachi', 'guru-shikhar']) {
+      world.read(savedTreksProvider.notifier).toggle(id);
+    }
+    await push(tester, const SavedScreen());
+    await shoot(tester, 'discover_saved');
+    await tester.tap(find.text('Compare two'));
+    await letSettle(tester, 1);
+    await tester.tap(find.text('Guru Shikhar'));
+    await letSettle(tester, 1);
+    await shoot(tester, 'discover_saved_one');
+    await tester.tap(find.text('Rajmachi'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    await shoot(tester, 'discover_saved_stepping');
+    await letSettle(tester, 1);
+    await shoot(tester, 'discover_saved_two');
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await letSettle(tester, 1);
+    await tester.tap(find.byIcon(Icons.favorite_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    await shoot(tester, 'discover_saved_sinking');
+    await letSettle(tester);
+    await shoot(tester, 'discover_saved_gone');
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    await shoot(tester, 'discover_saved_back');
+  });
+
+  testWidgets('saved dark', (tester) async {
+    await pumpScreen(tester, const SavedScreen(), dark: true);
+    await shoot(tester, 'discover_saved_dark');
+    await down(tester, 'discover_saved_dark', times: 1);
+  });
+
+  testWidgets('saved small', (tester) async {
+    await pumpScreen(tester, const SavedScreen(), size: const Size(320, 640), textScale: 1.6);
+    await shoot(tester, 'discover_saved_small');
+    await down(tester, 'discover_saved_small', times: 1);
+  });
+
+  testWidgets('saved empty', (tester) async {
+    final world = await pumpScreen(tester, const SavedScreen());
+    for (final id in world.read(savedTreksProvider)) {
+      world.read(savedTreksProvider.notifier).toggle(id);
+    }
+    await letSettle(tester);
+    await shoot(tester, 'discover_saved_empty');
+  });
+
+  testWidgets('home after a trek', (tester) async {
+    final world = await pumpScreen(tester, const HomeScreen(), tab: Routes.home);
+    while (world.read(nextTripProvider) != null) {
+      world.read(bookingsProvider.notifier).cancel(world.read(nextTripProvider)!.booking.id);
+    }
+    world
+        .read(journalProvider.notifier)
+        .add(trekId: 'kalsubai', startedAt: DateTime(2027, 1, 8, 6));
+    await letSettle(tester);
+    await shoot(tester, 'discover_home_back');
+  });
+
+  testWidgets('saved few', (tester) async {
+    final world = await pumpScreen(
+      tester,
+      const SavedScreen(),
+      dark: true,
+      size: const Size(320, 640),
+      textScale: 1.6,
+    );
+    world.read(savedTreksProvider.notifier).toggle('rajmachi');
+    await letSettle(tester);
+    await shoot(tester, 'discover_saved_few');
+    await down(tester, 'discover_saved_few', times: 1);
+    await tester.tap(find.text('Compare two'));
+    await letSettle(tester);
+    await shoot(tester, 'discover_saved_few_2');
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await down(tester, 'discover_saved_few_end', times: 2);
   });
 }

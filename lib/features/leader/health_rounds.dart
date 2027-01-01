@@ -99,11 +99,14 @@ bool hadSecondLook(List<HealthReading> readings, String personId) {
   return theirs.length == 2 && theirs.every((reading) => reading.needsAttention);
 }
 
-/// Why a reading asks for a second look, in words. Empty when it does not.
-List<String> flagsOf(HealthReading reading) => [
+/// Why a reading asks for a second look, in words. Empty when it does not. Until
+/// the [scoreCounts] it says what was found without a name for it.
+List<String> flagsOf(HealthReading reading, {bool scoreCounts = true}) => [
   if (reading.score case final score? when score.hasAms)
-    'A headache, and ${score.total} points in all. From 3 points with a headache it counts as '
-        'altitude sickness.',
+    scoreCounts
+        ? 'A headache, and ${score.total} points in all. From 3 points with a headache it counts '
+              'as altitude sickness.'
+        : 'A headache, and ${score.total} points in all.',
   if (reading.lowOxygen)
     'Oxygen ${reading.spo2}% is under ${reading.altitudeM < 2500 ? 90 : 80}%, which is low at '
         'this height.',

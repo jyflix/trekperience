@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,9 +69,19 @@ class SignInHeader extends StatelessWidget {
       ),
       builder: (context, t, land) => Stack(
         children: [
-          // Large text can make the sky taller than the scene.
-          Positioned.fill(child: ColoredBox(color: light.skyTop)),
-          Positioned(left: 0, right: 0, bottom: height - tall, height: tall, child: land!),
+          // Folding hides the top of the scene. Large text can need more sky
+          // than that, and then the scene grows with it.
+          Positioned.fill(
+            bottom: height - tall,
+            child: LayoutBuilder(
+              builder: (_, box) => OverflowBox(
+                alignment: Alignment.bottomCenter,
+                minHeight: math.max(tall, box.maxHeight),
+                maxHeight: math.max(tall, box.maxHeight),
+                child: land,
+              ),
+            ),
+          ),
           Positioned(
             left: 0,
             right: 0,

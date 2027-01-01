@@ -156,7 +156,7 @@ class _CallBand extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Since(incident.createdAt, style: Type.figure(24, weight: 700).tint(color)),
+              SinceWithin(.3, incident.createdAt, style: Type.figure(24, weight: 700).tint(color)),
             ],
           ),
         ),

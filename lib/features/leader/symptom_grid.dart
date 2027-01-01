@@ -14,14 +14,14 @@ class SymptomGrid extends StatelessWidget {
 
   final Map<Symptom, int> answers;
 
-  /// Null shows answers that have been saved.
+  /// Gets what was answered just now. Null shows answers that have been saved.
   final ValueChanged<Map<Symptom, int>>? onChanged;
 
   static const _gap = 7.0;
 
   void _answer(Symptom symptom, int level) {
     Haptics.tick();
-    onChanged!({...answers, symptom: level});
+    onChanged!({symptom: level});
   }
 
   @override

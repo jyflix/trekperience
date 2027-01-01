@@ -7,7 +7,6 @@ import '../../core/motion/ascend.dart';
 import '../../core/scenery/light.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
@@ -95,11 +94,7 @@ class PermitsScreen extends ConsumerWidget {
             ),
             sliver: SliverList.list(
               children: Ascend.all([
-                AccessLine(
-                  label: trek.access.label,
-                  tone: _tone(trek.access),
-                  checked: _date(trek.checkedOn),
-                ),
+                AccessLine.of(trek),
                 const SizedBox(height: 12),
                 if (trek.avoidMonths.contains(check.month)) ...[
                   Text(
@@ -157,18 +152,5 @@ class PermitsScreen extends ConsumerWidget {
     Access.closed || Access.restricted => BoardTone.stop,
     Access.permitOnly || Access.seasonal => BoardTone.ask,
     Access.open => BoardTone.free,
-  };
-
-  static Tone _tone(Access access) => switch (access) {
-    Access.closed => Tone.danger,
-    Access.restricted => Tone.warn,
-    Access.permitOnly || Access.seasonal => Tone.plain,
-    Access.open => Tone.good,
-  };
-
-  /// "2027-01-01" as people write it, or null when nobody noted it down.
-  static String? _date(String iso) => switch (DateTime.tryParse(iso)) {
-    final day? => Format.date(day),
-    null => null,
   };
 }

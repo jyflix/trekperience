@@ -8,6 +8,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
+import '../../data/seed/people.dart' show isSampleNumber;
 import '../../data/store/clock.dart';
 import '../../data/store/roster.dart';
 import '../../domain/domain.dart';
@@ -62,7 +63,14 @@ class TrailCard extends ConsumerWidget {
                 RoundAction(
                   icon: Icons.call_outlined,
                   label: 'Call ${leader.name}, ${leader.phone}',
-                  onPressed: () => Outside.call(context, leader.phone),
+                  // An icon has no room to say it beforehand.
+                  onPressed: () => isSampleNumber(leader.phone)
+                      ? showToast(
+                          context,
+                          '${leader.firstName} is a sample person. This number cannot ring.',
+                          icon: Icons.phone_disabled_outlined,
+                        )
+                      : Outside.call(context, leader.phone),
                 ),
               ],
             ],

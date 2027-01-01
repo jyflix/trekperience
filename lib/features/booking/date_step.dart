@@ -17,6 +17,7 @@ import 'access_note.dart';
 import 'batch_calendar.dart';
 import 'booking_draft.dart';
 import 'grow.dart';
+import 'month_painter.dart';
 import 'step_frame.dart';
 import 'trip_lookup.dart';
 import 'trip_words.dart';

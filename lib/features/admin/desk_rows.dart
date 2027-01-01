@@ -79,7 +79,8 @@ class _DeskRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Since(
+            SinceWithin(
+              .36,
               incident.createdAt,
               style: Type.figure(waiting ? 30 : 22, weight: 700).tint(waiting ? color : c.ink),
             ),

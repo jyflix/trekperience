@@ -78,7 +78,7 @@ class BeforeYouGo extends ConsumerWidget {
                 icon: _icon(state.prep),
                 detail: switch (state.prep) {
                   Prep.pass => Format.plural(trip.booking.heads, 'seat'),
-                  Prep.room => Format.plural(messages, 'message'),
+                  Prep.room => Format.plural(messages, 'post'),
                   _ => '${state.done} of ${state.of}',
                 },
                 onTap: () => context.push(_path(state.prep)),
@@ -122,6 +122,30 @@ class BeforeYouGo extends ConsumerWidget {
     Prep.permits => Icons.assignment_outlined,
     Prep.packing => Icons.backpack_outlined,
   };
+}
+
+/// For the days after a trek: the way back into it.
+class JustBack extends StatelessWidget {
+  const JustBack({required this.log, required this.trek, super.key});
+
+  final TrekLog log;
+  final Trek trek;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SectionTitle('Back from the trail', padding: EdgeInsets.only(top: 20, bottom: 4)),
+      TrekLine(
+        trek: trek,
+        detail: log.simulated
+            ? 'A simulated walk. See it again'
+            : '${Format.km(log.distanceKm)} on foot. See the walk again',
+        trailing: Icon(Icons.play_arrow_rounded, color: context.palette.inkSoft, size: 26),
+        onTap: () => context.push(Routes.recap(log.id)),
+      ),
+    ],
+  );
 }
 
 /// Trips after the next one.

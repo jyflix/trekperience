@@ -107,7 +107,7 @@ DayTimes timesOf(
   final told = briefingFor(day.number, date, room);
   return DayTimes(
     day,
-    start: told?.start ?? clockOn(date, day.number == 1 ? batch.reportAt : usualStart),
+    start: told?.start ?? (day.number == 1 ? batch.reportsAt : clockOn(date, usualStart)),
     briefed: told != null,
     turnBy: told?.turnBy,
     readings: readings.where((reading) => reading.at.isSameDay(date)),

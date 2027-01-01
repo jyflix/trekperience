@@ -40,23 +40,25 @@ class CometPainter extends CustomPainter {
 
   Offset _at(double t, Size size) {
     final a = from ?? Offset(size.width * .74, size.height + 20);
-    final over = Offset(lerp(a.dx, to.dx, .35), to.dy - 130);
+    final over = from == null
+        ? Offset(lerp(a.dx, to.dx, .35), to.dy - 130)
+        // Nothing to bend over into when it is leaving the screen.
+        : Offset(lerp(a.dx, to.dx, .5) + size.width * .22, lerp(a.dy, to.dy, .4));
     final u = clamp01(t);
     return a * ((1 - u) * (1 - u)) + over * (2 * u * (1 - u)) + to * (u * u);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final now = Motion.cross.transform(clamp01(t));
+    // Gathering speed on its way out, settling on its way in.
+    final now = (from == null ? Motion.cross : Curves.easeInQuad).transform(clamp01(t));
     final head = _at(now, size);
     for (var i = 14; i > 0; i--) {
       final back = _at(now - i * .012, size);
       canvas.drawCircle(
         back,
         lerp(7, 1.5, i / 14),
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..color = const Color(0xFFFF8A2A).withValues(alpha: .16 * (1 - i / 15)),
+        Paint()..color = const Color(0xFFFF8A2A).withValues(alpha: .3 * (1 - i / 15)),
       );
     }
     canvas
@@ -64,8 +66,7 @@ class CometPainter extends CustomPainter {
         head,
         26,
         Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = const RadialGradient(colors: [Color(0x99FFA53D), Color(0x00FF7A1F)])
+          ..shader = const RadialGradient(colors: [Color(0xA6FF9A33), Color(0x00FF7A1F)])
               .createShader(Rect.fromCircle(center: head, radius: 26)),
       )
       ..drawCircle(head, 6.5 + math.sin(t * 40) * .8, Paint()..color = const Color(0xFFFFC44D))

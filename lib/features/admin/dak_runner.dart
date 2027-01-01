@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 void paintDakRunner(Canvas canvas, {required double turns, double size = 56}) {
   const khaki = Color(0xFFC79A5B), khakiFar = Color(0xFF9C7440);
   const skin = Color(0xFF7A4A2B), skinFar = Color(0xFF5F3820);
-  const pagri = Color(0xFFC8102E), canvasBag = Color(0xFFE9DCC0), ink = Color(0xFF22303A);
+  const pagri = Color(0xFFC8102E), canvasBag = Color(0xFFE9DCC0);
 
   final step = turns * 2 * math.pi;
   Paint limb(Color color, double width) => Paint()
@@ -59,7 +59,7 @@ void paintDakRunner(Canvas canvas, {required double turns, double size = 56}) {
       ..drawLine(elbow, wrist, limb(hand, 3));
   }
 
-  leg(step + math.pi, const Color(0xFF3A4A55), skinFar);
+  leg(step + math.pi, const Color(0xFF2F4350), skinFar);
   arm(.9 * math.sin(step + math.pi) * -1, khakiFar, skinFar);
 
   // The staff over the shoulder, and the bag that swings behind.
@@ -92,7 +92,7 @@ void paintDakRunner(Canvas canvas, {required double turns, double size = 56}) {
     );
   }
 
-  leg(step, ink, skin);
+  leg(step, const Color(0xFF466072), skin);
 
   // Tunic and sash.
   canvas

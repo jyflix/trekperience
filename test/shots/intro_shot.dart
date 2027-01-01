@@ -6,9 +6,11 @@ import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/core/motion/pages.dart';
 import 'package:trekperience/core/theme/theme.dart';
+import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/json_store.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/intro/climb_view.dart';
 import 'package:trekperience/features/intro/explorer_home_screen.dart';
 import 'package:trekperience/features/intro/match_land.dart';
@@ -18,6 +20,7 @@ import 'package:trekperience/features/intro/onboarding_screen.dart';
 import 'package:trekperience/features/intro/quiz_land.dart';
 import 'package:trekperience/features/intro/sign_in_screen.dart';
 import 'package:trekperience/features/intro/splash_screen.dart';
+import 'package:trekperience/features/intro/trail_ready_screen.dart';
 
 import '../support/app.dart';
 
@@ -281,6 +284,40 @@ void main() {
     await shoot(tester, 'intro_quiz_7_more');
   });
 
+  testWidgets('dark quiz', (tester) async {
+    await pumpScreen(tester, const MatchQuizScreen(), as: 'u-ananya', dark: true);
+    await shoot(tester, 'intro_quiz_dark_1');
+    for (final answer in ['A week', 'Next', 'Next', 'I trek for days at a time', 'The south']) {
+      await tester.tap(find.text(answer));
+      await letSettle(tester);
+    }
+    await shoot(tester, 'intro_quiz_dark_6');
+    await tester.tap(find.text('Above 3,500 m'));
+    await letSettle(tester);
+    await tester.tap(find.text('Show my treks'));
+    await letSettle(tester, 4);
+    await shoot(tester, 'intro_quiz_dark_7');
+    for (final i in [1, 2]) {
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -560));
+      await letSettle(tester);
+      await shoot(tester, 'intro_quiz_dark_7_more$i');
+    }
+  });
+
+  testWidgets('explorer waiting for an answer', (tester) async {
+    final read = await pumpScreen(
+      tester,
+      const ExplorerHomeScreen(),
+      as: 'u-ishaan',
+      tab: Routes.home,
+    );
+    read.read(approvalsProvider.notifier).applyForRole(role: Role.leader);
+    await letSettle(tester);
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -420));
+    await letSettle(tester);
+    await shoot(tester, 'intro_home_waiting');
+  });
+
   testWidgets('lands', (tester) async {
     const answers = [
       (1, <Wish>{}, null, null, false),
@@ -358,5 +395,155 @@ void main() {
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -420));
     await letSettle(tester, 1);
     await shoot(tester, 'intro_small_quiz_8');
+  });
+
+  testWidgets('explorer home', (tester) async {
+    for (final dark in [false, true]) {
+      final tail = dark ? '_dark' : '';
+      await pumpScreen(
+        tester,
+        const ExplorerHomeScreen(),
+        as: 'u-ishaan',
+        tab: Routes.home,
+        dark: dark,
+        now: dark ? DateTime(2027, 1, 9, 18, 10) : null,
+      );
+      await letSettle(tester);
+      await shoot(tester, 'intro_home$tail');
+      for (final i in [1, 2]) {
+        await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -560));
+        await letSettle(tester);
+        await shoot(tester, 'intro_home${tail}_$i');
+      }
+    }
+  });
+
+  testWidgets('small explorer home', (tester) async {
+    await pumpScreen(
+      tester,
+      const ExplorerHomeScreen(),
+      as: 'u-ishaan',
+      tab: Routes.home,
+      size: const Size(320, 640),
+      textScale: 1.6,
+      still: true,
+    );
+    await shoot(tester, 'intro_home_small_0');
+    for (final i in [1, 2, 3, 4]) {
+      await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -420));
+      await letSettle(tester, 1);
+      await shoot(tester, 'intro_home_small_$i');
+    }
+  });
+
+  testWidgets('trail ready', (tester) async {
+    await pumpScreen(tester, const TrailReadyScreen(), as: 'u-ishaan');
+    await shoot(tester, 'intro_ready');
+    await tester.tap(find.text('Add your mobile number'));
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_about');
+    await tester.ensureVisible(find.text('Save'));
+    await letSettle(tester, 1);
+    await tester.tap(find.text('Save'));
+    await letSettle(tester, 1);
+    await shoot(tester, 'intro_ready_about_wrong');
+    await tester.enterText(find.byType(TextFormField).at(1), '9876543210');
+    final slider = find.byType(Slider);
+    await tester.ensureVisible(slider);
+    await letSettle(tester, 1);
+    await tester.tapAt(tester.getCenter(slider));
+    await letSettle(tester, 1);
+    await shoot(tester, 'intro_ready_about_end');
+    await tester.ensureVisible(find.text('Save'));
+    await letSettle(tester, 1);
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    for (final i in [1, 2, 3, 4, 5, 6]) {
+      await tester.pump(const Duration(milliseconds: 220));
+      await shoot(tester, 'intro_ready_stroke_$i', scale: 1.4);
+    }
+    await letSettle(tester);
+    await tester.tap(find.text('Add someone to call'));
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_contact');
+    await tester.enterText(find.byType(TextFormField).first, 'Leela Rao');
+    await tester.tap(find.text('Mother'));
+    await tester.enterText(find.byType(TextFormField).last, '9876500000');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save'));
+    await letSettle(tester, 1);
+    await tester.tap(find.text('Save'));
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_two');
+    await tester.tap(find.text('Answer about your health'));
+    await letSettle(tester);
+    await tester.tap(find.text('Something my leader should know'));
+    await tester.tap(find.text('B+'));
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_health');
+    await tester.tap(find.text('Nothing to declare'));
+    await letSettle(tester, 1);
+    await tester.tap(find.text('Save'));
+    await letSettle(tester);
+    await tester.tap(find.text('Make the trail promise'));
+    await letSettle(tester);
+    await tester.tap(find.text('Aadhaar'));
+    await letSettle(tester, 1);
+    await shoot(tester, 'intro_ready_promise');
+    await tester.drag(find.text('Slide to promise'), const Offset(320, 0));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 400));
+    await shoot(tester, 'intro_ready_promised');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 1000));
+    await shoot(tester, 'intro_ready_last');
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_done');
+  });
+
+  testWidgets('dark trail ready', (tester) async {
+    await pumpScreen(tester, const TrailReadyScreen(), as: 'u-ishaan', dark: true);
+    await shoot(tester, 'intro_ready_dark');
+    await tester.tap(find.text('ID and a promise'));
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_dark_promise');
+    await pumpScreen(tester, const TrailReadyScreen(), as: 'u-stanzin', dark: true);
+    await shoot(tester, 'intro_ready_dark_leader');
+    await tester.tap(find.text('About you'));
+    await letSettle(tester);
+    await shoot(tester, 'intro_ready_dark_about');
+  });
+
+  testWidgets('small trail ready', (tester) async {
+    await pumpScreen(
+      tester,
+      const TrailReadyScreen(),
+      as: 'u-ishaan',
+      size: const Size(320, 640),
+      textScale: 1.6,
+      still: true,
+    );
+    await shoot(tester, 'intro_ready_small_0');
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -500));
+    await letSettle(tester, 1);
+    await shoot(tester, 'intro_ready_small_1');
+    for (final (i, step) in const [
+      'About you',
+      'Someone to call',
+      'Your health',
+      'ID and a promise',
+    ].indexed) {
+      final row = find.text(step);
+      await tester.ensureVisible(row);
+      await letSettle(tester, 1);
+      await tester.tap(row);
+      await letSettle(tester, 1);
+      await shoot(tester, 'intro_ready_small_sheet_$i');
+      await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -900));
+      await letSettle(tester, 1);
+      await shoot(tester, 'intro_ready_small_sheet_${i}_end');
+      Navigator.of(tester.element(find.byType(SingleChildScrollView).last)).pop();
+      await letSettle(tester, 1);
+    }
   });
 }

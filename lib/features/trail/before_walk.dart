@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/tell_home.dart';
 import '../../common/trek_picker.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
@@ -25,6 +26,7 @@ import '../../data/weather/sun_times.dart';
 import '../../domain/domain.dart';
 import 'access_note.dart';
 import 'gps_note.dart';
+import 'night_sky_tile.dart';
 import 'sos_button.dart';
 import 'start_sheet.dart';
 import 'trail_plan.dart';
@@ -99,7 +101,7 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
           const SizedBox(height: 10),
           const OpenSosLine(),
           if (offer == null) ..._nothingPlanned() else ..._planned(offer),
-          const ReachTiles(),
+          ReachTiles(trekId: offer?.trek.id, over: offer?.trek.name),
         ],
       ),
     );
@@ -185,6 +187,7 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
         gpsFirst ? gps : here,
         const SizedBox(height: 10),
         gpsFirst ? here : gps,
+        if (gpsFirst) ...[const SizedBox(height: 6), TellHomeRow(trek, batch: offer.batch)],
       ],
       const SizedBox(height: 14),
     ];
@@ -318,9 +321,12 @@ class _Today extends ConsumerWidget {
   }
 }
 
-/// The four things worth having under a thumb, walk or no walk.
+/// The things worth having under a thumb, walk or no walk.
 class ReachTiles extends StatelessWidget {
-  const ReachTiles({super.key});
+  const ReachTiles({this.trekId, this.over, super.key});
+
+  /// The trek whose sky is shown, and its name.
+  final String? trekId, over;
 
   static const _tiles = [
     ('Altitude check', Icons.monitor_heart_outlined, Routes.altitudeCheck),
@@ -346,6 +352,7 @@ class ReachTiles extends StatelessWidget {
               width: math.max(0, width),
               child: _Tile(label: label, icon: icon, onTap: () => context.push(path)),
             ),
+          NightSkyTile(over: over, onTap: () => context.push(Routes.sky(trekId))),
         ],
       );
     },

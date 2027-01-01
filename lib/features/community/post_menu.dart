@@ -14,6 +14,7 @@ import '../../data/store/guard.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import 'photos.dart';
 
 /// What can be done about a post: its author may delete it, everyone else may
 /// report it. [onGone] runs once it has been deleted.
@@ -73,6 +74,7 @@ class PostMenuButton extends ConsumerWidget {
     this.post, {
     this.onScene = false,
     this.round = false,
+    this.flush = false,
     this.onGone,
     super.key,
   });
@@ -84,6 +86,9 @@ class PostMenuButton extends ConsumerWidget {
 
   /// In a bar, next to other round buttons.
   final bool round;
+
+  /// Against the edge of the text instead of in the middle of its own square.
+  final bool flush;
   final VoidCallback? onGone;
 
   @override
@@ -104,7 +109,10 @@ class PostMenuButton extends ConsumerWidget {
       focusRadius: BorderRadius.circular(23),
       child: SizedBox.square(
         dimension: 46,
-        child: Icon(Icons.more_horiz_rounded, size: 23, color: context.palette.inkSoft),
+        child: Align(
+          alignment: flush ? Alignment.centerRight : Alignment.center,
+          child: Icon(Icons.more_horiz_rounded, size: 23, color: context.palette.inkSoft),
+        ),
       ),
     );
   }
@@ -146,6 +154,7 @@ Future<void> _confirmDelete(
   );
   if (!(sure ?? false) || !context.mounted) return;
   if (!attemptDo(context, () => ref.read(postsProvider.notifier).remove(post.id))) return;
+  if (post.photo case final photo?) ref.read(photoSourceProvider).forget(photo).ignore();
   showToast(context, 'Your post is gone.', icon: Icons.check_rounded);
   onGone?.call();
 }

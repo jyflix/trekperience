@@ -9,7 +9,7 @@ import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/diorama.dart';
 import '../../core/scenery/light.dart';
-import '../../core/scenery/noise.dart' show smoothstep;
+import '../../core/scenery/noise.dart' show clamp01, smoothstep;
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/type.dart';
 import 'sun_time.dart';
@@ -275,14 +275,20 @@ class _HandlePainter extends CustomPainter {
       (metric.getTangentForOffset(metric.length)!, day.times.sunset),
     ];
     for (final (end, moment) in ends) {
-      // The plate of whatever is in hand would cover it.
-      if ((end.position - bodies.main.at).distance < 96 && bodies.main.up > .1) continue;
+      // It makes way for the ring and the time of whatever is up, and comes
+      // back as that leaves.
+      var alpha = touch * .9;
+      for (final body in [bodies.sun, bodies.moon]) {
+        final away = (end.position - body.at).distance;
+        alpha *= 1 - clamp01(body.up * 3) * (1 - smoothstep(104, 128, away));
+      }
+      if (alpha <= .01) continue;
       _plate(
         canvas,
         size,
         day.label(moment.hour + moment.minute / 60),
         end.position.translate(0, 8),
-        touch * .9,
+        alpha,
       );
     }
   }

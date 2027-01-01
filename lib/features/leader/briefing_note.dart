@@ -36,6 +36,8 @@ class BriefingNote {
 
   /// One sentence, with where it comes from.
   final String? weather;
+
+  /// Written as they stand in the middle of a sentence.
   final List<String> carry;
 
   /// Whatever the leader adds.
@@ -64,7 +66,7 @@ class BriefingNote {
         'Sunrise ${Format.time(up)}, sunset ${Format.time(down)}.',
       ?weather,
       if (day.walks && day.trek.water.isNotEmpty) 'Water: ${day.trek.water}',
-      if (carry.isNotEmpty) 'In your daypack: ${carry.join(', ').toLowerCase()}.',
+      if (carry.isNotEmpty) 'In your daypack: ${carry.join(', ')}.',
       if (words.trim().isNotEmpty) words.trim(),
     ].join('\n');
   }
@@ -80,6 +82,21 @@ class BriefingNote {
     if (number == null || start == null) return null;
     final turn = RegExp('by $_clock,? we turn').firstMatch(text)?.group(1);
     return (day: int.parse(number), start: start, turnBy: _time(turn, date));
+  }
+
+  /// [text] with other times in it, for a leader who has made its words their
+  /// own and then turns the dial again.
+  static String retime(String text, {required DateTime start, DateTime? turnBy}) {
+    final set = text.replaceFirstMapped(
+      RegExp('(walk|leave|ready) at $_clock'),
+      (match) => '${match[1]} at ${Format.time(start)}',
+    );
+    return turnBy == null
+        ? set
+        : set.replaceFirstMapped(
+            RegExp('by $_clock(,? we turn)'),
+            (match) => 'by ${Format.time(turnBy)}${match[2]}',
+          );
   }
 
   /// Whether [text] is a briefing at all, for whichever day.

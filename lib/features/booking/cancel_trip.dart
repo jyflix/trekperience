@@ -117,11 +117,7 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
           ),
         ],
         const SizedBox(height: 20),
-        SlideToConfirm(
-          label: 'Slide to cancel the trip',
-          doneLabel: 'Cancelled',
-          onConfirmed: _cancel,
-        ),
+        SlideToConfirm(label: 'Slide to cancel', doneLabel: 'Cancelled', onConfirmed: _cancel),
         const SizedBox(height: 10),
         QuietButton(
           label: 'Keep the trip',

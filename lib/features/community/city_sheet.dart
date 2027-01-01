@@ -24,7 +24,15 @@ class _CityForm extends ConsumerStatefulWidget {
 }
 
 class _CityFormState extends ConsumerState<_CityForm> {
-  late final _city = TextEditingController(text: widget.now);
+  // Empty when the city is one of the chips already.
+  late final _city = TextEditingController(text: _cities().contains(widget.now) ? '' : widget.now);
+
+  /// The same spelling as everyone else, so that people find each other.
+  Set<String> _cities() => {
+    ?ref.read(currentUserProvider)?.city,
+    for (final post in upcomingPlans(ref.read(feedProvider), ref.read(clockProvider)()))
+      post.buddy!.fromCity,
+  }..removeWhere((city) => city.isEmpty);
 
   @override
   void dispose() {
@@ -36,12 +44,6 @@ class _CityFormState extends ConsumerState<_CityForm> {
 
   @override
   Widget build(BuildContext context) {
-    // The same spelling as everyone else, so that people find each other.
-    final cities = {
-      ?ref.watch(currentUserProvider)?.city,
-      for (final post in upcomingPlans(ref.watch(feedProvider), ref.watch(clockProvider)()))
-        post.buddy!.fromCity,
-    }.where((city) => city.isNotEmpty);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -49,7 +51,7 @@ class _CityFormState extends ConsumerState<_CityForm> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final city in cities)
+            for (final city in _cities())
               PickChip(label: city, picked: city == widget.now, onTap: () => _pick(city)),
           ],
         ),

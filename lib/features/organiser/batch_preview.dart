@@ -52,14 +52,30 @@ class BatchPreview extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 18),
-        RowGroup(
-          children: [
-            TrailRow(
-              title: start == null || end == null ? 'No date yet' : Format.range(start, end),
-              detail: leader == null ? 'Leader to be named' : 'With $leader',
-              trailing: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
+        Panel(
+          // Side by side while there is room, one under the other when the
+          // letters are large.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 16,
+            runSpacing: 10,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    start == null || end == null ? 'No date yet' : Format.range(start, end),
+                    style: Type.bodyStrong.ink(context),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    leader == null ? 'Leader to be named' : 'With $leader',
+                    style: Type.small.soft(context),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(Format.inr(draft.priceInr ?? 0), style: Type.figure(19).ink(context)),
                   const SizedBox(height: 5),
@@ -69,8 +85,8 @@ class BatchPreview extends ConsumerWidget {
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Text('Price per person, before GST and extras.', style: Type.small.soft(context)),

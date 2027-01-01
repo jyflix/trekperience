@@ -13,6 +13,7 @@ import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'access.dart';
 import 'byline.dart';
+import 'grow.dart';
 import 'post_actions.dart';
 import 'post_menu.dart';
 import 'post_picture.dart';
@@ -269,10 +270,7 @@ class Company extends ConsumerWidget {
       for (final id in others) ref.watch(userByIdProvider(id))?.firstName ?? 'someone',
     ]);
     final be = others.length == 1 ? 'is' : 'are';
-    return AnimatedSize(
-      duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
-      curve: Motion.ascend,
-      alignment: Alignment.topCenter,
+    return Grow(
       child: !inIt
           ? const SizedBox(width: double.infinity)
           : Padding(

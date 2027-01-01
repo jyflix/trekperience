@@ -346,7 +346,8 @@ class _HoldToFinishState extends State<HoldToFinish> with SingleTickerProviderSt
   }
 
   void _letGo() {
-    if (_fill.value == 0) return;
+    // Also when it was let go before the first frame: a tap is not a hold.
+    if (!_fill.isAnimating) return;
     _fill.reverse();
     setState(() => _tooSoon = true);
   }

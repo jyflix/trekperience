@@ -363,6 +363,3 @@ DateTime clockOn(DateTime date, String time) {
     parts.length > 1 ? parts[1] ?? 0 : 0,
   );
 }
-
-/// "9:00 am", when a batch meets on its first morning.
-String reportTime(Batch batch) => Format.time(clockOn(batch.start, batch.reportAt));

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
+import 'grow.dart';
 
 /// How long things may get. A campfire story is a few breaths, not a blog.
 const postLimit = 600;
@@ -42,10 +43,8 @@ class WritingNote extends StatelessWidget {
           'This looks like a phone number. Everyone here can read it.',
         _ => null,
       };
-      return AnimatedSize(
-        duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-        curve: Motion.ascend,
-        alignment: Alignment.topLeft,
+      return Grow(
+        duration: Motion.base,
         child: note == null
             ? const SizedBox(width: double.infinity)
             : Padding(

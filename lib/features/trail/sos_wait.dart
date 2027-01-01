@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,9 +8,10 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../data/catalog/safety_data.dart';
+import 'signal_view.dart';
 
 /// The three things to do until somebody comes, and how to answer a helicopter.
-class WhileYouWait extends StatelessWidget {
+class WhileYouWait extends ConsumerWidget {
   const WhileYouWait({super.key});
 
   /// Both in the words of [Safety]: the rule that goes with every red flag, and
@@ -18,7 +20,7 @@ class WhileYouWait extends StatelessWidget {
   static const warm = 'Keep them warm.';
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const SectionTitle('While you wait'),
@@ -34,7 +36,10 @@ class WhileYouWait extends StatelessWidget {
         label: 'Let the lantern signal',
         icon: Icons.light_mode_rounded,
         expand: true,
-        onPressed: () => context.push(Routes.lantern),
+        onPressed: () {
+          ref.read(signalWantedProvider.notifier).ask();
+          context.push(Routes.lantern);
+        },
       ),
       const SectionTitle('If a helicopter comes'),
       const Row(

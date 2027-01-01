@@ -5,18 +5,25 @@ import 'package:material_ui/material_ui.dart';
 /// A painter asks for the same few labels again and again. Laying them out is
 /// the slow part of drawing text, so the result is kept until [dispose].
 class WordCache {
-  final _words = <(String, TextStyle, TextScaler), TextPainter>{};
+  final _words = <(String, TextStyle, TextScaler, double?), TextPainter>{};
 
-  TextPainter of(String text, TextStyle style, {TextScaler scaler = TextScaler.noScaling}) =>
-      _words.putIfAbsent(
-        (text, style, scaler),
-        () => TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout(),
-      );
+  /// On one line, or on two when it is wider than [width].
+  TextPainter of(
+    String text,
+    TextStyle style, {
+    TextScaler scaler = TextScaler.noScaling,
+    double? width,
+  }) => _words.putIfAbsent(
+    (text, style, scaler, width),
+    () => TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: width == null ? 1 : 2,
+      ellipsis: width == null ? null : '…',
+      textWidthBasis: TextWidthBasis.longestLine,
+    )..layout(maxWidth: width ?? double.infinity),
+  );
 
   void dispose() {
     for (final painter in _words.values) {

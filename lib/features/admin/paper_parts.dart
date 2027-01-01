@@ -30,11 +30,12 @@ class PaperBody extends StatelessWidget {
     controller: scroll,
     padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
     children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        runSpacing: 2,
         children: [
-          Expanded(child: Text(approval.kind.label, style: Type.smallStrong.ink(context))),
-          const SizedBox(width: 12),
+          Text(approval.kind.label, style: Type.smallStrong.ink(context)),
           Text('Sent ${Format.day(approval.submittedAt)}', style: Type.small.soft(context)),
         ],
       ),

@@ -19,6 +19,9 @@ enum HomePart {
   /// Pass, room, training, permits and packing.
   prepare,
 
+  /// The trek they have just come down from.
+  back,
+
   /// Somewhere to go, for someone without a trip.
   find,
 
@@ -36,7 +39,7 @@ enum HomePart {
 }
 
 /// Which parts there are, in the order that matters [today].
-List<HomePart> homeParts(Trip? trip, DateTime today) {
+List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
   final shut = switch (trip?.trek.access) {
     Access.closed || Access.restricted => true,
     _ => false,
@@ -45,7 +48,8 @@ List<HomePart> homeParts(Trip? trip, DateTime today) {
     HomePart.alerts,
     if (shut) HomePart.shut,
     ...switch (trip) {
-      null => const [
+      null => [
+        if (back) HomePart.back,
         HomePart.find,
         HomePart.season,
         HomePart.notices,
@@ -56,8 +60,9 @@ List<HomePart> homeParts(Trip? trip, DateTime today) {
       // Out there, battery and attention are short: today and what others saw.
       _ when isOnTrail(trip, today) => const [HomePart.today, HomePart.notices, HomePart.reports],
       // In the last two weeks the state of the trail beats the next idea.
-      _ when trip.daysToGo(today) <= 14 => const [
+      _ when trip.daysToGo(today) <= 14 => [
         HomePart.prepare,
+        if (back) HomePart.back,
         HomePart.notices,
         HomePart.reports,
         HomePart.later,
@@ -65,8 +70,9 @@ List<HomePart> homeParts(Trip? trip, DateTime today) {
         HomePart.season,
         HomePart.dial,
       ],
-      _ => const [
+      _ => [
         HomePart.prepare,
+        if (back) HomePart.back,
         HomePart.notices,
         HomePart.later,
         HomePart.season,
@@ -77,6 +83,15 @@ List<HomePart> homeParts(Trip? trip, DateTime today) {
     },
   ];
 }
+
+/// How long a trek stays news at home.
+const _freshFor = 10;
+
+/// Whether [log] is of a trek of [days] days that ended a few days ago.
+bool isJustBack(TrekLog log, int days, DateTime today) =>
+    log.finished &&
+    log.startedAt.daysUntil(today) >= 0 &&
+    log.startedAt.plusDays(days - 1).daysUntil(today) <= _freshFor;
 
 /// From the day it starts to the day it ends.
 bool isOnTrail(Trip trip, DateTime today) => trip.isAhead(today) && trip.daysToGo(today) <= 0;

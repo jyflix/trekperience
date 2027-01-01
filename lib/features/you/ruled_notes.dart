@@ -73,6 +73,7 @@ class _RuledNotesState extends State<RuledNotes> {
           decoration: InputDecoration(
             isCollapsed: true,
             filled: false,
+            contentPadding: EdgeInsets.zero,
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,

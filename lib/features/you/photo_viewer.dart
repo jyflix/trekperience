@@ -58,6 +58,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: Semantics(
@@ -71,11 +72,13 @@ class _PhotoViewerState extends State<_PhotoViewer> {
                 onPageChanged: (page) => setState(() => _at = page),
                 itemBuilder: (_, i) => InteractiveViewer(
                   maxScale: 4,
-                  child: Center(
-                    child: HeroMode(
-                      enabled: !Motion.reduced(context),
-                      child: Hero(
-                        tag: 'journal-${widget.photos[i]}',
+                  child: HeroMode(
+                    enabled: !Motion.reduced(context),
+                    child: Hero(
+                      tag: 'journal-${widget.photos[i]}',
+                      // As large as the screen from the start: the file may
+                      // still be loading when it takes off.
+                      child: SizedBox.expand(
                         child: JournalPhoto(widget.photos[i], fit: BoxFit.contain),
                       ),
                     ),
@@ -84,34 +87,40 @@ class _PhotoViewerState extends State<_PhotoViewer> {
               ),
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  RoundAction(
-                    icon: Icons.close_rounded,
-                    label: 'Close',
-                    onScene: true,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  Expanded(
-                    child: Text(
-                      count > 1 ? '${_at + 1} of $count' : '',
-                      textAlign: TextAlign.center,
-                      style: Type.smallStrong.copyWith(color: Colors.white),
-                    ),
-                  ),
-                  if (widget.canRemove)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: [
                     RoundAction(
-                      icon: Icons.delete_outline_rounded,
-                      label: 'Remove this photo',
+                      icon: Icons.close_rounded,
+                      label: 'Close',
                       onScene: true,
-                      onPressed: () => Navigator.pop(context, widget.photos[_at]),
-                    )
-                  else
-                    const SizedBox(width: 46),
-                ],
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Expanded(
+                      child: Text(
+                        count > 1 ? '${_at + 1} of $count' : '',
+                        textAlign: TextAlign.center,
+                        style: Type.smallStrong.copyWith(color: Colors.white),
+                      ),
+                    ),
+                    if (widget.canRemove)
+                      RoundAction(
+                        icon: Icons.delete_outline_rounded,
+                        label: 'Remove this photo',
+                        onScene: true,
+                        onPressed: () => Navigator.pop(context, widget.photos[_at]),
+                      )
+                    else
+                      const SizedBox(width: 46),
+                  ],
+                ),
               ),
             ),
           ),

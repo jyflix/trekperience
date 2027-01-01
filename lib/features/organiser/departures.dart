@@ -114,14 +114,7 @@ extension BatchDates on Batch {
       ? 'from ${start.day} to ${Format.range(end, end)}'
       : 'from ${Format.range(start, start)} to ${Format.range(end, end)}';
 
-  String get reportTime => reportTimeInWords(reportAt);
-}
-
-/// "06:30" as "6:30 am".
-String reportTimeInWords(String time) {
-  final parts = time.split(':');
-  final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-  return Format.time(DateTime(2000, 1, 1, int.tryParse(parts.first) ?? 6, minute));
+  String get reportTime => Format.time(reportsAt);
 }
 
 /// "today", "tomorrow", "in 22 days", "5 days ago".

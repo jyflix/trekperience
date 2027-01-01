@@ -354,7 +354,7 @@ class _BatchFormState extends ConsumerState<BatchForm> {
       ),
     ),
     ReportTimes(
-      value: draft.reportAt,
+      batch: draft.asBatch(_today),
       onChanged: (time) => _set(reportAt: time),
     ),
     _inset(

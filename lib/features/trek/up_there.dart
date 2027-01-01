@@ -51,6 +51,13 @@ class UpThere extends StatelessWidget {
               title: 'Nights around ${celsius(trek.nightTempC)}',
               detail: 'A typical night in season',
             ),
+            TrailRow(
+              icon: Icons.auto_awesome_outlined,
+              title: 'The night sky',
+              detail:
+                  'The stars ${hasCamp(trek) ? 'over the camp' : 'from up there'}, and how dark the moon leaves it',
+              onTap: () => context.push(Routes.sky(trek.id)),
+            ),
             if (trek.signal.isNotEmpty)
               TrailRow(
                 icon: Icons.signal_cellular_alt_rounded,

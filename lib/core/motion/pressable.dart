@@ -97,7 +97,8 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
             ),
             child: AnimatedBuilder(
               animation: _press,
-              builder: (_, child) => Transform.scale(scale: 1 - widget.depth * _press.value, child: child),
+              builder: (_, child) =>
+                  Transform.scale(scale: 1 - widget.depth * _press.value, child: child),
               child: widget.child,
             ),
           ),

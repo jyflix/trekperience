@@ -26,39 +26,18 @@ abstract final class Type {
     height: height,
     letterSpacing: tracking,
     leadingDistribution: TextLeadingDistribution.even,
-    fontVariations: [
-      FontVariation('wght', weight),
-      FontVariation('wdth', width),
-    ],
+    fontVariations: [FontVariation('wght', weight), FontVariation('wdth', width)],
     fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
   );
 
   /// Arrival moments only: one per screen at most.
-  static final hero = _style(
-    40,
-    weight: 720,
-    width: 116,
-    height: 1.02,
-    tracking: -.8,
-  );
+  static final hero = _style(40, weight: 720, width: 116, height: 1.02, tracking: -.8);
 
   /// Screen titles.
-  static final display = _style(
-    30,
-    weight: 700,
-    width: 112,
-    height: 1.06,
-    tracking: -.5,
-  );
+  static final display = _style(30, weight: 700, width: 112, height: 1.06, tracking: -.5);
 
   /// Section and card titles.
-  static final title = _style(
-    21,
-    weight: 660,
-    width: 106,
-    height: 1.15,
-    tracking: -.2,
-  );
+  static final title = _style(21, weight: 660, width: 106, height: 1.15, tracking: -.2);
 
   static final heading = _style(17, weight: 640, width: 102, height: 1.25);
   static final body = _style(16, weight: 420, height: 1.42);
@@ -71,18 +50,8 @@ abstract final class Type {
   static final caption = _style(12, weight: 560, height: 1.2, tracking: .1);
 
   /// Numbers people look at first: altitude, distance, price.
-  static TextStyle figure(
-    double size, {
-    double weight = 640,
-    double width = 78,
-  }) => _style(
-    size,
-    weight: weight,
-    width: width,
-    height: 1,
-    tracking: -size * .008,
-    tabular: true,
-  );
+  static TextStyle figure(double size, {double weight = 640, double width = 78}) =>
+      _style(size, weight: weight, width: width, height: 1, tracking: -size * .008, tabular: true);
 
   /// Place names in Devanagari, as on a milestone.
   static TextStyle hindi(double size, {double weight = 560}) => TextStyle(
@@ -116,24 +85,15 @@ abstract final class Type {
 extension Inked on TextStyle {
   /// `Type.title.ink(context)` paints text in the primary ink.
   TextStyle ink(BuildContext context) => copyWith(color: context.palette.ink);
-  TextStyle soft(BuildContext context) =>
-      copyWith(color: context.palette.inkSoft);
-  TextStyle faint(BuildContext context) =>
-      copyWith(color: context.palette.inkFaint);
+  TextStyle soft(BuildContext context) => copyWith(color: context.palette.inkSoft);
+  TextStyle faint(BuildContext context) => copyWith(color: context.palette.inkFaint);
   TextStyle tint(Color color) => copyWith(color: color);
 
   /// Moves along the variable axes.
   TextStyle vary({double? weight, double? width}) {
-    final now = {
-      for (final v in fontVariations ?? const <FontVariation>[])
-        v.axis: v.value,
-    };
+    final now = {for (final v in fontVariations ?? const <FontVariation>[]) v.axis: v.value};
     if (weight != null) now['wght'] = weight;
     if (width != null) now['wdth'] = width;
-    return copyWith(
-      fontVariations: [
-        for (final e in now.entries) FontVariation(e.key, e.value),
-      ],
-    );
+    return copyWith(fontVariations: [for (final e in now.entries) FontVariation(e.key, e.value)]);
   }
 }

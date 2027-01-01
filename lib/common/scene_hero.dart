@@ -59,8 +59,14 @@ class SceneHero extends StatelessWidget {
     final cardSize = (pushing ? from : to).size ?? const Size(220, 200);
     // Built once at each end's real size and then only scaled, so no frame of
     // the flight has to lay out new mountains.
-    final wide = SizedBox.fromSize(size: page, child: Diorama(scene: scene));
-    final small = SizedBox.fromSize(size: cardSize, child: Diorama(scene: scene));
+    final wide = SizedBox.fromSize(
+      size: page,
+      child: Diorama(scene: scene),
+    );
+    final small = SizedBox.fromSize(
+      size: cardSize,
+      child: Diorama(scene: scene),
+    );
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {

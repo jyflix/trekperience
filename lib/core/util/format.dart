@@ -16,23 +16,27 @@ abstract final class Format {
     return inr(v);
   }
 
-  static String _short(num v) => v >= 100 || v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  static String _short(num v) =>
+      v >= 100 || v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
   static String count(num v) => _number.format(v);
 
   static const metresToFeet = 3.28084;
 
-  static num altitudeValue(num metres, {required bool feet}) => feet ? (metres * metresToFeet / 10).round() * 10 : metres.round();
+  static num altitudeValue(num metres, {required bool feet}) =>
+      feet ? (metres * metresToFeet / 10).round() * 10 : metres.round();
 
   /// 3,810 m or 12,500 ft
   static String altitude(num metres, {bool feet = false}) =>
       '${count(altitudeValue(metres, feet: feet))} ${feet ? 'ft' : 'm'}';
 
-  static String km(num v) => '${v == v.roundToDouble() || v >= 100 ? v.round() : v.toStringAsFixed(1)} km';
+  static String km(num v) =>
+      '${v == v.roundToDouble() || v >= 100 ? v.round() : v.toStringAsFixed(1)} km';
 
   static String days(int n) => n == 1 ? '1 day' : '$n days';
 
-  static String plural(int n, String one, [String? many]) => '${count(n)} ${n == 1 ? one : many ?? '${one}s'}';
+  static String plural(int n, String one, [String? many]) =>
+      '${count(n)} ${n == 1 ? one : many ?? '${one}s'}';
 
   /// Sat, 9 Jan
   static String day(DateTime d) => DateFormat('EEE, d MMM').format(d);
@@ -42,7 +46,9 @@ abstract final class Format {
 
   /// 9-14 Jan, or 28 Jan - 2 Feb
   static String range(DateTime a, DateTime b) => a.month == b.month && a.year == b.year
-      ? (a.day == b.day ? DateFormat('d MMM').format(a) : '${a.day}–${DateFormat('d MMM').format(b)}')
+      ? (a.day == b.day
+            ? DateFormat('d MMM').format(a)
+            : '${a.day}–${DateFormat('d MMM').format(b)}')
       : '${DateFormat('d MMM').format(a)} – ${DateFormat('d MMM').format(b)}';
 
   /// 6:30 am
@@ -84,7 +90,10 @@ abstract final class Format {
     if (months.length == 12) return 'All year';
     // Walk the year as a circle so Dec-Apr reads as one run.
     final set = months.toSet();
-    final starts = [for (final m in months) if (!set.contains(m == 1 ? 12 : m - 1)) m]..sort();
+    final starts = [
+      for (final m in months)
+        if (!set.contains(m == 1 ? 12 : m - 1)) m,
+    ]..sort();
     return [
       for (final s in starts)
         () {

@@ -77,9 +77,7 @@ class StoneRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final people = [
-      for (final id in demoAccounts) ?ref.watch(userByIdProvider(id)),
-    ];
+    final people = [for (final id in demoAccounts) ?ref.watch(userByIdProvider(id))];
     return LayoutBuilder(
       builder: (context, box) {
         const gap = 9.0;
@@ -94,7 +92,12 @@ class StoneRow extends ConsumerWidget {
                 child: Ascend(
                   order: i,
                   rise: 40,
-                  child: _Person(user: user, width: w, here: user.id == selected, onTap: () => onPick(user)),
+                  child: _Person(
+                    user: user,
+                    width: w,
+                    here: user.id == selected,
+                    onTap: () => onPick(user),
+                  ),
                 ),
               ),
             ],

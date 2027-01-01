@@ -91,9 +91,12 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
             SizedBox(
               height: view + 30,
               width: size.width,
-              child: TiltBuilder(builder: (_, tilt) => Diorama(scene: role.scene, shift: tilt)),
+              child: TiltBuilder(
+                builder: (_, tilt) => Diorama(scene: role.scene, shift: tilt),
+              ),
             ),
-            if (_painted) Positioned(top: 0, left: 0, right: 0, child: PrayerFlags(height: size.height * .2)),
+            if (_painted)
+              Positioned(top: 0, left: 0, right: 0, child: PrayerFlags(height: size.height * .2)),
             Column(
               children: [
                 SizedBox(
@@ -225,7 +228,10 @@ class _Opened extends StatelessWidget {
               ),
             ),
           ),
-          Ascend(order: 6, child: SunButton(label: 'Start', onPressed: onStart)),
+          Ascend(
+            order: 6,
+            child: SunButton(label: 'Start', onPressed: onStart),
+          ),
         ],
       ),
     );

@@ -102,7 +102,10 @@ class _Controls extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(r.label.split(' ').last, style: Type.caption.copyWith(color: StonePaint.ink)),
+                    Text(
+                      r.label.split(' ').last,
+                      style: Type.caption.copyWith(color: StonePaint.ink),
+                    ),
                     Text('${r.index + 1}', style: Type.figure(24).copyWith(color: StonePaint.ink)),
                   ],
                 ),
@@ -131,7 +134,10 @@ class _Controls extends StatelessWidget {
               cap: Role.member.cap,
               unpainted: true,
               width: 104,
-              child: Text('5,000', style: Type.figure(28).copyWith(color: context.palette.inkFaint)),
+              child: Text(
+                '5,000',
+                style: Type.figure(28).copyWith(color: context.palette.inkFaint),
+              ),
             ),
           ],
         ),
@@ -139,16 +145,25 @@ class _Controls extends StatelessWidget {
         Row(
           children: [
             for (final r in Role.values) ...[
-              Avatar(initials: ['IR', 'AD', 'SD', 'MN', 'KM'][r.index], role: r, size: 30.0 + r.index * 4),
+              Avatar(
+                initials: ['IR', 'AD', 'SD', 'MN', 'KM'][r.index],
+                role: r,
+                size: 30.0 + r.index * 4,
+              ),
               const SizedBox(width: 10),
             ],
-            AvatarStack(people: [for (var i = 0; i < 9; i++) (initials: 'A$i', role: Role.values[i % 3 + 1])]),
+            AvatarStack(
+              people: [for (var i = 0; i < 9; i++) (initials: 'A$i', role: Role.values[i % 3 + 1])],
+            ),
           ],
         ),
         const SizedBox(height: 18),
         Row(
           children: [
-            for (var i = 1; i <= 4; i++) ...[Peaks(level: i, height: 20), const SizedBox(width: 22)],
+            for (var i = 1; i <= 4; i++) ...[
+              Peaks(level: i, height: 20),
+              const SizedBox(width: 22),
+            ],
           ],
         ),
         const SizedBox(height: 18),
@@ -163,7 +178,12 @@ class _Controls extends StatelessWidget {
             QuietButton(label: 'Pack', icon: Icons.backpack_outlined, onPressed: () {}),
             QuietButton(label: 'Cancel', danger: true, onPressed: () {}),
             RoundAction(icon: Icons.favorite_border_rounded, label: 'Save', onPressed: () {}),
-            RoundAction(icon: Icons.notifications_none_rounded, label: 'Notices', badge: 3, onPressed: () {}),
+            RoundAction(
+              icon: Icons.notifications_none_rounded,
+              label: 'Notices',
+              badge: 3,
+              onPressed: () {},
+            ),
             PickChip(label: 'Easy', picked: true, onTap: () {}),
             PickChip(label: 'Himalaya', picked: false, icon: Icons.terrain_rounded, onTap: () {}),
           ],
@@ -182,13 +202,27 @@ class _Controls extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        Segments<int>(options: const {0: 'List', 1: 'Map', 2: 'Season'}, value: 1, onChanged: (_) {}),
+        Segments<int>(
+          options: const {0: 'List', 1: 'Map', 2: 'Season'},
+          value: 1,
+          onChanged: (_) {},
+        ),
         const SizedBox(height: 14),
-        const Entry(label: 'Mobile number', prefix: '+91  ', hint: '98765 43210', help: 'We only use it for your trip.'),
+        const Entry(
+          label: 'Mobile number',
+          prefix: '+91  ',
+          hint: '98765 43210',
+          help: 'We only use it for your trip.',
+        ),
         const SizedBox(height: 14),
         RowGroup(
           children: [
-            TrailRow(icon: Icons.medical_information_outlined, title: 'Health note', detail: 'Blood group B+, no medicines', onTap: () {}),
+            TrailRow(
+              icon: Icons.medical_information_outlined,
+              title: 'Health note',
+              detail: 'Blood group B+, no medicines',
+              onTap: () {},
+            ),
             TrailRow(
               leading: const Avatar(initials: 'SD', role: Role.leader),
               title: 'Stanzin Dolma',
@@ -215,13 +249,21 @@ class _Charts extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: 420, child: IndiaMap(pins: _pins, selected: 'Goechala', interactive: false)),
+        SizedBox(
+          height: 420,
+          child: IndiaMap(pins: _pins, selected: 'Goechala', interactive: false),
+        ),
         Row(
           children: [
             SizedBox(
               width: 96,
               height: 112,
-              child: IndiaMap(pins: _pins.sublist(0, 1), lit: const {'ut'}, interactive: false, padding: const EdgeInsets.all(4)),
+              child: IndiaMap(
+                pins: _pins.sublist(0, 1),
+                lit: const {'ut'},
+                interactive: false,
+                padding: const EdgeInsets.all(4),
+              ),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -248,16 +290,29 @@ class _Charts extends StatelessWidget {
         const SizedBox(height: 18),
         RankedBars(
           rows: [
-            for (final (n, v) in [('Kedarkantha', 42.0), ('Kashmir Great Lakes', 31.0), ('Hampta Pass', 18.0)])
+            for (final (n, v) in [
+              ('Kedarkantha', 42.0),
+              ('Kashmir Great Lakes', 31.0),
+              ('Hampta Pass', 18.0),
+            ])
               (label: n, value: v, display: '${v.round()}'),
           ],
         ),
         const SizedBox(height: 18),
         Row(
           children: [
-            RingGauge(value: .72, size: 110, child: Text('72%', style: Type.figure(26).ink(context))),
+            RingGauge(
+              value: .72,
+              size: 110,
+              child: Text('72%', style: Type.figure(26).ink(context)),
+            ),
             const SizedBox(width: 20),
-            Expanded(child: SizedBox(height: 60, child: Sparkline(values: const [3, 5, 4, 8, 7, 11, 9, 14]))),
+            Expanded(
+              child: SizedBox(
+                height: 60,
+                child: Sparkline(values: const [3, 5, 4, 8, 7, 11, 9, 14]),
+              ),
+            ),
           ],
         ),
       ],

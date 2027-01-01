@@ -92,7 +92,9 @@ class _RollingNumberState extends AnimatedWidgetBaseState<RollingNumber> {
     cell.dispose();
 
     final unit = math.pow(10, widget.decimals).toDouble();
-    final shown = Motion.reduced(context) ? widget.value.toDouble() : (_tween?.evaluate(animation) ?? widget.value.toDouble());
+    final shown = Motion.reduced(context)
+        ? widget.value.toDouble()
+        : (_tween?.evaluate(animation) ?? widget.value.toDouble());
     final scaled = shown.abs() * unit;
     final target = widget.value.abs() * unit;
     final places = math.max(
@@ -109,8 +111,15 @@ class _RollingNumberState extends AnimatedWidgetBaseState<RollingNumber> {
         child: ClipRect(
           child: Stack(
             children: [
-              Positioned(top: -h * t, child: Text('$low', style: style)),
-              if (t > 0) Positioned(top: h * (1 - t), child: Text('$high', style: style)),
+              Positioned(
+                top: -h * t,
+                child: Text('$low', style: style),
+              ),
+              if (t > 0)
+                Positioned(
+                  top: h * (1 - t),
+                  child: Text('$high', style: style),
+                ),
             ],
           ),
         ),
@@ -177,7 +186,8 @@ class _BottomBaseline extends SingleChildRenderObjectWidget {
   RenderObject createRenderObject(BuildContext context) => _RenderBottomBaseline(baseline);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderBottomBaseline render) => render.baseline = baseline;
+  void updateRenderObject(BuildContext context, _RenderBottomBaseline render) =>
+      render.baseline = baseline;
 }
 
 class _RenderBottomBaseline extends RenderProxyBox {
@@ -194,5 +204,6 @@ class _RenderBottomBaseline extends RenderProxyBox {
   double? computeDistanceToActualBaseline(TextBaseline baseline) => _baseline;
 
   @override
-  double? computeDryBaseline(covariant BoxConstraints constraints, TextBaseline baseline) => _baseline;
+  double? computeDryBaseline(covariant BoxConstraints constraints, TextBaseline baseline) =>
+      _baseline;
 }

@@ -28,42 +28,22 @@ abstract final class Tabs {
     Icons.explore_outlined,
     Icons.explore_rounded,
   );
-  static const learn = TabSpec(
-    Routes.learn,
-    'Learn',
-    Icons.school_outlined,
-    Icons.school_rounded,
-  );
-  static const trail = TabSpec(
-    Routes.trail,
-    'Trail',
-    Icons.hiking_outlined,
-    Icons.hiking_rounded,
-  );
+  static const learn = TabSpec(Routes.learn, 'Learn', Icons.school_outlined, Icons.school_rounded);
+  static const trail = TabSpec(Routes.trail, 'Trail', Icons.hiking_outlined, Icons.hiking_rounded);
   static const campfire = TabSpec(
     Routes.campfire,
     'Campfire',
     Icons.local_fire_department_outlined,
     Icons.local_fire_department_rounded,
   );
-  static const you = TabSpec(
-    Routes.you,
-    'You',
-    Icons.person_outline_rounded,
-    Icons.person_rounded,
-  );
+  static const you = TabSpec(Routes.you, 'You', Icons.person_outline_rounded, Icons.person_rounded);
   static const roster = TabSpec(
     Routes.roster,
     'Roster',
     Icons.groups_outlined,
     Icons.groups_rounded,
   );
-  static const field = TabSpec(
-    Routes.field,
-    'Field',
-    Icons.flag_outlined,
-    Icons.flag_rounded,
-  );
+  static const field = TabSpec(Routes.field, 'Field', Icons.flag_outlined, Icons.flag_rounded);
   static const incidents = TabSpec(
     Routes.incidents,
     'Incidents',

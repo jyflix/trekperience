@@ -1,0 +1,138 @@
+import '../json.dart';
+
+/// Who is holding the phone.
+class Session {
+  const Session({this.userId, this.sawWelcome = false});
+
+  final String? userId;
+
+  /// Whether the welcome story has been watched, so it plays only once.
+  final bool sawWelcome;
+
+  bool get isSignedIn => userId != null;
+
+  Json toJson() => {'userId': userId, 'sawWelcome': sawWelcome};
+
+  factory Session.fromJson(Json j) =>
+      Session(userId: j.textOrNull('userId'), sawWelcome: j.flag('sawWelcome'));
+
+  @override
+  bool operator ==(Object other) =>
+      other is Session && other.userId == userId && other.sawWelcome == sawWelcome;
+
+  @override
+  int get hashCode => Object.hash(userId, sawWelcome);
+}
+
+/// Preferences of this phone. They stay put when someone else signs in.
+class AppSettings {
+  const AppSettings({
+    this.themeMode = 'system',
+    this.reduceMotion = false,
+    this.haptics = true,
+    this.feet = false,
+    this.liveWeather = true,
+    this.compareIds = const [],
+  });
+
+  /// The name of a Flutter `ThemeMode`: system, light or dark.
+  final String themeMode;
+  final bool reduceMotion;
+  final bool haptics;
+
+  /// Show altitudes in feet. Everything is stored in metres.
+  final bool feet;
+
+  /// Ask the internet for forecasts. Off means seasonal estimates only.
+  final bool liveWeather;
+
+  /// Treks picked for a side-by-side look, two at most.
+  final List<String> compareIds;
+
+  AppSettings copyWith({
+    String? themeMode,
+    bool? reduceMotion,
+    bool? haptics,
+    bool? feet,
+    bool? liveWeather,
+    List<String>? compareIds,
+  }) => AppSettings(
+    themeMode: themeMode ?? this.themeMode,
+    reduceMotion: reduceMotion ?? this.reduceMotion,
+    haptics: haptics ?? this.haptics,
+    feet: feet ?? this.feet,
+    liveWeather: liveWeather ?? this.liveWeather,
+    compareIds: compareIds ?? this.compareIds,
+  );
+
+  Json toJson() => {
+    'themeMode': themeMode,
+    'reduceMotion': reduceMotion,
+    'haptics': haptics,
+    'feet': feet,
+    'liveWeather': liveWeather,
+    'compareIds': compareIds,
+  };
+
+  factory AppSettings.fromJson(Json j) => AppSettings(
+    themeMode: switch (j['themeMode']) {
+      final String mode when const {'light', 'dark'}.contains(mode) => mode,
+      _ => 'system',
+    },
+    reduceMotion: j.flag('reduceMotion'),
+    haptics: j.flag('haptics', true),
+    feet: j.flag('feet'),
+    liveWeather: j.flag('liveWeather', true),
+    compareIds: j.texts('compareIds'),
+  );
+}
+
+/// Switches the admin holds for the whole platform.
+class AppFlags {
+  const AppFlags({
+    this.bookingOpen = true,
+    this.campfireOpen = true,
+    this.sosDrill = false,
+    this.newSignups = true,
+  });
+
+  final bool bookingOpen;
+  final bool campfireOpen;
+
+  /// Every SOS raised while this is on is marked as a drill.
+  final bool sosDrill;
+  final bool newSignups;
+
+  AppFlags copyWith({bool? bookingOpen, bool? campfireOpen, bool? sosDrill, bool? newSignups}) =>
+      AppFlags(
+        bookingOpen: bookingOpen ?? this.bookingOpen,
+        campfireOpen: campfireOpen ?? this.campfireOpen,
+        sosDrill: sosDrill ?? this.sosDrill,
+        newSignups: newSignups ?? this.newSignups,
+      );
+
+  Json toJson() => {
+    'bookingOpen': bookingOpen,
+    'campfireOpen': campfireOpen,
+    'sosDrill': sosDrill,
+    'newSignups': newSignups,
+  };
+
+  factory AppFlags.fromJson(Json j) => AppFlags(
+    bookingOpen: j.flag('bookingOpen', true),
+    campfireOpen: j.flag('campfireOpen', true),
+    sosDrill: j.flag('sosDrill'),
+    newSignups: j.flag('newSignups', true),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppFlags &&
+      other.bookingOpen == bookingOpen &&
+      other.campfireOpen == campfireOpen &&
+      other.sosDrill == sosDrill &&
+      other.newSignups == newSignups;
+
+  @override
+  int get hashCode => Object.hash(bookingOpen, campfireOpen, sosDrill, newSignups);
+}

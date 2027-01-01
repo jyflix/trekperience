@@ -35,10 +35,7 @@ class Ridge {
   bool _turf = false;
   bool _soft = false;
 
-  late final double top = skyline.fold<double>(
-    base,
-    (m, p) => math.min(m, p.dy),
-  );
+  late final double top = skyline.fold<double>(base, (m, p) => math.min(m, p.dy));
 
   /// Overscan on each side, so a ridge can slide with parallax.
   static const bleed = .18;
@@ -82,8 +79,7 @@ class Ridge {
           final t = 1 - (u - c).abs() / hw;
           if (t > 0) h = math.max(h, ph * math.pow(t, 1.18));
         }
-        final rough =
-            (n.layered(u * 15 + depth * 40, octaves: 5, gain: .55) - .5) * crag;
+        final rough = (n.layered(u * 15 + depth * 40, octaves: 5, gain: .55) - .5) * crag;
         final floor = .06 + n.at(u * 3) * .05;
         return math.max(h + rough * (.35 + h), floor + rough * .4);
       },
@@ -149,9 +145,7 @@ class Ridge {
       var h = .05 + n.layered(u * 5) * .15;
       for (final (l, r, th) in tables) {
         final d = u < l ? l - u : (u > r ? u - r : 0.0);
-        final top = d == 0
-            ? th * (1 + (n.layered(u * 9) - .5) * .07)
-            : th * steps(d);
+        final top = d == 0 ? th * (1 + (n.layered(u * 9) - .5) * .07) : th * steps(d);
         h = math.max(h, top + (n.layered(u * 42) - .5) * .012);
       }
       return h;
@@ -184,9 +178,7 @@ class Ridge {
           if (t > 0) h = math.max(h, ph * math.pow(t, .92));
         }
         final saw = (u * 26 + n.at(u * 6) * 2) % 1;
-        return math.max(h, .1) +
-            (saw - .5) * .045 +
-            (n.layered(u * 18) - .5) * .05;
+        return math.max(h, .1) + (saw - .5) * .045 + (n.layered(u * 18) - .5) * .05;
       },
       base,
       height,
@@ -198,12 +190,7 @@ class Ridge {
     return r;
   }
 
-  static List<Offset> _sample(
-    Size size,
-    num Function(double u) h,
-    double base,
-    double height,
-  ) => [
+  static List<Offset> _sample(Size size, num Function(double u) h, double base, double height) => [
     for (var i = 0; i <= _steps; i++)
       () {
         final u = lerp(-bleed, 1 + bleed, i / _steps);
@@ -220,8 +207,7 @@ class Ridge {
     for (var i = window; i < skyline.length - window; i++) {
       var isTop = true;
       for (var k = 1; k <= window && isTop; k++) {
-        if (skyline[i - k].dy < skyline[i].dy ||
-            skyline[i + k].dy <= skyline[i].dy) {
+        if (skyline[i - k].dy < skyline[i].dy || skyline[i + k].dy <= skyline[i].dy) {
           isTop = false;
         }
       }
@@ -231,9 +217,7 @@ class Ridge {
     for (var s = 0; s < summits.length; s++) {
       final at = summits[s];
       final from = s == 0 ? 0 : _lowest(summits[s - 1], at);
-      final to = s == summits.length - 1
-          ? skyline.length - 1
-          : _lowest(at, summits[s + 1]);
+      final to = s == summits.length - 1 ? skyline.length - 1 : _lowest(at, summits[s + 1]);
       final summit = skyline[at];
       final drop = base - summit.dy;
       final foot = base + size.height * .02;
@@ -246,35 +230,18 @@ class Ridge {
       final lean = n.range(-.10, .10) * spread;
       for (var b = 1; b <= bends; b++) {
         final t = b / bends;
-        final swing =
-            (b.isOdd ? 1 : -1) *
-            spread *
-            .13 *
-            zig *
-            n.range(.5, 1.2) *
-            (1 - t * .3);
+        final swing = (b.isOdd ? 1 : -1) * spread * .13 * zig * n.range(.5, 1.2) * (1 - t * .3);
         x = summit.dx + lean * t + swing + spread * .05 * t;
         spine.add(Offset(x, summit.dy + (foot - summit.dy) * t));
       }
 
       if (soft) {
         _addFold(_shadeRight, skyline.sublist(at, to + 1), foot, n);
-        _addFold(
-          _shadeLeft,
-          skyline.sublist(from, at + 1).reversed.toList(),
-          foot,
-          n,
-        );
+        _addFold(_shadeLeft, skyline.sublist(from, at + 1).reversed.toList(), foot, n);
         continue;
       }
       _addShade(_shadeRight, skyline.sublist(at, to + 1), spine, foot, n);
-      _addShade(
-        _shadeLeft,
-        skyline.sublist(from, at + 1).reversed.toList(),
-        spine,
-        foot,
-        n,
-      );
+      _addShade(_shadeLeft, skyline.sublist(from, at + 1).reversed.toList(), spine, foot, n);
 
       // Secondary ribs break up the big planes.
       {
@@ -329,13 +296,7 @@ class Ridge {
     return at;
   }
 
-  void _addShade(
-    Path into,
-    List<Offset> edge,
-    List<Offset> spine,
-    double foot,
-    Noise n,
-  ) {
+  void _addShade(Path into, List<Offset> edge, List<Offset> spine, double foot, Noise n) {
     into.moveTo(spine.first.dx, spine.first.dy);
     for (final p in edge.skip(1)) {
       into.lineTo(p.dx, p.dy);
@@ -359,11 +320,7 @@ class Ridge {
     final level = top + tall * lerp(.12, 1.02, amount);
     final lower = <Offset>[];
     var down = true;
-    for (
-      var x = skyline.last.dx;
-      x > skyline.first.dx;
-      x -= size.width * n.range(.009, .030)
-    ) {
+    for (var x = skyline.last.dx; x > skyline.first.dx; x -= size.width * n.range(.009, .030)) {
       // Snow hangs lower in the gullies, which is where the skyline dips, and
       // now and then a couloir carries it a long way down.
       final hang = (heightAt(x) - top) * .30;
@@ -402,27 +359,13 @@ class Ridge {
       }
       bands.addPolygon([...upper, ...under.reversed], true);
     }
-    _strata.addPath(
-      Path.combine(PathOperation.intersect, body, bands),
-      Offset.zero,
-    );
+    _strata.addPath(Path.combine(PathOperation.intersect, body, bands), Offset.zero);
   }
 
   // ------------------------------------------------------------------- paint
 
-  void paint(
-    Canvas canvas,
-    Light light,
-    Color rock, {
-    double fog = .7,
-    Color? cover,
-  }) {
-    final rect = Rect.fromLTRB(
-      skyline.first.dx,
-      top,
-      skyline.last.dx,
-      math.max(base, top + 1),
-    );
+  void paint(Canvas canvas, Light light, Color rock, {double fog = .7, Color? cover}) {
+    final rect = Rect.fromLTRB(skyline.first.dx, top, skyline.last.dx, math.max(base, top + 1));
     final hazeAtFoot = Color.lerp(light.lit(rock, depth), light.haze, fog)!;
     Paint fill(Color c, [double alpha = 1]) => Paint()
       ..shader = Gradient.linear(rect.topCenter, rect.bottomCenter, [
@@ -443,10 +386,7 @@ class Ridge {
     canvas.drawPath(_ribs, fill(shade, .38));
 
     if (_hasStrata) {
-      canvas.drawPath(
-        _strata,
-        fill(light.shaded(rock, depth), cover == null ? .34 : .55),
-      );
+      canvas.drawPath(_strata, fill(light.shaded(rock, depth), cover == null ? .34 : .55));
     }
 
     final snow = _snow;

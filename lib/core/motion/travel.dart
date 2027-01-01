@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSliverRefreshControl, RefreshIndicatorMode;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSliverRefreshControl, RefreshIndicatorMode;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -169,7 +170,10 @@ class _SunrisePainter extends CustomPainter {
       final p = Path()..moveTo(0, h);
       for (var k = 0; k <= 40; k++) {
         final u = k / 40;
-        final y = math.sin(u * 9 + i * 2.2) * 5 + math.sin(u * 23 + i) * 2.4 + math.sin(u * math.pi) * (10 - i * 3);
+        final y =
+            math.sin(u * 9 + i * 2.2) * 5 +
+            math.sin(u * 23 + i) * 2.4 +
+            math.sin(u * math.pi) * (10 - i * 3);
         p.lineTo(u * w, h - 11 + i * 6 - y * (.5 + t * .5));
       }
       canvas.drawPath(
@@ -198,7 +202,8 @@ class TrailLoader extends StatefulWidget {
 }
 
 class _TrailLoaderState extends State<TrailLoader> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat();
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
+    ..repeat();
 
   @override
   void dispose() {
@@ -244,8 +249,17 @@ class _PrintsPainter extends CustomPainter {
         ..scale(.8 + .2 * clamp01(age * 5));
       final ink = Paint()..color = color.withValues(alpha: a * .85);
       canvas
-        ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4.2, -9.5, 8.4, 11), const Radius.circular(4.2)), ink)
-        ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-3.2, 3, 6.4, 6), const Radius.circular(3)), ink)
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-4.2, -9.5, 8.4, 11),
+            const Radius.circular(4.2),
+          ),
+          ink,
+        )
+        ..drawRRect(
+          RRect.fromRectAndRadius(const Rect.fromLTWH(-3.2, 3, 6.4, 6), const Radius.circular(3)),
+          ink,
+        )
         ..restore();
     }
   }

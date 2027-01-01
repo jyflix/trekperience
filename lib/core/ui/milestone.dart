@@ -125,7 +125,9 @@ class _RoadStoneState extends State<RoadStone> with SingleTickerProviderStateMix
                   padding: EdgeInsets.symmetric(horizontal: w * .1, vertical: h * .03),
                   child: widget.child == null
                       ? null
-                      : Center(child: FittedBox(fit: BoxFit.scaleDown, child: widget.child)),
+                      : Center(
+                          child: FittedBox(fit: BoxFit.scaleDown, child: widget.child),
+                        ),
                 ),
               ),
             ],
@@ -172,7 +174,11 @@ class _StonePainter extends CustomPainter {
       );
     }
     // The side of the slab, seen a little from the left.
-    final body = Color.lerp(wasBare ? _rock : StonePaint.white, bare ? _rock : StonePaint.white, t)!;
+    final body = Color.lerp(
+      wasBare ? _rock : StonePaint.white,
+      bare ? _rock : StonePaint.white,
+      t,
+    )!;
     canvas.drawPath(
       shape.shift(Offset(w * .038, -w * .006)),
       Paint()..color = Color.lerp(body, const Color(0xFF1E2C36), .46)!,
@@ -305,19 +311,18 @@ class _StonePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StonePainter o) =>
-      o.old != old || o.cap != cap || o.bare != bare || o.night != night || o.capShare != capShare || o.wasBare != wasBare;
+      o.old != old ||
+      o.cap != cap ||
+      o.bare != bare ||
+      o.night != night ||
+      o.capShare != capShare ||
+      o.wasBare != wasBare;
 }
 
 /// A person. The band across the top is the cap of their milestone, so a role
 /// can be read at a glance without a label.
 class Avatar extends StatelessWidget {
-  const Avatar({
-    required this.initials,
-    required this.role,
-    this.size = 44,
-    this.name,
-    super.key,
-  });
+  const Avatar({required this.initials, required this.role, this.size = 44, this.name, super.key});
 
   final String initials;
   final Role role;
@@ -334,10 +339,8 @@ class Avatar extends StatelessWidget {
     child: TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: role.cap),
       duration: Motion.settle,
-      builder: (context, cap, child) => CustomPaint(
-        painter: _AvatarPainter(cap ?? role.cap, context.palette),
-        child: child,
-      ),
+      builder: (context, cap, child) =>
+          CustomPaint(painter: _AvatarPainter(cap ?? role.cap, context.palette), child: child),
       child: SizedBox.square(
         dimension: size,
         child: Padding(
@@ -346,7 +349,11 @@ class Avatar extends StatelessWidget {
             child: Text(
               initials,
               textScaler: TextScaler.noScaling,
-              style: Type.figure(size * .38, weight: 660, width: 92).copyWith(color: context.palette.ink),
+              style: Type.figure(
+                size * .38,
+                weight: 660,
+                width: 92,
+              ).copyWith(color: context.palette.ink),
             ),
           ),
         ),
@@ -412,7 +419,10 @@ class AvatarStack extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             for (final (i, p) in shown.indexed)
-              Positioned(left: i * step, child: ring(Avatar(initials: p.initials, role: p.role, size: size))),
+              Positioned(
+                left: i * step,
+                child: ring(Avatar(initials: p.initials, role: p.role, size: size)),
+              ),
             if (rest > 0)
               Positioned(
                 left: shown.length * step,
@@ -439,7 +449,14 @@ class AvatarStack extends StatelessWidget {
 
 /// Difficulty as the hill ahead: one small peak to four.
 class Peaks extends StatelessWidget {
-  const Peaks({required this.level, this.of = 4, this.height = 15, this.label, this.color, super.key});
+  const Peaks({
+    required this.level,
+    this.of = 4,
+    this.height = 15,
+    this.label,
+    this.color,
+    super.key,
+  });
 
   /// From 1 to [of].
   final int level;
@@ -606,5 +623,6 @@ class _MonthPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MonthPainter old) => old.t != t || old.good != good || old.shut != shut || old.c != c;
+  bool shouldRepaint(_MonthPainter old) =>
+      old.t != t || old.good != good || old.shut != shut || old.c != c;
 }

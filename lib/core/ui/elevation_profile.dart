@@ -175,10 +175,8 @@ class _ProfilePainter extends CustomPainter {
     final plot = size.height - foot - head;
     final wide = size.width - padX * 2;
 
-    Offset spot(double k, double alt) => Offset(
-      padX + k / km * wide,
-      head + plot * (1 - (alt - lo) / span * .94 - .02),
-    );
+    Offset spot(double k, double alt) =>
+        Offset(padX + k / km * wide, head + plot * (1 - (alt - lo) / span * .94 - .02));
 
     final line = _smooth([for (final p in points) spot(p.km, p.altitudeM)]);
     final metrics = line.computeMetrics().first;
@@ -207,7 +205,10 @@ class _ProfilePainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [c.ink.withValues(alpha: c.night ? .26 : .15), c.ink.withValues(alpha: .03)],
+          colors: [
+            c.ink.withValues(alpha: c.night ? .26 : .15),
+            c.ink.withValues(alpha: .03),
+          ],
         ).createShader(Rect.fromLTRB(0, head, size.width, base)),
     );
 
@@ -238,7 +239,15 @@ class _ProfilePainter extends CustomPainter {
       );
       final from = names ? points.first.name : null, to = names ? points.last.name : null;
       final half = size.width * .48;
-      _label(canvas, from ?? '0', Offset(padX, base + 5), c.inkSoft, size.width, anchor: 0, maxWidth: half);
+      _label(
+        canvas,
+        from ?? '0',
+        Offset(padX, base + 5),
+        c.inkSoft,
+        size.width,
+        anchor: 0,
+        maxWidth: half,
+      );
       _label(
         canvas,
         '${to == null ? '' : '$to, '}${_trim(routeKm)} km',
@@ -258,7 +267,8 @@ class _ProfilePainter extends CustomPainter {
       void name(String text, Offset at, double anchor) {
         final w = math.min(108.0, _measure(text));
         final box = Rect.fromLTWH(at.dx - w * anchor, at.dy, w, 16);
-        if (box.left < 0 || box.right > size.width || taken.any((r) => r.inflate(5).overlaps(box))) return;
+        if (box.left < 0 || box.right > size.width || taken.any((r) => r.inflate(5).overlaps(box)))
+          return;
         taken.add(box);
         _label(canvas, text, at, c.inkSoft, size.width, anchor: anchor, maxWidth: 108);
       }
@@ -279,7 +289,8 @@ class _ProfilePainter extends CustomPainter {
           ..drawCircle(s, 4.5, Paint()..color = c.surface)
           ..drawCircle(s, 3, Paint()..color = c.ink);
         if (i == 0 || i == points.length - 1 || identical(p, top) || p == top) continue;
-        final rises = p.altitudeM >= points[i - 1].altitudeM, falls = points[i + 1].altitudeM <= p.altitudeM;
+        final rises = p.altitudeM >= points[i - 1].altitudeM,
+            falls = points[i + 1].altitudeM <= p.altitudeM;
         if (rises && falls) {
           name(p.name!, s.translate(0, -23), .5);
         } else if (rises) {
@@ -315,10 +326,14 @@ class _ProfilePainter extends CustomPainter {
         ..drawCircle(at, 8, Paint()..color = c.surface)
         ..drawCircle(at, 6, Paint()..color = c.sun)
         ..drawCircle(at, 6, pen..color = c.ink);
-      final near = points.fold(points.first, (a, b) => (a.km - k).abs() <= (b.km - k).abs() ? a : b);
+      final near = points.fold(
+        points.first,
+        (a, b) => (a.km - k).abs() <= (b.km - k).abs() ? a : b,
+      );
       final alt = _altitudeAt(k);
       final close = (near.km - k).abs() < routeKm * .03 && near.name != null;
-      final text = '${close ? '${near.name}  ' : ''}${Format.altitude(alt, feet: feet)}  ${_trim(k)} km';
+      final text =
+          '${close ? '${near.name}  ' : ''}${Format.altitude(alt, feet: feet)}  ${_trim(k)} km';
       _pill(canvas, text, Offset(at.dx, 2), size.width);
     }
   }
@@ -354,7 +369,9 @@ class _ProfilePainter extends CustomPainter {
       }
       return path;
     }
-    final slope = [for (var i = 0; i < p.length - 1; i++) (p[i + 1].dy - p[i].dy) / (p[i + 1].dx - p[i].dx)];
+    final slope = [
+      for (var i = 0; i < p.length - 1; i++) (p[i + 1].dy - p[i].dy) / (p[i + 1].dx - p[i].dx),
+    ];
     final m = <double>[slope.first];
     for (var i = 1; i < p.length - 1; i++) {
       m.add(slope[i - 1] * slope[i] <= 0 ? 0 : 2 / (1 / slope[i - 1] + 1 / slope[i]));
@@ -415,7 +432,10 @@ class _ProfilePainter extends CustomPainter {
     double maxWidth = double.infinity,
   }) {
     final p = TextPainter(
-      text: TextSpan(text: s, style: (strong ? Type.smallStrong : Type.caption).copyWith(color: color)),
+      text: TextSpan(
+        text: s,
+        style: (strong ? Type.smallStrong : Type.caption).copyWith(color: color),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,
@@ -423,13 +443,19 @@ class _ProfilePainter extends CustomPainter {
     )..layout(maxWidth: maxWidth);
     final w = p.width;
     p
-      ..paint(canvas, Offset((at.dx - w * anchor).clamp(0.0, math.max<double>(0, limit - w)), at.dy))
+      ..paint(
+        canvas,
+        Offset((at.dx - w * anchor).clamp(0.0, math.max<double>(0, limit - w)), at.dy),
+      )
       ..dispose();
   }
 
   void _pill(Canvas canvas, String s, Offset topCenter, double limit) {
     final p = TextPainter(
-      text: TextSpan(text: s, style: Type.smallStrong.copyWith(color: c.surface)),
+      text: TextSpan(
+        text: s,
+        style: Type.smallStrong.copyWith(color: c.surface),
+      ),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
       maxLines: 1,
@@ -445,9 +471,15 @@ class _ProfilePainter extends CustomPainter {
       ..dispose();
   }
 
-  static String _trim(double v) => v >= 100 || v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  static String _trim(double v) =>
+      v >= 100 || v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
   @override
   bool shouldRepaint(_ProfilePainter old) =>
-      old.t != t || old.scrub != scrub || old.c != c || old.feet != feet || old.points != points || old.other != other;
+      old.t != t ||
+      old.scrub != scrub ||
+      old.c != c ||
+      old.feet != feet ||
+      old.points != points ||
+      old.other != other;
 }

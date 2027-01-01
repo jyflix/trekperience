@@ -104,10 +104,18 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
                               trekId: trek.id,
                               scene: trek.scene,
                               card: this,
-                              child: Diorama(scene: trek.scene, alive: widget.alive, shift: widget.shift),
+                              child: Diorama(
+                                scene: trek.scene,
+                                alive: widget.alive,
+                                shift: widget.shift,
+                              ),
                             ),
                             if (widget.note case final note?)
-                              Positioned(left: 12, bottom: 11, child: Tag(note, tone: widget.noteTone)),
+                              Positioned(
+                                left: 12,
+                                bottom: 11,
+                                child: Tag(note, tone: widget.noteTone),
+                              ),
                           ],
                         ),
                       ),
@@ -135,7 +143,10 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Expanded(child: AltitudeFigure(trek.high.altitudeM, size: 25)),
-                                  Peaks(level: trek.difficulty.index + 1, label: trek.difficulty.label),
+                                  Peaks(
+                                    level: trek.difficulty.index + 1,
+                                    label: trek.difficulty.label,
+                                  ),
                                 ],
                               ),
                             ],
@@ -196,7 +207,13 @@ class AltitudeFigure extends ConsumerWidget {
 
 /// The heart. Beats once when something is saved.
 class SaveButton extends ConsumerWidget {
-  const SaveButton({required this.trekId, this.saved, this.size = 46, this.onScene = true, super.key});
+  const SaveButton({
+    required this.trekId,
+    this.saved,
+    this.size = 46,
+    this.onScene = true,
+    super.key,
+  });
 
   final String trekId;
   final bool? saved;
@@ -211,14 +228,16 @@ class SaveButton extends ConsumerWidget {
       tween: Tween(begin: on ? .7 : 1, end: 1),
       duration: Motion.settle,
       curve: Curves.elasticOut,
-      builder: (_, s, child) => Transform.scale(scale: Motion.reduced(context) ? 1 : s, child: child),
+      builder: (_, s, child) =>
+          Transform.scale(scale: Motion.reduced(context) ? 1 : s, child: child),
       child: RoundAction(
         icon: on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
         label: on ? 'Saved. Tap to remove' : 'Save for later',
         active: on,
         onScene: onScene,
         size: size,
-        onPressed: () => attemptDo(context, () => ref.read(savedTreksProvider.notifier).toggle(trekId)),
+        onPressed: () =>
+            attemptDo(context, () => ref.read(savedTreksProvider.notifier).toggle(trekId)),
       ),
     );
   }
@@ -302,7 +321,14 @@ class _TrekLineState extends ConsumerState<TrekLine> {
 /// Milestones along a road. They settle one at a time, grow as they arrive,
 /// and the country behind each arch slides as you pass it.
 class StoneRail extends StatefulWidget {
-  const StoneRail({required this.treks, this.width = 216, this.height, this.noteFor, this.canSave = true, super.key});
+  const StoneRail({
+    required this.treks,
+    this.width = 216,
+    this.height,
+    this.noteFor,
+    this.canSave = true,
+    super.key,
+  });
 
   final List<Trek> treks;
   final double width;
@@ -411,11 +437,13 @@ class _StonePhysics extends ScrollPhysics {
   final double step;
 
   @override
-  _StonePhysics applyTo(ScrollPhysics? ancestor) => _StonePhysics(step, parent: buildParent(ancestor));
+  _StonePhysics applyTo(ScrollPhysics? ancestor) =>
+      _StonePhysics(step, parent: buildParent(ancestor));
 
   @override
   Simulation? createBallisticSimulation(ScrollMetrics p, double velocity) {
-    if ((velocity <= 0 && p.pixels <= p.minScrollExtent) || (velocity >= 0 && p.pixels >= p.maxScrollExtent)) {
+    if ((velocity <= 0 && p.pixels <= p.minScrollExtent) ||
+        (velocity >= 0 && p.pixels >= p.maxScrollExtent)) {
       return super.createBallisticSimulation(p, velocity);
     }
     final coast = p.pixels + velocity * .16;
@@ -426,8 +454,10 @@ class _StonePhysics extends ScrollPhysics {
   }
 
   @override
-  SpringDescription get spring =>
-      SpringDescription.withDurationAndBounce(duration: const Duration(milliseconds: 420), bounce: .05);
+  SpringDescription get spring => SpringDescription.withDurationAndBounce(
+    duration: const Duration(milliseconds: 420),
+    bounce: .05,
+  );
 
   @override
   bool get allowImplicitScrolling => false;
@@ -446,7 +476,11 @@ class TrekFacts extends ConsumerWidget {
       spacing: 26,
       runSpacing: 14,
       children: [
-        Figure(value: '${trek.days}', unit: trek.days == 1 ? 'day' : 'days', label: trek.difficulty.label),
+        Figure(
+          value: '${trek.days}',
+          unit: trek.days == 1 ? 'day' : 'days',
+          label: trek.difficulty.label,
+        ),
         Figure(value: '${trek.distanceKm.round()}', unit: 'km', label: 'On foot'),
         Figure(
           value: Format.count(Format.altitudeValue(trek.high.altitudeM, feet: feet)),

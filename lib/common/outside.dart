@@ -45,7 +45,9 @@ abstract final class Outside {
   static Future<void> share(BuildContext context, String text, {String? subject}) async {
     final origin = _originOf(context);
     try {
-      await SharePlus.instance.share(ShareParams(text: text, subject: subject, sharePositionOrigin: origin));
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
+      );
     } on Object {
       if (context.mounted) showToast(context, 'Sharing is not available on this device.');
     }
@@ -66,7 +68,9 @@ abstract final class Outside {
       image.dispose();
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile.fromData(bytes!.buffer.asUint8List(), mimeType: 'image/png', name: '$name.png')],
+          files: [
+            XFile.fromData(bytes!.buffer.asUint8List(), mimeType: 'image/png', name: '$name.png'),
+          ],
           fileNameOverrides: ['$name.png'],
           text: text,
           sharePositionOrigin: origin,

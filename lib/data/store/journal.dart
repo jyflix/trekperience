@@ -1,0 +1,164 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/routes.dart';
+import '../../domain/domain.dart';
+import '../../domain/json.dart';
+import '../seed/seeder.dart';
+import 'guard.dart';
+import 'notices.dart';
+import 'persisted_notifier.dart';
+import 'treks.dart';
+import 'users.dart';
+import 'world.dart';
+
+/// Everyone's logs, newest trek first. Screens want [myLogsProvider].
+final journalProvider = NotifierProvider<JournalNotifier, List<TrekLog>>(JournalNotifier.new);
+
+/// The signed-in person's logs, newest trek first.
+final myLogsProvider = Provider<List<TrekLog>>((ref) {
+  final me = ref.watch(currentUserProvider);
+  return [
+    for (final log in ref.watch(journalProvider))
+      if (log.userId == me?.id) log,
+  ];
+});
+
+/// Stamps, milestones and totals of the signed-in person. An empty passport,
+/// with every milestone still to earn, when signed out.
+final passportProvider = Provider<Passport>(
+  (ref) => Passport.of(
+    ref.watch(currentUserProvider)?.id ?? '',
+    ref.watch(myLogsProvider),
+    ref.watch(treksProvider),
+  ),
+);
+
+class JournalNotifier extends PersistedList<TrekLog> with SeededState {
+  @override
+  String storeKey() => 'journal';
+
+  @override
+  List<TrekLog> pick(SeedWorld world) => world.logs;
+
+  @override
+  TrekLog readItem(Json json) => TrekLog.fromJson(json);
+
+  @override
+  Json writeItem(TrekLog item) => item.toJson();
+
+  /// Writes down a trek from memory. Whatever is left out comes from the trek
+  /// itself.
+  ///
+  /// It fills the passport but earns no XP: that is for treks the app was there
+  /// for, recorded live or walked with a batch.
+  TrekLog add({
+    required String trekId,
+    required DateTime startedAt,
+    Duration? duration,
+    double? distanceKm,
+    int? ascentM,
+    int? maxAltitudeM,
+    String notes = '',
+    List<String> photos = const [],
+    Set<String> spotted = const {},
+    bool finished = true,
+  }) {
+    guard.require(Permission.trackTreks);
+    final trek = peek(trekByIdProvider(trekId));
+    if (trek == null) {
+      throw const StoreRefusal(Refusal.notFound, 'That trek is gone.');
+    }
+    if (startedAt.isAfter(now)) {
+      throw const StoreRefusal(
+        Refusal.invalid,
+        'The journal is for treks you have already walked.',
+      );
+    }
+    final whole = _wholeTrek(trek, me.id, startedAt);
+    final log = whole.copyWith(
+      duration: duration,
+      distanceKm: distanceKm,
+      ascentM: ascentM,
+      maxAltitudeM: maxAltitudeM,
+      notes: notes.trim(),
+      photos: photos,
+      spotted: spotted,
+      finished: finished,
+    );
+    _insert(log);
+    return log;
+  }
+
+  /// Changes one of your own logs: notes, photos, what you spotted.
+  void update(String id, TrekLog Function(TrekLog log) edit) {
+    final log = _mine(id);
+    state = _sorted([for (final other in state) other.id == id ? edit(log) : other]);
+  }
+
+  /// The XP stays: it was for the walk, not for the note about it.
+  void remove(String id) {
+    _mine(id);
+    state = [
+      for (final log in state)
+        if (log.id != id) log,
+    ];
+  }
+
+  // For the store's own use, unchecked.
+
+  /// Saves a walk the app recorded, with XP.
+  void record(TrekLog log) {
+    _insert(log);
+    peek(usersProvider.notifier).award(log.userId, Xp.forLog(log));
+  }
+
+  /// Gives someone who walked with a batch their log, unless they recorded it
+  /// live themselves.
+  void stampFor(String userId, Batch batch) {
+    final trek = peek(trekByIdProvider(batch.trekId));
+    if (trek == null) return;
+    final isLogged = state.any(
+      (log) =>
+          log.userId == userId &&
+          log.trekId == batch.trekId &&
+          batch.dayNumberOn(log.startedAt) != null,
+    );
+    if (isLogged) return;
+    final log = _wholeTrek(trek, userId, batch.start.add(const Duration(hours: 7)));
+    record(log);
+    peek(noticesProvider.notifier).send(
+      to: userId,
+      kind: NoticeKind.community,
+      title: '${trek.name} is in your passport',
+      body: 'Stamped, with ${Xp.forLog(log)} XP. Add your notes and photos.',
+      route: Routes.journalEntry(log.id),
+    );
+  }
+
+  TrekLog _wholeTrek(Trek trek, String userId, DateTime startedAt) {
+    final hours = trek.itinerary.fold(0.0, (sum, day) => sum + day.hours);
+    return TrekLog(
+      id: ids.next('lg'),
+      userId: userId,
+      trekId: trek.id,
+      startedAt: startedAt,
+      duration: Duration(minutes: (hours * 60).round()),
+      distanceKm: trek.distanceKm,
+      ascentM: trek.ascentM,
+      maxAltitudeM: trek.high.altitudeM,
+    );
+  }
+
+  TrekLog _mine(String id) {
+    final me = guard.requireActive();
+    for (final log in state) {
+      if (log.id == id && log.userId == me.id) return log;
+    }
+    throw const StoreRefusal(Refusal.notFound, 'That entry is not in your journal.');
+  }
+
+  void _insert(TrekLog log) => state = _sorted([log, ...state]);
+
+  static List<TrekLog> _sorted(List<TrekLog> logs) =>
+      logs..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+}

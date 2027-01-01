@@ -101,7 +101,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   }) => GoRoute(
     path: path,
     parentNavigatorKey: root,
-    redirect: needs == null ? null : (_, _) => ref.read(guardProvider).can(needs) ? null : Routes.home,
+    redirect: needs == null
+        ? null
+        : (_, _) => ref.read(guardProvider).can(needs) ? null : Routes.home,
     pageBuilder: (context, state) {
       final child = build(state);
       return fog
@@ -145,7 +147,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (at == Routes.welcome || at == Routes.signIn) return Routes.home;
       // A tab that belongs to another role.
-      if (Tabs.all.any((t) => t.path == at) && !Tabs.of(ref.read(roleProvider)).any((t) => t.path == at)) {
+      if (Tabs.all.any((t) => t.path == at) &&
+          !Tabs.of(ref.read(roleProvider)).any((t) => t.path == at)) {
         return Routes.home;
       }
       return null;
@@ -160,8 +163,10 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       StatefulShellRoute(
         parentNavigatorKey: root,
-        pageBuilder: (context, state, shell) =>
-            FogPage(key: state.pageKey, child: RoleShell(shell: shell)),
+        pageBuilder: (context, state, shell) => FogPage(
+          key: state.pageKey,
+          child: RoleShell(shell: shell),
+        ),
         navigatorContainerBuilder: (context, shell, children) =>
             TabStage(index: shell.currentIndex, children: children),
         branches: [
@@ -170,7 +175,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: tab.path,
-                  pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: tabRoot(tab.path)),
+                  pageBuilder: (_, state) =>
+                      NoTransitionPage(key: state.pageKey, child: tabRoot(tab.path)),
                 ),
               ],
             ),
@@ -193,7 +199,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       page(Routes.trips, (_) => const TripsScreen()),
       page('/trips/:id', (s) => PassScreen(bookingId: id(s))),
-      page('/trips/:id/split', (s) => SplitScreen(bookingId: id(s)), needs: Permission.splitExpenses),
+      page(
+        '/trips/:id/split',
+        (s) => SplitScreen(bookingId: id(s)),
+        needs: Permission.splitExpenses,
+      ),
       page('/batch/:id/room', (s) => BatchRoomScreen(batchId: id(s))),
 
       page(Routes.sos, (_) => const SosScreen(), fog: true),
@@ -224,13 +234,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.credits, (_) => const CreditsScreen()),
 
       page(Routes.scan, (_) => const ScanScreen(), needs: Permission.checkInTrekkers, fog: true),
-      page('/leader/health/:id', (s) => HealthRoundScreen(batchId: id(s)), needs: Permission.logHealth),
+      page(
+        '/leader/health/:id',
+        (s) => HealthRoundScreen(batchId: id(s)),
+        needs: Permission.logHealth,
+      ),
       page(
         '/leader/headcount/:id',
         (s) => HeadcountScreen(batchId: id(s)),
         needs: Permission.checkInTrekkers,
       ),
-      page('/leader/briefing/:id', (s) => BriefingScreen(batchId: id(s)), needs: Permission.briefBatch),
+      page(
+        '/leader/briefing/:id',
+        (s) => BriefingScreen(batchId: id(s)),
+        needs: Permission.briefBatch,
+      ),
       page('/incident/:id', (s) => IncidentScreen(incidentId: id(s))),
 
       page(Routes.newBatch, (_) => const BatchEditorScreen(), needs: Permission.manageBatches),

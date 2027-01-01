@@ -27,8 +27,7 @@ abstract final class Landmarks {
     double sag = .2,
   }) {
     final span = (b - a).distance;
-    Offset on(double t) =>
-        Offset.lerp(a, b, t)! + Offset(0, math.sin(t * math.pi) * span * sag);
+    Offset on(double t) => Offset.lerp(a, b, t)! + Offset(0, math.sin(t * math.pi) * span * sag);
     final line = Path()..moveTo(a.dx, a.dy);
     for (var i = 1; i <= 20; i++) {
       final p = on(i / 20);
@@ -46,9 +45,7 @@ abstract final class Landmarks {
       final t = (i + .5) / count;
       final p = on(t);
       final q = on(t + .8 / count);
-      final gust =
-          math.sin(time * 2.6 + i * .9) * .5 +
-          math.sin(time * 4.1 + i * 1.7) * .25;
+      final gust = math.sin(time * 2.6 + i * .9) * .5 + math.sin(time * 4.1 + i * 1.7) * .25;
       final swing = Offset(flag * .34 * gust, flag * (.98 - .1 * gust.abs()));
       final path = Path()
         ..moveTo(p.dx, p.dy)
@@ -60,29 +57,16 @@ abstract final class Landmarks {
           q.dy + swing.dy,
         )
         ..lineTo(p.dx + swing.dx * .9, p.dy + swing.dy)
-        ..quadraticBezierTo(
-          p.dx + swing.dx * .15,
-          p.dy + swing.dy * .5,
-          p.dx,
-          p.dy,
-        );
+        ..quadraticBezierTo(p.dx + swing.dx * .15, p.dy + swing.dy * .5, p.dx, p.dy);
       final c = flagColors[i % flagColors.length];
       canvas.drawPath(
         path,
-        Paint()
-          ..color = Color.lerp(light.flat(c), light.lit(c), .5 + gust * .5)!,
+        Paint()..color = Color.lerp(light.flat(c), light.lit(c), .5 + gust * .5)!,
       );
     }
   }
 
-  static void tent(
-    Canvas canvas,
-    Light light,
-    Offset foot,
-    double w,
-    Color color,
-    double time,
-  ) {
+  static void tent(Canvas canvas, Light light, Offset foot, double w, Color color, double time) {
     final h = w * .58;
     final dome = Path()
       ..moveTo(foot.dx - w / 2, foot.dy)
@@ -115,11 +99,7 @@ abstract final class Landmarks {
           ]),
       );
     }
-    final lantern = Color.lerp(
-      light.lit(color),
-      const Color(0xFFFFB347),
-      light.night * .75,
-    )!;
+    final lantern = Color.lerp(light.lit(color), const Color(0xFFFFB347), light.night * .75)!;
     canvas.drawPath(dome, Paint()..color = lantern);
     final shade = Path()
       ..moveTo(foot.dx, foot.dy - h)
@@ -132,26 +112,13 @@ abstract final class Landmarks {
         foot.dy,
       )
       ..lineTo(foot.dx + w * .16, foot.dy)
-      ..quadraticBezierTo(
-        foot.dx + w * .13,
-        foot.dy - h * .6,
-        foot.dx,
-        foot.dy - h,
-      )
+      ..quadraticBezierTo(foot.dx + w * .13, foot.dy - h * .6, foot.dx, foot.dy - h)
       ..close();
-    canvas.drawPath(
-      shade,
-      Paint()..color = light.shaded(color).withValues(alpha: .55),
-    );
+    canvas.drawPath(shade, Paint()..color = light.shaded(color).withValues(alpha: .55));
     canvas.drawPath(
       Path()
         ..moveTo(foot.dx - w * .03, foot.dy - h * .72)
-        ..quadraticBezierTo(
-          foot.dx - w * .2,
-          foot.dy - h * .3,
-          foot.dx - w * .19,
-          foot.dy,
-        )
+        ..quadraticBezierTo(foot.dx - w * .2, foot.dy - h * .3, foot.dx - w * .19, foot.dy)
         ..lineTo(foot.dx + w * .09, foot.dy)
         ..quadraticBezierTo(
           foot.dx + w * .06,
@@ -159,8 +126,7 @@ abstract final class Landmarks {
           foot.dx - w * .03,
           foot.dy - h * .72,
         ),
-      Paint()
-        ..color = light.shaded(const Color(0xFF3A3F47)).withValues(alpha: .55),
+      Paint()..color = light.shaded(const Color(0xFF3A3F47)).withValues(alpha: .55),
     );
   }
 
@@ -228,40 +194,18 @@ abstract final class Landmarks {
     canvas.drawPath(
       Path()
         ..moveTo(px, tip)
-        ..quadraticBezierTo(
-          px + unit * 1.1,
-          tip + wave,
-          px + unit * 2.3,
-          tip + unit * .28 + wave,
-        )
+        ..quadraticBezierTo(px + unit * 1.1, tip + wave, px + unit * 2.3, tip + unit * .28 + wave)
         ..lineTo(px + unit * 1.5, tip + unit * .62)
         ..lineTo(px + unit * 2.2, tip + unit * 1.05 - wave)
-        ..quadraticBezierTo(
-          px + unit,
-          tip + unit * 1.1 - wave,
-          px,
-          tip + unit * 1.12,
-        )
+        ..quadraticBezierTo(px + unit, tip + unit * 1.1 - wave, px, tip + unit * 1.12)
         ..close(),
       Paint()..color = light.lit(const Color(0xFFF08A24), depth * .6),
     );
   }
 
   /// White, red-banded, stepped up a hillside.
-  static void monastery(
-    Canvas canvas,
-    Light light,
-    Offset foot,
-    double w,
-    double depth,
-  ) {
-    void block(
-      double dx,
-      double dy,
-      double bw,
-      double bh, {
-      bool gold = false,
-    }) {
+  static void monastery(Canvas canvas, Light light, Offset foot, double w, double depth) {
+    void block(double dx, double dy, double bw, double bh, {bool gold = false}) {
       final x = foot.dx + dx * w, y = foot.dy + dy * w;
       final p = Path()
         ..moveTo(x - bw * w / 2, y)
@@ -325,14 +269,9 @@ abstract final class Landmarks {
   /// A whitewashed chorten with its stepped base, dome and gilt spire.
   static void chorten(Canvas canvas, Light light, Offset foot, double h) {
     final white = Paint()..color = light.lit(Matter.lime);
-    final shade = Paint()
-      ..color = light.shaded(Matter.lime).withValues(alpha: .55);
-    Rect r(double w, double b, double t) => Rect.fromLTRB(
-      foot.dx - w * h / 2,
-      foot.dy - t * h,
-      foot.dx + w * h / 2,
-      foot.dy - b * h,
-    );
+    final shade = Paint()..color = light.shaded(Matter.lime).withValues(alpha: .55);
+    Rect r(double w, double b, double t) =>
+        Rect.fromLTRB(foot.dx - w * h / 2, foot.dy - t * h, foot.dx + w * h / 2, foot.dy - b * h);
     for (final s in [(.62, 0.0, .14), (.5, .14, .24), (.4, .24, .32)]) {
       canvas.drawRect(r(s.$1, s.$2, s.$3), white);
     }
@@ -358,9 +297,7 @@ abstract final class Landmarks {
     canvas
       ..drawPath(dome, white)
       ..save()
-      ..clipRect(
-        Rect.fromLTRB(foot.dx + h * .04, foot.dy - h, foot.dx + h, foot.dy),
-      )
+      ..clipRect(Rect.fromLTRB(foot.dx + h * .04, foot.dy - h, foot.dx + h, foot.dy))
       ..drawPath(dome, shade)
       ..drawRect(r(.62, 0, .14), shade)
       ..drawRect(r(.5, .14, .24), shade)
@@ -377,13 +314,7 @@ abstract final class Landmarks {
   }
 
   /// A stone shrine with a curved tower and a low hall, as at Tungnath.
-  static void temple(
-    Canvas canvas,
-    Light light,
-    Offset foot,
-    double h,
-    double time,
-  ) {
+  static void temple(Canvas canvas, Light light, Offset foot, double h, double time) {
     const stone = Color(0xFFB4A78F);
     Path curve(double inset) => Path()
       ..moveTo(foot.dx - h * (.21 - inset), foot.dy)
@@ -445,17 +376,12 @@ abstract final class Landmarks {
       ..clipPath(tower);
     for (var i = 1; i < 11; i++) {
       final y = foot.dy - h * .07 * i;
-      canvas.drawLine(
-        Offset(foot.dx - h * .25, y),
-        Offset(foot.dx + h * .25, y),
-        course,
-      );
+      canvas.drawLine(Offset(foot.dx - h * .25, y), Offset(foot.dx + h * .25, y), course);
     }
     canvas
       ..drawPath(
         curve(.13),
-        Paint()
-          ..color = light.lit(const Color(0xFFC9BCA3)).withValues(alpha: .7),
+        Paint()..color = light.lit(const Color(0xFFC9BCA3)).withValues(alpha: .7),
       )
       ..drawRect(
         Rect.fromLTRB(foot.dx + h * .05, foot.dy - h, foot.dx + h, foot.dy),
@@ -500,20 +426,12 @@ abstract final class Landmarks {
   }
 
   /// Living roots trained across a stream, one span above the other.
-  static void rootBridge(
-    Canvas canvas,
-    Light light,
-    Offset a,
-    Offset b,
-    double unit,
-    Noise n,
-  ) {
+  static void rootBridge(Canvas canvas, Light light, Offset a, Offset b, double unit, Noise n) {
     final bark = light.flat(const Color(0xFF6B543D));
     final dark = light.shaded(const Color(0xFF4A3A2B));
     final span = (b - a).distance;
     Offset on(double t, double lift) =>
-        Offset.lerp(a, b, t)! +
-        Offset(0, -math.sin(t * math.pi) * span * .07 - lift);
+        Offset.lerp(a, b, t)! + Offset(0, -math.sin(t * math.pi) * span * .07 - lift);
     Path strand(double lift, double wobble, int seed) {
       final p = Path()..moveTo(on(0, lift).dx, on(0, lift).dy);
       for (var i = 1; i <= 24; i++) {
@@ -664,16 +582,8 @@ abstract final class Landmarks {
       canvas.drawPath(
         Path()
           ..moveTo(hip.dx, hip.dy)
-          ..quadraticBezierTo(
-            swing * .4 + h * .05,
-            -h * .24 - lift,
-            swing,
-            -lift,
-          ),
-        leg
-          ..color = light.flat(
-            d > 0 ? const Color(0xFF33424F) : const Color(0xFF232E39),
-          ),
+          ..quadraticBezierTo(swing * .4 + h * .05, -h * .24 - lift, swing, -lift),
+        leg..color = light.flat(d > 0 ? const Color(0xFF33424F) : const Color(0xFF232E39)),
       );
     }
     // Pack behind, body leaning into the slope.
@@ -740,11 +650,7 @@ abstract final class Landmarks {
             const Color(0x00FFE9AE),
           ]),
       );
-      canvas.drawCircle(
-        lamp,
-        h * .045,
-        Paint()..color = const Color(0xFFFFF4D0),
-      );
+      canvas.drawCircle(lamp, h * .045, Paint()..color = const Color(0xFFFFF4D0));
     }
     canvas.restore();
   }

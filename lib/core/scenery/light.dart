@@ -63,8 +63,7 @@ class Light {
     }
     final a = _keys[i], b = _keys[i + 1];
     final t = smoothstep(0, 1, (h - a.$1) / (b.$1 - a.$1));
-    Color mix(int x, int y) =>
-        Color.lerp(Color(0xFF000000 | x), Color(0xFF000000 | y), t)!;
+    Color mix(int x, int y) => Color.lerp(Color(0xFF000000 | x), Color(0xFF000000 | y), t)!;
 
     var light = Light._(
       hour: h,
@@ -92,18 +91,8 @@ class Light {
   Light _overcast(double k, {required bool rain}) {
     final lum = .25 + .75 * (1 - night);
     final grey = rain
-        ? Color.from(
-            alpha: 1,
-            red: .46 * lum,
-            green: .55 * lum,
-            blue: .60 * lum,
-          )
-        : Color.from(
-            alpha: 1,
-            red: .76 * lum,
-            green: .81 * lum,
-            blue: .86 * lum,
-          );
+        ? Color.from(alpha: 1, red: .46 * lum, green: .55 * lum, blue: .60 * lum)
+        : Color.from(alpha: 1, red: .76 * lum, green: .81 * lum, blue: .86 * lum);
     Color m(Color c, double amount) => Color.lerp(c, grey, amount)!;
     return Light._(
       hour: hour,
@@ -118,20 +107,16 @@ class Light {
   }
 
   /// A lit face of [material], [depth] 0 (near) to 1 (on the horizon).
-  Color lit(Color material, [double depth = 0]) =>
-      _shade(material, .82, .36, depth);
+  Color lit(Color material, [double depth = 0]) => _shade(material, .82, .36, depth);
 
   /// A face turned away from the light.
-  Color shaded(Color material, [double depth = 0]) =>
-      _shade(material, .12, .72, depth);
+  Color shaded(Color material, [double depth = 0]) => _shade(material, .12, .72, depth);
 
   /// Halfway between the two, for things without clear faces.
-  Color flat(Color material, [double depth = 0]) =>
-      _shade(material, .48, .52, depth);
+  Color flat(Color material, [double depth = 0]) => _shade(material, .48, .52, depth);
 
   Color _shade(Color m, double d, double a, double depth) {
-    double ch(double mat, double dir, double amb) =>
-        clamp01(mat * (dir * d + amb * a));
+    double ch(double mat, double dir, double amb) => clamp01(mat * (dir * d + amb * a));
     final c = Color.from(
       alpha: 1,
       red: ch(m.r, direct.r, ambient.r),
@@ -147,10 +132,7 @@ class Light {
     final x = lerp(.10, .90, t) * size.width;
     final lift = math.sin(clamp01(t) * math.pi);
     final dip = t < 0 ? -t : (t > 1 ? t - 1 : 0.0);
-    return Offset(
-      x,
-      horizon - lift * horizon * .80 + dip * horizon * 1.6 + horizon * .02,
-    );
+    return Offset(x, horizon - lift * horizon * .80 + dip * horizon * 1.6 + horizon * .02);
   }
 
   // hour, sky top, sky middle, sky low, direct, ambient, haze, night

@@ -68,15 +68,11 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
     // Start each scene at its own moment so a row of them never moves in step.
     final offset = (widget.scene.seed % 17) * .9 + 2;
     _time.value = offset;
-    _ticker = createTicker(
-      (d) => _time.value = offset + d.inMicroseconds / 1e6,
-    );
+    _ticker = createTicker((d) => _time.value = offset + d.inMicroseconds / 1e6);
   }
 
   void _sync() {
-    final run =
-        widget.alive &&
-        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final run = widget.alive && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     if (run && !_ticker.isActive) {
       _ticker.start();
     } else if (!run && _ticker.isActive) {

@@ -121,7 +121,11 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                                 _done ? widget.doneLabel : widget.label,
                                 key: ValueKey(_done),
                                 style: Type.label.tint(
-                                  Color.lerp(c.ink, c.onSun, t)!.withValues(alpha: _done ? 1 : 1 - t * .75),
+                                  Color.lerp(
+                                    c.ink,
+                                    c.onSun,
+                                    t,
+                                  )!.withValues(alpha: _done ? 1 : 1 - t * .75),
                                 ),
                               ),
                             ),
@@ -202,7 +206,8 @@ class _RidgeTrack extends CustomPainter {
       final p = Path()..moveTo(0, size.height);
       for (var i = 0; i <= 24; i++) {
         final u = i / 24;
-        final h = (.10 + .56 * u * u + .11 * math.sin(i * 1.9 + seed) * (.4 + u)) * size.height * lift;
+        final h =
+            (.10 + .56 * u * u + .11 * math.sin(i * 1.9 + seed) * (.4 + u)) * size.height * lift;
         p.lineTo(u * size.width, size.height - h);
       }
       return p
@@ -215,7 +220,10 @@ class _RidgeTrack extends CustomPainter {
       ..drawPath(range(.74, 4), Paint()..color = colors.line);
 
     final edge = size.height + (size.width - size.height) * t;
-    canvas.drawRect(Rect.fromLTWH(0, 0, t <= 0 ? 0 : edge - 8, size.height), Paint()..color = colors.sun);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, t <= 0 ? 0 : edge - 8, size.height),
+      Paint()..color = colors.sun,
+    );
 
     // Glint: an unhurried invitation from left to right.
     final x = (glint * 1.7 - .35) * size.width;
@@ -267,7 +275,10 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
     duration: widget.hold,
     reverseDuration: Motion.settle,
   );
-  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
   int _beat = 0;
 
   @override
@@ -322,7 +333,12 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
           child: AnimatedBuilder(
             animation: Listenable.merge([_fill, _pulse]),
             builder: (context, child) => CustomPaint(
-              painter: _HoldRing(fill: _fill.value, pulse: _pulse.value, color: c.danger, track: c.dangerWash),
+              painter: _HoldRing(
+                fill: _fill.value,
+                pulse: _pulse.value,
+                color: c.danger,
+                track: c.dangerWash,
+              ),
               child: Transform.scale(scale: 1 - .05 * _fill.value, child: child),
             ),
             child: Center(child: widget.child),

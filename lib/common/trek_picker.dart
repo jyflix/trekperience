@@ -60,7 +60,8 @@ class _PickerState extends ConsumerState<_Picker> {
               : Column(
                   key: ValueKey(treks.length),
                   children: [
-                    for (final t in treks) TrekLine(trek: t, onTap: () => Navigator.of(context).pop(t)),
+                    for (final t in treks)
+                      TrekLine(trek: t, onTap: () => Navigator.of(context).pop(t)),
                   ],
                 ),
         ),

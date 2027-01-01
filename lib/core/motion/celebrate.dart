@@ -167,7 +167,12 @@ class _FlagsPainter extends CustomPainter {
       final flag = Path()
         ..moveTo(left.dx, left.dy)
         ..lineTo(right.dx, right.dy)
-        ..quadraticBezierTo(right.dx + hem.dx * .2, right.dy + h * .55, right.dx + hem.dx, right.dy + hem.dy)
+        ..quadraticBezierTo(
+          right.dx + hem.dx * .2,
+          right.dy + h * .55,
+          right.dx + hem.dx,
+          right.dy + hem.dy,
+        )
         ..quadraticBezierTo(
           (left.dx + right.dx) / 2 + hem.dx,
           (left.dy + right.dy) / 2 + hem.dy + wave * .8,
@@ -240,7 +245,13 @@ class _PetalFallState extends State<PetalFall> with SingleTickerProviderStateMix
     final r = math.Random(7);
     return [
       for (var i = 0; i < widget.count; i++)
-        (x: r.nextDouble(), delay: r.nextDouble() * .42, size: 7 + r.nextDouble() * 9, spin: r.nextDouble() * 6.28, sway: .6 + r.nextDouble()),
+        (
+          x: r.nextDouble(),
+          delay: r.nextDouble() * .42,
+          size: 7 + r.nextDouble() * 9,
+          spin: r.nextDouble() * 6.28,
+          sway: .6 + r.nextDouble(),
+        ),
     ];
   }();
 
@@ -294,7 +305,10 @@ class _PetalPainter extends CustomPainter {
       canvas
         ..drawPath(
           petal,
-          Paint()..color = (turn > 0 ? c : Color.lerp(c, Colors.white, .28)!).withValues(alpha: smoothstep(1, .86, life)),
+          Paint()
+            ..color = (turn > 0 ? c : Color.lerp(c, Colors.white, .28)!).withValues(
+              alpha: smoothstep(1, .86, life),
+            ),
         )
         ..restore();
     }

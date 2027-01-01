@@ -12,7 +12,12 @@ import '../theme/type.dart';
 /// reorder them or add a fifth. Fold the rest into "Other".
 abstract final class ChartTones {
   static const _day = [Color(0xFF2F73BD), Color(0xFFDB6A1E), Color(0xFF8A4FB8), Color(0xFF1E8A5A)];
-  static const _night = [Color(0xFF4C93DD), Color(0xFFE07A36), Color(0xFFA673D6), Color(0xFF2FA36E)];
+  static const _night = [
+    Color(0xFF4C93DD),
+    Color(0xFFE07A36),
+    Color(0xFFA673D6),
+    Color(0xFF2FA36E),
+  ];
 
   static List<Color> of(BuildContext context) => context.palette.night ? _night : _day;
 }
@@ -131,7 +136,9 @@ class _ColumnPainter extends CustomPainter {
     final labelled = at ?? highlight ?? top;
     for (final (i, b) in bars.indexed) {
       // Columns rise one after another, left to right.
-      final local = Curves.easeOutCubic.transform(((t * 1.5) - i / bars.length * .5).clamp(0.0, 1.0));
+      final local = Curves.easeOutCubic.transform(
+        ((t * 1.5) - i / bars.length * .5).clamp(0.0, 1.0),
+      );
       final h = math.max<double>(b.value > 0 ? 3.0 : 0.0, b.value / max * plot) * local;
       final x = slot * (i + .5);
       final strong = at != null ? i == at : (highlight == null || i == highlight);
@@ -144,7 +151,14 @@ class _ColumnPainter extends CustomPainter {
         Paint()..color = strong ? color : color.withValues(alpha: .38),
       );
       if (bars.length <= 8 || i.isEven || i == labelled) {
-        _text(canvas, b.label, Offset(x, base + 6), Type.caption.copyWith(color: i == labelled ? c.ink : c.inkSoft), slot, size.width);
+        _text(
+          canvas,
+          b.label,
+          Offset(x, base + 6),
+          Type.caption.copyWith(color: i == labelled ? c.ink : c.inkSoft),
+          slot,
+          size.width,
+        );
       }
       if (i == labelled && t > .6 && b.value > 0) {
         _text(
@@ -159,7 +173,14 @@ class _ColumnPainter extends CustomPainter {
     }
   }
 
-  void _text(Canvas canvas, String s, Offset topCenter, TextStyle style, double maxWidth, double limit) {
+  void _text(
+    Canvas canvas,
+    String s,
+    Offset topCenter,
+    TextStyle style,
+    double maxWidth,
+    double limit,
+  ) {
     final p = TextPainter(
       text: TextSpan(text: s, style: style),
       textDirection: TextDirection.ltr,
@@ -219,7 +240,10 @@ class RankedBars extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Text(r.display ?? '${r.value.round()}', style: Type.smallStrong.copyWith(color: c.ink)),
+                          Text(
+                            r.display ?? '${r.value.round()}',
+                            style: Type.smallStrong.copyWith(color: c.ink),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -227,13 +251,19 @@ class RankedBars extends StatelessWidget {
                         height: 8,
                         child: FractionallySizedBox(
                           widthFactor:
-                              (r.value / max * Curves.easeOutCubic.transform(((t * 1.4) - i * .07).clamp(0.0, 1.0)))
+                              (r.value /
+                                      max *
+                                      Curves.easeOutCubic.transform(
+                                        ((t * 1.4) - i * .07).clamp(0.0, 1.0),
+                                      ))
                                   .clamp(.004, 1.0),
                           alignment: Alignment.centerLeft,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               color: tone,
-                              borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                              borderRadius: const BorderRadius.horizontal(
+                                right: Radius.circular(4),
+                              ),
                             ),
                           ),
                         ),
@@ -284,7 +314,10 @@ class RingGauge extends StatelessWidget {
             painter: _RingPainter(v * reveal, stroke, color ?? c.sun, c.sunken),
             child: child,
           ),
-          child: SizedBox.square(dimension: size, child: Center(child: child)),
+          child: SizedBox.square(
+            dimension: size,
+            child: Center(child: child),
+          ),
         ),
       ),
     );
@@ -301,7 +334,10 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Rect.fromCircle(center: size.center(Offset.zero), radius: (size.shortestSide - stroke) / 2);
+    final r = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: (size.shortestSide - stroke) / 2,
+    );
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
@@ -327,7 +363,12 @@ class Sparkline extends StatelessWidget {
     child: Reveal(
       builder: (context, t) => CustomPaint(
         size: Size(double.infinity, height),
-        painter: _SparkPainter(values, t, color ?? ChartTones.of(context).first, context.palette.surface),
+        painter: _SparkPainter(
+          values,
+          t,
+          color ?? ChartTones.of(context).first,
+          context.palette.surface,
+        ),
       ),
     ),
   );

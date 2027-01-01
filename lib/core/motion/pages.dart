@@ -13,12 +13,7 @@ import 'motion.dart';
 /// Going back follows the platform. On Android the page shrinks under the
 /// predictive back gesture; on iOS it slides away with a swipe from the edge.
 class AscendPage<T> extends Page<T> {
-  const AscendPage({
-    required this.child,
-    super.key,
-    super.name,
-    super.arguments,
-  });
+  const AscendPage({required this.child, super.key, super.name, super.arguments});
 
   final Widget child;
 
@@ -53,12 +48,10 @@ class _TrailRoute<T> extends PageRoute<T> {
   bool get maintainState => true;
 
   @override
-  Duration get transitionDuration =>
-      Duration(milliseconds: _page._fog ? 640 : 460);
+  Duration get transitionDuration => Duration(milliseconds: _page._fog ? 640 : 460);
 
   @override
-  Duration get reverseTransitionDuration =>
-      Duration(milliseconds: _page._fog ? 360 : 280);
+  Duration get reverseTransitionDuration => Duration(milliseconds: _page._fog ? 360 : 280);
 
   @override
   Widget buildPage(BuildContext context, Animation<double> a, Animation<double> b) =>
@@ -123,8 +116,7 @@ class _TrailRoute<T> extends PageRoute<T> {
     );
   }
 
-  static bool _swipes(BuildContext context) =>
-      Theme.of(context).platform == TargetPlatform.iOS;
+  static bool _swipes(BuildContext context) => Theme.of(context).platform == TargetPlatform.iOS;
 
   Widget _withBackGesture(BuildContext context, Widget child) => _BackGesture(
     edgeSwipe: _swipes(context),

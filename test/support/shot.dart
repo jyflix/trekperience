@@ -8,8 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Loads the real fonts. Without this, tests draw every glyph as a box.
 Future<void> loadFonts() async {
-  final manifest =
-      json.decode(await rootBundle.loadString('FontManifest.json')) as List;
+  final manifest = json.decode(await rootBundle.loadString('FontManifest.json')) as List;
   for (final family in manifest.cast<Map<String, dynamic>>()) {
     final name = (family['family'] as String).split('/').last;
     for (final n in {family['family'] as String, name}) {
@@ -54,11 +53,7 @@ Future<void> shoot(WidgetTester tester, String name, {double scale = 2}) async {
 }
 
 /// A phone-sized window. 390 x 844 is the middle of the range we design for.
-void usePhone(
-  WidgetTester tester, {
-  Size size = const Size(390, 844),
-  double ratio = 2,
-}) {
+void usePhone(WidgetTester tester, {Size size = const Size(390, 844), double ratio = 2}) {
   tester.view
     ..physicalSize = size * ratio
     ..devicePixelRatio = ratio;

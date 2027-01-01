@@ -78,7 +78,13 @@ class SceneHeader extends StatelessWidget {
 }
 
 class _Delegate extends SliverPersistentHeaderDelegate {
-  _Delegate(this.h, {required this.top, required this.width, required this.ridge, required this.textScale});
+  _Delegate(
+    this.h, {
+    required this.top,
+    required this.width,
+    required this.ridge,
+    required this.textScale,
+  });
 
   final SceneHeader h;
   final double top;
@@ -101,8 +107,14 @@ class _Delegate extends SliverPersistentHeaderDelegate {
     final white = light.wantsWhiteText;
     final ink = white ? Colors.white : const Color(0xFF0E1D26);
     final glow = [
-      Shadow(color: (white ? const Color(0xFF071C2E) : Colors.white).withValues(alpha: .55), blurRadius: 14),
-      Shadow(color: (white ? const Color(0xFF071C2E) : Colors.white).withValues(alpha: .35), blurRadius: 3),
+      Shadow(
+        color: (white ? const Color(0xFF071C2E) : Colors.white).withValues(alpha: .55),
+        blurRadius: 14,
+      ),
+      Shadow(
+        color: (white ? const Color(0xFF071C2E) : Colors.white).withValues(alpha: .35),
+        blurRadius: 3,
+      ),
     ];
     final left = Space.gutter + (h.onBack == null ? 0 : 58);
     // The title sits high, in the sky, and slides into the bar.
@@ -144,7 +156,9 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                       center: const Alignment(-.85, -.62),
                       radius: .95,
                       colors: [
-                        (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: lerp(.42, .12, t)),
+                        (white ? const Color(0xFF06182A) : Colors.white).withValues(
+                          alpha: lerp(.42, .12, t),
+                        ),
                         (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: 0),
                       ],
                     ),
@@ -190,7 +204,10 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                           opacity: clamp01(1 - t * 2.4),
                           child: DefaultTextStyle.merge(
                             style: Type.smallStrong.copyWith(color: ink, shadows: glow),
-                            child: Padding(padding: const EdgeInsets.only(bottom: 3), child: kicker),
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 3),
+                              child: kicker,
+                            ),
                           ),
                         ),
                       ),
@@ -201,7 +218,11 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                       h.title,
                       maxLines: t > .55 ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Type.display.copyWith(color: ink, fontSize: lerp(30, 18, t), shadows: glow),
+                      style: Type.display.copyWith(
+                        color: ink,
+                        fontSize: lerp(30, 18, t),
+                        shadows: glow,
+                      ),
                     ),
                   ),
                   if (h.detail case final detail?)
@@ -227,7 +248,12 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               child: Row(
                 children: [
                   if (h.onBack case final back?)
-                    RoundAction(icon: Icons.arrow_back_rounded, label: 'Back', onPressed: back, onScene: true),
+                    RoundAction(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'Back',
+                      onPressed: back,
+                      onScene: true,
+                    ),
                   const Spacer(),
                   for (final a in h.actions) ...[const SizedBox(width: 8), a],
                 ],
@@ -271,5 +297,6 @@ class _EdgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_EdgePainter old) => old.open != open || old.color != color || old.seed != seed;
+  bool shouldRepaint(_EdgePainter old) =>
+      old.open != open || old.color != color || old.seed != seed;
 }

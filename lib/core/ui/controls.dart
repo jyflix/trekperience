@@ -62,10 +62,7 @@ class SunButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: Type.label.copyWith(
-                    fontSize: 16,
-                    color: on ? fg : c.inkFaint,
-                  ),
+                  style: Type.label.copyWith(fontSize: 16, color: on ? fg : c.inkFaint),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -114,10 +111,7 @@ class QuietButton extends StatelessWidget {
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[
-              Icon(icon, size: 19, color: fg),
-              const SizedBox(width: 8),
-            ],
+            if (icon != null) ...[Icon(icon, size: 19, color: fg), const SizedBox(width: 8)],
             Flexible(
               child: Text(
                 label,
@@ -178,14 +172,8 @@ class RoundAction extends StatelessWidget {
               decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
               child: AnimatedSwitcher(
                 duration: Motion.base,
-                transitionBuilder: (w, a) =>
-                    ScaleTransition(scale: a, child: w),
-                child: Icon(
-                  icon,
-                  key: ValueKey(icon),
-                  size: size * .48,
-                  color: fg,
-                ),
+                transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
+                child: Icon(icon, key: ValueKey(icon), size: size * .48, color: fg),
               ),
             ),
             if (badge > 0)
@@ -193,14 +181,8 @@ class RoundAction extends StatelessWidget {
                 right: -2,
                 top: -2,
                 child: Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 19,
-                    minHeight: 19,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
-                  ),
+                  constraints: const BoxConstraints(minWidth: 19, minHeight: 19),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                   decoration: BoxDecoration(
                     color: c.danger,
                     borderRadius: BorderRadius.circular(10),
@@ -266,9 +248,7 @@ class PickChip extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                style: Type.smallStrong.copyWith(
-                  color: picked ? c.surface : c.ink,
-                ),
+                style: Type.smallStrong.copyWith(color: picked ? c.surface : c.ink),
               ),
             ),
           ],
@@ -309,10 +289,7 @@ class Tag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: fg),
-            const SizedBox(width: 5),
-          ],
+          if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 5)],
           Flexible(
             child: Text(label, style: Type.caption.copyWith(color: fg)),
           ),
@@ -324,12 +301,7 @@ class Tag extends StatelessWidget {
 
 /// Two to four mutually exclusive views, with a plate that slides between them.
 class Segments<T> extends StatelessWidget {
-  const Segments({
-    required this.options,
-    required this.value,
-    required this.onChanged,
-    super.key,
-  });
+  const Segments({required this.options, required this.value, required this.onChanged, super.key});
 
   final Map<T, String> options;
   final T value;
@@ -343,20 +315,14 @@ class Segments<T> extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: c.sunken,
-        borderRadius: Corners.controlAll,
-      ),
+      decoration: BoxDecoration(color: c.sunken, borderRadius: Corners.controlAll),
       child: Stack(
         children: [
           Positioned.fill(
             child: AnimatedAlign(
               duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
               curve: Motion.ascend,
-              alignment: Alignment(
-                keys.length == 1 ? 0 : -1 + 2 * at / (keys.length - 1),
-                0,
-              ),
+              alignment: Alignment(keys.length == 1 ? 0 : -1 + 2 * at / (keys.length - 1), 0),
               child: FractionallySizedBox(
                 widthFactor: 1 / keys.length,
                 heightFactor: 1,
@@ -385,18 +351,13 @@ class Segments<T> extends StatelessWidget {
                         }
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 11,
-                          horizontal: 6,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
                         child: Text(
                           options[k]!,
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Type.smallStrong.copyWith(
-                            color: k == value ? c.ink : c.inkSoft,
-                          ),
+                          style: Type.smallStrong.copyWith(color: k == value ? c.ink : c.inkSoft),
                         ),
                       ),
                     ),
@@ -476,9 +437,7 @@ class Entry extends StatelessWidget {
       inputFormatters: formatters,
       autofillHints: autofill,
       textInputAction: action,
-      textCapitalization: keyboard == null
-          ? TextCapitalization.sentences
-          : TextCapitalization.none,
+      textCapitalization: keyboard == null ? TextCapitalization.sentences : TextCapitalization.none,
       style: Type.body.ink(context),
       decoration: InputDecoration(
         hintText: hint,
@@ -501,9 +460,7 @@ class Entry extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (label.isNotEmpty) ...[
-          ExcludeSemantics(
-            child: Text(label, style: Type.smallStrong.ink(context)),
-          ),
+          ExcludeSemantics(child: Text(label, style: Type.smallStrong.ink(context))),
           const SizedBox(height: 7),
         ],
         Semantics(label: label.isEmpty ? null : label, child: field),
@@ -513,9 +470,7 @@ class Entry extends StatelessWidget {
             liveRegion: error != null,
             child: Text(
               note,
-              style: Type.small.copyWith(
-                color: error == null ? c.inkSoft : c.danger,
-              ),
+              style: Type.small.copyWith(color: error == null ? c.inkSoft : c.danger),
             ),
           ),
         ],

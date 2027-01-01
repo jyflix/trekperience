@@ -222,7 +222,10 @@ class _RidgePainter extends CustomPainter {
         25,
         Paint()
           ..shader = RadialGradient(
-            colors: [c.sun.withValues(alpha: c.night ? .34 : .42), c.sun.withValues(alpha: 0)],
+            colors: [
+              c.sun.withValues(alpha: c.night ? .34 : .42),
+              c.sun.withValues(alpha: 0),
+            ],
           ).createShader(Rect.fromCircle(center: sun, radius: 25)),
       )
       ..drawCircle(sun, 10.5, Paint()..color = c.sun);
@@ -254,7 +257,11 @@ class _RidgePainter extends CustomPainter {
     final slope = d < 0 ? 46.0 : 36.0;
     final summit = math.pow(math.max(0, 1 - d.abs() / slope), 1.28) * rise;
     final spur = math.pow(math.max(0, 1 - (d + 33).abs() / 17), 1.1) * rise * .24;
-    final low = (math.sin(px * .061) * .5 + math.sin(px * .147 + 1.3) * .32 + math.sin(px * .31 + 2) * .18) * 2.1;
+    final low =
+        (math.sin(px * .061) * .5 +
+            math.sin(px * .147 + 1.3) * .32 +
+            math.sin(px * .31 + 2) * .18) *
+        2.1;
     return _shoulder - summit - spur - low;
   }
 

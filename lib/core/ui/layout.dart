@@ -139,7 +139,10 @@ class TabPage extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Semantics(header: true, child: Text(title, style: Type.display.ink(context))),
+                            Semantics(
+                              header: true,
+                              child: Text(title, style: Type.display.ink(context)),
+                            ),
                             if (lede != null) ...[
                               const SizedBox(height: 6),
                               Text(lede!, style: Type.body.soft(context)),
@@ -249,7 +252,12 @@ class _LateTitleState extends State<_LateTitle> {
       child: AnimatedOpacity(
         opacity: _show ? 1 : 0,
         duration: Motion.quick,
-        child: Text(widget.title, style: Type.heading.ink(context), maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(
+          widget.title,
+          style: Type.heading.ink(context),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     ),
   );
@@ -272,7 +280,10 @@ class BottomDock extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 12),
-        child: Padding(padding: const EdgeInsets.fromLTRB(Space.gutter, 12, Space.gutter, 4), child: child),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.gutter, 12, Space.gutter, 4),
+          child: child,
+        ),
       ),
     );
   }
@@ -280,7 +291,13 @@ class BottomDock extends StatelessWidget {
 
 /// A heading inside a screen, with room for one small action.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {this.action, this.onAction, this.padding = const EdgeInsets.only(top: 30, bottom: 12), super.key});
+  const SectionTitle(
+    this.title, {
+    this.action,
+    this.onAction,
+    this.padding = const EdgeInsets.only(top: 30, bottom: 12),
+    super.key,
+  });
 
   final String title;
   final String? action;
@@ -331,10 +348,21 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final box = DecoratedBox(
-      decoration: BoxDecoration(color: color ?? context.palette.surface, borderRadius: Corners.cardAll),
+      decoration: BoxDecoration(
+        color: color ?? context.palette.surface,
+        borderRadius: Corners.cardAll,
+      ),
       child: Padding(padding: padding, child: child),
     );
-    return onTap == null ? box : Pressable(onTap: onTap, depth: .018, label: label, focusRadius: Corners.cardAll, child: box);
+    return onTap == null
+        ? box
+        : Pressable(
+            onTap: onTap,
+            depth: .018,
+            label: label,
+            focusRadius: Corners.cardAll,
+            child: box,
+          );
   }
 }
 
@@ -377,7 +405,10 @@ class TrailRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: Type.bodyStrong.copyWith(color: danger ? c.danger : c.ink, height: 1.25)),
+                  Text(
+                    title,
+                    style: Type.bodyStrong.copyWith(color: danger ? c.danger : c.ink, height: 1.25),
+                  ),
                   if (detail != null) ...[
                     const SizedBox(height: 3),
                     Text(detail!, style: Type.small.soft(context)),
@@ -420,7 +451,14 @@ class RowGroup extends StatelessWidget {
 
 /// A number with its unit and what it measures.
 class Figure extends StatelessWidget {
-  const Figure({required this.value, required this.label, this.unit = '', this.size = 28, this.color, super.key});
+  const Figure({
+    required this.value,
+    required this.label,
+    this.unit = '',
+    this.size = 28,
+    this.color,
+    super.key,
+  });
 
   final String value;
   final String unit;
@@ -442,7 +480,10 @@ class Figure extends StatelessWidget {
               if (unit.isNotEmpty)
                 TextSpan(
                   text: ' $unit',
-                  style: Type.figure(size * .56, weight: 560).copyWith(color: color ?? context.palette.inkSoft),
+                  style: Type.figure(
+                    size * .56,
+                    weight: 560,
+                  ).copyWith(color: color ?? context.palette.inkSoft),
                 ),
             ],
           ),
@@ -552,7 +593,13 @@ Future<T?> showTrailSheet<T>(
 );
 
 /// A short message about something that just happened.
-void showToast(BuildContext context, String message, {IconData? icon, String? action, VoidCallback? onAction}) {
+void showToast(
+  BuildContext context,
+  String message, {
+  IconData? icon,
+  String? action,
+  VoidCallback? onAction,
+}) {
   final c = context.palette;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

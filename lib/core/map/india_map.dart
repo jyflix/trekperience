@@ -13,13 +13,9 @@ import 'india_shapes.dart';
 
 /// The map's geometry, parsed once and shared.
 abstract final class IndiaGeometry {
-  static final Map<String, Path> states = {
-    for (final s in indiaStates) s.code: _path(s.rings),
-  };
+  static final Map<String, Path> states = {for (final s in indiaStates) s.code: _path(s.rings)};
 
-  static final Map<String, String> names = {
-    for (final s in indiaStates) s.code: s.name,
-  };
+  static final Map<String, String> names = {for (final s in indiaStates) s.code: s.name};
 
   static final Path outline = _path(indiaOutline);
 
@@ -27,7 +23,8 @@ abstract final class IndiaGeometry {
 
   /// Where a state's name sits: the middle of its largest piece.
   static final Map<String, Rect> bounds = {
-    for (final s in indiaStates) s.code: _path([s.rings.reduce((a, b) => a.length > b.length ? a : b)]).getBounds(),
+    for (final s in indiaStates)
+      s.code: _path([s.rings.reduce((a, b) => a.length > b.length ? a : b)]).getBounds(),
   };
 
   static Path _path(List<String> rings) {
@@ -142,11 +139,21 @@ class IndiaMap extends StatefulWidget {
 class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
   late final _draw = AnimationController(vsync: this, duration: const Duration(milliseconds: 2300));
   late final _fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200));
-  late final _pick = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  );
+  late final _pick = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
 
   /// Centre in map units and magnification over the fitted size.
-  final _camera = ValueNotifier<(Offset, double)>((const Offset(indiaFrameWidth / 2, indiaFrameHeight / 2), 1));
+  final _camera = ValueNotifier<(Offset, double)>((
+    const Offset(indiaFrameWidth / 2, indiaFrameHeight / 2),
+    1,
+  ));
   (Offset, double) _from = (Offset.zero, 1), _to = (Offset.zero, 1);
   Size _size = Size.zero;
   Offset _grabbed = Offset.zero;
@@ -339,10 +346,16 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
     container: true,
     child: LayoutBuilder(
       builder: (context, box) {
-        _size = box.biggest.isFinite ? box.biggest : Size(box.maxWidth, box.maxWidth * indiaFrameHeight / indiaFrameWidth);
+        _size = box.biggest.isFinite
+            ? box.biggest
+            : Size(box.maxWidth, box.maxWidth * indiaFrameHeight / indiaFrameWidth);
         final paint = CustomPaint(
           size: _size,
-          painter: _MapPainter(this, context.palette, MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2)),
+          painter: _MapPainter(
+            this,
+            context.palette,
+            MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+          ),
         );
         return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -358,15 +371,18 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
                   ..onStart = _scaleStart
                   ..onUpdate = _scaleUpdate,
               ),
-              DoubleTapGestureRecognizer: GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
-                DoubleTapGestureRecognizer.new,
-                (r) => r
-                  ..onDoubleTapDown = ((d) => _doubleTapAt = d.localPosition)
-                  ..onDoubleTap = () {
-                    final z = _camera.value.$2;
-                    _flyTo(z >= _maxZoom * .9 ? _whole : _bounded(_toMap(_doubleTapAt), z * 2.2));
-                  },
-              ),
+              DoubleTapGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
+                    DoubleTapGestureRecognizer.new,
+                    (r) => r
+                      ..onDoubleTapDown = ((d) => _doubleTapAt = d.localPosition)
+                      ..onDoubleTap = () {
+                        final z = _camera.value.$2;
+                        _flyTo(
+                          z >= _maxZoom * .9 ? _whole : _bounded(_toMap(_doubleTapAt), z * 2.2),
+                        );
+                      },
+                  ),
             },
           },
           child: ClipRect(child: RepaintBoundary(child: paint)),
@@ -400,10 +416,30 @@ class _MapPainter extends CustomPainter {
 
   /// Ranges, as little hand-drawn peaks: lat, lng, size.
   static const _ranges = [
-    (34.6, 75.4, 1.0), (34.9, 77.4, 1.1), (33.4, 76.6, 1.0), (33.6, 78.4, 1.0), (32.2, 77.5, 1.0), //
-    (31.2, 78.9, 1.0), (30.5, 79.9, 1.0), (27.75, 88.4, .8), (28.0, 92.2, .8), (28.8, 94.6, .9), (28.0, 96.4, .8), //
-    (19.4, 73.8, .6), (17.9, 73.8, .6), (16.2, 74.0, .6), (14.3, 74.8, .6), (12.7, 75.6, .6), (10.6, 76.9, .7), (9.3, 77.2, .6), //
-    (24.7, 73.0, .55), (26.0, 74.0, .5), (22.5, 78.3, .55), (18.2, 82.7, .55), (25.5, 91.4, .55), (25.5, 94.1, .6),
+    (34.6, 75.4, 1.0),
+    (34.9, 77.4, 1.1),
+    (33.4, 76.6, 1.0),
+    (33.6, 78.4, 1.0),
+    (32.2, 77.5, 1.0), //
+    (31.2, 78.9, 1.0),
+    (30.5, 79.9, 1.0),
+    (27.75, 88.4, .8),
+    (28.0, 92.2, .8),
+    (28.8, 94.6, .9),
+    (28.0, 96.4, .8), //
+    (19.4, 73.8, .6),
+    (17.9, 73.8, .6),
+    (16.2, 74.0, .6),
+    (14.3, 74.8, .6),
+    (12.7, 75.6, .6),
+    (10.6, 76.9, .7),
+    (9.3, 77.2, .6), //
+    (24.7, 73.0, .55),
+    (26.0, 74.0, .5),
+    (22.5, 78.3, .55),
+    (18.2, 82.7, .55),
+    (25.5, 91.4, .55),
+    (25.5, 94.1, .6),
   ];
 
   @override
@@ -517,7 +553,9 @@ class _MapPainter extends CustomPainter {
       final text = TextPainter(
         text: TextSpan(
           text: IndiaGeometry.names[e.key],
-          style: Type.caption.vary(width: 88, weight: 520).copyWith(color: c.inkSoft.withValues(alpha: alpha * .9)),
+          style: Type.caption
+              .vary(width: 88, weight: 520)
+              .copyWith(color: c.inkSoft.withValues(alpha: alpha * .9)),
         ),
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
@@ -544,7 +582,8 @@ class _MapPainter extends CustomPainter {
     if (chosen != null) {
       final p = Curves.easeOutBack.transform(s._pick.value);
       _pin(canvas, chosen, _drop(t, 0, 1), small, p);
-      if (chosen.pins.first.label case final label?) _label(canvas, size, chosen.at, label, s._pick.value);
+      if (chosen.pins.first.label case final label?)
+        _label(canvas, size, chosen.at, label, s._pick.value);
     }
   }
 
@@ -578,7 +617,8 @@ class _MapPainter extends CustomPainter {
     );
     final box = Rect.fromLTWH(at.dx - w / 2, at.dy - h, w, h);
     final stone = StoneBorder(foot: w * .12).getOuterPath(box);
-    if (alpha < 1) canvas.saveLayer(box.inflate(3), Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
+    if (alpha < 1)
+      canvas.saveLayer(box.inflate(3), Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
     canvas
       ..drawPath(
         stone,
@@ -595,7 +635,12 @@ class _MapPainter extends CustomPainter {
       ..clipPath(stone);
     for (final (i, color) in caps.indexed) {
       canvas.drawRect(
-        Rect.fromLTWH(box.left + w * i / caps.length, box.top, w / caps.length + .5, many ? h * .34 : h * .46),
+        Rect.fromLTWH(
+          box.left + w * i / caps.length,
+          box.top,
+          w / caps.length + .5,
+          many ? h * .34 : h * .46,
+        ),
         Paint()..color = color,
       );
     }
@@ -633,7 +678,10 @@ class _MapPainter extends CustomPainter {
     final a = clamp01(t * 2);
     canvas.drawRRect(
       RRect.fromRectAndRadius(box, const Radius.circular(9)),
-      Paint()..color = (c.night ? const Color(0xFFE9EFF2) : const Color(0xFF15252F)).withValues(alpha: a),
+      Paint()
+        ..color = (c.night ? const Color(0xFFE9EFF2) : const Color(0xFF15252F)).withValues(
+          alpha: a,
+        ),
     );
     if (a > .5) text.paint(canvas, box.topLeft + const Offset(10, 5));
     text.dispose();

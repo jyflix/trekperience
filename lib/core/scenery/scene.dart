@@ -157,15 +157,10 @@ class Scene {
       _Plane(
         hill,
         _rock,
-        cover: spec.ground == Ground.snow
-            ? Matter.snow
-            : Color.lerp(_soil, Matter.conifer, .42),
+        cover: spec.ground == Ground.snow ? Matter.snow : Color.lerp(_soil, Matter.conifer, .42),
         shift: .055,
         fog: .35,
-        groves: [
-          if (spec.flora != Flora.none)
-            _along(n, hill, _h * .062, .17, density: .72),
-        ],
+        groves: [if (spec.flora != Flora.none) _along(n, hill, _h * .062, .17, density: .72)],
       ),
     );
   }
@@ -219,8 +214,7 @@ class Scene {
           shift: .02 + i * .018,
           fog: .5 - i * .08,
           groves: [
-            if (spec.flora != Flora.none && i > 0)
-              _sholas(n, r, depth, _h * (.026 + i * .014)),
+            if (spec.flora != Flora.none && i > 0) _sholas(n, r, depth, _h * (.026 + i * .014)),
           ],
         ),
       );
@@ -229,8 +223,7 @@ class Scene {
 
   void _mesa(Noise n, double Function(double) side, double relief) {
     List<(double, double, double)> tables(List<(double, double, double)> t) => [
-      for (final (a, b, h) in t)
-        (math.min(side(a), side(b)), math.max(side(a), side(b)), h),
+      for (final (a, b, h) in t) (math.min(side(a), side(b)), math.max(side(a), side(b)), h),
     ];
     final green = Color.lerp(_soil, Matter.broadleaf, .25)!;
     _planes.add(
@@ -285,15 +278,7 @@ class Scene {
           if (_has(Landmark.waterfall)) {
             final x = lerp(l, r, .86) * _w;
             final y = ridge.heightAt(x);
-            Landmarks.waterfall(
-              canvas,
-              m.light,
-              Offset(x, y),
-              _h * .19,
-              _w * .016,
-              m.time,
-              .2,
-            );
+            Landmarks.waterfall(canvas, m.light, Offset(x, y), _h * .19, _w * .016, m.time, .2);
             final x2 = lerp(l, r, .18) * _w;
             Landmarks.waterfall(
               canvas,
@@ -323,9 +308,7 @@ class Scene {
         cover: Color.lerp(_soil, Matter.broadleaf, .32),
         shift: .056,
         fog: .3,
-        groves: [
-          if (spec.flora != Flora.none) _sholas(n, slope, .12, _h * .05),
-        ],
+        groves: [if (spec.flora != Flora.none) _sholas(n, slope, .12, _h * .05)],
       ),
     );
   }
@@ -490,11 +473,7 @@ class Scene {
       height: _h * .50 * relief,
       depth: .28,
       crag: .06,
-      peaks: [
-        (side(-.06), 1, .46),
-        (side(1.04), .88, .44),
-        (side(.5), .16, .4),
-      ],
+      peaks: [(side(-.06), 1, .46), (side(1.04), .88, .44), (side(.5), .16, .4)],
     );
     _planes.add(
       _Plane(
@@ -525,13 +504,7 @@ class Scene {
 
   // ------------------------------------------------------------- vegetation
 
-  Grove _along(
-    Noise n,
-    Ridge r,
-    double tall,
-    double depth, {
-    double density = 1,
-  }) {
+  Grove _along(Noise n, Ridge r, double tall, double depth, {double density = 1}) {
     final g = Grove(
       material: Grove.materialOf(spec.flora),
       depth: depth,
@@ -570,9 +543,7 @@ class Scene {
   /// Forest gathered in the folds of grassland hills, as sholas do.
   Grove _sholas(Noise n, Ridge r, double depth, double unit) {
     final g = Grove(
-      material: spec.flora == Flora.blossom
-          ? Matter.broadleaf
-          : Grove.materialOf(spec.flora),
+      material: spec.flora == Flora.blossom ? Matter.broadleaf : Grove.materialOf(spec.flora),
       depth: depth,
     );
     for (var c = 0; c < 5; c++) {
@@ -602,11 +573,7 @@ class Scene {
       for (var row = 0; row < 4; row++) {
         final y = y0 + unit * (.5 + row * 1.5) + n.range(-.3, .3) * unit;
         if (y > horizon + _h * .16) break;
-        g.round(
-          Offset(x + n.range(-.5, .5) * unit, y),
-          unit * n.range(.8, 1.25),
-          n,
-        );
+        g.round(Offset(x + n.range(-.5, .5) * unit, y), unit * n.range(.8, 1.25), n);
       }
     }
     return g;
@@ -616,11 +583,7 @@ class Scene {
     final g = Grove(material: Grove.materialOf(Flora.palm), depth: .1);
     for (var i = 0; i < 6; i++) {
       final x = side(.86 + i * .05 + n.range(-.02, .02)) * _w;
-      g.palm(
-        Offset(x, cliff.heightAt(x) + _h * .01),
-        _h * n.range(.09, .15),
-        n,
-      );
+      g.palm(Offset(x, cliff.heightAt(x) + _h * .01), _h * n.range(.09, .15), n);
     }
     return g;
   }
@@ -631,6 +594,7 @@ class Scene {
   Grove? _blooms;
   late final double _groundTop;
   late final bool _mirror;
+  late final bool _stream;
 
   double _groundAt(double x) {
     final u = x / _w;
@@ -644,27 +608,24 @@ class Scene {
     final edge = Path()..moveTo(-_w * .2, _h * 1.1);
     for (var i = 0; i <= 40; i++) {
       final x = lerp(-.2, 1.2, i / 40) * _w;
-      final rough = spec.ground == Ground.scree
-          ? (n.at(i * .9) - .5) * _h * .014
-          : 0.0;
+      final rough = spec.ground == Ground.scree ? (n.at(i * .9) - .5) * _h * .014 : 0.0;
       edge.lineTo(x, _groundAt(x) + rough);
     }
     _ground = edge
       ..lineTo(_w * 1.2, _h * 1.1)
       ..close();
 
-    // The trail: wide at our feet, a thread where it meets the hills.
-    final start = side(.34), bend = side(.66), end = side(.56);
+    // The trail: wide at our feet, a thread where it meets the hills. Beside a
+    // stream it keeps to one bank; on a frozen river the ice is the trail.
+    _stream = _has(Landmark.river) && spec.ground != Ground.ice;
+    final start = side(_stream ? .54 : .34);
+    final bend = side(_stream ? .72 : .66), end = side(.56);
     _trail = [
       for (var i = 0; i <= 30; i++)
         () {
           final t = i / 30;
           final x = lerp(lerp(start, bend, t), lerp(bend, end, t), t);
-          final far = lerp(
-            _h * 1.03,
-            _groundAt(end * _w) + _h * .002,
-            math.pow(t, .62).toDouble(),
-          );
+          final far = lerp(_h * 1.03, _groundAt(end * _w) + _h * .002, math.pow(t, .62).toDouble());
           return Offset(x * _w + math.sin(t * 7) * _w * .022 * (1 - t), far);
         }(),
     ];
@@ -687,24 +648,21 @@ class Scene {
         _plant(
           g,
           Offset(x, _groundAt(x) + _h * n.range(.02, .09)),
-          _h *
-              tall *
-              (spec.flora == Flora.conifer ? 1 : .62) *
-              n.range(.9, 1.08),
+          _h * tall * (spec.flora == Flora.conifer ? 1 : .62) * n.range(.9, 1.08),
           n,
         );
       }
     }
     _frame = g;
 
-    final meadow =
-        spec.ground == Ground.meadow || spec.ground == Ground.forestFloor;
+    final meadow = spec.ground == Ground.meadow || spec.ground == Ground.forestFloor;
     if (meadow) {
       for (var i = 0; i < 90; i++) {
         final x = n.range(-.1, 1.1) * _w;
         final t = math.pow(n.next(), .7).toDouble();
         final y = lerp(_groundAt(x) + 2, _h, t);
         final b = _h * lerp(.006, .024, t);
+        if (!_isOpen(Offset(x, y))) continue;
         _tufts
           ..moveTo(x - b * .5, y)
           ..quadraticBezierTo(x - b * .5, y - b * .6, x - b * .8, y - b)
@@ -716,18 +674,14 @@ class Scene {
     }
     if (spec.flora == Flora.blossom) {
       final f = Grove(material: Matter.meadow);
-      const colors = [
-        Color(0xFFE85D8A),
-        Color(0xFFFFD34D),
-        Color(0xFF8F7BE0),
-        Color(0xFFFDFDFD),
-      ];
+      const colors = [Color(0xFFE85D8A), Color(0xFFFFD34D), Color(0xFF8F7BE0), Color(0xFFFDFDFD)];
       f.flowers(
         Rect.fromLTRB(-_w * .1, _groundTop + _h * .035, _w * 1.1, _h * 1.0),
         n,
         150,
         _h * .018,
         colors.first,
+        open: _isOpen,
       );
       _blooms = f;
       _bloomSets = [
@@ -738,18 +692,18 @@ class Scene {
             90,
             _h * .016,
             c,
+            open: _isOpen,
           ),
       ];
     }
-    if (spec.ground == Ground.scree ||
-        spec.ground == Ground.sand ||
-        spec.ground == Ground.snow) {
+    if (spec.ground == Ground.scree || spec.ground == Ground.sand || spec.ground == Ground.snow) {
       final count = spec.ground == Ground.scree ? 46 : 9;
       for (var i = 0; i < count; i++) {
         final x = n.range(-.08, 1.08) * _w;
         final t = n.next();
         final y = lerp(_groundAt(x) + _h * .012, _h, t);
         final s = _h * lerp(.004, .024, t) * n.range(.6, 1.3);
+        if (!_isOpen(Offset(x, y))) continue;
         _stones.addPolygon([
           Offset(x - s, y),
           Offset(x - s * .7, y - s * .7),
@@ -763,6 +717,22 @@ class Scene {
 
   List<Grove> _bloomSets = const [];
 
+  /// Whether something can grow or lie at [p]: not in water, not on the path.
+  bool _isOpen(Offset p) {
+    if (_has(Landmark.river) && (_water?.contains(p) ?? false)) return false;
+    for (var i = 1; i < _trail.length; i++) {
+      final near = _trail[i - 1], far = _trail[i];
+      if (p.dy > near.dy || p.dy < far.dy) continue;
+      final along = (near.dy - p.dy) / math.max(.001, near.dy - far.dy);
+      final x = lerp(near.dx, far.dx, along);
+      return (p.dx - x).abs() > _trailHalf((i - 1 + along) / (_trail.length - 1));
+    }
+    return true;
+  }
+
+  /// Half the width of the path, [t] of the way to the hills.
+  double _trailHalf(double t) => _w * lerp(.075, .0022, math.pow(t, .55).toDouble());
+
   void _layWater(Noise n, double Function(double) side) {
     if (_has(Landmark.lake)) {
       final l = side(.10), r = side(.98);
@@ -770,22 +740,8 @@ class Scene {
       final y = horizon + _h * .115, t = _h * .115;
       final p = Path()..moveTo(a, y + t * .36);
       p
-        ..cubicTo(
-          a + (b - a) * .1,
-          y - t * .12,
-          a + (b - a) * .3,
-          y + t * .02,
-          a + (b - a) * .5,
-          y,
-        )
-        ..cubicTo(
-          a + (b - a) * .75,
-          y - t * .04,
-          b + _w * .02,
-          y + t * .08,
-          b,
-          y + t * .42,
-        )
+        ..cubicTo(a + (b - a) * .1, y - t * .12, a + (b - a) * .3, y + t * .02, a + (b - a) * .5, y)
+        ..cubicTo(a + (b - a) * .75, y - t * .04, b + _w * .02, y + t * .08, b, y + t * .42)
         ..cubicTo(
           b - (b - a) * .08,
           y + t * .98,
@@ -794,14 +750,7 @@ class Scene {
           a + (b - a) * .46,
           y + t * .98,
         )
-        ..cubicTo(
-          a + (b - a) * .22,
-          y + t * 1.14,
-          a - _w * .02,
-          y + t * .86,
-          a,
-          y + t * .36,
-        )
+        ..cubicTo(a + (b - a) * .22, y + t * 1.14, a - _w * .02, y + t * .86, a, y + t * .36)
         ..close();
       _water = p;
       _waterBounds = p.getBounds();
@@ -810,10 +759,10 @@ class Scene {
       // A river (or its ice) comes at us out of the valley.
       final ice = spec.ground == Ground.ice;
       final topY = horizon + _h * .125, bottom = _h * 1.06;
-      double mid(double t) =>
-          (side(.52) + math.sin(t * 5.4 + 1) * .15 * (1 - t * .25)) * _w;
-      double half(double t) =>
-          lerp(.012, ice ? .46 : .24, math.pow(t, 1.55).toDouble()) * _w;
+      double mid(double t) => ice
+          ? (side(.52) + math.sin(t * 5.4 + 1) * .15 * (1 - t * .25)) * _w
+          : side(lerp(.47, .02, t) + math.sin(t * 6 + 1) * .06 * (1 - t * .6)) * _w;
+      double half(double t) => lerp(.012, ice ? .46 : .22, math.pow(t, 1.55).toDouble()) * _w;
       final left = <Offset>[], right = <Offset>[];
       for (var i = 0; i <= 26; i++) {
         final t = i / 26;
@@ -930,8 +879,7 @@ class Scene {
       final cycle = m.time % 11;
       if (cycle < .9 && clear > .6 && light.night > .8) {
         final t = cycle / .9;
-        final from = Offset(_w * .72, horizon * .12),
-            to = Offset(_w * .34, horizon * .44);
+        final from = Offset(_w * .72, horizon * .12), to = Offset(_w * .34, horizon * .44);
         final head = Offset.lerp(from, to, t)!;
         final tail = Offset.lerp(from, to, math.max(0, t - .22))!;
         canvas.drawLine(
@@ -949,9 +897,7 @@ class Scene {
     }
 
     if (light.sunUp) {
-      final p =
-          light.body(size, horizon, sun: true) +
-          Offset(m.shift.dx * _w * .008, 0);
+      final p = light.body(size, horizon, sun: true) + Offset(m.shift.dx * _w * .008, 0);
       final r = size.shortestSide * .052;
       final low = 1 - math.sin(clamp01(light.sunTravel) * math.pi);
       final glow = size.shortestSide * (.42 + .5 * low);
@@ -1010,45 +956,25 @@ class Scene {
     final k = math.cos(phase * 2 * math.pi); // 1 new, -1 full
     final disc = Path()
       ..moveTo(p.dx, p.dy - r)
-      ..arcToPoint(
-        Offset(p.dx, p.dy + r),
-        radius: Radius.circular(r),
-        clockwise: waxing,
-      )
+      ..arcToPoint(Offset(p.dx, p.dy + r), radius: Radius.circular(r), clockwise: waxing)
       ..arcToPoint(
         Offset(p.dx, p.dy - r),
         radius: Radius.elliptical(math.max(.01, k.abs() * r), r),
         clockwise: waxing ? k < 0 : k > 0,
       );
     canvas
-      ..drawCircle(
-        p,
-        r,
-        Paint()..color = const Color(0xFF8FA2CC).withValues(alpha: .16 * a),
-      )
-      ..drawPath(
-        disc,
-        Paint()..color = const Color(0xFFF7F4E6).withValues(alpha: a),
-      );
+      ..drawCircle(p, r, Paint()..color = const Color(0xFF8FA2CC).withValues(alpha: .16 * a))
+      ..drawPath(disc, Paint()..color = const Color(0xFFF7F4E6).withValues(alpha: a));
   }
 
   void _paintPlane(Canvas canvas, _Plane plane, SceneMoment m) {
     canvas
       ..save()
-      ..translate(
-        m.shift.dx * _w * plane.shift,
-        m.shift.dy * _h * plane.shift * .5,
-      );
+      ..translate(m.shift.dx * _w * plane.shift, m.shift.dy * _h * plane.shift * .5);
     if (plane.clipTo != null) {
       canvas.clipRect(Rect.fromLTRB(-_w * .3, -_h, _w * 1.3, plane.clipTo!));
     }
-    plane.ridge!.paint(
-      canvas,
-      m.light,
-      plane.rock,
-      fog: plane.fog,
-      cover: plane.cover,
-    );
+    plane.ridge!.paint(canvas, m.light, plane.rock, fog: plane.fog, cover: plane.cover);
     plane.extra?.call(canvas, m);
     for (final g in plane.groves) {
       g.paint(canvas, m.light);
@@ -1077,9 +1003,7 @@ class Scene {
           rect.bottomCenter,
           [
             m.light.haze.withValues(alpha: 0),
-            m.light.haze.withValues(
-              alpha: strength * (plane.ridge!.depth * .6 + .34),
-            ),
+            m.light.haze.withValues(alpha: strength * (plane.ridge!.depth * .6 + .34)),
             m.light.haze.withValues(alpha: 0),
           ],
           const [0, .74, 1],
@@ -1201,9 +1125,7 @@ class Scene {
           foam,
           pen
             ..strokeWidth = _h * lerp(.002, .009, t)
-            ..color = light
-                .lit(Matter.snow)
-                .withValues(alpha: math.sin(t * math.pi) * .8),
+            ..color = light.lit(Matter.snow).withValues(alpha: math.sin(t * math.pi) * .8),
         );
       }
     }
@@ -1225,9 +1147,7 @@ class Scene {
             [
               Color.lerp(light.lit(tone), light.skyLow, .35)!,
               light.flat(tone),
-              light.shaded(
-                Color.lerp(tone, const Color(0xFF1F6E8C), ice ? .25 : .1)!,
-              ),
+              light.shaded(Color.lerp(tone, const Color(0xFF1F6E8C), ice ? .25 : .1)!),
             ],
             const [0, .4, 1],
           ),
@@ -1246,10 +1166,7 @@ class Scene {
         var p = Offset(b.center.dx + n.range(-.4, .4) * b.width * t, y);
         final crack = Path()..moveTo(p.dx, p.dy);
         for (var s = 0; s < 5; s++) {
-          p += Offset(
-            n.range(-.09, .09) * _w * (.3 + t),
-            n.range(-.008, .03) * _h * (.3 + t),
-          );
+          p += Offset(n.range(-.09, .09) * _w * (.3 + t), n.range(-.008, .03) * _h * (.3 + t));
           crack.lineTo(p.dx, p.dy);
         }
         canvas.drawPath(
@@ -1266,11 +1183,7 @@ class Scene {
           ..shader = Gradient.linear(
             Offset(gleam - _w * .2, 0),
             Offset(gleam + _w * .2, 0),
-            [
-              const Color(0x00FFFFFF),
-              light.direct.withValues(alpha: .22),
-              const Color(0x00FFFFFF),
-            ],
+            [const Color(0x00FFFFFF), light.direct.withValues(alpha: .22), const Color(0x00FFFFFF)],
             const [0, .5, 1],
           ),
       );
@@ -1285,9 +1198,7 @@ class Scene {
           Offset(x + len / 2, y + len * .06),
           pen
             ..strokeWidth = lerp(.5, 2.4, t)
-            ..color = light
-                .lit(Matter.snow)
-                .withValues(alpha: .42 * math.sin(t * math.pi)),
+            ..color = light.lit(Matter.snow).withValues(alpha: .42 * math.sin(t * math.pi)),
         );
       }
     }
@@ -1312,12 +1223,11 @@ class Scene {
         ),
     );
 
-    final river =
-        _has(Landmark.river) && _water != null && spec.land != Landform.coast;
+    final river = _has(Landmark.river) && _water != null && spec.land != Landform.coast;
     if (river) _paintRiver(canvas, m);
     if (_has(Landmark.steps)) {
       _paintSteps(canvas, light);
-    } else if (!river) {
+    } else if (!river || _stream) {
       _paintTrail(canvas, light);
     }
 
@@ -1325,14 +1235,9 @@ class Scene {
       ..drawPath(
         _stones,
         Paint()
-          ..color = light
-              .flat(spec.ground == Ground.scree ? _rock : _soil)
-              .withValues(alpha: .85),
+          ..color = light.flat(spec.ground == Ground.scree ? _rock : _soil).withValues(alpha: .85),
       )
-      ..drawPath(
-        _tufts,
-        Paint()..color = light.shaded(_soil).withValues(alpha: .55),
-      );
+      ..drawPath(_tufts, Paint()..color = light.shaded(_soil).withValues(alpha: .55));
     _blooms?.paint(canvas, light);
     for (final g in _bloomSets) {
       g.paint(canvas, light);
@@ -1340,8 +1245,7 @@ class Scene {
 
     // Things along the edge of the near ground.
     double at(double u) => (_mirror ? 1 - u : u) * _w;
-    Offset on(double u, [double sink = .012]) =>
-        Offset(at(u), _groundAt(at(u)) + _h * sink);
+    Offset on(double u, [double sink = .012]) => Offset(at(u), _groundAt(at(u)) + _h * sink);
     if (_has(Landmark.temple)) {
       Landmarks.temple(canvas, light, on(.76), _h * .19, m.time);
     }
@@ -1362,22 +1266,8 @@ class Scene {
     _frame.paint(canvas, light);
 
     if (_has(Landmark.tents)) {
-      Landmarks.tent(
-        canvas,
-        light,
-        on(.70, .030),
-        _w * .105,
-        const Color(0xFFF29F38),
-        m.time,
-      );
-      Landmarks.tent(
-        canvas,
-        light,
-        on(.84, .052),
-        _w * .135,
-        const Color(0xFFE2572F),
-        m.time + 1,
-      );
+      Landmarks.tent(canvas, light, on(.70, .030), _w * .105, const Color(0xFFF29F38), m.time);
+      Landmarks.tent(canvas, light, on(.84, .052), _w * .135, const Color(0xFFE2572F), m.time + 1);
     }
     if (_has(Landmark.prayerFlags)) {
       final a = Offset(at(.10), _groundAt(at(.10)) - _h * .17);
@@ -1387,25 +1277,9 @@ class Scene {
         ..strokeWidth = math.max(1, _w * .006)
         ..strokeCap = StrokeCap.round;
       canvas
-        ..drawLine(
-          a.translate(0, -_h * .01),
-          Offset(a.dx, _groundAt(a.dx) + _h * .02),
-          pole,
-        )
-        ..drawLine(
-          b.translate(0, -_h * .01),
-          Offset(b.dx, _groundAt(b.dx) + _h * .02),
-          pole,
-        );
-      Landmarks.prayerFlags(
-        canvas,
-        light,
-        a,
-        b,
-        flag: _h * .030,
-        time: m.time,
-        sag: .10,
-      );
+        ..drawLine(a.translate(0, -_h * .01), Offset(a.dx, _groundAt(a.dx) + _h * .02), pole)
+        ..drawLine(b.translate(0, -_h * .01), Offset(b.dx, _groundAt(b.dx) + _h * .02), pole);
+      Landmarks.prayerFlags(canvas, light, a, b, flag: _h * .030, time: m.time, sag: .10);
     }
 
     final walk = m.trekker;
@@ -1416,7 +1290,7 @@ class Scene {
     final left = <Offset>[], right = <Offset>[];
     for (var i = 0; i < _trail.length; i++) {
       final t = i / (_trail.length - 1);
-      final half = _w * lerp(.075, .0022, math.pow(t, .55).toDouble());
+      final half = _trailHalf(t);
       left.add(_trail[i].translate(-half, 0));
       right.add(_trail[i].translate(half, 0));
     }
@@ -1426,9 +1300,7 @@ class Scene {
       path,
       Paint()
         ..color =
-            (snow
-                    ? light.shaded(Matter.snow)
-                    : light.lit(Color.lerp(_soil, Matter.trail, .78)!))
+            (snow ? light.shaded(Matter.snow) : light.lit(Color.lerp(_soil, Matter.trail, .78)!))
                 .withValues(alpha: snow ? .42 : .9),
     );
     if (snow) {
@@ -1436,11 +1308,7 @@ class Scene {
       for (var i = 1; i < 26; i++) {
         final f = i / 26 * (_trail.length - 1);
         final k = f.floor();
-        final p = Offset.lerp(
-          _trail[k],
-          _trail[math.min(k + 1, _trail.length - 1)],
-          f - k,
-        )!;
+        final p = Offset.lerp(_trail[k], _trail[math.min(k + 1, _trail.length - 1)], f - k)!;
         final t = f / (_trail.length - 1);
         final s = _w * lerp(.017, .0016, math.pow(t, .5).toDouble());
         canvas.drawOval(
@@ -1449,10 +1317,7 @@ class Scene {
             width: s * 1.1,
             height: s * .8,
           ),
-          Paint()
-            ..color = light
-                .shaded(const Color(0xFFAFC6E4))
-                .withValues(alpha: .85),
+          Paint()..color = light.shaded(const Color(0xFFAFC6E4)).withValues(alpha: .85),
         );
       }
     }
@@ -1463,30 +1328,19 @@ class Scene {
       final t = i / (_trail.length - 1);
       final half = _w * lerp(.095, .006, math.pow(t, .55).toDouble());
       final p = _trail[i];
-      final h = math.max(
-        1.2,
-        _h * lerp(.018, .0016, math.pow(t, .6).toDouble()),
-      );
+      final h = math.max(1.2, _h * lerp(.018, .0016, math.pow(t, .6).toDouble()));
       final sway = math.sin(i * 1.7) * half * .18;
       canvas
         ..drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: p.translate(sway, h * .5),
-              width: half * 2,
-              height: h,
-            ),
+            Rect.fromCenter(center: p.translate(sway, h * .5), width: half * 2, height: h),
             Radius.circular(h * .25),
           ),
           Paint()..color = light.shaded(const Color(0xFF9A948A)),
         )
         ..drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: p.translate(sway, -h * .1),
-              width: half * 2,
-              height: h * .62,
-            ),
+            Rect.fromCenter(center: p.translate(sway, -h * .1), width: half * 2, height: h * .62),
             Radius.circular(h * .25),
           ),
           Paint()..color = light.lit(const Color(0xFFCFC8BA)),
@@ -1500,11 +1354,7 @@ class Scene {
       final f = lerp(.18, .97, t) * (_trail.length - 1);
       final k = f.floor().clamp(0, _trail.length - 2);
       final p = Offset.lerp(_trail[k], _trail[k + 1], f - k)!;
-      final scale = lerp(
-        .135,
-        .020,
-        math.pow(f / (_trail.length - 1), .62).toDouble(),
-      );
+      final scale = lerp(.135, .020, math.pow(f / (_trail.length - 1), .62).toDouble());
       final ahead = _trail[k + 1].dx >= _trail[k].dx;
       Landmarks.trekker(
         canvas,
@@ -1513,11 +1363,7 @@ class Scene {
         _h * scale,
         m.time * 4.6 + i * 1.3,
         faceRight: ahead,
-        jacket: const [
-          Color(0xFFD92F45),
-          Color(0xFF2B7FB8),
-          Color(0xFF3B9468),
-        ][i],
+        jacket: const [Color(0xFFD92F45), Color(0xFF2B7FB8), Color(0xFF3B9468)][i],
       );
     }
   }
@@ -1526,13 +1372,11 @@ class Scene {
     final light = m.light;
     switch (spec.air) {
       case Air.snow:
-        final paint = Paint()
-          ..color = light.flat(Matter.snow).withValues(alpha: .92);
+        final paint = Paint()..color = light.flat(Matter.snow).withValues(alpha: .92);
         for (final (x, y, z) in _specks) {
           final r = lerp(.7, 2.7, z) * size.shortestSide / 390;
           final fall = (y + m.time * lerp(.035, .10, z)) % 1.05;
-          final drift =
-              math.sin(m.time * .7 + x * 20) * .02 + m.time * .008 * z;
+          final drift = math.sin(m.time * .7 + x * 20) * .02 + m.time * .008 * z;
           canvas.drawCircle(
             Offset(((x + drift + m.shift.dx * z * .1) % 1.04) * _w, fall * _h),
             r,
@@ -1554,13 +1398,10 @@ class Scene {
           );
         }
       case Air.clear || Air.cloud || Air.mist:
-        if (light.night > .75 &&
-            (spec.land == Landform.mesa || spec.land == Landform.jungle)) {
+        if (light.night > .75 && (spec.land == Landform.mesa || spec.land == Landform.jungle)) {
           // Fireflies, as in the Sahyadri before the rains.
           for (final (x, y, z) in _specks) {
-            final blink = math
-                .pow(math.max(0, math.sin(m.time * (1 + z) + x * 30)), 3)
-                .toDouble();
+            final blink = math.pow(math.max(0, math.sin(m.time * (1 + z) + x * 30)), 3).toDouble();
             final p = Offset(
               (x + math.sin(m.time * .3 + y * 9) * .02) * _w,
               lerp(.62, .94, y) * _h + math.sin(m.time * .5 + x * 9) * _h * .01,
@@ -1569,15 +1410,12 @@ class Scene {
               ..drawCircle(
                 p,
                 5,
-                Paint()
-                  ..color = const Color(0xFFD8F26B)
-                      .withValues(alpha: .18 * blink),
+                Paint()..color = const Color(0xFFD8F26B).withValues(alpha: .18 * blink),
               )
               ..drawCircle(
                 p,
                 1.5,
-                Paint()
-                  ..color = const Color(0xFFF1FFB0).withValues(alpha: blink),
+                Paint()..color = const Color(0xFFF1FFB0).withValues(alpha: blink),
               );
           }
         } else if (light.night < .3) {
@@ -1597,12 +1435,7 @@ class Scene {
     for (var i = 0; i < 3; i++) {
       final a = m.time * .16 + i * 2.1;
       final c = Offset(_w * (_mirror ? .66 : .34), horizon * .40);
-      final p =
-          c +
-          Offset(
-            math.cos(a) * _w * .15,
-            math.sin(a) * horizon * .09 + i * _h * .012,
-          );
+      final p = c + Offset(math.cos(a) * _w * .15, math.sin(a) * horizon * .09 + i * _h * .012);
       final s = size.shortestSide * (.021 + .006 * math.sin(a) + i * .002);
       final bank = math.cos(a) * .35;
       final flap = math.sin(m.time * 1.1 + i * 2) * .18;
@@ -1614,12 +1447,7 @@ class Scene {
           Path()
             ..moveTo(-s, -s * (.18 + flap))
             ..quadraticBezierTo(-s * .45, -s * (.42 + flap * .6), 0, 0)
-            ..quadraticBezierTo(
-              s * .45,
-              -s * (.42 + flap * .6),
-              s,
-              -s * (.18 + flap),
-            ),
+            ..quadraticBezierTo(s * .45, -s * (.42 + flap * .6), s, -s * (.18 + flap)),
           pen,
         )
         ..restore();
@@ -1663,18 +1491,15 @@ class _Plane {
 
 /// A flat-bottomed cloud cut from a few circles.
 class _Cloud {
-  _Cloud(
-    Noise n, {
-    required this.x,
-    required this.y,
-    required this.w,
-    required this.speed,
-  }) {
+  _Cloud(Noise n, {required this.x, required this.y, required this.w, required this.speed}) {
     final h = w * .135;
     final puffs = 5 + (n.next() * 3).floor();
     var path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(w * .05, h * .60, w * .90, h * .40), Radius.circular(h * .2)),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * .05, h * .60, w * .90, h * .40),
+          Radius.circular(h * .2),
+        ),
       );
     for (var i = 0; i < puffs; i++) {
       final t = (i + .5) / puffs;
@@ -1683,7 +1508,11 @@ class _Cloud {
         PathOperation.union,
         path,
         Path()..addOval(
-          Rect.fromCenter(center: Offset(w * lerp(.14, .86, t), h * .86 - r * .55), width: r * 2.5, height: r * 2),
+          Rect.fromCenter(
+            center: Offset(w * lerp(.14, .86, t), h * .86 - r * .55),
+            width: r * 2.5,
+            height: r * 2,
+          ),
         ),
       );
     }
@@ -1703,9 +1532,7 @@ class _Cloud {
   late final double _tall;
 
   void paint(Canvas canvas, Light light, SceneMoment m, Size size) {
-    final dx =
-        ((x + m.time * speed) % 1.6 - .35) * size.width +
-        m.shift.dx * size.width * .012;
+    final dx = ((x + m.time * speed) % 1.6 - .35) * size.width + m.shift.dx * size.width * .012;
     canvas
       ..save()
       ..translate(dx, y)
@@ -1713,9 +1540,7 @@ class _Cloud {
         _path,
         Paint()
           ..shader = Gradient.linear(Offset(0, -_tall * .3), Offset(0, _tall), [
-            light
-                .lit(const Color(0xFFFFFFFF))
-                .withValues(alpha: .88 - light.night * .5),
+            light.lit(const Color(0xFFFFFFFF)).withValues(alpha: .88 - light.night * .5),
             Color.lerp(
               light.shaded(const Color(0xFFFFFFFF)),
               light.skyLow,

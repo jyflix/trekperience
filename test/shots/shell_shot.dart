@@ -23,7 +23,12 @@ void main() {
     theme: theme,
     home: Scaffold(
       extendBody: true,
-      bottomNavigationBar: RidgeBar(tabs: Tabs.of(role), index: tab, onTap: (_) {}, badges: const {'/you': 3}),
+      bottomNavigationBar: RidgeBar(
+        tabs: Tabs.of(role),
+        index: tab,
+        onTap: (_) {},
+        badges: const {'/you': 3},
+      ),
       body: CustomScrollView(
         slivers: [
           SceneHeader(
@@ -33,8 +38,19 @@ void main() {
             kicker: const Text('Friday, 1 January'),
             detail: 'Kedarkantha in 8 days',
             actions: [
-              RoundAction(icon: Icons.search_rounded, label: 'Search', onScene: true, onPressed: () {}),
-              RoundAction(icon: Icons.notifications_none_rounded, label: 'Notices', badge: 2, onScene: true, onPressed: () {}),
+              RoundAction(
+                icon: Icons.search_rounded,
+                label: 'Search',
+                onScene: true,
+                onPressed: () {},
+              ),
+              RoundAction(
+                icon: Icons.notifications_none_rounded,
+                label: 'Notices',
+                badge: 2,
+                onScene: true,
+                onPressed: () {},
+              ),
             ],
           ),
           SliverPadding(

@@ -32,7 +32,10 @@ class Ascend extends StatefulWidget {
 class _AscendState extends State<Ascend> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(vsync: this, duration: widget.duration);
   late final _curve = CurvedAnimation(parent: _controller, curve: Motion.ascend);
-  late final _fade = CurvedAnimation(parent: _controller, curve: const Interval(0, .55, curve: Curves.easeOut));
+  late final _fade = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0, .55, curve: Curves.easeOut),
+  );
   Timer? _wait;
 
   @override
@@ -63,7 +66,8 @@ class _AscendState extends State<Ascend> with SingleTickerProviderStateMixin {
       opacity: _fade,
       child: AnimatedBuilder(
         animation: _curve,
-        builder: (_, child) => Transform.translate(offset: Offset(0, rise * (1 - _curve.value)), child: child),
+        builder: (_, child) =>
+            Transform.translate(offset: Offset(0, rise * (1 - _curve.value)), child: child),
         child: widget.child,
       ),
     );

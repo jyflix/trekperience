@@ -16,12 +16,11 @@ abstract final class TrailTheme {
 
   /// Status and navigation bar icons that stay legible over [c].
   static SystemUiOverlayStyle bars(Palette c) =>
-      (c.night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarContrastEnforced: false,
-          );
+      (c.night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
+      );
 
   /// For screens whose top is a diorama or otherwise dark.
   static const SystemUiOverlayStyle overScene = SystemUiOverlayStyle(
@@ -141,19 +140,13 @@ abstract final class TrailTheme {
         behavior: SnackBarBehavior.floating,
         elevation: 0,
         backgroundColor: scheme.inverseSurface,
-        contentTextStyle: Type.label.copyWith(
-          color: scheme.onInverseSurface,
-          height: 1.3,
-        ),
+        contentTextStyle: Type.label.copyWith(color: scheme.onInverseSurface, height: 1.3),
         actionTextColor: c.night ? const Color(0xFF7A5200) : const Color(0xFFFFD166),
         insetPadding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 14),
         shape: const RoundedRectangleBorder(borderRadius: Corners.controlAll),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: scheme.inverseSurface,
-          borderRadius: Corners.tagAll,
-        ),
+        decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: Corners.tagAll),
         textStyle: Type.caption.copyWith(color: scheme.onInverseSurface),
         waitDuration: const Duration(milliseconds: 500),
       ),
@@ -167,19 +160,13 @@ abstract final class TrailTheme {
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-          (s) => pick(s, c.ink, Colors.transparent),
-        ),
+        fillColor: WidgetStateProperty.resolveWith((s) => pick(s, c.ink, Colors.transparent)),
         checkColor: WidgetStatePropertyAll(c.sun),
         side: BorderSide(color: c.inkFaint, width: 1.8),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(6)),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-          (s) => pick(s, c.ink, c.inkFaint),
-        ),
+        fillColor: WidgetStateProperty.resolveWith((s) => pick(s, c.ink, c.inkFaint)),
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 5,
@@ -188,9 +175,7 @@ abstract final class TrailTheme {
         thumbColor: c.sun,
         overlayColor: c.sun.withValues(alpha: .2),
         valueIndicatorColor: scheme.inverseSurface,
-        valueIndicatorTextStyle: Type.caption.copyWith(
-          color: scheme.onInverseSurface,
-        ),
+        valueIndicatorTextStyle: Type.caption.copyWith(color: scheme.onInverseSurface),
         thumbShape: const RoundSliderThumbShape(
           enabledThumbRadius: 13,
           elevation: 0,
@@ -217,9 +202,7 @@ abstract final class TrailTheme {
         headerHeadlineStyle: Type.display,
         dayStyle: Type.label,
         weekdayStyle: Type.caption.copyWith(color: c.inkSoft),
-        todayForegroundColor: WidgetStateProperty.resolveWith(
-          (s) => pick(s, c.onSun, c.sunInk),
-        ),
+        todayForegroundColor: WidgetStateProperty.resolveWith((s) => pick(s, c.onSun, c.sunInk)),
         todayBorder: BorderSide(color: c.sunInk),
         dayForegroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.disabled)

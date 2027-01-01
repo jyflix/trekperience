@@ -8,6 +8,9 @@ abstract final class Routes {
   static const match = '/match';
   static const trailReady = '/trail-ready';
 
+  /// Shown by the app itself whenever someone's role changes.
+  static const roleArrival = '/role-arrival';
+
   // Shell tabs. Each role sees its own five.
   static const home = '/home';
   static const explore = '/explore';

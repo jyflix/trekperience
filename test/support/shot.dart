@@ -22,6 +22,20 @@ Future<void> loadFonts() async {
   }
 }
 
+/// Answers the sensor channels with silence. A phone that lies still.
+void muteSensors() {
+  for (final sensor in ['accelerometer', 'user_accel', 'gyroscope', 'magnetometer', 'barometer']) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockStreamHandler(
+      EventChannel('dev.fluttercommunity.plus/sensors/$sensor'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+  }
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('dev.fluttercommunity.plus/sensors/method'),
+    (_) async => null,
+  );
+}
+
 /// Writes what is on screen to build/shots/[name].png.
 Future<void> shoot(WidgetTester tester, String name, {double scale = 2}) async {
   final view = tester.view;

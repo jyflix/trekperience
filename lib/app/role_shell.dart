@@ -1,0 +1,120 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../common/account_switcher.dart';
+import '../core/motion/motion.dart';
+import '../core/scenery/noise.dart' show clamp01;
+import '../data/store/notices.dart';
+import '../data/store/users.dart';
+import 'ridge_bar.dart';
+import 'routes.dart';
+import 'tabs.dart';
+
+/// Holds the five tabs of whoever is signed in.
+class RoleShell extends ConsumerWidget {
+  const RoleShell({required this.shell, super.key});
+
+  final StatefulNavigationShell shell;
+
+  void _open(TabSpec tab) {
+    final branch = Tabs.all.indexOf(tab);
+    // Tapping the tab you are on takes you back to its start.
+    shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tabs = Tabs.of(ref.watch(roleProvider));
+    final at = tabs.indexOf(Tabs.all[shell.currentIndex]).clamp(0, tabs.length - 1);
+    return PopScope(
+      canPop: at == 0,
+      onPopInvokedWithResult: (left, _) {
+        if (!left) _open(tabs.first);
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: shell,
+        bottomNavigationBar: RidgeBar(
+          tabs: tabs,
+          index: at,
+          badges: {Routes.you: ref.watch(unreadCountProvider)},
+          onTap: (i) => _open(tabs[i]),
+          onHold: (i) {
+            if (tabs[i] == Tabs.you) showAccountSwitcher(context);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps every visited tab alive and clears from one to the next.
+class TabStage extends StatefulWidget {
+  const TabStage({required this.index, required this.children, super.key});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<TabStage> createState() => _TabStageState();
+}
+
+class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+    value: 1,
+  );
+  int? _from;
+
+  @override
+  void didUpdateWidget(TabStage old) {
+    super.didUpdateWidget(old);
+    if (old.index == widget.index) return;
+    _from = old.index;
+    Motion.reduced(context) ? _c.value = 1 : _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, _) => Stack(
+      fit: StackFit.expand,
+      children: [for (final (i, child) in widget.children.indexed) _layer(i, child)],
+    ),
+  );
+
+  Widget _layer(int i, Widget child) {
+    final here = i == widget.index;
+    final leaving = i == _from && _c.isAnimating;
+    final t = _c.value;
+    final shown = here ? clamp01((t - .18) / .55) : clamp01(1 - t / .3);
+    return Offstage(
+      offstage: !here && !leaving,
+      child: TickerMode(
+        enabled: here,
+        child: HeroMode(
+          // Two tabs can show the same trek; only the visible one may fly.
+          enabled: here,
+          child: IgnorePointer(
+            ignoring: !here,
+            child: Opacity(
+              opacity: shown,
+              child: Transform.translate(
+                offset: Offset(0, here ? 14 * (1 - Motion.ascend.transform(t)) : 0),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -236,34 +236,58 @@ class _ProfilePainter extends CustomPainter {
           ..color = c.line
           ..strokeWidth = 1,
       );
-      _label(canvas, '0', Offset(padX, base + 5), c.inkSoft, size.width, anchor: 0);
-      _label(canvas, '${_trim(routeKm)} km', Offset(padX + routeKm / km * wide, base + 5), c.inkSoft, size.width, anchor: 1);
+      final from = names ? points.first.name : null, to = names ? points.last.name : null;
+      final half = size.width * .48;
+      _label(canvas, from ?? '0', Offset(padX, base + 5), c.inkSoft, size.width, anchor: 0, maxWidth: half);
+      _label(
+        canvas,
+        '${to == null ? '' : '$to, '}${_trim(routeKm)} km',
+        Offset(padX + routeKm / km * wide, base + 5),
+        c.inkSoft,
+        size.width,
+        anchor: 1,
+        maxWidth: half,
+      );
     }
 
-    // Named stops appear as the line passes them; crowded ones stay unnamed.
+    // Named stops appear as the line passes them. A name sits on the open side
+    // of its slope, and stays away if it would run into another.
     if (names && scrub == null) {
-      var lastRight = -100.0;
-      final top = points.reduce((a, b) => b.altitudeM > a.altitudeM ? b : a);
-      final topX = spot(top.km, top.altitudeM).dx;
-      for (final p in points) {
+      final top = points.fold(points.first, (a, b) => b.altitudeM > a.altitudeM ? b : a);
+      final taken = <Rect>[];
+      void name(String text, Offset at, double anchor) {
+        final w = math.min(108.0, _measure(text));
+        final box = Rect.fromLTWH(at.dx - w * anchor, at.dy, w, 16);
+        if (box.left < 0 || box.right > size.width || taken.any((r) => r.inflate(5).overlaps(box))) return;
+        taken.add(box);
+        _label(canvas, text, at, c.inkSoft, size.width, anchor: anchor, maxWidth: 108);
+      }
+
+      final peak = spot(top.km, top.altitudeM);
+      if (peak.dx <= end.dx + 1) {
+        final text = Format.altitude(top.altitudeM, feet: feet);
+        final w = _measure(text, strong: true);
+        final left = (peak.dx - w / 2).clamp(0.0, size.width - w);
+        taken.add(Rect.fromLTWH(left, peak.dy - 42, w, 40));
+        _flag(canvas, peak);
+        _label(canvas, text, Offset(peak.dx, peak.dy - 42), c.ink, size.width, strong: true);
+      }
+      for (final (i, p) in points.indexed) {
         final s = spot(p.km, p.altitudeM);
         if (s.dx > end.dx + 1 || p.name == null) continue;
-        final isTop = identical(p.name, top.name) && p.km == top.km;
         canvas
           ..drawCircle(s, 4.5, Paint()..color = c.surface)
           ..drawCircle(s, 3, Paint()..color = c.ink);
-        if (isTop) {
-          _flag(canvas, s);
-          _label(
-            canvas,
-            Format.altitude(p.altitudeM, feet: feet),
-            Offset(s.dx, s.dy - 42),
-            c.ink,
-            size.width,
-            strong: true,
-          );
-        } else if (s.dx - 30 > lastRight && (s.dx - topX).abs() > 62) {
-          lastRight = s.dx + _label(canvas, p.name!, Offset(s.dx, s.dy - 20), c.inkSoft, size.width, maxWidth: 92) / 2;
+        if (i == 0 || i == points.length - 1 || identical(p, top) || p == top) continue;
+        final rises = p.altitudeM >= points[i - 1].altitudeM, falls = points[i + 1].altitudeM <= p.altitudeM;
+        if (rises && falls) {
+          name(p.name!, s.translate(0, -23), .5);
+        } else if (rises) {
+          name(p.name!, s.translate(-7, -19), 1);
+        } else if (falls) {
+          name(p.name!, s.translate(7, -19), 0);
+        } else {
+          name(p.name!, s.translate(0, 8), .5);
         }
       }
     }
@@ -291,7 +315,7 @@ class _ProfilePainter extends CustomPainter {
         ..drawCircle(at, 8, Paint()..color = c.surface)
         ..drawCircle(at, 6, Paint()..color = c.sun)
         ..drawCircle(at, 6, pen..color = c.ink);
-      final near = points.reduce((a, b) => (a.km - k).abs() <= (b.km - k).abs() ? a : b);
+      final near = points.fold(points.first, (a, b) => (a.km - k).abs() <= (b.km - k).abs() ? a : b);
       final alt = _altitudeAt(k);
       final close = (near.km - k).abs() < routeKm * .03 && near.name != null;
       final text = '${close ? '${near.name}  ' : ''}${Format.altitude(alt, feet: feet)}  ${_trim(k)} km';
@@ -369,7 +393,18 @@ class _ProfilePainter extends CustomPainter {
     );
   }
 
-  double _label(
+  double _measure(String s, {bool strong = false}) {
+    final p = TextPainter(
+      text: TextSpan(text: s, style: strong ? Type.smallStrong : Type.caption),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final w = p.width;
+    p.dispose();
+    return w;
+  }
+
+  void _label(
     Canvas canvas,
     String s,
     Offset at,
@@ -390,7 +425,6 @@ class _ProfilePainter extends CustomPainter {
     p
       ..paint(canvas, Offset((at.dx - w * anchor).clamp(0.0, math.max<double>(0, limit - w)), at.dy))
       ..dispose();
-    return w;
   }
 
   void _pill(Canvas canvas, String s, Offset topCenter, double limit) {

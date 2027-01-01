@@ -256,11 +256,12 @@ class Grove {
       Paint()
         ..color = light.lit(material, depth).withValues(alpha: flip ? .35 : .9),
     );
-    if (snowy)
+    if (snowy) {
       canvas.drawPath(
         _snow,
         Paint()..color = light.flat(Matter.snow, depth * .8),
       );
+    }
     canvas.drawPath(
       _bloom,
       Paint()..color = light.flat(_bloomColor, depth * .5),

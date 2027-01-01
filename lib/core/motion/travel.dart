@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSliverRefreshControl, RefreshIndicatorMode;
 import 'package:flutter/foundation.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
@@ -11,54 +10,6 @@ import '../scenery/light.dart';
 import '../scenery/noise.dart' show clamp01, lerp;
 import '../theme/palette.dart';
 import 'motion.dart';
-
-/// The default way to move between screens: the new one climbs in while the old
-/// one sinks a little and dims, as if you had walked up past it.
-class AscendPage<T> extends CustomTransitionPage<T> {
-  AscendPage({required super.child, super.key, super.name, super.arguments})
-    : super(
-        transitionDuration: const Duration(milliseconds: 460),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
-        transitionsBuilder: _build,
-      );
-
-  static Widget _build(BuildContext context, Animation<double> a, Animation<double> b, Widget child) {
-    if (Motion.reduced(context)) return FadeTransition(opacity: a, child: child);
-    final rise = CurvedAnimation(parent: a, curve: Motion.ascend, reverseCurve: Motion.descend);
-    final sink = CurvedAnimation(parent: b, curve: Motion.ascend);
-    return AnimatedBuilder(
-      animation: Listenable.merge([rise, sink]),
-      builder: (context, child) => Transform.scale(
-        scale: 1 - .035 * sink.value,
-        child: FractionalTranslation(
-          translation: Offset(0, .10 * (1 - rise.value) - .02 * sink.value),
-          child: Opacity(opacity: clamp01(rise.value * 1.6) * (1 - .25 * sink.value), child: child),
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// For screens that take over completely: SOS, lantern, recap, arrival.
-class FogPage<T> extends CustomTransitionPage<T> {
-  FogPage({required super.child, super.key, super.name, super.arguments})
-    : super(
-        transitionDuration: const Duration(milliseconds: 640),
-        reverseTransitionDuration: const Duration(milliseconds: 360),
-        transitionsBuilder: (context, a, b, child) {
-          final clear = CurvedAnimation(parent: a, curve: const Interval(.25, 1, curve: Curves.easeOut));
-          if (Motion.reduced(context)) return FadeTransition(opacity: a, child: child);
-          return FadeTransition(
-            opacity: clear,
-            child: ScaleTransition(
-              scale: Tween(begin: 1.045, end: 1.0).animate(CurvedAnimation(parent: a, curve: Motion.ascend)),
-              child: child,
-            ),
-          );
-        },
-      );
-}
 
 /// Parallax from tilting the phone, -1 to 1 on each axis, smoothed.
 ///

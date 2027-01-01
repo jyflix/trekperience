@@ -1,0 +1,85 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/ui/layout.dart';
+
+/// Everything that leaves the app: calls, maps, links and shares.
+abstract final class Outside {
+  /// Opens the dialler with [number] filled in. Never calls by itself.
+  static Future<void> call(BuildContext context, String number) => _open(
+    context,
+    Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^\d+]'), '')),
+    'This device cannot make calls. The number is $number.',
+  );
+
+  static Future<void> sms(BuildContext context, String number, String body) => _open(
+    context,
+    Uri.parse('sms:${number.replaceAll(RegExp(r'[^\d+]'), '')}?body=${Uri.encodeComponent(body)}'),
+    'This device cannot send messages. The number is $number.',
+  );
+
+  /// Opens a place in whichever maps app the phone uses.
+  static Future<void> map(BuildContext context, double lat, double lng, [String? label]) => _open(
+    context,
+    Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$lat,$lng'}),
+    '${label ?? 'The place'} is at ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}.',
+  );
+
+  static Future<void> web(BuildContext context, String url) =>
+      _open(context, Uri.parse(url), 'Could not open $url');
+
+  static Future<void> _open(BuildContext context, Uri uri, String fallback) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (!opened && context.mounted) showToast(context, fallback);
+  }
+
+  static Future<void> share(BuildContext context, String text, {String? subject}) async {
+    final origin = _originOf(context);
+    try {
+      await SharePlus.instance.share(ShareParams(text: text, subject: subject, sharePositionOrigin: origin));
+    } on Object {
+      if (context.mounted) showToast(context, 'Sharing is not available on this device.');
+    }
+  }
+
+  /// Shares what the `RepaintBoundary` behind [key] shows, as a picture.
+  static Future<void> sharePicture(
+    BuildContext context,
+    GlobalKey key, {
+    required String name,
+    String? text,
+  }) async {
+    final origin = _originOf(context);
+    try {
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes!.buffer.asUint8List(), mimeType: 'image/png', name: '$name.png')],
+          fileNameOverrides: ['$name.png'],
+          text: text,
+          sharePositionOrigin: origin,
+        ),
+      );
+    } on Object {
+      if (context.mounted) showToast(context, 'Could not share the picture from here.');
+    }
+  }
+
+  // iPads need to know where the share sheet should point.
+  static Rect? _originOf(BuildContext context) {
+    final box = context.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
+  }
+}

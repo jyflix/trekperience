@@ -52,6 +52,9 @@ class Light {
     return lerp(-1, 1, clamp01(moonTravel));
   }
 
+  /// Whether white text reads better than ink over the upper sky.
+  bool get wantsWhiteText => Color.lerp(skyTop, skyMid, .5)!.computeLuminance() < .36;
+
   static Light at(double hour, [Air air = Air.clear]) {
     final h = hour % 24;
     var i = 0;

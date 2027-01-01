@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion/motion.dart';
 import '../motion/pressable.dart';
+import '../motion/travel.dart';
 import '../scenery/diorama.dart';
 import '../scenery/scene_spec.dart';
 import '../theme/palette.dart';
@@ -63,7 +64,9 @@ class TrailPage extends StatelessWidget {
                 ),
               ),
               SliverPadding(
-                padding: padding.copyWith(bottom: 32),
+                padding: padding.copyWith(
+                  bottom: 32 + (bottom == null ? MediaQuery.paddingOf(context).bottom : 0),
+                ),
                 sliver: SliverList.separated(
                   itemCount: children.length,
                   itemBuilder: (_, i) => children[i],
@@ -74,6 +77,95 @@ class TrailPage extends StatelessWidget {
           ),
         ),
         if (bottom != null) BottomDock(child: bottom!),
+      ],
+    ),
+  );
+}
+
+/// The frame of a tab's first screen. Content runs on under the ridge bar.
+///
+/// Pass [header] to replace the plain title with something of your own, such as
+/// a diorama; it is a sliver and sits above everything else.
+class TabPage extends StatelessWidget {
+  const TabPage({
+    this.title = '',
+    this.lede,
+    this.children = const [],
+    this.slivers = const [],
+    this.header,
+    this.actions = const [],
+    this.onRefresh,
+    this.controller,
+    this.spacing = 0,
+    super.key,
+  });
+
+  final String title;
+  final String? lede;
+
+  /// Laid out one under another inside the page margin.
+  final List<Widget> children;
+
+  /// Anything that needs to manage its own margins, after [children].
+  final List<Widget> slivers;
+  final Widget? header;
+  final List<Widget> actions;
+
+  /// Pull down to run this. The sun comes up while it does.
+  final Future<void> Function()? onRefresh;
+  final ScrollController? controller;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: CustomScrollView(
+      controller: controller,
+      physics: onRefresh == null ? null : SunRefresh.physics,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        ?header,
+        if (header == null)
+          SliverToBoxAdapter(
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(header: true, child: Text(title, style: Type.display.ink(context))),
+                            if (lede != null) ...[
+                              const SizedBox(height: 6),
+                              Text(lede!, style: Type.body.soft(context)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    for (final a in actions) ...[const SizedBox(width: 8), a],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (onRefresh != null) SunRefresh(onRefresh: onRefresh!),
+        if (children.isNotEmpty)
+          SliverPadding(
+            padding: Space.page,
+            sliver: SliverList.separated(
+              itemCount: children.length,
+              itemBuilder: (_, i) => children[i],
+              separatorBuilder: (_, _) => SizedBox(height: spacing),
+            ),
+          ),
+        ...slivers,
+        SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24)),
       ],
     ),
   );

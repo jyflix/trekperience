@@ -453,8 +453,9 @@ class Ridge {
     if (snow != null) {
       canvas.drawPath(snow, fill(light.lit(Matter.snow, depth * .8)));
       final blue = light.shaded(Matter.snow, depth * .8);
-      if (right > .01)
+      if (right > .01) {
         canvas.drawPath(_snowShadeRight!, fill(blue, right * .95));
+      }
       if (left > .01) canvas.drawPath(_snowShadeLeft!, fill(blue, left * .95));
     }
 

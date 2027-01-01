@@ -983,8 +983,9 @@ class Scene {
     }
     if (light.night > .2) {
       final t = light.moonTravel;
-      if (t > -.05 && t < 1.05)
+      if (t > -.05 && t < 1.05) {
         _paintMoon(canvas, m, light.body(size, horizon, sun: false), clear);
+      }
     }
 
     for (final c in _clouds) {

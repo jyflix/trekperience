@@ -30,8 +30,8 @@ final pushed = <String>[];
 /// the seeded demo world behind it. Anything it navigates to lands in [pushed].
 ///
 /// Pass [tab] (a tab's path) for a screen that lives under the ridge bar.
-/// There is no internet and no GPS unless [overrides] bring them, so weather
-/// shows the seasonal estimate. Never follow with `pumpAndSettle`: the scenery
+/// There is no internet unless [overrides] bring it, so weather shows the
+/// seasonal estimate, and no GPS unless there is a [gps]. Never follow with `pumpAndSettle`: the scenery
 /// never stops moving.
 Future<ProviderContainer> pumpScreen(
   WidgetTester tester,
@@ -43,6 +43,7 @@ Future<ProviderContainer> pumpScreen(
   double textScale = 1,
   bool still = false,
   String? tab,
+  PositionSource gps = const NoGps(),
   List<Override> overrides = const [],
 }) async {
   usePhone(tester, size: size);
@@ -60,7 +61,7 @@ Future<ProviderContainer> pumpScreen(
       httpClientProvider.overrideWithValue(
         MockClient((_) async => throw ClientException('No internet in tests')),
       ),
-      positionSourceProvider.overrideWithValue(const NoGps()),
+      positionSourceProvider.overrideWithValue(gps),
       ...overrides,
     ],
   );
@@ -128,6 +129,9 @@ class NoGps implements PositionSource {
 
   @override
   Future<Fix?> current({bool ask = false}) async => null;
+
+  @override
+  Stream<Fix> look() => const Stream.empty();
 
   @override
   Future<void> openSettings(GpsTrouble trouble) async {}

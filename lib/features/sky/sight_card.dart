@@ -183,7 +183,7 @@ class SightCard extends StatelessWidget {
     // one stands.
     if (sight.id == Sights.dhruva.id) {
       final fists = fistsUp(way.altitude);
-      return '$where, ${fists == 1 ? 'one fist' : '$fists fists'} up at arm\'s length';
+      return '$where, ${fists == 1 ? 'one fist' : '$fists fists'} up at arm’s length';
     }
     return where;
   }

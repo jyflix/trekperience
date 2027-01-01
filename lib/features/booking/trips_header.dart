@@ -137,8 +137,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 ),
               ),
               Positioned(
-                left: Space.gutter,
-                right: Space.gutter,
+                left: Space.sideOf(context),
+                right: Space.sideOf(context),
                 bottom: 2,
                 child: IgnorePointer(
                   child: Opacity(
@@ -147,10 +147,10 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                   ),
                 ),
               ),
-              _names(t),
+              _names(t, side: Space.sideOf(context)),
               if (onBack case final back?)
                 Positioned(
-                  left: 14,
+                  left: Space.sideOf(context),
                   top: top + 8,
                   child: RoundAction(
                     icon: Icons.arrow_back_rounded,
@@ -167,20 +167,20 @@ class _Delegate extends SliverPersistentHeaderDelegate {
   }
 
   /// The trek's name while the picture is open, the page's once it is closed.
-  Widget _names(double t) {
-    final left = onBack == null ? Space.gutter : 74.0;
+  Widget _names(double t, {required double side}) {
+    final left = onBack == null ? side : side + 60;
     const shade = [
       Shadow(color: Color(0x99071C2E), blurRadius: 14),
       Shadow(color: Color(0x66071C2E), blurRadius: 3),
     ];
     return Positioned(
       left: 0,
-      right: Space.gutter,
+      right: side,
       top: top,
       child: Stack(
         children: [
           Padding(
-            padding: EdgeInsets.only(left: Space.gutter, top: onBack == null ? 11 : 66),
+            padding: EdgeInsets.only(left: side, top: onBack == null ? 11 : 66),
             child: Opacity(
               opacity: clamp01(1 - t * 2),
               child: Column(
@@ -241,7 +241,10 @@ class _Wash extends StatelessWidget {
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: const Alignment(-.9, -.7),
+            center: Alignment(
+              2 * Space.sideOf(context) / MediaQuery.sizeOf(context).width - 1,
+              -.7,
+            ),
             radius: .95,
             colors: [
               const Color(0xFF06182A).withValues(alpha: lerp(.42, .1, closed)),

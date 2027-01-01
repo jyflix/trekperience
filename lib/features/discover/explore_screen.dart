@@ -6,7 +6,6 @@ import '../../app/routes.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
-import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
@@ -17,6 +16,7 @@ import '../../domain/domain.dart';
 import 'explore_bar.dart';
 import 'filter_sheet.dart';
 import 'trek_filter.dart';
+import 'roadside.dart';
 import 'trek_stage.dart';
 import 'trek_status.dart';
 import 'way_out.dart';
@@ -63,6 +63,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             thisMonth: today.month,
             onQuery: _ask,
             onFilters: () => _openFilters(treks, desk, today.month),
+            side: Roadside(width: MediaQuery.sizeOf(context).width, signHeight: 0).side,
           ),
           Expanded(
             child: TrekStage(
@@ -173,7 +174,7 @@ class _Heading extends StatelessWidget {
     final c = context.palette;
     final label = sortLabel(sort, knowsMe: knowsMe);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 14),
+      padding: const EdgeInsets.only(top: 4, bottom: 14),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,

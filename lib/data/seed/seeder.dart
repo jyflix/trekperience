@@ -109,6 +109,7 @@ SeedWorld seedWorld(DateTime now, {List<Trek> catalog = catalogTreks}) {
                 ananya,
                 bookings: bookings,
                 logs: logs,
+                treks: treks,
                 posts: posts,
                 reviews: reviews,
                 lessons: lessons[ananya]!,
@@ -158,6 +159,7 @@ int _earned(
   String userId, {
   required List<Booking> bookings,
   required List<TrekLog> logs,
+  required List<Trek> treks,
   required List<Post> posts,
   required List<Review> reviews,
   required Map<String, int> lessons,
@@ -166,8 +168,11 @@ int _earned(
     Xp.trailReady,
     for (final booking in bookings)
       if (booking.userId == userId && !booking.isCancelled) Xp.booking,
-    for (final log in logs)
-      if (log.userId == userId) Xp.forLog(log),
+    for (final expedition in Expedition.of(
+      logs.where((log) => log.userId == userId),
+      (trekId) => treks.where((trek) => trek.id == trekId).firstOrNull,
+    ))
+      Xp.forExpedition(expedition),
     for (final post in posts)
       if (post.authorId == userId) Xp.post,
     for (final review in reviews)

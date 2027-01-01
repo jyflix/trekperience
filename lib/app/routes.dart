@@ -14,8 +14,15 @@ abstract final class Routes {
   /// The same page with one of its four questions already open.
   static String trailReadyAt(String step) => '$trailReady?step=$step';
 
+  /// The same page for someone who wants to book the trek with [trekId], which is
+  /// where it leads at the end.
+  static String trailReadyFor(String trekId) => '$trailReady?trek=$trekId';
+
   /// Shown by the app itself whenever someone's role changes.
   static const roleArrival = '/role-arrival';
+
+  /// The same for someone who became a member to book the trek with [trekId].
+  static String roleArrivalFor(String trekId) => '$roleArrival?trek=$trekId';
 
   // Shell tabs. Each role sees its own five.
   static const home = '/home';

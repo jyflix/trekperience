@@ -49,7 +49,7 @@ class LostScreen extends StatelessWidget {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: EmptyState(
             title: 'The trail ends here',
             message: 'This link does not lead anywhere. It may have been moved.',

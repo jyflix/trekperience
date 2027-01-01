@@ -159,8 +159,9 @@ class _TrekPageState extends ConsumerState<_TrekPage> with TickerProviderStateMi
                   TrailReportsSection(trek: trek),
                   LookOutFor(trek: trek),
                   BeforeYouGo(trek: trek),
-                  ReviewsSection(trek: trek),
                   Sources(trek: trek),
+                  ReviewsSection(trek: trek),
+                  const SizedBox(height: 30),
                 ],
               ),
             ],
@@ -179,7 +180,7 @@ class _WalkTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: Space.page,
+    padding: Space.pageOf(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

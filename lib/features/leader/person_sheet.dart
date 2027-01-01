@@ -152,7 +152,9 @@ class _Health extends ConsumerWidget {
       for (final reading in ref.watch(batchHealthProvider(batchId)))
         if (reading.participantId == person.id) reading,
     ];
-    final note = booker?.healthNote.trim() ?? '';
+    // The booker's own note is about themselves: what they wrote about the
+    // people they brought stands with each of those.
+    final note = (person.isSelf ? booker?.healthNote ?? '' : person.healthNote).trim();
     final c = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,7 +234,8 @@ class _Health extends ConsumerWidget {
 }
 
 /// Their own number and who to tell. Friends on a booking share the contact of
-/// the person who booked, and the card says so.
+/// the person who booked unless they have one of their own, and the card says
+/// whose it is.
 class _Calls extends StatelessWidget {
   const _Calls({required this.entry, required this.booker});
 
@@ -241,7 +244,9 @@ class _Calls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final person = entry.participant, contact = booker?.emergency;
+    final person = entry.participant;
+    final own = person.isSelf ? null : person.emergency;
+    final contact = own ?? booker?.emergency;
     final first = person.name.split(' ').first;
     return Column(
       children: [
@@ -250,7 +255,7 @@ class _Calls extends StatelessWidget {
             name: first,
             about: person.isSelf || booker == null || person.phone != booker!.phone
                 ? person.phone
-                : '${person.phone}, ${booker!.firstName}\'s number',
+                : '${person.phone}, ${booker!.firstName}’s number',
             number: person.phone,
           ),
         if (contact != null && contact.phone.isNotEmpty)
@@ -258,7 +263,7 @@ class _Calls extends StatelessWidget {
             name: contact.name,
             about: [
               if (contact.relation.isNotEmpty)
-                '${contact.relation} of ${person.isSelf ? first : booker!.firstName}',
+                '${contact.relation} of ${person.isSelf || own != null ? first : booker!.firstName}',
               contact.phone,
             ].join(', '),
             number: contact.phone,

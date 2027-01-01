@@ -94,7 +94,7 @@ final busyDaysProvider = Provider<List<BusyDays>>((ref) {
   final today = ref.watch(todayProvider);
   return [
     for (final trip in ref.watch(myTripsProvider))
-      if (trip.isAhead(today) && trip.booking.people.any((person) => person.isSelf))
+      if (trip.isAhead(today) && trip.bookerGoes)
         (start: trip.batch.start, end: trip.batch.end, why: 'Your ${trip.trek.name} trip'),
     if (ref.watch(roleProvider) == Role.leader)
       for (final batch in ref.watch(myBatchesProvider))
@@ -132,15 +132,18 @@ class _BatchRow extends ConsumerWidget {
     final organiser = ref.watch(userByIdProvider(batch.organiserId));
     final leader = ref.watch(userByIdProvider(batch.leaderId ?? ''));
     final hasSeat = ref.watch(ownSeatProvider(batch.id)) != null;
-    final clash = hasSeat ? null : clashIn(ref.watch(busyDaysProvider), batch);
-    final wanted = ref.watch(bookingDraftProvider(trek.id)).others.length + (hasSeat ? 0 : 1);
+    final leads = ref.watch(leadsProvider(batch.id));
+    final draft = ref.watch(bookingDraftProvider(trek.id));
+    final goes = draft.iAmComing && !hasSeat && !leads;
+    final clash = goes ? clashIn(ref.watch(busyDaysProvider), batch) : null;
+    final wanted = draft.others.length + (goes ? 1 : 0);
     final month = Format.month(batch.start.month);
     final warnings = [
       if (clash != null) _clashWords(clash),
       if (trek.avoidMonths.contains(batch.start.month))
         'In $month this trail is usually closed or unsafe. Ask the organiser.',
       if (!full && left < wanted)
-        'Not enough seats for ${wanted == 2 ? 'both' : 'all $wanted'} of you.',
+        'Not enough seats for ${wanted == 2 ? 'both' : 'all $wanted'} of ${goes ? 'you' : 'them'}.',
     ];
     final thisYear = ref.watch(todayProvider).year == batch.start.year;
     return Pressable(
@@ -198,10 +201,11 @@ class _BatchRow extends ConsumerWidget {
                       '${leader == null ? 'leader to be named' : 'led by ${leader.name}'}',
                       style: Type.small.soft(context),
                     ),
-                    if (hasSeat) ...[
+                    if (hasSeat || leads) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'You have a seat here. Book more for friends.',
+                        '${hasSeat ? 'You have a seat here' : 'You lead this batch'}. Book more '
+                        'for friends.',
                         style: Type.smallStrong.ink(context),
                       ),
                     ],

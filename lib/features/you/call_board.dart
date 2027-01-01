@@ -130,9 +130,13 @@ final List<String> callStates = {for (final line in helplines) ...line.states}.t
 
 /// Places that match what somebody typed: states first, then treks, then
 /// districts and the valleys a control room says it covers.
+///
+/// Typed in a hurry, so it is as forgiving as the search in Explore. What is on
+/// the way to a trek counts when nothing is called that, and then the name that
+/// comes closest.
 List<CallPlace> findCallPlaces(String typed, Iterable<Trek> treks) {
-  final query = typed.trim().toLowerCase();
-  bool has(String text) => text.toLowerCase().contains(query);
+  final query = foldSpelling(typed);
+  bool has(String text) => foldSpelling(text).contains(query);
   String trekNames(String state) {
     final names = [
       for (final trek in treks)
@@ -149,15 +153,16 @@ List<CallPlace> findCallPlaces(String typed, Iterable<Trek> treks) {
   ];
   if (query.isEmpty) return states;
 
+  final listed = treks.where((trek) => callStates.contains(trek.state));
+  CallPlace near(Trek trek) => CallPlace(
+    trek.state,
+    district: trek.district,
+    trek: trek,
+    why: '${trek.district}, ${trek.state}',
+  );
   final byTrek = [
-    for (final trek in treks)
-      if (callStates.contains(trek.state) && has(trek.name))
-        CallPlace(
-          trek.state,
-          district: trek.district,
-          trek: trek,
-          why: '${trek.district}, ${trek.state}',
-        ),
+    for (final trek in listed)
+      if (trekIsCalled(trek, typed)) near(trek),
   ];
   final byDistrict = [
     for (final line in helplines)
@@ -170,7 +175,14 @@ List<CallPlace> findCallPlaces(String typed, Iterable<Trek> treks) {
           why: [line.states.first, if (line.detail.startsWith('Covers')) line.detail].join('. '),
         ),
   ];
-  return [...states, ...byTrek, ...byDistrict];
+  final called = [...states, ...byTrek, ...byDistrict];
+  if (called.isNotEmpty) return called;
+  final onTheWay = [
+    for (final trek in listed)
+      if (trekAnswers(trek, typed)) near(trek),
+  ];
+  if (onTheWay.isNotEmpty) return onTheWay;
+  return [if (nearestName(listed, typed) case final trek?) near(trek)];
 }
 
 /// When a line is answered, unless its own text already says so.

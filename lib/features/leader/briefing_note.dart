@@ -1,17 +1,20 @@
 import 'package:intl/intl.dart';
 
 import '../../core/util/format.dart';
+import '../../domain/domain.dart';
 import '../../domain/wording.dart';
 import 'trail_day.dart';
 
-/// The times a briefing gives for one day.
-typedef BriefedTimes = ({int day, DateTime start, DateTime? turnBy});
+/// The plan for a day that [message] holds, or null when it is some other
+/// message. [date] gives times that only stand in its words their day.
+Briefing? briefingIn(RoomMessage message, {required DateTime date}) =>
+    message.briefing ?? BriefingNote.read(message.text, date: date);
 
 /// Tomorrow in a few lines the whole group can read on a cold screen.
 ///
-/// The same words are read back later: the leader's own screens take the start
-/// and the turn-round time from the note in the room, so there is only one plan
-/// and everybody sees it.
+/// The leader's own screens go by the same note: it is kept in the room with its
+/// day and its times, so there is only one plan and everybody sees it. Notes from
+/// before that, and times a leader types over, are read from the words.
 class BriefingNote {
   const BriefingNote({
     required this.day,
@@ -76,12 +79,12 @@ class BriefingNote {
   /// The times in a note written by [write], also after the leader has changed
   /// its words around. Null when it is some other message. [date] gives the
   /// times their day.
-  static BriefedTimes? read(String text, {required DateTime date}) {
+  static Briefing? read(String text, {required DateTime date}) {
     final number = RegExp(r'^Day (\d+)\b').firstMatch(text)?.group(1);
     final start = _time(RegExp('(?:walk|leave|ready) at $_clock').firstMatch(text)?.group(1), date);
     if (number == null || start == null) return null;
     final turn = RegExp('by $_clock,? we turn').firstMatch(text)?.group(1);
-    return (day: int.parse(number), start: start, turnBy: _time(turn, date));
+    return Briefing(day: int.parse(number), start: start, turnBy: _time(turn, date));
   }
 
   /// [text] with other times in it, for a leader who has made its words their
@@ -98,9 +101,6 @@ class BriefingNote {
             (match) => 'by ${Format.time(turnBy)}${match[2]}',
           );
   }
-
-  /// Whether [text] is a briefing at all, for whichever day.
-  static bool isOne(String text) => read(text, date: DateTime(2000)) != null;
 
   static const _clock = r'(\d{1,2}:\d{2} [ap]m)';
 

@@ -12,8 +12,10 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
+import '../../data/store/expenses.dart';
 import '../../domain/domain.dart';
 import 'refund_slope.dart';
+import 'split_words.dart';
 import 'trip_words.dart';
 
 /// Whether its owner can still give this trip up.
@@ -75,6 +77,7 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
       start: batch.start,
       today: ref.watch(todayProvider),
       totalInr: booking.fare.total,
+      freeUntil: booking.moved?.freeUntil,
     );
     final now = steps.first;
     return Column(
@@ -96,6 +99,9 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
         Text(
           now.percent == 0
               ? 'comes back if you cancel today. You paid ${Format.inr(booking.fare.total)}.'
+              : now.percent == 100
+              ? 'comes back if you cancel by ${Format.day(now.until!)}. That is all you paid, '
+                    'because the organiser changed the days.'
               : 'comes back if you cancel today. That is ${now.percent}% of '
                     '${Format.inr(booking.fare.total)}.',
           style: Type.body.soft(context),
@@ -104,10 +110,27 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
         // One step is not a slope: nothing comes back from here on.
         if (steps.length > 1) ...[RefundSlope(steps, inSheet: true), const SizedBox(height: 18)],
         Text(
-          '${booking.heads == 1 ? 'Your seat goes' : 'Your ${booking.heads} seats go'} back on '
-          'sale and the pass stops working. This cannot be undone.',
+          [
+            if (booking.heads == 1)
+              'The seat goes back on sale'
+            else
+              'This cancels it for ${booking.heads == 2 ? 'both' : 'all ${booking.heads}'} of '
+                  '${booking.bookerGoes ? 'you' : 'them'}. The seats go back on sale',
+            ' and the pass stops working. This cannot be undone.',
+            if (booking.heads > 1)
+              ' If only one cannot come, keep the trip and change who is coming on the pass.',
+          ].join(),
           style: Type.body.ink(context),
         ),
+        if (openIn(booking, ref.watch(expensesForProvider(booking.id))) case final open
+            when open > 0) ...[
+          const SizedBox(height: 10),
+          Text(
+            '${Format.inr(open)} is still open in your shared bills. They stay with the '
+            'cancelled pass.',
+            style: Type.body.ink(context),
+          ),
+        ],
         const SizedBox(height: 6),
         Text('Demo payment. No money moves.', style: Type.small.soft(context)),
         if (_refusal case final refusal?) ...[

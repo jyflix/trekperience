@@ -66,6 +66,29 @@ class LakeLouise {
     AmsSeverity.severe => 'Go down now, with someone beside you. Call 112.',
   };
 
+  /// The same for the leader, who decides for [who] and does it.
+  String adviceAbout(String who) => switch (severity) {
+    AmsSeverity.none when total == 0 =>
+      'No symptoms. Keep to the height rule and check again this evening.',
+    AmsSeverity.none when total >= 3 =>
+      'Not altitude sickness by this score, because there is no headache, but '
+          '$who is unwell. Do not take them higher, and let somebody stay with '
+          'them. If any symptom is severe, or they get worse, take them down. '
+          'Check again in a few hours.',
+    AmsSeverity.none =>
+      'Below the mark for altitude sickness. Let $who rest, eat and drink, '
+          'and sleep no higher until they feel well. Check again in a few '
+          'hours.',
+    AmsSeverity.mild when !hasSevereSymptom =>
+      'Do not take $who higher. Rest here, with food and water. Go up only '
+          'when all their symptoms have gone. If they get worse, take them '
+          'down.',
+    AmsSeverity.mild || AmsSeverity.moderate =>
+      'Do not take $who higher, and do not leave them alone. Take them down '
+          'if they are worse at any time or no better after a night.',
+    AmsSeverity.severe => 'Take $who down now, with someone beside them. Call 112.',
+  };
+
   /// Worth showing under any result: these mean swelling of the brain or
   /// fluid in the lungs, which the score does not measure.
   static const redFlags =

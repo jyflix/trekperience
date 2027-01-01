@@ -68,7 +68,8 @@ void switchAccount(BuildContext context, WidgetRef ref, String userId) {
   }
 }
 
-/// The demo accounts as a row of milestones by the road.
+/// The demo accounts as a row of milestones by the road, or one below the other
+/// with their full names where the letters are too large to stand under a stone.
 class StoneRow extends ConsumerWidget {
   const StoneRow({required this.onPick, this.selected, super.key});
 
@@ -78,8 +79,10 @@ class StoneRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final people = [for (final id in demoAccounts) ?ref.watch(userByIdProvider(id))];
+    final large = MediaQuery.textScalerOf(context).scale(10) > 12.5;
     return LayoutBuilder(
       builder: (context, box) {
+        if (large || box.maxWidth < 300) return _list(people);
         const gap = 9.0;
         final w = (box.maxWidth - gap * (people.length - 1)) / people.length;
         return Row(
@@ -106,6 +109,24 @@ class StoneRow extends ConsumerWidget {
       },
     );
   }
+
+  Widget _list(List<AppUser> people) => RowGroup(
+    children: [
+      for (final user in people)
+        TrailRow(
+          leading: RoadStone(
+            cap: user.role.cap,
+            width: 42,
+            seed: user.role.index + 2,
+            child: Text(user.initials, style: Type.figure(30).copyWith(color: StonePaint.ink)),
+          ),
+          title: user.name,
+          detail: user.role.label,
+          selected: user.id == selected,
+          onTap: () => onPick(user),
+        ),
+    ],
+  );
 }
 
 class _Person extends StatelessWidget {

@@ -30,7 +30,9 @@ class TrackPoint {
   );
 }
 
-/// One trek someone walked, or played on the sofa: see [simulated].
+/// What someone walked in one go, or played on the sofa: see [simulated]. That
+/// can be a whole trek, one day of it, or an hour. An [Expedition] puts the parts
+/// of one trek together.
 class TrekLog {
   const TrekLog({
     required this.id,
@@ -48,6 +50,9 @@ class TrekLog {
     this.viaLive = false,
     this.simulated = false,
     this.finished = true,
+    this.startKm = 0,
+    this.endedAt,
+    this.batchId,
   });
 
   final String id;
@@ -80,8 +85,21 @@ class TrekLog {
   final bool simulated;
 
   /// False when they turned back. Turning back still counts for distance and
-  /// altitude, but earns no stamp.
+  /// altitude, but earns no stamp. On a recording it says that they did what
+  /// they had set out to do, which may have been one day of the trek.
   final bool finished;
+
+  /// Where on the route it began, in km from the trailhead. The [trace] counts
+  /// from there.
+  final double startKm;
+
+  /// When a recording was ended. Null for everything else, and for recordings
+  /// from before this was kept.
+  final DateTime? endedAt;
+
+  /// The batch they walked the whole trek with, when that is why the log is
+  /// here.
+  final String? batchId;
 
   TrekLog copyWith({
     DateTime? startedAt,
@@ -94,6 +112,7 @@ class TrekLog {
     List<String>? photos,
     Set<String>? spotted,
     bool? finished,
+    String? batchId,
   }) => TrekLog(
     id: id,
     userId: userId,
@@ -110,6 +129,9 @@ class TrekLog {
     viaLive: viaLive,
     simulated: simulated,
     finished: finished ?? this.finished,
+    startKm: startKm,
+    endedAt: endedAt,
+    batchId: batchId ?? this.batchId,
   );
 
   Json toJson() => {
@@ -128,6 +150,9 @@ class TrekLog {
     'viaLive': viaLive,
     'simulated': simulated,
     'finished': finished,
+    'startKm': startKm,
+    if (endedAt case final endedAt?) 'endedAt': writeInstant(endedAt),
+    'batchId': ?batchId,
   };
 
   factory TrekLog.fromJson(Json j) => TrekLog(
@@ -146,5 +171,8 @@ class TrekLog {
     viaLive: j.flag('viaLive'),
     simulated: j.flag('simulated'),
     finished: j.flag('finished', true),
+    startKm: j.real('startKm'),
+    endedAt: j.instantOrNull('endedAt'),
+    batchId: j.textOrNull('batchId'),
   );
 }

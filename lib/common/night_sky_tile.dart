@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/motion/pressable.dart';
-import '../../core/theme/space.dart';
-import '../../core/theme/type.dart';
+import '../core/motion/pressable.dart';
+import '../core/theme/space.dart';
+import '../core/theme/type.dart';
 
 /// A strip of night, in the day as well: what there is to see once the lamps are
 /// out.

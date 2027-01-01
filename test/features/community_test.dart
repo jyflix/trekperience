@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/scenery/scene_spec.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/guard.dart';
+import 'package:trekperience/data/store/json_store.dart';
+import 'package:trekperience/data/store/photo_errand.dart';
 import 'package:trekperience/data/store/posts.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
@@ -109,6 +114,35 @@ void main() {
       expect(pushed, [Routes.campfire]);
     });
 
+    testWidgets('a plan for a trek they have booked leaves the day before it starts', (
+      tester,
+    ) async {
+      final app = await pumpScreen(tester, const ComposeScreen());
+      final trip = app.read(nextTripProvider)!;
+      await tester.tap(find.text('Buddy plan'));
+      await letSettle(tester);
+      await _chooseTrek(tester, 'which trek?', trip.trek.name);
+      await tester.enterText(find.byType(TextField), 'Meet at Shivajinagar.');
+      await tester.tap(find.text('Share the plan'));
+      await letSettle(tester, 3);
+      expect(app.read(feedProvider).first.buddy!.date, trip.batch.start.plusDays(-1));
+    });
+
+    testWidgets('the field is read out as the question, and nothing else', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpScreen(tester, const ComposeScreen());
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(isTextField: true, label: 'What should the next group know?', hint: ''),
+      );
+      await pumpScreen(tester, const PostScreen(postId: 'po-solo'));
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(isTextField: true, label: 'Write an answer', hint: ''),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('leaving with something written asks first', (tester) async {
       final app = await WholeApp.start(tester, as: 'u-ananya');
       await app.go(Routes.campfire);
@@ -150,6 +184,48 @@ void main() {
       await tester.tap(find.text('Paint the view'));
       await letSettle(tester, 1);
       expect(find.text('Which trek?'), findsOneWidget);
+    });
+
+    testWidgets('a photo and the words come back when the phone ends the app behind the camera', (
+      tester,
+    ) async {
+      final storage = MemoryJsonStore();
+      final camera = [photoSourceProvider.overrideWithValue(const _Camera())];
+      var app = await WholeApp.start(tester, as: 'u-ananya', storage: storage, overrides: camera);
+      await app.go(Routes.campfire, 2);
+      app.router.push(Routes.compose).ignore();
+      await letSettle(tester);
+      await _chooseTrek(tester, 'a trek', 'Triund');
+      await tester.enterText(find.byType(TextField), 'The ridge at noon.');
+      await letSettle(tester, 1);
+      final picture = find.bySemanticsLabel('Change the picture');
+      await Scrollable.ensureVisible(tester.element(picture), alignment: .5);
+      await tester.pump();
+      await tester.tap(picture);
+      await letSettle(tester, 1);
+      await tester.tap(find.text('Take a photo now'));
+      await letSettle(tester, 1);
+
+      await tester.pumpWidget(const SizedBox());
+      app = await WholeApp.start(
+        tester,
+        storage: storage,
+        overrides: [
+          photoSourceProvider.overrideWithValue(const _Camera()),
+          lostPhotosProvider.overrideWithValue((shelf) async => ['/${shelf.name}/noon.jpg']),
+        ],
+      );
+      await letSettle(tester, 4);
+      expect(app.at, Routes.compose);
+      expect(find.text('The ridge at noon.'), findsOneWidget);
+      expect(app.container.read(photoErrandProvider), isNull, reason: 'once is enough');
+      await tester.tap(find.text('Share it at the fire'));
+      await letSettle(tester, 4);
+      final post = app.container.read(feedProvider).first;
+      expect(
+        (post.text, post.trekId, post.photo),
+        ('The ridge at noon.', 'triund', '/campfire/noon.jpg'),
+      );
     });
 
     testWidgets('a photo is shared, and its copy goes when the post does', (tester) async {
@@ -321,6 +397,36 @@ void main() {
       expect(find.text('Same tent, same jokes.'), findsOneWidget);
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
     });
+  });
+
+  testWidgets('a half-written comment waits under its post', (tester) async {
+    final app = await WholeApp.start(tester, as: 'u-ananya');
+    await app.go(Routes.campfire);
+    Future<void> open(String id) async {
+      app.router.push(Routes.post(id)).ignore();
+      await letSettle(tester);
+    }
+
+    Future<void> leave() async {
+      await tester.binding.handlePopRoute();
+      await letSettle(tester);
+    }
+
+    String typed() => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+    await open('po-solo');
+    await tester.enterText(find.byType(TextField), 'Half a comment');
+    await leave();
+    await open('po-buddy-2');
+    expect(typed(), isEmpty, reason: 'it belongs under the other post');
+    await leave();
+    await open('po-solo');
+    expect(typed(), 'Half a comment');
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await letSettle(tester);
+    await leave();
+    await open('po-solo');
+    expect(typed(), isEmpty, reason: 'it was sent');
   });
 
   group('buddy plans', () {
@@ -516,6 +622,17 @@ Future<void> _chooseTrek(WidgetTester tester, String word, String trek) async {
   await letSettle(tester, 1);
   await tester.tap(find.text(trek).last);
   await letSettle(tester);
+}
+
+/// A camera that stands in front of the app and never hands anything back.
+class _Camera implements PhotoSource {
+  const _Camera();
+
+  @override
+  Future<PhotoAnswer> take({required bool camera}) => Completer<PhotoAnswer>().future;
+
+  @override
+  Future<void> forget(String path) async {}
 }
 
 class _Photos implements PhotoSource {

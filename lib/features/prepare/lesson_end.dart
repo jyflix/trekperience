@@ -110,7 +110,7 @@ class _LessonEndState extends State<LessonEnd> {
           ),
           const SizedBox(height: 26),
           Padding(
-            padding: Space.page,
+            padding: Space.pageOf(context),
             child: Column(
               children: Ascend.all(from: 3, [
                 Semantics(

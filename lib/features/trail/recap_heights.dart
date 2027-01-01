@@ -8,6 +8,7 @@ import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show lerp;
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import 'recap_scene.dart';
 import 'recap_story.dart';
@@ -199,13 +200,17 @@ class _LadderPainter extends CustomPainter {
   }
 
   void _write(Canvas canvas, String text, Offset top, double width, TextStyle style, int lines) {
+    final room = math.max(20.0, width);
     final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: TextSpan(
+        text: text,
+        style: SnugText.styleFor(text, style, room: room, lines: lines),
+      ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
       maxLines: lines,
       ellipsis: '…',
-    )..layout(maxWidth: math.max(20, width));
+    )..layout(maxWidth: room);
     painter
       ..paint(canvas, top - Offset(painter.width / 2, 0))
       ..dispose();

@@ -25,7 +25,7 @@ class DecidedList extends ConsumerWidget {
     final bottom = MediaQuery.paddingOf(context).bottom + 24;
     if (decided.isEmpty) {
       return ListView(
-        padding: EdgeInsets.fromLTRB(Space.gutter, 12, Space.gutter, bottom),
+        padding: Space.pageOf(context).copyWith(top: 12, bottom: bottom),
         children: const [
           EmptyState(
             title: 'Nothing decided yet',
@@ -35,7 +35,7 @@ class DecidedList extends ConsumerWidget {
       );
     }
     return ListView.separated(
-      padding: EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, bottom),
+      padding: Space.pageOf(context).copyWith(top: 4, bottom: bottom),
       itemCount: decided.length,
       separatorBuilder: (context, _) =>
           Divider(height: 1, thickness: 1, color: context.palette.line),

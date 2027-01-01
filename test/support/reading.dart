@@ -33,6 +33,11 @@ Set<String> splitWords(WidgetTester tester) {
   return split;
 }
 
+/// [words] as the app writes them: a hard space keeps every unit on the line of
+/// its number.
+String asWritten(String words) =>
+    words.replaceAllMapped(RegExp(r'(\d) (m|km|ft)\b'), (found) => '${found[1]}\u00a0${found[2]}');
+
 /// A run of letters and digits. At anything else a line may break.
 final _word = RegExp(r'[\p{L}\p{M}\p{N}]{2,}', unicode: true);
 

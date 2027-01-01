@@ -2,7 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/outside.dart';
+import '../../common/source_link.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -21,12 +23,13 @@ class BeforeYouGo extends StatelessWidget {
   Widget build(BuildContext context) {
     final permits = trek.permits.length;
     return Padding(
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SectionTitle('Getting there', padding: EdgeInsets.only(top: 38, bottom: 8)),
-          if (trek.gettingThere.isNotEmpty) Text(trek.gettingThere, style: Type.body.ink(context)),
+          if (trek.gettingThere.isNotEmpty)
+            HeightText(trek.gettingThere, style: Type.body.ink(context)),
           Align(
             alignment: Alignment.centerLeft,
             child: TextAction(
@@ -67,7 +70,7 @@ class LookOutFor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: Space.page,
+    padding: Space.pageOf(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -87,7 +90,8 @@ class LookOutFor extends StatelessWidget {
   );
 }
 
-/// Where the facts come from, and how old they are.
+/// Where the facts come from, and how old they are. Stands with the facts and
+/// not at the foot of the page, where it would vouch for reviews too.
 class Sources extends StatefulWidget {
   const Sources({required this.trek, super.key});
 
@@ -106,7 +110,7 @@ class _SourcesState extends State<Sources> {
     final on = DateTime.tryParse(trek.checkedOn);
     final c = context.palette;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 34, Space.gutter, 30),
+      padding: Space.pageOf(context).copyWith(top: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -114,7 +118,8 @@ class _SourcesState extends State<Sources> {
             [
               if (on != null) 'Checked on ${Format.date(on)}.',
               if (trek.sources.isNotEmpty)
-                'The facts on this page come from ${Format.plural(trek.sources.length, 'source')}.'
+                'The route, heights, permits and way there come from '
+                    '${Format.plural(trek.sources.length, 'source')}.'
               else
                 'Written by its organiser.',
             ].join(' '),
@@ -126,17 +131,17 @@ class _SourcesState extends State<Sources> {
               onTap: () => setState(() => _open = !_open),
             ),
           if (_open)
-            for (final url in trek.sources)
-              TrailRow(
-                title: _host(url),
-                trailing: Icon(Icons.north_east_rounded, size: 18, color: c.inkFaint),
-                onTap: () => Outside.web(context, url),
-              ),
+            for (final source in trek.sources)
+              if (sourceLink(source) case final page?)
+                TrailRow(
+                  title: sourceName(source),
+                  trailing: Icon(Icons.north_east_rounded, size: 18, color: c.inkFaint),
+                  onTap: () => Outside.web(context, '$page'),
+                )
+              else
+                TrailRow(title: source),
         ],
       ),
     );
   }
-
-  static String _host(String url) =>
-      (Uri.tryParse(url)?.host ?? url).replaceFirst(RegExp(r'^www\.'), '');
 }

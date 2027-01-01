@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/util/format.dart';
 import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
+import '../../data/store/settings.dart';
 import '../../data/store/treks.dart';
-import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 
 /// A batch with what its organiser always wants to know beside it: the trek,
@@ -42,7 +42,7 @@ class Departure {
 
   /// "9 of 14 seats sold", or that it is full.
   String get seatsInWords => left == 0
-      ? 'All ${batch.capacity} seats sold'
+      ? (batch.capacity == 1 ? 'The only seat is sold' : 'All ${batch.capacity} seats sold')
       : sold == 0
       ? 'None of ${batch.capacity} seats sold yet'
       : '$sold of ${batch.capacity} seats sold';
@@ -57,16 +57,10 @@ final departuresProvider = Provider<List<Departure>>((ref) {
           batch: batch,
           trek: trek,
           heads: ref.watch(headsProvider(batch.id)),
-          leader: switch (batch.leaderId) {
-            null => null,
-            final id => _activeLeader(ref.watch(userByIdProvider(id))),
-          },
+          leader: ref.watch(activeLeaderProvider(batch.leaderId)),
         ),
   ];
 });
-
-AppUser? _activeLeader(AppUser? user) =>
-    user != null && user.role == Role.leader && !user.suspended ? user : null;
 
 /// One of the organiser's own batches. Null for anybody else's.
 final departureProvider = Provider.family<Departure?, String>((ref, batchId) {
@@ -74,6 +68,69 @@ final departureProvider = Provider.family<Departure?, String>((ref, batchId) {
     if (departure.batch.id == batchId) return departure;
   }
   return null;
+});
+
+/// Why nobody can take a seat on a trek at the moment although it is open to
+/// walk. Somebody else has switched that off, so selling has to wait.
+enum SalesStop {
+  paused,
+  bookingClosed;
+
+  /// "Brahmatal is paused."
+  String title(Trek trek) => switch (this) {
+    paused => '${trek.name} is paused',
+    bookingClosed => 'Booking is closed for everyone',
+  };
+
+  String get detail => switch (this) {
+    paused => 'Nobody can book it until it is opened again.',
+    bookingClosed => 'Nobody can take a seat until an admin opens it again.',
+  };
+}
+
+final bookingOpenProvider = Provider<bool>(
+  (ref) => ref.watch(flagsProvider.select((flags) => flags.bookingOpen)),
+);
+
+/// What stands in the way of selling seats on a trek, or null when nothing
+/// does.
+final salesStopProvider = Provider.family<SalesStop?, String>(
+  (ref, trekId) => ref.watch(trekByIdProvider(trekId))?.status == TrekStatus.paused
+      ? SalesStop.paused
+      : ref.watch(bookingOpenProvider)
+      ? null
+      : SalesStop.bookingClosed,
+);
+
+/// [batches] dates ahead that cannot be sold. When booking is closed for
+/// everyone, [trek] is only the first of them.
+typedef StoppedSale = ({Trek trek, SalesStop stop, int batches});
+
+extension StoppedSaleWords on StoppedSale {
+  bool stopsSaleOf(Departure d) => stop == SalesStop.bookingClosed || trek.id == d.trek.id;
+
+  String get inWords =>
+      '${stop.detail} ${batches == 1 ? 'Your batch goes ahead unless you call it off.' : 'Your $batches batches go ahead unless you call them off.'}';
+}
+
+/// The treks with batches ahead that nobody can book, each with the reason.
+/// When booking is closed for everyone that is said once, without a trek.
+final stoppedSalesProvider = Provider<List<StoppedSale>>((ref) {
+  final ahead = <String, List<Departure>>{};
+  for (final d in ref.watch(departuresProvider)) {
+    if (d.isAhead && !d.trek.isClosed) (ahead[d.trek.id] ??= []).add(d);
+  }
+  final paused = [
+    for (final own in ahead.values)
+      if (ref.watch(salesStopProvider(own.first.trek.id)) == SalesStop.paused)
+        (trek: own.first.trek, stop: SalesStop.paused, batches: own.length),
+  ];
+  final all = ahead.values.expand((own) => own);
+  return [
+    if (all.isNotEmpty && !ref.watch(bookingOpenProvider))
+      (trek: all.first.trek, stop: SalesStop.bookingClosed, batches: all.length),
+    ...paused,
+  ];
 });
 
 /// The batch that keeps [leaderId] away on the days of [start] and after, or

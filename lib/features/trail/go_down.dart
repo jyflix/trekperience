@@ -12,6 +12,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../data/catalog/safety_data.dart';
 import '../../data/live/live_trek.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/incidents.dart';
 import '../../domain/domain.dart';
 import 'sos_words.dart';
@@ -141,7 +142,12 @@ void tellLeader(
   required String note,
 }) {
   final live = ref.read(myLiveTrekProvider);
-  final real = live.isOn && !live.simulated;
+  // A walk that was paused hours ago no longer knows where they are.
+  final at = Whereabouts.of(
+    live: live,
+    now: ref.read(clockProvider)(),
+    fix: live.simulated ? null : live.fix,
+  );
   attempt(
     context,
     () => ref
@@ -149,9 +155,11 @@ void tellLeader(
         .raise(
           kind: IncidentKind.altitude,
           severity: severity,
-          lat: real ? live.fix?.lat : null,
-          lng: real ? live.fix?.lng : null,
-          altitudeM: real && live.altitudeM > 0 ? live.altitudeM : null,
+          lat: at.fix?.lat,
+          lng: at.fix?.lng,
+          positionAt: at.fix?.at,
+          positionWithinM: at.fix?.accuracyM.ceil(),
+          altitudeM: at.heightM,
           note: note,
         ),
   );

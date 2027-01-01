@@ -48,7 +48,7 @@ final remindersProvider = Provider<List<Reminder>>((ref) {
   final all = [
     for (final trip in ref.watch(myTripsProvider))
       if (!trip.booking.isCancelled && !trip.batch.isOver) ...[
-        _aWeekBefore(trip),
+        if (trip.bookerGoes) _aWeekBefore(trip),
         _theEveningBefore(trip),
       ],
     for (final batch in ref.watch(myBatchesProvider))
@@ -82,8 +82,9 @@ Reminder _theEveningBefore(Trip trip) => Reminder(
   title: '${trip.trek.name} starts tomorrow',
   body:
       _askFirst(trip.trek) ??
-      'Be at ${trip.batch.meetingPoint} by ${Format.time(trip.batch.reportsAt)}. '
-          'Your boarding pass works without a signal.',
+      '${trip.bookerGoes ? 'Be' : 'The people you booked for have to be'} at '
+          '${trip.batch.meetingPoint} by ${Format.time(trip.batch.reportsAt)}. '
+          '${trip.bookerGoes ? 'Your' : 'The'} boarding pass works without a signal.',
   route: Routes.pass(trip.booking.id),
 );
 

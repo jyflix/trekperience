@@ -59,7 +59,8 @@ class TrailReportsNotifier extends PersistedList<TrailReport> with SeededState {
     return report;
   }
 
-  /// "I saw the same." Verifies the report when it comes from a leader.
+  /// "I saw the same." Verifies the report when it comes from a leader, unless
+  /// it is a sample: there was nothing to see.
   void confirm(String id) {
     guard.require(Permission.reportTrail);
     final me = this.me;
@@ -75,7 +76,7 @@ class TrailReportsNotifier extends PersistedList<TrailReport> with SeededState {
         report.id == id
             ? report.copyWith(
                 confirmedBy: {...report.confirmedBy, me.id},
-                verified: report.verified || me.role == Role.leader,
+                verified: report.verified || (me.role == Role.leader && !report.isSample),
               )
             : report,
     ];

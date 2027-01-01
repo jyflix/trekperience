@@ -51,7 +51,7 @@ class ComposeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserProvider);
     final byline = Byline(authorId: me?.id ?? '', at: ref.watch(clockProvider)());
-    return switch (draft.kind) {
+    final card = switch (draft.kind) {
       PostKind.story => DecoratedBox(
         decoration: BoxDecoration(color: context.palette.surface, borderRadius: Corners.cardAll),
         child: ClipRRect(
@@ -93,6 +93,7 @@ class ComposeCard extends ConsumerWidget {
       ),
       PostKind.buddy => _plan(context, me, byline),
     };
+    return Semantics(container: true, explicitChildNodes: true, child: card);
   }
 
   Widget _plan(BuildContext context, AppUser? me, Widget byline) {
@@ -200,7 +201,9 @@ class ComposeCard extends ConsumerWidget {
   Widget _field(BuildContext context, String hint, TextStyle style) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      // A node of its own, or the words around it are read out as its name.
       Semantics(
+        container: true,
         label: hint,
         child: TextField(
           controller: words,
@@ -218,9 +221,7 @@ class ComposeCard extends ConsumerWidget {
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
-            hintText: hint,
-            hintMaxLines: 3,
-            hintStyle: style.faint(context),
+            hint: ExcludeSemantics(child: Text(hint, maxLines: 3, style: style.faint(context))),
           ),
         ),
       ),

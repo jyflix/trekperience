@@ -187,7 +187,7 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
                           ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 32),
+                    padding: Space.pageOf(context).copyWith(top: 8, bottom: 32),
                     sliver: SliverToBoxAdapter(
                       child: AnimatedSwitcher(
                         duration: Motion.settle,

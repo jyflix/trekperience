@@ -25,8 +25,8 @@ import 'sos_ready.dart';
 import 'sos_wait.dart';
 import 'sos_words.dart';
 
-/// After the call: what the app did and did not do, whom to ring, what to tell
-/// them, and what the others have answered.
+/// After the button: what to do next and what the app did not do, whom to tell
+/// and in which words, and at the end what has been answered in the app.
 class SosRaised extends ConsumerWidget {
   const SosRaised({
     required this.call,
@@ -73,7 +73,7 @@ class SosRaised extends ConsumerWidget {
                   hour: hour,
                   height: 250,
                   title: sosHeadline(call),
-                  detail: 'Raised at ${Format.time(call.createdAt)}',
+                  detail: sosDetail(call),
                   actions: [
                     if (call.isOpen && hasRoom) ...[
                       // The header keeps clear the room of one round button
@@ -83,16 +83,15 @@ class SosRaised extends ConsumerWidget {
                       safe,
                     ],
                   ],
-                  trekker: call.status == IncidentStatus.responding ? .3 : null,
                   wrapScene: (scene) =>
                       FlareSky(status: call.status, launch: isFresh, child: scene),
                 ),
                 SliverPadding(
-                  padding: Space.page,
+                  padding: Space.pageOf(context),
                   sliver: SliverList.list(
                     children: Ascend.all([
                       const SizedBox(height: 6),
-                      _Road(call),
+                      if (call.isOpen) _Truth(call),
                       if (replies.isNotEmpty) _Replies(replies),
                       if (call.isOpen && !hasRoom)
                         Padding(padding: const EdgeInsets.only(top: 20), child: safe),
@@ -112,9 +111,7 @@ class SosRaised extends ConsumerWidget {
 
   List<Widget> _open(BuildContext context) {
     return [
-      const SizedBox(height: 22),
-      _WhoKnows(call),
-      const SizedBox(height: 14),
+      const SizedBox(height: 18),
       MessageContact(call: call, at: at),
       const SizedBox(height: 10),
       TellThem(call: call, at: at, position: position),
@@ -129,6 +126,8 @@ class SosRaised extends ConsumerWidget {
       ],
       StateHelplines(at.trek),
       const WhileYouWait(),
+      const SectionTitle('Your SOS in the app'),
+      _Road(call),
     ];
   }
 
@@ -137,18 +136,25 @@ class SosRaised extends ConsumerWidget {
     final when = closed == null ? '' : ' at ${Format.time(closed)}';
     final leader = ref.watch(myLeaderProvider);
     final told = leader == null ? 'The admin was' : '${leader.firstName} and the admin were';
+    // The app cannot call anybody back. Only they know whom they have reached.
+    final others = call.isDrill
+        ? ''
+        : ' If you called 112 or sent your message, tell them too, so that nobody goes on '
+              'looking for you.';
     return [
       const SizedBox(height: 22),
       Text(
         isSafeByOwnWord(call)
-            ? 'Good. $told told$when that you are safe.'
-            : '${call.events.last.byName} closed it$when.',
+            ? '$told told in the app$when that you are safe.$others'
+            : '${call.events.last.byName} closed it in the app$when.$others',
         style: Type.body.ink(context),
       ),
       const SizedBox(height: 22),
       SunButton(label: 'Done', onPressed: () => _leave(context)),
       const SizedBox(height: 10),
       QuietButton(label: 'Call for help again', expand: true, onPressed: onAgain),
+      const SectionTitle('Your SOS in the app'),
+      _Road(call),
     ];
   }
 
@@ -162,7 +168,8 @@ class SosRaised extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'This closes your call, and the people who saw it are told.',
+            'This closes your SOS in the app. If you have called 112, call them again and say '
+            'that you are safe.',
             style: Type.body.soft(context),
           ),
           const SizedBox(height: 20),
@@ -232,19 +239,32 @@ class _Road extends StatelessWidget {
   static const _icons = {
     IncidentStatus.raised: Icons.campaign_rounded,
     IncidentStatus.acknowledged: Icons.visibility_rounded,
-    IncidentStatus.responding: Icons.directions_walk_rounded,
+    IncidentStatus.responding: Icons.chat_bubble_rounded,
     IncidentStatus.resolved: Icons.flag_rounded,
   };
+
+  /// Not "Help on the way", which is what a leader calls it: nobody comes
+  /// because of the app.
+  static const _labels = {
+    IncidentStatus.raised: 'Noted',
+    IncidentStatus.acknowledged: 'Seen',
+    IncidentStatus.responding: 'Answered',
+    IncidentStatus.resolved: 'Closed',
+  };
+
+  bool _isPast(IncidentStatus status) => status.index < call.status.index;
 
   @override
   Widget build(BuildContext context) => StoneRoad(
     stops: [
       for (final status in IncidentStatus.values)
         RoadStop(
-          status == IncidentStatus.resolved ? 'Closed' : status.label,
+          _labels[status]!,
           icon: _icons[status],
-          // A step may be skipped: whoever is on the way has also seen it.
-          done: call.status.index >= status.index,
+          // An answer is also proof that somebody saw it. A call that was closed
+          // before anybody did was never answered, and the road says so.
+          done: reachedAt(call, status) != null || (call.isOpen && _isPast(status)),
+          skipped: !call.isOpen && _isPast(status) && reachedAt(call, status) == null,
           detail: switch (reachedAt(call, status)) {
             final at? => Format.time(at),
             null => null,
@@ -286,32 +306,22 @@ class _Replies extends StatelessWidget {
   );
 }
 
-/// The app's own part in this, without any gilding.
-class _WhoKnows extends ConsumerWidget {
-  const _WhoKnows(this.call);
+/// The app's own part in this, before anything else on the page.
+class _Truth extends ConsumerWidget {
+  const _Truth(this.call);
 
   final Incident call;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final leader = ref.watch(myLeaderProvider);
-    final who = leader == null ? 'The admin sees' : '${leader.firstName} and the admin see';
-    final (bold, rest) = call.status == IncidentStatus.raised
-        ? (
-            'Nobody outside this phone knows yet. ',
-            '$who your call in the app, and this demo runs on this phone alone. Call 112, then '
-                'send the message.',
-          )
-        : (
-            'A rescue still has to be called on 112. ',
-            'The answers here come from the same phone: this is a demo.',
-          );
-    return Text.rich(
-      TextSpan(
-        text: bold,
-        style: Type.bodyStrong.ink(context),
-        children: [TextSpan(text: rest, style: Type.body.soft(context))],
-      ),
+    final (bold, rest) = sosTruth(call, ref.watch(myLeaderProvider));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(bold, style: Type.heading.ink(context)),
+        const SizedBox(height: 3),
+        Text(rest, style: Type.body.soft(context)),
+      ],
     );
   }
 }

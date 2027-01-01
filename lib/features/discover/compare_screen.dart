@@ -88,12 +88,8 @@ class _CompareScreenState extends ConsumerState<CompareScreen> with SingleTicker
         slivers: [
           CompareHeader(a: a, b: b, turn: _turn, onChoose: _choose, onSwap: _swap),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              Space.gutter,
-              0,
-              Space.gutter,
-              MediaQuery.paddingOf(context).bottom + 36,
-            ),
+            padding: Space.pageOf(context)
+                .copyWith(bottom: MediaQuery.paddingOf(context).bottom + 36),
             sliver: SliverToBoxAdapter(
               child: a != null && b != null
                   ? Comparison(

@@ -1,13 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../common/outside.dart';
+import '../../common/source_link.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/rules_data.dart';
 import '../../domain/domain.dart';
@@ -47,13 +51,17 @@ class PermitRow extends StatelessWidget {
                           AnimatedDefaultTextStyle(
                             duration: Motion.base,
                             style: Type.heading.copyWith(color: done ? c.inkSoft : c.ink),
-                            child: Text(ask.name),
+                            child: SnugText(ask.name, lines: null),
                           ),
                           const SizedBox(height: 5),
-                          Text(ask.permit.where, style: Type.smallStrong.ink(context)),
+                          SnugText(
+                            inLines(ask.permit.where),
+                            lines: null,
+                            style: Type.smallStrong.ink(context),
+                          ),
                           if (ask.permit.note.isNotEmpty) ...[
                             const SizedBox(height: 5),
-                            Text(ask.permit.note, style: Type.small.soft(context)),
+                            HeightText(ask.permit.note, style: Type.small.soft(context)),
                           ],
                         ],
                       ),
@@ -121,40 +129,49 @@ class TextLink extends StatelessWidget {
         children: [
           Icon(icon, size: 17, color: context.palette.sunInk),
           const SizedBox(width: 9),
-          Flexible(child: Text(label, style: Type.smallStrong.tint(context.palette.sunInk))),
+          Flexible(
+            child: SnugText(
+              inLines(label),
+              lines: null,
+              style: Type.smallStrong.tint(context.palette.sunInk),
+            ),
+          ),
         ],
       ),
     ),
   );
 }
 
-/// A long text that starts with its first lines, and says so.
-class LongNote extends StatefulWidget {
+/// An access note. One too long for the page shows what decides, whole, and the
+/// rest after a tap.
+class LongNote extends ConsumerStatefulWidget {
   const LongNote(this.text, {this.lines = 8, super.key});
 
   final String text;
   final int lines;
 
   @override
-  State<LongNote> createState() => _LongNoteState();
+  ConsumerState<LongNote> createState() => _LongNoteState();
 }
 
-class _LongNoteState extends State<LongNote> {
+class _LongNoteState extends ConsumerState<LongNote> {
   bool _whole = false;
 
   @override
   Widget build(BuildContext context) {
     final style = Type.body.ink(context);
+    final text = ref.heightsIn(widget.text);
+    final (:lead, :rest) = splitNote(widget.text);
     return LayoutBuilder(
       builder: (context, box) {
         final words = TextPainter(
-          text: TextSpan(text: widget.text, style: style),
+          text: TextSpan(text: text, style: style),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: widget.lines + 1,
         )..layout(maxWidth: box.maxWidth);
         // Nobody should have to tap to be shown a single extra line.
-        final fits = !words.didExceedMaxLines;
+        final fits = rest.isEmpty || !words.didExceedMaxLines;
         words.dispose();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,12 +179,7 @@ class _LongNoteState extends State<LongNote> {
             Grow(
               duration: Motion.settle,
               alignment: Alignment.topLeft,
-              child: Text(
-                widget.text,
-                style: style,
-                maxLines: fits || _whole ? null : widget.lines,
-                overflow: fits || _whole ? null : TextOverflow.ellipsis,
-              ),
+              child: Text(fits || _whole ? text : ref.heightsIn(lead), style: style),
             ),
             if (!fits)
               Pressable(
@@ -227,38 +239,38 @@ class SourceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uri = Uri.parse(url);
-    final page = [
-      for (final part in uri.pathSegments)
-        if (part.contains('-') && !part.contains('.')) part,
-    ].lastOrNull;
+    final uri = sourceLink(url);
+    // An organiser may have written down a person or a day.
+    if (uri == null) return TrailRow(title: url);
     return TrailRow(
-      title: uri.host.replaceFirst('www.', ''),
-      detail: page?.replaceAll('-', ' '),
+      title: sourceName(url),
+      detail: _pageOf(uri),
       trailing: Icon(Icons.open_in_new_rounded, size: 18, color: context.palette.inkFaint),
-      onTap: () => Outside.web(context, url),
+      onTap: () => Outside.web(context, '$uri'),
     );
+  }
+
+  /// "Triund trek", from an address that ends in `/triund-trek`. Null when it
+  /// has numbers in it: those are the site's own, and mean nothing to a reader.
+  static String? _pageOf(Uri uri) {
+    final page = uri.pathSegments.where((part) => part.contains('-')).lastOrNull;
+    if (page == null || page.contains(RegExp('[0-9._%]'))) return null;
+    // Some sites write a hard hyphen, which the letters of the app do not have.
+    final words = page.split(RegExp('[-\u2010\u2011]')).where((word) => word.isNotEmpty).join(' ');
+    return words.isEmpty ? null : '${words[0].toUpperCase()}${words.substring(1)}';
   }
 }
 
 /// How a trek stands today, as far as anyone could find out, and when that was.
 class AccessLine extends StatelessWidget {
-  AccessLine.of(Trek trek, {super.key})
-    : label = trek.access.label,
-      tone = switch (trek.access) {
-        Access.closed => Tone.danger,
-        Access.restricted => Tone.warn,
-        Access.permitOnly || Access.seasonal => Tone.plain,
-        Access.open => Tone.good,
-      },
-      // "2027-01-01" as people write it, or null when nobody noted it down.
+  AccessLine.of(this.trek, {super.key})
+    : // "2027-01-01" as people write it, or null when nobody noted it down.
       checked = switch (DateTime.tryParse(trek.checkedOn)) {
         final day? => Format.date(day),
         null => null,
       };
 
-  final String label;
-  final Tone tone;
+  final Trek trek;
   final String? checked;
 
   @override
@@ -267,7 +279,7 @@ class AccessLine extends StatelessWidget {
     runSpacing: 6,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      Tag(label, tone: tone),
+      AccessSign(trek),
       if (checked case final checked?) Text('Checked on $checked', style: Type.small.soft(context)),
     ],
   );

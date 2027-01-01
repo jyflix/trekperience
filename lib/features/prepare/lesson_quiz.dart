@@ -65,7 +65,7 @@ class QuestionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final question = run.question, picked = run.picked;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 6, Space.gutter, 24),
+      padding: Space.pageOf(context).copyWith(top: 6, bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: Ascend.all([

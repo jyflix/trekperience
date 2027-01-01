@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../core/phone/earth_field.dart';
+import '../../core/phone/screen_turn.dart';
 import 'compass_maths.dart';
 
 /// The phone's compass. Errors when it has none.
@@ -13,6 +14,7 @@ Stream<CompassReading> _phoneCompass() {
   StreamSubscription<AccelerometerEvent>? tilt;
   StreamSubscription<EarthField>? magnet;
   Axes? gravity;
+  final turn = ScreenTurn();
   late final StreamController<CompassReading> out;
   out = StreamController(
     onListen: () {
@@ -20,6 +22,7 @@ Stream<CompassReading> _phoneCompass() {
         if (!out.isClosed) out.addError(error);
       }
 
+      turn.start();
       try {
         tilt = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
           final was = gravity ?? (x: e.x, y: e.y, z: e.z);
@@ -35,8 +38,11 @@ Stream<CompassReading> _phoneCompass() {
             return out.add(const CompassReading(heading: 0, fieldUt: 0, isSettled: false));
           }
           final down = gravity;
-          if (down == null) return;
-          final reading = readCompass(gravity: down, field: (x: field.x, y: field.y, z: field.z));
+          if (down == null || !turn.isKnown) return;
+          final reading = readCompass(
+            gravity: turn(down.x, down.y, down.z),
+            field: turn(field.x, field.y, field.z),
+          );
           if (reading != null) out.add(reading);
         }, onError: fail);
       } on Object catch (error) {
@@ -44,6 +50,7 @@ Stream<CompassReading> _phoneCompass() {
       }
     },
     onCancel: () {
+      turn.stop();
       tilt?.cancel();
       magnet?.cancel();
     },

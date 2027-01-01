@@ -17,7 +17,7 @@ import 'recap_scene.dart';
 import 'recap_story.dart';
 
 /// The stamp comes down on a page of the passport. A simulated walk leaves only
-/// its outline in pencil.
+/// its outline in pencil, and so does a day on the way to the top.
 class SealMoment extends ConsumerStatefulWidget {
   const SealMoment({required this.story, required this.play, super.key});
 
@@ -43,7 +43,7 @@ class _SealMomentState extends ConsumerState<SealMoment> {
   void _listen() {
     if (_struck || widget.play.value < _strike) return;
     _struck = true;
-    if (!widget.story.log.simulated) Haptics.strike();
+    if (widget.story.stampedOn != null) Haptics.strike();
   }
 
   @override
@@ -61,7 +61,8 @@ class _SealMomentState extends ConsumerState<SealMoment> {
     if (trek == null) return null;
     if (_art case final art? when art.feet == feet) return art;
     _art?.dispose();
-    return _art = StampArt(trek, widget.story.log.startedAt, feet: feet);
+    final story = widget.story;
+    return _art = StampArt(trek, story.stampedOn ?? story.log.startedAt, feet: feet);
   }
 
   @override
@@ -69,6 +70,7 @@ class _SealMomentState extends ConsumerState<SealMoment> {
     final c = context.palette;
     final story = widget.story;
     final simulated = story.log.simulated;
+    final isStamped = story.stampedOn != null;
     final still = Motion.reduced(context);
     final size = MediaQuery.sizeOf(context);
     final isShort = size.height < 700;
@@ -86,13 +88,27 @@ class _SealMomentState extends ConsumerState<SealMoment> {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(simulated ? 'Your stamp goes here' : 'You did it', style: Type.hero),
+                  child: Text(
+                    isStamped
+                        ? 'You did it'
+                        : simulated
+                        ? 'Your stamp goes here'
+                        : story.expedition == null
+                        ? 'Over before it began'
+                        : 'This part is done',
+                    style: Type.hero,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  simulated
+                  isStamped
+                      ? 'The stamp of ${story.name} is in your passport.'
+                      : simulated
                       ? 'This walk was simulated, so the place stays open until you have been there.'
-                      : 'The stamp of ${story.name} is in your passport.',
+                      : story.expedition == null
+                      ? 'There is nothing in it to count, so your passport stays as it was.'
+                      : 'It counts in your passport. The stamp of ${story.name} comes once you have '
+                            'walked to ${story.trek?.high.name ?? 'the top'}.',
                   style: Type.heading.vary(weight: 520),
                 ),
               ],
@@ -115,7 +131,7 @@ class _SealMomentState extends ConsumerState<SealMoment> {
                                 art,
                                 play: still ? kAlwaysCompleteAnimation : widget.play,
                                 size: seal,
-                                simulated: simulated,
+                                isOutline: !isStamped,
                               ),
                             ),
                     ),
@@ -188,24 +204,24 @@ class _PagePainter extends CustomPainter {
 }
 
 /// The stamp comes down on the page: faster and faster, a hair of a rebound,
-/// and then the ink dries. A walk that was simulated leaves a pencil line.
+/// and then the ink dries. Without a stamp there is a pencil line.
 class _StrikePainter extends CustomPainter {
-  _StrikePainter(this.art, {required this.play, required this.size, required this.simulated})
+  _StrikePainter(this.art, {required this.play, required this.size, required this.isOutline})
     : super(repaint: play);
 
   final StampArt art;
   final Animation<double> play;
   final double size;
-  final bool simulated;
+  final bool isOutline;
 
   @override
   void paint(Canvas canvas, Size page) {
     final t = play.value;
-    final fall = simulated ? 1.0 : clamp01((t - .1) / (_SealMomentState._strike - .1));
+    final fall = isOutline ? 1.0 : clamp01((t - .1) / (_SealMomentState._strike - .1));
     if (fall <= 0) return;
     final after = math.max(0.0, t - _SealMomentState._strike) * 6.4;
-    final give = simulated || t >= 1 ? 0.0 : .035 * math.sin(after * 30) * math.exp(-after * 9);
-    final shown = simulated ? stretch(t, .06, .3, Curves.easeOut) : clamp01(fall * 3);
+    final give = isOutline || t >= 1 ? 0.0 : .035 * math.sin(after * 30) * math.exp(-after * 9);
+    final shown = isOutline ? stretch(t, .06, .3, Curves.easeOut) : clamp01(fall * 3);
     canvas
       ..translate(page.width / 2, page.height / 2)
       ..rotate(art.style.tilt)
@@ -217,7 +233,7 @@ class _StrikePainter extends CustomPainter {
         Paint()..color = Colors.black.withValues(alpha: shown),
       );
     }
-    if (simulated) {
+    if (isOutline) {
       pencilStamp(canvas, art.style);
     } else {
       art.paint(canvas, wet: fall < 1 ? 1 : 1 - clamp01((t - _SealMomentState._strike) * 3));
@@ -227,7 +243,7 @@ class _StrikePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StrikePainter old) =>
-      old.art != art || old.size != size || old.play != play || old.simulated != simulated;
+      old.art != art || old.size != size || old.play != play || old.isOutline != isOutline;
 }
 
 /// A milestone this walk brought, rising out of the ground.

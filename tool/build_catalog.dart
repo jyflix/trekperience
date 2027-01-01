@@ -94,13 +94,14 @@ void _write(String name, String source) {
 
 List<_Json> _list(Object? parent, String key) => ((parent! as Map)[key] as List).cast<_Json>();
 
-/// A Dart string literal.
+/// A Dart string literal, with the curly apostrophes the rest of the app has.
 String _s(Object? value) {
   final text = (value as String? ?? '')
       .replaceAll(r'\', r'\\')
       .replaceAll(r'$', r'\$')
-      .replaceAll('\n', r'\n');
-  return text.contains("'") ? '"${text.replaceAll('"', r'\"')}"' : "'$text'";
+      .replaceAll('\n', r'\n')
+      .replaceAll("'", '’');
+  return "'$text'";
 }
 
 String _strings(Object? list) => '[${(list! as List).map(_s).join(', ')}]';
@@ -149,7 +150,7 @@ ${_list(t, 'permits').map((p) => '      Permit(name: ${_s(p['name'])}, where: ${
     nightTempC: ${t['nightTempC']},
     amsRisk: AmsRisk.${t['amsRisk']},
     beginnerFriendly: ${t['beginnerFriendly']},
-    safetyNote: ${_s(t['safetyNote'])},
+    safetyNote: ${_s(t['safetyNote'])},${_hour(t, 'turnBackBy')}${_hour(t, 'outBy')}
     access: Access.${_camel(t['access'])},
     accessNote: ${_s(t['accessNote'])},
     priceFromInr: ${t['priceFromInr']},
@@ -159,6 +160,9 @@ ${_list(t, 'permits').map((p) => '      Permit(name: ${_s(p['name'])}, where: ${
   ),
 ''';
 }
+
+/// An hour of the day that only some treks have.
+String _hour(_Json t, String key) => t[key] == null ? '' : '\n    $key: ${_s(t[key])},';
 
 String _week(_Json entry) {
   final week = entry['value']! as _Json;

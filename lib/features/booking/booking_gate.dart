@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/account_switcher.dart';
+import '../../common/ready_steps.dart';
 import '../../common/trek_stone.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
@@ -87,7 +88,8 @@ class BookingGate extends ConsumerWidget {
         'Leaders need to know who is coming, whom to ring, and that you are fit to go. '
             'You do it once.',
         'Get trail-ready',
-        () => context.push(Routes.trailReady),
+        // Coming back from it opens the booking right here.
+        () => context.push(Routes.trailReadyFor(trek!.id)),
       ),
       BookingStop.otherRole => (
         'Booking is for trekkers',
@@ -98,13 +100,13 @@ class BookingGate extends ConsumerWidget {
       ),
       BookingStop.paused => (
         'Booking is paused for now',
-        'No seats are being sold at the moment. Dates and prices are still on the trek\'s page.',
+        'No seats are being sold at the moment. Dates and prices are still on the trek’s page.',
         'Back to $name',
         () => context.canPop() ? context.pop() : context.go(Routes.trek(trek!.id)),
       ),
       BookingStop.noDates => (
         'No dates for $name',
-        'No organiser has opened a batch. Save the trek and look again later.',
+        'There is no batch to book right now. Save the trek and look again later.',
         'See all treks',
         explore,
       ),
@@ -122,7 +124,7 @@ class BookingGate extends ConsumerWidget {
           onAction: onAction,
           scene: trek?.scene ?? EmptyState.quiet,
         ),
-        if (stop == BookingStop.notReady && me != null) _Ready(TrailReady.of(me)),
+        if (stop == BookingStop.notReady && me != null) _Ready(me),
         if (trek case final trek? when aboutTrek) _Instead(trek),
       ],
     );
@@ -131,23 +133,24 @@ class BookingGate extends ConsumerWidget {
 
 /// How far someone is with getting trail-ready.
 class _Ready extends StatelessWidget {
-  const _Ready(this.ready);
+  const _Ready(this.me);
 
-  final TrailReady ready;
+  final AppUser me;
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       StoneRoad(
         stops: [
-          RoadStop('You', done: ready.profile, icon: Icons.person_rounded),
-          RoadStop('Contact', done: ready.emergency, icon: Icons.call_rounded),
-          RoadStop('Health', done: ready.health, icon: Icons.favorite_rounded),
-          RoadStop('Photo ID', done: ready.id, icon: Icons.badge_rounded),
+          for (final step in ReadyStep.values)
+            RoadStop(step.short, done: step.doneBy(me), icon: step.icon),
         ],
       ),
       const SizedBox(height: 10),
-      Text('${ready.done} of 4 done', style: Type.small.soft(context)),
+      Text(
+        '${ReadyStep.allDoneBy(me).length} of ${ReadyStep.values.length} done',
+        style: Type.small.soft(context),
+      ),
     ],
   );
 }

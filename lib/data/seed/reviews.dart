@@ -37,6 +37,7 @@ List<Review> seedReviews(Moments when, List<Trek> treks, List<AppUser> users, Li
           rating: line.stars,
           text: trek.fill(line.text),
           at: _after(trek, when, dice),
+          isSample: true,
         ),
       );
     }
@@ -66,6 +67,7 @@ Iterable<Review> _ananyas(List<TrekLog> logs) {
             'Took my brother, who hates walking. He has asked me twice when we '
             'are going again.',
         at: first.startedAt.add(const Duration(days: 9, hours: 12)),
+        isSample: true,
       ),
   ];
 }

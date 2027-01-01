@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/access_look.dart';
 import '../../common/trek_picker.dart';
 import '../../common/trek_stone.dart';
 import '../../core/motion/motion.dart';
@@ -58,7 +59,7 @@ class TrekChoice extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: Text(
             own.isEmpty
                 ? 'These are in season now or next month.'
@@ -71,7 +72,7 @@ class TrekChoice extends ConsumerWidget {
           height: 264,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: Space.page,
+            padding: Space.pageOf(context),
             itemCount: offered.length,
             separatorBuilder: (_, _) => const SizedBox(width: 14),
             itemBuilder: (context, i) => TrekStone(
@@ -84,7 +85,7 @@ class TrekChoice extends ConsumerWidget {
                 _ => 'Best ${Format.monthList(offered[i].bestMonths)}',
               },
               noteTone: switch (offered[i]) {
-                Trek(access: Access.restricted) => Tone.warn,
+                final trek when trek.access == Access.restricted => accessLook(trek).tone,
                 final trek when trek.bestMonths.contains(today.month) => Tone.sun,
                 _ => Tone.plain,
               },
@@ -94,7 +95,7 @@ class TrekChoice extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         Padding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: QuietButton(
             label: 'Pick any other trek',
             icon: Icons.search_rounded,
@@ -257,7 +258,7 @@ class _ReportTimesState extends State<ReportTimes> {
   Widget build(BuildContext context) => SingleChildScrollView(
     controller: _scroll,
     scrollDirection: Axis.horizontal,
-    padding: Space.page,
+    padding: Space.pageOf(context),
     child: Row(
       children: [
         for (final time in _times)

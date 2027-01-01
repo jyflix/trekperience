@@ -349,6 +349,10 @@ class _PassportBookState extends ConsumerState<PassportBook> with TickerProvider
   Widget _book(BuildContext context, double maxWidth) {
     final width = _page.width;
     final spine = Offset((maxWidth - width) / 2, 14);
+    // Where both pages have room, the open book lies in the middle. On a phone
+    // the left one stays out of sight.
+    final hasRoom = maxWidth >= 2 * width + 2 * Space.gutter;
+    final openSpine = hasRoom ? Offset(maxWidth / 2, 14) : spine;
     final leaf = _leaves[_goal];
     return Column(
       children: [
@@ -381,6 +385,7 @@ class _PassportBookState extends ConsumerState<PassportBook> with TickerProvider
                           strike: _strike,
                           struck: _struck,
                           spine: spine,
+                          openSpine: openSpine,
                           page: _page,
                           night: context.palette.night,
                         ),
@@ -390,7 +395,7 @@ class _PassportBookState extends ConsumerState<PassportBook> with TickerProvider
                   if (_isResting)
                     for (final placed in leaf.stamps)
                       Positioned.fromRect(
-                        rect: placed.area.deflate(placed.area.width * .06).shift(spine),
+                        rect: placed.area.deflate(placed.area.width * .06).shift(openSpine),
                         child: Semantics(
                           button: true,
                           label: 'Open ${placed.art.trek.name} in your journal',
@@ -429,7 +434,7 @@ class _Pager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Space.gutter + 8),
+    padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) + 8),
     child: Row(
       children: [
         Opacity(

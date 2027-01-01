@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/person.dart';
 import '../../common/review_sheet.dart';
+import '../../common/samples.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -44,7 +45,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
     final walked = ref.watch(passportProvider).stamps.any((stamp) => stamp.trekId == trek.id);
     final shown = _all ? reviews : reviews.take(_few).toList();
     return Padding(
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -86,7 +87,7 @@ class _ReviewsSectionState extends ConsumerState<ReviewsSection> {
   }
 }
 
-/// The average, and how the marks spread around it.
+/// The average, how the marks spread around it, and how many of them are real.
 class _Summary extends StatelessWidget {
   const _Summary({required this.reviews});
 
@@ -96,65 +97,74 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.palette;
     final average = reviews.fold(0, (sum, review) => sum + review.rating) / reviews.length;
+    final samples = reviews.where((review) => review.isSample).length;
     final counts = [
       for (var stars = 5; stars >= 1; stars--)
         reviews.where((review) => review.rating == stars).length,
     ];
     final most = counts.reduce(math.max);
-    return Row(
-      children: [
-        MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(average.toStringAsFixed(1), style: Type.figure(52).ink(context)),
-              const SizedBox(height: 4),
-              Text(
-                'of 5, from ${Format.plural(reviews.length, 'walker')}',
-                style: Type.small.soft(context),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 24),
-        Expanded(
-          child: Semantics(
-            label: [
-              for (final (i, count) in counts.indexed)
-                if (count > 0) '$count gave ${5 - i}',
-            ].join(', '),
-            excludeSemantics: true,
-            child: Reveal(
-              builder: (context, t) => Column(
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          ConstrainedBox(
+            // Large letters go on below, so that the bars keep their half.
+            constraints: BoxConstraints(maxWidth: box.maxWidth * .5),
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (i, count) in counts.indexed)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2.5),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 14,
-                            child: Text(
-                              '${5 - i}',
-                              style: Type.caption.soft(context),
-                              textScaler: TextScaler.noScaling,
-                            ),
-                          ),
-                          Expanded(
-                            child: SizedBox(
-                              height: 7,
-                              child: CustomPaint(painter: _Bar(count / most * t, c.sun, c.sunken)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  Text(average.toStringAsFixed(1), style: Type.figure(52).ink(context)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'of 5, from ${countWithSamples(reviews.length, samples, one: 'review', many: 'reviews')}',
+                    style: Type.small.soft(context),
+                  ),
                 ],
               ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 24),
+          Expanded(
+            child: Semantics(
+              label: [
+                for (final (i, count) in counts.indexed)
+                  if (count > 0) '$count gave ${5 - i}',
+              ].join(', '),
+              excludeSemantics: true,
+              child: Reveal(
+                builder: (context, t) => Column(
+                  children: [
+                    for (final (i, count) in counts.indexed)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2.5),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              child: Text(
+                                '${5 - i}',
+                                style: Type.caption.soft(context),
+                                textScaler: TextScaler.noScaling,
+                              ),
+                            ),
+                            Expanded(
+                              child: SizedBox(
+                                height: 7,
+                                child: CustomPaint(
+                                  painter: _Bar(count / most * t, c.sun, c.sunken),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -211,7 +221,10 @@ class _ReviewEntry extends ConsumerWidget {
                       style: Type.smallStrong.ink(context),
                     ),
                     Text(
-                      Format.ago(review.at, ref.read(clockProvider)()),
+                      [
+                        Format.ago(review.at, ref.read(clockProvider)()),
+                        if (review.isSample) 'sample review',
+                      ].join(', '),
                       style: Type.small.soft(context),
                     ),
                   ],

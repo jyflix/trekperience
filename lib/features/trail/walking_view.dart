@@ -54,12 +54,8 @@ class WalkingView extends ConsumerWidget {
               slivers: [
                 WalkScene(trek: trek),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    Space.gutter,
-                    12,
-                    Space.gutter,
-                    below + WalkControls.height + 32,
-                  ),
+                  padding: Space.pageOf(context)
+                      .copyWith(top: 12, bottom: below + WalkControls.height + 32),
                   sliver: SliverList.list(
                     children: [
                       const OpenSosLine(),

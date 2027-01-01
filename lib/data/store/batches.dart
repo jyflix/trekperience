@@ -8,6 +8,7 @@ import '../../domain/json.dart';
 import '../../domain/wording.dart';
 import '../seed/seeder.dart';
 import 'audit.dart';
+import 'batch_news.dart';
 import 'bookings.dart';
 import 'clock.dart';
 import 'guard.dart';
@@ -27,6 +28,14 @@ final batchByIdProvider = Provider.family<Batch?, String>((ref, id) {
   return null;
 });
 
+/// Whether somebody stands behind a batch: an organiser whose account is in good
+/// standing. While there is nobody, no seat on it is sold, because nobody could
+/// change the batch or call it off.
+final isLookedAfterProvider = Provider.family<bool, String>((ref, batchId) {
+  final id = ref.watch(batchByIdProvider(batchId).select((batch) => batch?.organiserId));
+  return id != null && (ref.watch(userByIdProvider(id))?.sellsBatches ?? false);
+});
+
 /// Dates a trekker can still choose, soonest first. Full ones are included so
 /// that the list can say so.
 final openBatchesForProvider = Provider.family<List<Batch>, String>((ref, trekId) {
@@ -39,7 +48,8 @@ final openBatchesForProvider = Provider.family<List<Batch>, String>((ref, trekId
     for (final batch in ref.watch(batchesProvider))
       if (batch.trekId == trekId &&
           batch.status == BatchStatus.open &&
-          today.daysUntil(batch.start) > 0)
+          today.daysUntil(batch.start) > 0 &&
+          ref.watch(isLookedAfterProvider(batch.id)))
         batch,
   ]..sort(_byStart);
 });
@@ -64,6 +74,23 @@ final myBatchesProvider = Provider<List<Batch>>((ref) {
   return ref.watch(batchesProvider).where(mine).toList()..sort(_byStart);
 });
 
+/// Who leads a batch, by the id on it. Null without one, and when that person
+/// was suspended or no longer is a leader: their batches need somebody else.
+final activeLeaderProvider = Provider.family<AppUser?, String?>((ref, id) {
+  final user = id == null ? null : ref.watch(userByIdProvider(id));
+  return user != null && user.leadsBatches ? user : null;
+});
+
+/// Batches of the signed-in organiser that are ahead or under way with nobody
+/// to lead them.
+final leaderlessProvider = Provider<List<Batch>>((ref) {
+  bool needsOne(Batch batch) =>
+      (batch.status == BatchStatus.open || batch.status == BatchStatus.onTrail) &&
+      ref.watch(activeLeaderProvider(batch.leaderId)) == null &&
+      ref.watch(trekByIdProvider(batch.trekId))?.isClosed == false;
+  return ref.watch(myBatchesProvider).where(needsOne).toList();
+});
+
 /// Whether the signed-in person leads or organises a batch. Decides who sees
 /// its roster, pins in its room and hears about its incidents.
 final runsBatchProvider = Provider.family<bool, String>((ref, batchId) {
@@ -71,6 +98,19 @@ final runsBatchProvider = Provider.family<bool, String>((ref, batchId) {
   final me = ref.watch(currentUserProvider);
   return batch != null && me != null && (batch.leaderId == me.id || batch.organiserId == me.id);
 });
+
+/// Whether a batch went without ever being marked as started: its last day is
+/// over, and people were checked in to it.
+final wasWalkedProvider = Provider.family<bool, String>((ref, batchId) {
+  final batch = ref.watch(batchByIdProvider(batchId));
+  return batch != null &&
+      _wasWalked(batch, ref.watch(todayProvider), ref.watch(batchBookingsProvider(batchId)));
+});
+
+bool _wasWalked(Batch batch, DateTime today, List<Booking> bookings) =>
+    batch.status == BatchStatus.open &&
+    today.daysUntil(batch.end) < 0 &&
+    bookings.any((booking) => !booking.isCancelled && booking.checkedInIds.isNotEmpty);
 
 /// The batch the signed-in leader is out with right now.
 final onTrailBatchProvider = Provider<Batch?>((ref) {
@@ -166,13 +206,18 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     _check(batch);
     if (leaderId != null) _checkLeader(leaderId, batch);
     state = [...state, batch];
+    peek(auditProvider.notifier).record(
+      'Opened ${trek.name}, ${shortDate(batch.start)}: ${counted(batch.capacity, 'seat')} '
+      'at ${rupees(batch.priceInr)}.',
+    );
     if (leaderId == null) return batch;
     assignLeader(batch.id, leaderId);
     return _find(batch.id);
   }
 
-  /// Changes a batch that has not started. Everyone who booked hears about a
-  /// new date, time or meeting point. When the trek has been closed there is
+  /// Changes a batch that has not started. Everyone who booked hears about new
+  /// days, a new time or a new meeting point, with the [reason]. When the days
+  /// change they may also leave with all their money for a while. When the trek has been closed there is
   /// nothing left to change: cancel the batch instead.
   ///
   /// [leaderId] puts somebody else in charge in the same step, or nobody, so
@@ -189,6 +234,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     String? reportAt,
     String? note,
     String? Function()? leaderId,
+    String reason = '',
   }) {
     final before = _mine(id, Permission.manageBatches);
     if (before.status != BatchStatus.open) {
@@ -229,22 +275,12 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     if (leads != null) changesHands ? _checkLeader(leads, after) : _checkFree(leads, after);
     _put(after);
 
-    final moved =
-        !before.start.isSameDay(after.start) ||
-        before.reportAt != after.reportAt ||
-        before.meetingPoint != after.meetingPoint;
-    if (moved) {
-      _tellEveryone(
-        after,
-        title: 'New plan for ${_trekName(after)}',
-        body:
-            'Report at ${after.meetingPoint} on ${shortDate(after.start)}, '
-            '${after.reportAt}.',
-        // Whoever comes hears the whole plan below, and whoever goes does not
-        // need it.
-        leaderToo: !changesHands,
-      );
+    if (!after.hasDaysOf(before)) {
+      peek(bookingsProvider.notifier).moveAll(before, after, reason);
     }
+    BatchNews(this, before, after, reason: reason)
+      ..tell(leaderToo: !changesHands)
+      ..record();
     if (changesHands) assignLeader(id, leads);
   }
 
@@ -314,6 +350,9 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
   /// Moves a batch on: open, then on the trail, then completed. Its organiser
   /// and its leader may. Completing one closes its bookings and stamps the
   /// passport of everyone who was checked in.
+  ///
+  /// One that nobody marked as started can be completed once its last day is
+  /// over, if people were checked in: they walked, and only a button was missed.
   void setStatus(String id, BatchStatus status) {
     if (status == BatchStatus.cancelled) return cancel(id);
     final batch = _run(id);
@@ -321,6 +360,11 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
     final isNext = switch ((batch.status, status)) {
       (BatchStatus.open, BatchStatus.onTrail) => true,
       (BatchStatus.onTrail, BatchStatus.completed) => true,
+      (BatchStatus.open, BatchStatus.completed) => _wasWalked(
+        batch,
+        now,
+        peek(batchBookingsProvider(id)),
+      ),
       _ => false,
     };
     if (!isNext) {
@@ -387,7 +431,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
       _ when batch.capacity < 1 => 'A batch needs at least one seat.',
       _ when batch.offlineSeats < 0 || batch.offlineSeats > batch.capacity =>
         'Seats sold outside the app cannot be more than the batch holds.',
-      _ when batch.priceInr < 0 => 'The price cannot be negative.',
+      _ when batch.priceInr < 1 => 'Say what one seat costs.',
       _ when batch.meetingPoint.isEmpty => 'Say where people should meet.',
       _ => null,
     };
@@ -421,35 +465,7 @@ class BatchesNotifier extends PersistedList<Batch> with SeededState {
       state = [for (final other in state) other.id == batch.id ? batch : other];
 
   String _trekName(Batch batch) => peek(trekByIdProvider(batch.trekId))?.name ?? 'Your trek';
-
-  void _tellEveryone(
-    Batch batch, {
-    required String title,
-    required String body,
-    bool leaderToo = true,
-  }) {
-    final notices = peek(noticesProvider.notifier);
-    for (final booking in peek(bookingsProvider)) {
-      if (booking.batchId != batch.id || booking.isCancelled) continue;
-      notices.send(
-        to: booking.userId,
-        kind: NoticeKind.batch,
-        title: title,
-        body: body,
-        route: Routes.pass(booking.id),
-      );
-    }
-    if (batch.leaderId case final leaderId? when leaderToo) {
-      notices.send(
-        to: leaderId,
-        kind: NoticeKind.batch,
-        title: title,
-        body: body,
-        route: Routes.roster,
-      );
-    }
-  }
 }
 
 String _because(String sentence, String reason) =>
-    reason.trim().isEmpty ? sentence : '$sentence ${reason.trim()}';
+    reason.trim().isEmpty ? sentence : '$sentence ${asSentence(reason)}';

@@ -1,0 +1,100 @@
+import '../../app/routes.dart';
+import '../../domain/domain.dart';
+import '../../domain/wording.dart';
+import 'audit.dart';
+import 'bookings.dart';
+import 'notices.dart';
+import 'store_access.dart';
+import 'treks.dart';
+
+/// Says what an organiser has changed on a batch: to the people who planned
+/// around it, and in the record. Always what it was beside what it is.
+class BatchNews {
+  const BatchNews(this._store, this.before, this.after, {this.reason = ''});
+
+  final StoreAccess<Object?> _store;
+  final Batch before;
+  final Batch after;
+  final String reason;
+
+  String get _trek => _store.peek(trekByIdProvider(after.trekId))?.name ?? 'Your trek';
+
+  String get _why => reason.trim().isEmpty ? '' : ' ${asSentence(reason)}';
+
+  /// Tells everyone who counts on the batch, if it is something they planned
+  /// around.
+  ///
+  /// [leaderToo] is false when somebody else takes over in the same step.
+  /// Whoever comes hears the whole plan anyway, and whoever goes does not need
+  /// it.
+  void tell({bool leaderToo = true}) {
+    final otherDays = !after.hasDaysOf(before);
+    final otherPlace =
+        before.reportAt != after.reportAt || before.meetingPoint != after.meetingPoint;
+    if (!otherDays && !otherPlace) return;
+    final news = otherDays ? _days() : _place();
+    void send(String to, String body, String route) => _store
+        .peek(noticesProvider.notifier)
+        .send(to: to, kind: NoticeKind.batch, title: news.title, body: body, route: route);
+
+    for (final booking in _store.peek(batchBookingsProvider(after.id))) {
+      if (booking.isCancelled) continue;
+      final leave = switch (booking.moved) {
+        final moved? when otherDays =>
+          ' If that does not suit you, cancel by ${shortDate(moved.freeUntil)} and you get all '
+              '${rupees(booking.fare.total)} back.',
+        _ => '',
+      };
+      send(booking.userId, '${news.body}$leave', Routes.pass(booking.id));
+    }
+    if (after.leaderId case final leaderId? when leaderToo) {
+      send(leaderId, news.body, Routes.roster);
+    }
+  }
+
+  ({String title, String body}) _days() => (
+    title: before.start.isSameDay(after.start)
+        ? '$_trek now ends on ${shortDate(after.end)}'
+        : '$_trek has moved to ${shortDate(after.start)}',
+    body:
+        'It runs ${daysInWords(after.start, after.end)} now, '
+        'not ${daysInWords(before.start, before.end)}.$_why '
+        'Report at ${after.meetingPoint}, ${after.reportAt}.',
+  );
+
+  ({String title, String body}) _place() => (
+    title: 'New plan for $_trek',
+    body:
+        'Report at ${after.meetingPoint} on ${shortDate(after.start)}, ${after.reportAt}. '
+        'It was ${[if (after.meetingPoint != before.meetingPoint) before.meetingPoint, if (after.reportAt != before.reportAt) before.reportAt].join(', ')}.$_why',
+  );
+
+  /// What an admin reads later, when somebody complains about a changed trip.
+  void record() {
+    final changes = [
+      if (before.days != after.days) '${before.days} to ${counted(after.days, 'day')}',
+      if (before.priceInr != after.priceInr)
+        'price ${rupees(before.priceInr)} to ${rupees(after.priceInr)}',
+      if (before.capacity != after.capacity) 'seats ${before.capacity} to ${after.capacity}',
+      if (before.offlineSeats != after.offlineSeats)
+        'sold outside the app ${before.offlineSeats} to ${after.offlineSeats}',
+      if (before.reportAt != after.reportAt) 'report at ${after.reportAt}, not ${before.reportAt}',
+      if (before.meetingPoint != after.meetingPoint)
+        'meet at ${after.meetingPoint}, not ${before.meetingPoint}',
+      if (before.note != after.note) 'a new note',
+    ];
+    final moved = !before.start.isSameDay(after.start);
+    if (!moved && changes.isEmpty) return;
+    final booked = _store.peek(headsProvider(after.id));
+    final was = shortDate(before.start);
+    final what = moved
+        ? 'Moved $_trek from $was to ${shortDate(after.start)}'
+        : 'Changed $_trek, $was';
+    _store
+        .peek(auditProvider.notifier)
+        .record(
+          '${[what, if (changes.isNotEmpty) changes.join(', ')].join(': ')}.'
+          '${booked == 0 ? '' : ' ${counted(booked, 'person', 'people')} booked.'}$_why',
+        );
+  }
+}

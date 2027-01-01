@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
@@ -13,6 +14,9 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/util/format.dart';
+import '../../data/store/headcounts.dart';
+import '../../data/store/incidents.dart';
+import '../../data/store/users.dart';
 import '../../data/weather/trek_window.dart';
 import '../../data/weather/weather.dart';
 import '../../data/weather/weather_provider.dart';
@@ -21,20 +25,28 @@ import 'batch_turns.dart';
 import 'health_rounds.dart';
 import 'next_step.dart';
 import 'protocols.dart';
+import 'raise_sheet.dart';
 
 /// The one thing to do now, in large type, with the only yellow on the screen.
-class NextStepBlock extends StatelessWidget {
+class NextStepBlock extends ConsumerWidget {
   const NextStepBlock(this.step, this.batch, {super.key});
 
   final NextStep step;
   final Batch batch;
 
-  void _go(BuildContext context, NextStep step) {
+  void _go(BuildContext context, WidgetRef ref, NextStep step) {
     switch ((step.kind, step.route)) {
       case (StepKind.setOff, _):
         askToSetOff(context, batch);
       case (StepKind.finish, _):
         askToClose(context, batch);
+      case (StepKind.raise, _):
+        raiseLost(
+          context,
+          batch: batch,
+          people: [for (final entry in ref.read(missingProvider(batch.id))) entry.participant],
+          at: ref.read(batchHeadcountsProvider(batch.id)).first.at,
+        );
       case (_, final route?):
         openRoute(context, route);
       case _:
@@ -43,7 +55,7 @@ class NextStepBlock extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final action = step.action;
     return Grow(
       child: Column(
@@ -57,16 +69,20 @@ class NextStepBlock extends StatelessWidget {
             const SizedBox(height: 18),
             // While they walk there is nothing that has to be done.
             if (step.kind == StepKind.walk)
-              QuietButton(label: action, onPressed: () => _go(context, step))
+              QuietButton(label: action, onPressed: () => _go(context, ref, step))
             else
               SunButton(
                 label: action,
                 danger: step.kind == StepKind.answer,
-                onPressed: () => _go(context, step),
+                onPressed: () => _go(context, ref, step),
               ),
             if (step.orElse case final other?) ...[
               const SizedBox(height: 10),
-              QuietButton(label: other.action!, expand: true, onPressed: () => _go(context, other)),
+              QuietButton(
+                label: other.action!,
+                expand: true,
+                onPressed: () => _go(context, ref, other),
+              ),
             ],
           ],
         ],
@@ -76,14 +92,20 @@ class NextStepBlock extends StatelessWidget {
 }
 
 /// An incident on this batch that is still open.
-class OpenIncidentRow extends StatelessWidget {
+class OpenIncidentRow extends ConsumerWidget {
   const OpenIncidentRow({required this.incident, required this.now, super.key});
 
   final Incident incident;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(currentUserProvider)?.id ?? guestId;
+    final isMine = !incident.isAboutOthers && incident.reporterId == me;
+    final state = switch (incident.status) {
+      IncidentStatus.raised => 'not answered yet',
+      final status => status.label.toLowerCase(),
+    };
     final (wash, ink) = Tone.danger.of(context.palette);
     return TrailRow(
       leading: Container(
@@ -92,8 +114,11 @@ class OpenIncidentRow extends StatelessWidget {
         decoration: BoxDecoration(color: wash, shape: BoxShape.circle),
         child: Icon(incident.kind.icon, size: 23, color: ink),
       ),
-      title: incident.kind.label,
-      detail: '${incident.status.label}, raised ${Format.ago(incident.createdAt, now)}',
+      title: '${incident.isDrill ? 'Drill: ' : ''}${incident.kind.label}',
+      detail: toBeginningOfSentenceCase(
+        '${isMine ? '' : '${incident.who}, '}$state, raised '
+        '${Format.ago(incident.createdAt, now)}',
+      ),
       onTap: () => context.push(Routes.incident(incident.id)),
     );
   }

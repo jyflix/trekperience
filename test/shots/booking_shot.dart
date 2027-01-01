@@ -233,8 +233,8 @@ void main() {
 
     testWidgets('cancel$tone', (tester) async {
       await pumpScreen(tester, const PassScreen(bookingId: 'bk-12'), dark: dark);
-      await _scroll(tester, 620);
-      await tester.tap(find.text('Cancel this trip'));
+      await _scroll(tester, 820);
+      await tester.tap(find.text('Cancel this trip').hitTestable());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 900));
       await shoot(tester, 'booking_cancel_opening$tone');

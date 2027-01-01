@@ -163,7 +163,7 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          padding: Space.pageOf(context),
           child: ValueListenableBuilder(
             valueListenable: _at,
             builder: (_, at, _) => _Totals(at: _skyline.at(at.x), feet: feet),

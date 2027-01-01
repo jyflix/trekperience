@@ -132,7 +132,7 @@ class CheckupPageState extends ConsumerState<CheckupPage> {
 
     return ListView(
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 10, Space.gutter, 28),
+      padding: Space.pageOf(context).copyWith(top: 10, bottom: 28),
       children: [
         Semantics(header: true, child: SnugText(person.name, style: Type.display.ink(context))),
         const SizedBox(height: 4),

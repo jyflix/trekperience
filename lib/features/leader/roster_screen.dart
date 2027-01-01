@@ -71,7 +71,16 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
     );
   }
 
-  List<RosterEntry> _matching(List<RosterEntry> roster) {
+  /// Another batch has other people, and perhaps none of the buttons that were
+  /// pressed for this one.
+  void _startOver() => setState(() {
+    _show = _Show.everyone;
+    _searching = false;
+    _query.clear();
+    _leaving.clear();
+  });
+
+  List<RosterEntry> _matching(List<RosterEntry> roster, _Show show) {
     final wanted = _query.text.trim().toLowerCase();
     bool found(RosterEntry entry) =>
         wanted.isEmpty ||
@@ -81,7 +90,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
     return [
       for (final entry in roster)
         if (found(entry) &&
-            switch (_show) {
+            switch (show) {
               _Show.everyone => true,
               _Show.away => !entry.checkedIn || _leaving.contains(entry.participant.id),
               _Show.watch => entry.latest?.needsAttention ?? false,
@@ -92,6 +101,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(shownBatchProvider.select((batch) => batch?.id), (_, _) => _startOver());
     final batch = ref.watch(shownBatchProvider);
     final trek = batch == null ? null : ref.watch(trekByIdProvider(batch.trekId));
     if (batch == null) {
@@ -115,7 +125,10 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
         : roster.where((entry) => entry.latest?.needsAttention ?? false).length;
     final daysAway = now.daysUntil(batch.start);
     final canTick = !batch.isOver && daysAway <= 0;
-    final shown = _matching(roster);
+    // Without the buttons there is no way back from what they chose.
+    final canPick = roster.isNotEmpty && canTick;
+    final show = canPick ? _show : _Show.everyone;
+    final shown = _matching(roster, show);
     final closed = closedBecause(batch);
     return TabPage(
       header: RosterHeader(
@@ -159,7 +172,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
           ),
           const SizedBox(height: 14),
         ],
-        if (roster.isNotEmpty && !batch.isOver && daysAway <= 0) ...[
+        if (canPick) ...[
           Segments(
             options: {
               _Show.everyone: 'Everyone',
@@ -185,8 +198,8 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
             onTick: canTick ? () => _toggle(entry) : null,
             onOpen: () => showPerson(context, batch.id, entry.participant.id),
           ),
-        if (shown.isEmpty) _nothing(roster),
-        if (batch.offlineSeats > 0 && _show != _Show.watch && !_searching)
+        if (shown.isEmpty) _nothing(roster, show),
+        if (batch.offlineSeats > 0 && show != _Show.watch && !_searching)
           _Notice(
             '${Format.plural(batch.offlineSeats, 'more seat was', 'more seats were')} sold outside '
             'the app. Ask your organiser for those names, they are not on this list.',
@@ -195,8 +208,8 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
     );
   }
 
-  Widget _nothing(List<RosterEntry> roster) {
-    final (title, message) = switch (_show) {
+  Widget _nothing(List<RosterEntry> roster, _Show show) {
+    final (title, message) = switch (show) {
       _ when roster.isEmpty => (
         'Nobody has booked yet',
         'Everyone who books in the app appears here at once.',

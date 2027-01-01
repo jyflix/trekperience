@@ -16,6 +16,7 @@ import '../../core/ui/layout.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../data/store/journal.dart';
+import '../../data/store/photo_errand.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
@@ -48,12 +49,15 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
       attemptDo(context, () => ref.read(journalProvider.notifier).update(widget.logId, edit));
 
   Future<void> _addPhotos() async {
+    // The phone may end the app while the gallery is open.
+    final errands = ref.read(photoErrandProvider.notifier)..leave(logId: widget.logId);
     final chosen = await ref.read(photoAlbumProvider).choose();
+    errands.done();
     if (!mounted) return;
     if (chosen == null) {
       showToast(
         context,
-        'Your photos would not open. Check in the phone\'s settings that Trekperience may see them.',
+        'Your photos would not open. Check in the phone’s settings that Trekperience may see them.',
         icon: Icons.photo_library_outlined,
       );
     } else if (chosen.isNotEmpty) {
@@ -103,7 +107,8 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
       Outside.share(
         context,
         [
-          '$name, ${Format.date(log.startedAt)}.',
+          // Nobody outside the app can see that it was played on the sofa.
+          '$name, ${Format.date(log.startedAt)}${log.simulated ? ', a simulated walk' : ''}.',
           if (log.finished)
             '${Format.km(log.distanceKm)} on foot, up to $reached.'
           else
@@ -126,6 +131,8 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
     final canWrite = !(ref.watch(currentUserProvider)?.suspended ?? true);
     final name = trek?.name ?? 'A trek that is gone';
     final started = log.startedAt;
+    final expedition = ref.watch(passportProvider).expeditionOf(log.id);
+    final isPart = expedition != null && !expedition.isDone;
     return TabPage(
       header: SceneHeader(
         scene: trek?.scene ?? EmptyState.quiet,
@@ -150,7 +157,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
           padding: const EdgeInsets.only(top: 10),
           sliver: SliverList.list(
             children: [
-              if (!log.finished || log.simulated) _inset(_HowItEnded(log)),
+              if (!log.finished || log.simulated || isPart) _inset(_HowItEnded(log, trek)),
               _inset(EntryFigures(log: log)),
               _inset(
                 SectionTitle(
@@ -192,7 +199,7 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
               if (canWrite)
                 Center(
                   child: Padding(
-                    padding: Space.page.copyWith(top: 26),
+                    padding: Space.pageOf(context).copyWith(top: 26),
                     child: QuietButton(
                       label: 'Take it out of the journal',
                       icon: Icons.delete_outline_rounded,
@@ -208,14 +215,15 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
     );
   }
 
-  static Widget _inset(Widget child) => Padding(padding: Space.page, child: child);
+  Widget _inset(Widget child) => Padding(padding: Space.pageOf(context), child: child);
 }
 
 /// Said without blame: turning back is a decision, and it counts.
 class _HowItEnded extends ConsumerWidget {
-  const _HowItEnded(this.log);
+  const _HowItEnded(this.log, this.trek);
 
   final TrekLog log;
+  final Trek? trek;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Padding(
@@ -224,7 +232,11 @@ class _HowItEnded extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
-          log.simulated ? Icons.weekend_outlined : Icons.u_turn_left_rounded,
+          log.simulated
+              ? Icons.weekend_outlined
+              : log.finished
+              ? Icons.hiking_rounded
+              : Icons.u_turn_left_rounded,
           color: context.palette.inkSoft,
           size: 24,
         ),
@@ -234,6 +246,9 @@ class _HowItEnded extends ConsumerWidget {
             log.simulated
                 ? 'Played on the sofa. You can keep it and replay it, but it does not count as '
                       'walked.'
+                : log.finished
+                ? 'A part of the trek. It counts, and the stamp comes once you have walked to '
+                      '${trek?.high.name ?? 'the top'}.'
                 : 'You turned back at ${ref.altitude(log.maxAltitudeM)}. What you walked and '
                       'climbed still counts, and the trek will be there next time.',
             style: Type.body.ink(context),

@@ -16,6 +16,7 @@ import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import 'pass_ticket.dart';
 import 'ticket_layout.dart';
 import 'ticket_paper.dart';
 import 'trip_words.dart';
@@ -63,6 +64,7 @@ class TicketFront extends ConsumerWidget {
         print: Padding(
           padding: const EdgeInsets.fromLTRB(margin, 4, margin, 20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Climb(trek, drawn: drawn),
               const SizedBox(height: 20),
@@ -71,31 +73,25 @@ class TicketFront extends ConsumerWidget {
                 right: _Fact(label: 'Report at', value: batch.reportTime, big: true),
               ),
               const SizedBox(height: 15),
-              _FactRow(
-                left: _Fact(label: 'Meet at', value: batch.meetingPoint),
-                right: _Fact(label: 'Leader', value: leader?.name ?? 'To be named'),
-              ),
+              // The one thing nobody can do without on the morning, so it gets
+              // all the room it takes.
+              _Fact(label: 'Meet at', value: batch.meetingPoint),
+              const SizedBox(height: 15),
+              _Fact(label: 'Leader', value: leader?.name ?? 'To be named'),
             ],
           ),
         ),
         stub: SizedBox(
           height: stub,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(margin, 16, margin, 14),
+            padding: const EdgeInsets.fromLTRB(margin, 16, margin + stampRoom, 14),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  booking.code,
-                  maxLines: 1,
-                  style: Type.figure(25, weight: 680, width: 90).ink(context),
-                ),
+                SnugText(booking.code, style: Type.figure(25, weight: 680, width: 90).ink(context)),
                 const SizedBox(height: 7),
-                Padding(
-                  padding: const EdgeInsets.only(right: stampRoom),
-                  child: _Names(booking),
-                ),
+                _Names(booking),
               ],
             ),
           ),
@@ -129,7 +125,7 @@ class _Names extends StatelessWidget {
             ),
         ],
       ),
-      maxLines: 2,
+      maxLines: PassTicket.isLarge(context) ? 4 : 2,
       overflow: TextOverflow.ellipsis,
     );
   }
@@ -142,14 +138,19 @@ class _FactRow extends StatelessWidget {
   final Widget right;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(flex: 5, child: left),
-      const SizedBox(width: 10),
-      Expanded(flex: 4, child: right),
-    ],
-  );
+  Widget build(BuildContext context) => PassTicket.isLarge(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [left, const SizedBox(height: 15), right],
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 5, child: left),
+            const SizedBox(width: 10),
+            Expanded(flex: 4, child: right),
+          ],
+        );
 }
 
 class _Place extends StatelessWidget {
@@ -238,59 +239,67 @@ class _Climb extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final to = destinationOf(trek);
     final feet = ref.feet;
-    Widget end(String name, int metres, CrossAxisAlignment side) => Column(
-      crossAxisAlignment: side,
-      children: [
-        _Height(metres, feet: feet),
-        const SizedBox(height: 6),
-        SnugText(
-          name,
-          lines: 2,
-          align: side == CrossAxisAlignment.end ? TextAlign.end : TextAlign.start,
-          style: Type.smallStrong.soft(context),
-        ),
-      ],
+    Widget height(int metres, Alignment side) => Expanded(
+      flex: 10,
+      child: Align(
+        alignment: side,
+        child: _Height(metres, feet: feet),
+      ),
     );
+    Widget place(String name, TextAlign side) =>
+        SnugText(name, lines: null, align: side, style: Type.smallStrong.soft(context));
+    final from = place(shortPlaceName(trek.base.name), TextAlign.start);
+    final top = place(shortPlaceName(to.name), TextAlign.end);
     return Semantics(
       container: true,
       label:
           'From ${trek.base.name}, ${ref.altitude(trek.base.altitudeM)}, '
           'to ${to.name}, ${ref.altitude(to.altitudeM)}',
       excludeSemantics: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            flex: 10,
-            child: end(
-              shortPlaceName(trek.base.name),
-              trek.base.altitudeM,
-              CrossAxisAlignment.start,
-            ),
-          ),
-          Expanded(
-            flex: 9,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 6, 0),
-              child: SizedBox(
-                height: 44,
-                child: switch (drawn) {
-                  final drawn? => AnimatedBuilder(
-                    animation: drawn,
-                    builder: (context, _) => _line(context, to, drawn.value),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              height(trek.base.altitudeM, Alignment.topLeft),
+              Expanded(
+                flex: 9,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 6, 0),
+                  child: SizedBox(
+                    height: 44,
+                    child: switch (drawn) {
+                      final drawn? => AnimatedBuilder(
+                        animation: drawn,
+                        builder: (context, _) => _line(context, to, drawn.value),
+                      ),
+                      null => Reveal(
+                        duration: const Duration(milliseconds: 1500),
+                        builder: (context, t) => _line(context, to, t),
+                      ),
+                    },
                   ),
-                  null => Reveal(
-                    duration: const Duration(milliseconds: 1500),
-                    builder: (context, t) => _line(context, to, t),
-                  ),
-                },
+                ),
               ),
+              height(to.altitudeM, Alignment.topRight),
+            ],
+          ),
+          const SizedBox(height: 6),
+          // Names have the whole width between them, which the heights leave to
+          // the climb.
+          if (PassTicket.isLarge(context)) ...[
+            from,
+            top,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: from),
+                const SizedBox(width: 12),
+                Expanded(child: top),
+              ],
             ),
-          ),
-          Expanded(
-            flex: 10,
-            child: end(shortPlaceName(to.name), to.altitudeM, CrossAxisAlignment.end),
-          ),
         ],
       ),
     );
@@ -407,7 +416,7 @@ class _Fact extends StatelessWidget {
         const SizedBox(height: 2),
         SnugText(
           value,
-          lines: 2,
+          lines: null,
           style: big
               ? Type.figure(
                   22,

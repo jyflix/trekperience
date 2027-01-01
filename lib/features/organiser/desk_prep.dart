@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/outside.dart';
+import '../../common/samples.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -28,6 +29,8 @@ class PrepList extends StatelessWidget {
       for (final (:item, :count) in prep.gear) '$count × ${item.name}',
       if (departure.batch.offlineSeats > 0)
         'Not counted: ${Format.plural(departure.batch.offlineSeats, 'seat')} sold outside the app',
+      '',
+      sampleTripNote,
     ].join('\n'),
     subject: 'To get ready for ${departure.trek.name}',
   );

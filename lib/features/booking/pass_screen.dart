@@ -80,7 +80,7 @@ class _PassScreenState extends ConsumerState<PassScreen> {
                     ],
                   ),
                   SliverPadding(
-                    padding: Space.page.copyWith(bottom: 36),
+                    padding: Space.pageOf(context).copyWith(bottom: 36),
                     sliver: SliverList.list(
                       children: [
                         Ascend(

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:trekperience/common/stone_badge.dart';
 import 'package:trekperience/common/trek_picker.dart';
 import 'package:trekperience/common/trek_stone.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/core/ui/milestone.dart';
 import 'package:trekperience/data/store/treks.dart';
 
 import '../support/app.dart';
@@ -51,6 +53,45 @@ void main() {
       );
       expect(find.byType(StoneHeart), findsNothing);
     });
+
+    for (final (width, letters) in const [(133.0, 1.6), (153.0, 1.0), (158.0, 1.6), (173.0, 1.0)]) {
+      testWidgets('$width wide, letters at $letters: name, unit and peaks are whole', (
+        tester,
+      ) async {
+        await pumpScreen(
+          tester,
+          textScale: letters,
+          size: const Size(390, 9000),
+          page(
+            (_, ref) => SingleChildScrollView(
+              child: Wrap(
+                children: [
+                  for (final trek in ref.watch(liveTreksProvider))
+                    TrekStone(trek: trek, width: width, height: 252),
+                ],
+              ),
+            ),
+          ),
+        );
+        for (final stone in tester.widgetList<TrekStone>(find.byType(TrekStone))) {
+          final here = find.byWidget(stone);
+          final name = find.descendant(of: here, matching: find.text(stone.trek.name));
+          final height = find.descendant(of: here, matching: find.byType(AltitudeFigure));
+          final peaks = find.descendant(of: here, matching: find.byType(Peaks));
+          for (final text in [name, height]) {
+            final lines = tester.renderObject<RenderParagraph>(
+              find.descendant(of: text, matching: find.byType(RichText)),
+            );
+            expect(lines.didExceedMaxLines, isFalse, reason: stone.trek.name);
+          }
+          expect(
+            tester.getRect(height).overlaps(tester.getRect(peaks)),
+            isFalse,
+            reason: stone.trek.name,
+          );
+        }
+      });
+    }
 
     testWidgets('has room for a long note in a narrow arch', (tester) async {
       await pumpScreen(

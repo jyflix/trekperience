@@ -2028,15 +2028,6 @@
           "https://webarchive.library.unt.edu/web/20090114222516/http://wwwn.cdc.gov/travel/yellowBookCh6-AltitudeIllness.aspx",
           "https://www.kamzangjourneys.com/guide-to-acclimatization-ams-in-the-himalaya/"
         ]
-      },
-      "medicine": {
-        "value": "Dexamethasone, 8 mg once and then 4 mg every 6 hours for an adult, is the medicine in the WMS guideline. Only a doctor or a trained leader should give it. It does not replace going down.",
-        "confidence": "high",
-        "sources": [
-          "https://journals.sagepub.com/doi/10.1016/j.wem.2023.05.013",
-          "https://dx.doi.org/10.1016/j.wem.2019.04.006"
-        ],
-        "audience": "leader"
       }
     },
     "hape": {
@@ -2091,15 +2082,6 @@
           "https://reference.medscape.com/cc2/p10/wms-altitude-illness-high-altitude-pulmonary-edema-guideline-2026a1000m91",
           "https://my.clevelandclinic.org/health/diseases/high-altitude-pulmonary-edema"
         ]
-      },
-      "medicine": {
-        "value": "Nifedipine, slow release, 30 mg every 12 hours or 20 mg every 8 hours for an adult, is used only when going down, oxygen and a pressure chamber are all out of reach. Only a doctor or a trained leader should give it.",
-        "confidence": "high",
-        "sources": [
-          "https://journals.sagepub.com/doi/10.1016/j.wem.2023.05.013",
-          "https://dx.doi.org/10.1016/j.wem.2019.04.006"
-        ],
-        "audience": "leader"
       }
     }
   },
@@ -2174,15 +2156,6 @@
         "https://tourism.ladakh.gov.in/advisory",
         "https://travelcoffee.in/blog/is-ladakh-safe-altitude-sickness-road-safety-guide",
         "https://en.wikipedia.org/wiki/Khardung_La"
-      ]
-    },
-    "medicine": {
-      "value": "Acetazolamide (Diamox), 125 mg every 12 hours for an adult, is the usual preventive dose for people at moderate or high risk. Take it only on a doctor's advice, and tell the doctor about any medicine allergy. It does not replace a slow climb.",
-      "confidence": "high",
-      "sources": [
-        "https://journals.sagepub.com/doi/10.1016/j.wem.2023.05.013",
-        "https://dx.doi.org/10.1016/j.wem.2019.04.006",
-        "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html"
       ]
     }
   },

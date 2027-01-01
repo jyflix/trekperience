@@ -59,7 +59,10 @@ TrekLog walk(
   int? maxAltitudeM,
   bool finished = true,
   bool simulated = false,
+  bool viaLive = false,
+  int? ascentM,
   Set<String> spotted = const {},
+  String notes = '',
 }) => TrekLog(
   id: id,
   userId: userId,
@@ -67,9 +70,11 @@ TrekLog walk(
   startedAt: startedAt,
   duration: const Duration(hours: 20),
   distanceKm: km ?? trek.distanceKm,
-  ascentM: trek.ascentM,
+  ascentM: ascentM ?? trek.ascentM,
   maxAltitudeM: maxAltitudeM ?? trek.high.altitudeM,
   spotted: spotted,
+  notes: notes,
+  viaLive: viaLive,
   simulated: simulated,
   finished: finished,
 );

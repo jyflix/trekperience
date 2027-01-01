@@ -40,9 +40,10 @@ enum Country {
 
 /// Where everything is on a trail of [count] lessons, each [leg] high.
 class TrailLayout {
-  TrailLayout({required this.width, required this.leg, required this.count});
+  TrailLayout({required this.width, required this.leg, required this.count, this.side = 20});
 
-  final double width, leg;
+  /// The land is [width] wide, and the trail keeps [side] away from its edges.
+  final double width, leg, side;
   final int count;
 
   static const stone = 78.0;
@@ -60,17 +61,18 @@ class TrailLayout {
 
   /// The foot of a stone.
   Offset foot(int i) => Offset(
-    isLeft(i) ? 20 + stone / 2 + 8 : width - 20 - stone / 2 - 8,
+    isLeft(i) ? side + stone / 2 + 8 : width - side - stone / 2 - 8,
     top(i) + 30 + stone * 1.35,
   );
 
   late final Path trail = () {
     // It comes out from under the snow of the header.
-    var from = Offset(width * .62, 16);
+    var from = Offset(lerp(side - 20, width - side + 20, .62), 16);
     final path = Path()..moveTo(from.dx, from.dy);
     for (var i = 0; i <= count; i++) {
       final to = i < count ? foot(i) : Offset(width * .5, height + 10);
-      final bend = (to.dy - from.dy) * .55;
+      // Across in one go, so that it is clear of the words below it.
+      final bend = (to.dy - from.dy) * .72;
       path.cubicTo(from.dx, from.dy + bend, to.dx, to.dy - bend, to.dx, to.dy);
       from = to;
     }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/access_note.dart';
+import '../../common/heights.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -16,16 +17,23 @@ import 'trail_plan.dart';
 ///
 /// The distance walked says where somebody is, so a walk that begins at the
 /// second camp has to know it. On a day trek there is nothing to ask, unless
-/// the trek was closed when it was last checked.
+/// the trek was closed or restricted when it was last checked.
 Future<double?> askStart(BuildContext context, TrailOffer offer) async {
   final trek = offer.trek;
   if (trek.isClosed) {
     final open = await showTrailSheet<bool>(
       context,
       title: '${trek.name} was closed on ${checkedDay(trek)}',
-      builder: (_) => _StillClosed(trek),
+      builder: (_) => _MayIGo(trek, yes: 'I asked, it is open now'),
     );
     if (open != true || !context.mounted) return null;
+  } else if (offer.needsLeave) {
+    final may = await showTrailSheet<bool>(
+      context,
+      title: '${trek.name} is restricted',
+      builder: (_) => _MayIGo(trek, yes: 'I asked, I may go'),
+    );
+    if (may != true || !context.mounted) return null;
   }
   if (trek.days == 1) return 0;
   return showTrailSheet<double>(
@@ -35,24 +43,28 @@ Future<double?> askStart(BuildContext context, TrailOffer offer) async {
   );
 }
 
-class _StillClosed extends StatelessWidget {
-  const _StillClosed(this.trek);
+/// What the trek's own note says, all of it, before they set out.
+class _MayIGo extends StatelessWidget {
+  const _MayIGo(this.trek, {required this.yes});
 
   final Trek trek;
+
+  /// What somebody says who has asked.
+  final String yes;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(trek.accessNote, style: Type.body.ink(context)),
+      HeightText(trek.accessNote, style: Type.body.ink(context)),
       const SizedBox(height: 12),
       Text(
-        'This app cannot know whether that has changed. Ask the people in charge there before you '
-        'set out.',
+        'As of ${checkedDay(trek)}. This app cannot know whether that has changed. Ask the people '
+        'in charge there before you set out.',
         style: Type.body.soft(context),
       ),
       const SizedBox(height: 20),
-      SunButton(label: 'I asked, it is open now', onPressed: () => Navigator.of(context).pop(true)),
+      SunButton(label: yes, onPressed: () => Navigator.of(context).pop(true)),
       const SizedBox(height: 10),
       QuietButton(
         label: 'Not now',

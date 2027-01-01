@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
 import '../../common/announcement_banner.dart';
+import '../../common/heights.dart';
+import '../../common/help_button.dart';
 import '../../common/open_route.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
@@ -78,7 +81,7 @@ class HillHeader extends StatelessWidget {
       kicker: Text(Format.day(now)),
       title: title,
       detail: detail,
-      actions: const [LeaderBell()],
+      actions: const [HelpButton(), LeaderBell()],
       foot: hill == null
           ? null
           : SizedBox(
@@ -215,7 +218,7 @@ class _Line extends StatelessWidget {
 }
 
 /// Whether a trek can be walked at all, and as of when. The note matters and can
-/// be long, so it shows its beginning and opens where it stands.
+/// be long, so it shows what decides, whole, and opens where it stands.
 class AccessLines extends StatefulWidget {
   const AccessLines(this.trek, {super.key});
 
@@ -231,8 +234,9 @@ class _AccessLinesState extends State<AccessLines> {
   @override
   Widget build(BuildContext context) {
     final trek = widget.trek, checked = DateTime.tryParse(widget.trek.checkedOn);
+    final (:lead, :rest) = splitNote(trek.accessNote);
     return Pressable(
-      onTap: trek.accessNote.isEmpty ? null : () => setState(() => _open = !_open),
+      onTap: rest.isEmpty ? null : () => setState(() => _open = !_open),
       depth: .008,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,16 +246,7 @@ class _AccessLinesState extends State<AccessLines> {
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Tag(
-                trek.access.label,
-                tone: switch (trek.access) {
-                  Access.closed => Tone.danger,
-                  Access.restricted => Tone.warn,
-                  Access.permitOnly => Tone.info,
-                  // Open is not the same as safe, so it gets no green.
-                  Access.open || Access.seasonal => Tone.plain,
-                },
-              ),
+              AccessSign(trek),
               if (checked != null)
                 Text('Checked on ${Format.date(checked)}', style: Type.small.soft(context)),
             ],
@@ -260,20 +255,16 @@ class _AccessLinesState extends State<AccessLines> {
             const SizedBox(height: 10),
             Grow(
               alignment: Alignment.topLeft,
-              child: Text(
-                trek.accessNote,
-                maxLines: _open ? null : 3,
-                overflow: _open ? null : TextOverflow.ellipsis,
-                style: Type.body.ink(context),
-              ),
+              child: HeightText(_open ? trek.accessNote : lead, style: Type.body.ink(context)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6, bottom: 4),
-              child: Text(
-                _open ? 'Show less' : 'Read all of it',
-                style: Type.smallStrong.copyWith(color: context.palette.sunInk),
+            if (rest.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: Text(
+                  _open ? 'Show less' : 'Read all of it',
+                  style: Type.smallStrong.copyWith(color: context.palette.sunInk),
+                ),
               ),
-            ),
           ],
         ],
       ),
@@ -281,7 +272,8 @@ class _AccessLinesState extends State<AccessLines> {
   }
 }
 
-/// A batch further off, as a milestone that says how many days are left.
+/// A batch further off, as a milestone that says how many days are left. One that
+/// has begun says so, while its leader is still out with another.
 class ComingBatch extends ConsumerWidget {
   const ComingBatch({required this.batch, required this.now, this.onTap, super.key});
 
@@ -297,18 +289,26 @@ class ComingBatch extends ConsumerWidget {
     if (trek == null) return const SizedBox();
     final heads = ref.watch(headsProvider(batch.id)) + batch.offlineSeats;
     final days = now.daysUntil(batch.start);
+    final begun = switch (days) {
+      > 0 => '',
+      _ when now.daysUntil(batch.end) < 0 => 'Over, and not closed yet. ',
+      0 => 'Starts today. ',
+      -1 => 'Began yesterday. ',
+      _ => 'Began ${-days} days ago. ',
+    };
     return TrailRow(
       leading: DaysStone(days: days),
       title: trek.name,
       detail:
-          '${Format.range(batch.start, batch.end)}, $heads of ${batch.capacity} seats taken'
+          '$begun${Format.range(batch.start, batch.end)}, $heads of ${batch.capacity} seats taken'
           '${trek.isClosed ? '. ${trek.access.label}' : ''}',
       onTap: onTap ?? () => openRoster(context, ref, batch),
     );
   }
 }
 
-/// The days that are left, on a milestone, the way a road counts kilometres.
+/// The days that are left, on a milestone, the way a road counts kilometres. At
+/// none the road is being walked.
 class DaysStone extends StatelessWidget {
   const DaysStone({required this.days, this.width = 46, super.key});
 
@@ -322,15 +322,17 @@ class DaysStone extends StatelessWidget {
       width: width,
       capShare: .3,
       planted: false,
-      child: Column(
-        children: [
-          Text('$days', style: Type.figure(24).copyWith(color: StonePaint.ink)),
-          Text(
-            days == 1 ? 'day' : 'days',
-            style: Type.caption.copyWith(color: StonePaint.inkSoft, height: 1.1),
-          ),
-        ],
-      ),
+      child: days <= 0
+          ? const Icon(Icons.hiking_rounded, size: 26, color: StonePaint.ink)
+          : Column(
+              children: [
+                Text('$days', style: Type.figure(24).copyWith(color: StonePaint.ink)),
+                Text(
+                  days == 1 ? 'day' : 'days',
+                  style: Type.caption.copyWith(color: StonePaint.inkSoft, height: 1.1),
+                ),
+              ],
+            ),
     ),
   );
 }
@@ -358,7 +360,7 @@ class TodayQuiet extends ConsumerWidget {
         kicker: Text(Format.day(now)),
         title: 'No batch ahead',
         detail: me == null ? null : 'Rest your knees, ${me.firstName}',
-        actions: const [LeaderBell()],
+        actions: const [HelpButton(), LeaderBell()],
       ),
       children: Ascend.all([
         const SizedBox(height: 6),

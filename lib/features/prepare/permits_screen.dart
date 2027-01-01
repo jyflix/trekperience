@@ -11,7 +11,6 @@ import '../../core/ui/layout.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/rules_data.dart';
-import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/prepare.dart';
 import '../../data/store/treks.dart';
@@ -45,11 +44,7 @@ class PermitsScreen extends ConsumerWidget {
       );
     }
     final today = ref.watch(todayProvider);
-    final trip = ref.watch(
-      myTripsProvider.select(
-        (trips) => trips.where((t) => t.trek.id == trekId && t.isAhead(today)).firstOrNull,
-      ),
-    );
+    final trip = ref.watch(preparedTripProvider(trekId));
     final check = PermitCheck(
       trek,
       ref.watch(permitsDoneProvider(trekId)),
@@ -88,10 +83,8 @@ class PermitsScreen extends ConsumerWidget {
             ),
           ),
           SliverPadding(
-            padding: Space.page.copyWith(
-              top: 18,
-              bottom: 40 + MediaQuery.paddingOf(context).bottom,
-            ),
+            padding: Space.pageOf(context)
+                .copyWith(top: 18, bottom: 40 + MediaQuery.paddingOf(context).bottom),
             sliver: SliverList.list(
               children: Ascend.all([
                 AccessLine.of(trek),

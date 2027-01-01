@@ -15,7 +15,7 @@ void main() {
     await hand.tap('Trail');
     await hand.tap('SOS. Opens the emergency page');
     await hand.hold('Send an SOS', const Duration(seconds: 4));
-    await hand.sees('Your SOS is out');
+    await hand.sees('The app has told nobody outside this phone.');
     await hand.back();
     await hand.sees('Nobody has seen it in the app yet');
 
@@ -101,6 +101,9 @@ void main() {
     await hand.tap('April');
     await hand.tap('Next: safety');
     await hand.type('What goes wrong here?', 'The stream rises after noon. Cross it before ten.');
+    await hand.type('Where do these facts come from?', 'The range office in Sankri');
+    await hand.tap('Pick the day you checked them');
+    await hand.tap('OK');
     await hand.tap('Next: words');
     await hand.type('Why go, in one line', 'A short way to a long view');
     await hand.type('What it is like', 'Through oak and over grass to a ridge, and back by tea.');

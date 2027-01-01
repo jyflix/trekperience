@@ -46,13 +46,14 @@ void main() {
     final phone = Phone();
     final (member, trekId) = _useEverything(phone);
     final before = _state(phone, trekId);
+    final trip = phone.read(nextTripProvider)!.booking.id;
     await phone.restart();
 
     expect(phone.storage.raw.keys.toSet(), {
       ..._sharedKeys,
       'saved.$member',
-      'packing.$trekId.$member',
-      'permits.$trekId.$member',
+      'packing.$trekId.$trip.$member',
+      'permits.$trekId.$trip.$member',
       'training.$member',
       'lessons.$member',
     });

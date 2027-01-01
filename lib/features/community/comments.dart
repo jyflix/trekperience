@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/kept_words.dart';
 import '../../common/person.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
@@ -15,6 +16,7 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/posts.dart';
+import '../../data/store/unsent.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'byline.dart';
@@ -34,7 +36,7 @@ class CommentLine extends ConsumerWidget {
     final c = context.palette;
     final user = ref.watch(userByIdProvider(comment.authorId));
     final line = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: 11),
+      padding: Space.pageOf(context).copyWith(top: 11, bottom: 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -96,7 +98,13 @@ class ReplyDock extends ConsumerStatefulWidget {
 }
 
 class _ReplyDockState extends ConsumerState<ReplyDock> {
-  final _words = TextEditingController();
+  late final KeptWords _words;
+
+  @override
+  void initState() {
+    super.initState();
+    _words = KeptWords(ref.read(unsentProvider.notifier), 'post/${widget.post.id}');
+  }
 
   @override
   void dispose() {
@@ -154,6 +162,7 @@ class _ReplyDockState extends ConsumerState<ReplyDock> {
           children: [
             Expanded(
               child: Semantics(
+                container: true,
                 label: hint,
                 child: TextField(
                   controller: _words,
@@ -164,8 +173,7 @@ class _ReplyDockState extends ConsumerState<ReplyDock> {
                   inputFormatters: [LengthLimitingTextInputFormatter(commentLimit)],
                   style: Type.body.ink(context),
                   decoration: InputDecoration(
-                    hintText: hint,
-                    hintMaxLines: 1,
+                    hint: ExcludeSemantics(child: Text(hint, maxLines: 1)),
                     fillColor: c.sunken,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),

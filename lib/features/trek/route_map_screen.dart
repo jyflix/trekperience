@@ -1,16 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/routes.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart';
-import '../../core/ui/layout.dart';
 import '../../data/store/treks.dart';
 import '../../domain/models/trek.dart';
 import 'route_bar.dart';
@@ -39,28 +36,8 @@ class RouteMapScreen extends ConsumerWidget {
     final plan = WalkPlan.of(trek);
     return plan.isDrawable
         ? _RoutePage(key: ValueKey(trekId), trek: trek, plan: plan)
-        : _NoRoute(trek: trek);
+        : NoRoute(trek: trek);
   }
-}
-
-class _NoRoute extends StatelessWidget {
-  const _NoRoute({required this.trek});
-
-  final Trek trek;
-
-  @override
-  Widget build(BuildContext context) => TrailPage(
-    title: 'Route map',
-    children: [
-      EmptyState(
-        title: 'No route yet',
-        message:
-            'The organiser has not listed the places along the way, so there is no map to draw.',
-        action: 'See the trek',
-        onAction: () => context.canPop() ? context.pop() : context.go(Routes.trek(trek.id)),
-      ),
-    ],
-  );
 }
 
 class _RoutePage extends ConsumerStatefulWidget {
@@ -75,7 +52,6 @@ class _RoutePage extends ConsumerStatefulWidget {
 
 class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderStateMixin {
   late final RouteSketch _sketch = RouteSketch(widget.plan, seed: widget.trek.scene.seed);
-  late final RouteLand _land = RouteLand(_sketch, widget.trek);
   late final TrailInk _ink = TrailInk(_sketch, markEvery: TrailInk.stepFor(widget.plan.km));
   late final RouteCamera _camera = RouteCamera(this);
   late final _drawn = AnimationController(
@@ -102,10 +78,14 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
 
   RouteSheet? _sheet;
   (bool, bool)? _look;
+  RouteLand? _land;
   List<MapStone> _stones = const [];
   bool? _inFeet;
 
   WalkPlan get _plan => widget.plan;
+
+  /// Across the round button over the map.
+  static const _button = 46.0;
 
   /// How close the camera stands to the walker.
   static const _near = 1.12;
@@ -140,15 +120,24 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
     final sheet = _sheet;
     if (sheet != null && _look == (night, feet)) return sheet;
     _look = (night, feet);
-    final painted = RouteSheet.paint(_land, night: night, feet: feet);
+    final painted = RouteSheet.paint(
+      _land ??= RouteLand(_sketch, widget.trek, bounds: _camera.land),
+      night: night,
+      feet: feet,
+    );
     if (sheet != null) WidgetsBinding.instance.addPostFrameCallback((_) => sheet.dispose());
     return _sheet = painted;
   }
 
   Rect get _trail => _sketch.bounds.deflate(150);
 
-  /// The zoom at which all of the trail can be seen.
-  double get _wide => math.min(1, math.min(_view.width / _trail.width, _free / _trail.height));
+  /// The zoom at which all of the trail can be seen, and land all round it.
+  double get _wide {
+    final fits = math.min(1.0, math.min(_view.width / _trail.width, _free / _trail.height));
+    final land = _camera.land;
+    if (land == null) return fits;
+    return [fits, _view.width / land.width, _view.height / land.height].reduce(math.max);
+  }
 
   /// The height between what lies over the map at its head and at its foot.
   double get _free => math.max(
@@ -164,7 +153,14 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
 
   void _onView(Size view) {
     if (view == _view || view.isEmpty) return;
-    _view = view;
+    _view = _camera.view = view;
+    // Some to spare, because the window grows and shrinks a little with the
+    // words below it.
+    _camera.land ??= Rect.fromCenter(
+      center: _wholeView,
+      width: view.width / _wide * 1.1,
+      height: view.height / _wide * 1.1,
+    ).expandToInclude(_sketch.bounds);
     final still = Motion.reduced(context);
     _camera.still = still;
     if (_opened) return;
@@ -274,8 +270,7 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
       by: d.focalPointDelta,
       scale: d.scale / _scaled,
       focal: d.localFocalPoint - _view.center(Offset.zero),
-      within: _trail,
-      furthest: _wide * .9,
+      furthest: _wide,
     );
     _scaled = d.scale;
   }
@@ -318,14 +313,16 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
                   _onView(box.biggest);
                   final hill = (box.maxHeight * .42).clamp(84.0, 124.0);
                   final isLow = box.maxHeight < 300;
-                  final overview = RoundAction(
-                    icon: _whole ? Icons.hiking_rounded : Icons.zoom_out_map_rounded,
-                    label: _whole ? 'Back to the walker' : 'See the whole route',
-                    onScene: true,
-                    onPressed: () {
-                      _finishInk();
-                      _whole ? _toWalker() : _toWhole();
-                    },
+                  final overview = Edged(
+                    child: RoundAction(
+                      icon: _whole ? Icons.hiking_rounded : Icons.zoom_out_map_rounded,
+                      label: _whole ? 'Back to the walker' : 'See the whole route',
+                      size: _button,
+                      onPressed: () {
+                        _finishInk();
+                        _whole ? _toWalker() : _toWhole();
+                      },
+                    ),
                   );
                   return Stack(
                     clipBehavior: Clip.hardEdge,
@@ -347,6 +344,7 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
                               child: CustomPaint(
                                 painter: RoutePainter(
                                   sketch: _sketch,
+                                  name: widget.trek.devanagari,
                                   sheet: sheet,
                                   ink: _ink,
                                   stones: _stones,
@@ -359,6 +357,14 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
                                   scaler: MediaQuery.textScalerOf(context)
                                       .clamp(maxScaleFactor: 1.3),
                                   words: _words,
+                                  keepFree: isLow
+                                      ? null
+                                      : Rect.fromLTWH(
+                                          box.maxWidth - Space.gutter - _button,
+                                          box.maxHeight - hill - 6 - _button,
+                                          _button,
+                                          _button,
+                                        ),
                                 ),
                               ),
                             ),
@@ -406,12 +412,8 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: page.maxHeight * .36),
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  Space.gutter,
-                  6,
-                  Space.gutter,
-                  14 + MediaQuery.paddingOf(context).bottom,
-                ),
+                padding: Space.pageOf(context)
+                    .copyWith(top: 6, bottom: 14 + MediaQuery.paddingOf(context).bottom),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

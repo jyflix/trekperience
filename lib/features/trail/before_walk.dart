@@ -1,11 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/routes.dart';
 import '../../common/access_note.dart';
+import '../../common/reach_tiles.dart';
 import '../../common/tell_home.dart';
 import '../../common/trek_picker.dart';
 import '../../common/units.dart';
@@ -25,7 +22,7 @@ import '../../data/store/users.dart';
 import '../../data/weather/sun_times.dart';
 import '../../domain/domain.dart';
 import 'gps_note.dart';
-import 'night_sky_tile.dart';
+import 'keep_recording.dart';
 import 'sos_button.dart';
 import 'start_sheet.dart';
 import 'trail_plan.dart';
@@ -46,8 +43,13 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
   Future<void> _pick() async {
     final trek = await pickTrek(context, title: 'Which trek?');
     if (trek == null || !mounted) return;
+    _choose(trek.id);
+  }
+
+  /// Null for their own trip.
+  void _choose(String? trekId) {
     ref.read(liveTrekProvider.notifier).dismissTrouble();
-    ref.read(chosenTrekProvider.notifier).choose(trek.id);
+    ref.read(chosenTrekProvider.notifier).choose(trekId);
   }
 
   Future<void> _track(TrailOffer offer) async {
@@ -91,7 +93,21 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
         title: offer?.trek.name ?? 'Where to today?',
         detail: offer == null ? null : _whose(offer),
         actions: const [SosButton()],
-        foot: offer == null ? null : _AnotherTrek(onTap: _pick),
+        foot: offer == null
+            ? null
+            : Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _OnScene(label: 'Another trek', icon: Icons.swap_horiz_rounded, onTap: _pick),
+                  if (ref.watch(ownOfferProvider) case final own? when own.trek.id != offer.trek.id)
+                    _OnScene(
+                      label: 'Back to your trek',
+                      icon: Icons.undo_rounded,
+                      onTap: () => _choose(null),
+                    ),
+                ],
+              ),
       ),
       children: [
         const SizedBox(height: 10),
@@ -135,12 +151,15 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
     final other = live.on ? ref.watch(userByIdProvider(live.by ?? '')) : null;
 
     // On the day, the real walk comes first. Until then, and while a trek is
-    // closed, the one on the sofa does.
-    final gpsFirst = !trek.isClosed && !offer.isAhead;
+    // closed or asks for somebody's leave, the one on the sofa does.
+    final isToday = !trek.isClosed && !offer.isAhead;
+    final gpsFirst = isToday && !offer.needsLeave;
     final gps = WayToWalk(
       title: 'Track with GPS',
       detail: trek.isClosed
           ? 'Only once it has opened again.'
+          : offer.needsLeave
+          ? 'This trek is restricted. Ask first whether you may go.'
           : 'Records your real walk. Needs no network.',
       icon: Icons.near_me_rounded,
       main: gpsFirst,
@@ -182,7 +201,11 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
         gpsFirst ? gps : here,
         const SizedBox(height: 10),
         gpsFirst ? here : gps,
-        if (gpsFirst) ...[const SizedBox(height: 6), TellHomeRow(trek, batch: offer.batch)],
+        if (isToday) ...[
+          const KeepRecording(),
+          const SizedBox(height: 6),
+          TellHomeRow(trek, batch: offer.batch),
+        ],
       ],
       const SizedBox(height: 14),
     ];
@@ -191,34 +214,35 @@ class _BeforeWalkState extends ConsumerState<BeforeWalk> {
   static String _about(Duration length) => '${(length.inSeconds / 5).round() * 5} seconds';
 }
 
-/// Sits in the scene it would change.
-class _AnotherTrek extends StatelessWidget {
-  const _AnotherTrek({required this.onTap});
+/// A button that sits in the scene it would change.
+class _OnScene extends StatelessWidget {
+  const _OnScene({required this.label, required this.icon, required this.onTap});
 
+  final String label;
+  final IconData icon;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    child: Pressable(
-      onTap: onTap,
-      depth: .05,
-      focusRadius: BorderRadius.circular(23),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 46),
-        padding: const EdgeInsets.fromLTRB(13, 8, 17, 8),
-        decoration: BoxDecoration(
-          color: const Color(0x8C101B24),
-          borderRadius: BorderRadius.circular(23),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.swap_horiz_rounded, size: 21, color: Colors.white),
-            const SizedBox(width: 8),
-            Text('Another trek', style: Type.label.copyWith(color: Colors.white)),
-          ],
-        ),
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    depth: .05,
+    focusRadius: BorderRadius.circular(23),
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 46),
+      padding: const EdgeInsets.fromLTRB(13, 8, 17, 8),
+      decoration: BoxDecoration(
+        color: const Color(0x8C101B24),
+        borderRadius: BorderRadius.circular(23),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 21, color: Colors.white),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label, style: Type.label.copyWith(color: Colors.white)),
+          ),
+        ],
       ),
     ),
   );
@@ -312,74 +336,6 @@ class _Today extends ConsumerWidget {
           style: Type.body.soft(context),
         ),
       ],
-    );
-  }
-}
-
-/// The things worth having under a thumb, walk or no walk.
-class ReachTiles extends StatelessWidget {
-  const ReachTiles({this.trekId, this.over, super.key});
-
-  /// The trek whose sky is shown, and its name.
-  final String? trekId, over;
-
-  static const _tiles = [
-    ('Altitude check', Icons.monitor_heart_outlined, Routes.altitudeCheck),
-    ('Lantern', Icons.light_mode_outlined, Routes.lantern),
-    ('Compass', Icons.explore_outlined, Routes.compass),
-    ('Helplines', Icons.call_outlined, Routes.helplines),
-  ];
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      // Four abreast, or two by two once the words need the room.
-      const gap = 10.0;
-      final letter = MediaQuery.textScalerOf(context).scale(13.5) / 13.5;
-      final across = box.maxWidth / 4 - gap >= 72 * letter ? 4 : 2;
-      final width = (box.maxWidth - gap * (across - 1)) / across;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final (label, icon, path) in _tiles)
-            SizedBox(
-              width: math.max(0, width),
-              child: _Tile(label: label, icon: icon, onTap: () => context.push(path)),
-            ),
-          NightSkyTile(over: over, onTap: () => context.push(Routes.sky(trekId))),
-        ],
-      );
-    },
-  );
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({required this.label, required this.icon, required this.onTap});
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.palette;
-    return Pressable(
-      onTap: onTap,
-      label: label,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 92),
-        padding: const EdgeInsets.fromLTRB(12, 13, 8, 11),
-        decoration: BoxDecoration(color: c.surface, borderRadius: Corners.cardAll),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 27, color: c.ink),
-            const SizedBox(height: 9),
-            Text(label, style: Type.smallStrong.ink(context)),
-          ],
-        ),
-      ),
     );
   }
 }

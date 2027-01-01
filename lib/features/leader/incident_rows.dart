@@ -118,7 +118,7 @@ class OpenIncident extends ConsumerWidget {
                               width: 17,
                               height: 23,
                               planted: false,
-                              unpainted: incident.status.index < status.index,
+                              unpainted: incident.stepTo(status) == null,
                             ),
                           ),
                         const SizedBox(width: 8),

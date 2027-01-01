@@ -12,7 +12,6 @@ import '../../core/ui/layout.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/guard.dart';
 import '../../data/store/journal.dart';
-import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'level_climb.dart';
@@ -33,14 +32,11 @@ class PassportScreen extends ConsumerWidget {
     if (me == null) return const TrailPage(title: 'Passport', children: []);
     final passport = ref.watch(passportProvider);
     final walked = [
-      for (final log in ref.watch(myLogsProvider))
-        if (log.finished && !log.simulated) log,
+      for (final expedition in passport.expeditions)
+        if (expedition.isDone) expedition,
     ];
     bool isBig(Milestone m) => m.id.startsWith('alt-') || m.id.startsWith('km-');
-    Widget inset(Widget child) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-      child: child,
-    );
+    Widget inset(Widget child) => Padding(padding: Space.pageOf(context), child: child);
     return TrailPage(
       title: 'Passport',
       padding: EdgeInsets.zero,
@@ -67,7 +63,7 @@ class PassportScreen extends ConsumerWidget {
         inset(const SectionTitle('When you have walked')),
         inset(
           RituWheel(
-            walked: {for (final log in walked) Ritu.of(log.startedAt.month)},
+            walked: {for (final expedition in walked) Ritu.of(expedition.start.month)},
             today: ref.watch(todayProvider),
           ),
         ),
@@ -127,12 +123,12 @@ class _FirstStamp extends ConsumerWidget {
 class _WalkedMap extends ConsumerWidget {
   const _WalkedMap({required this.walked, required this.regions});
 
-  final List<TrekLog> walked;
+  final List<Expedition> walked;
   final Set<TrekRegion> regions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final states = {for (final log in walked) ?ref.watch(trekByIdProvider(log.trekId))?.state};
+    final states = {for (final expedition in walked) ?expedition.trek?.state};
     final names = [
       for (final region in TrekRegion.values)
         if (regions.contains(region)) region.label,

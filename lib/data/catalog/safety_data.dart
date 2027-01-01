@@ -101,7 +101,7 @@ abstract final class Safety {
   ];
 
   static const ladakhArrival =
-      "Ladakh's official advice is to rest for at least 48 hours in Leh, at "
+      'Ladakh’s official advice is to rest for at least 48 hours in Leh, at '
       '3,500 m, before going higher. Coming by road does not remove the need.';
 
   // Oxygen readings

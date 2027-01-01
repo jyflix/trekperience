@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' show TZDateTime, UTC;
@@ -17,11 +18,26 @@ abstract interface class ReminderBoard {
   /// Asks for the phone's permission. False when nothing will be shown.
   Future<bool> ask();
 
+  /// Whether the phone would show a reminder now. Nobody is asked anything.
+  Future<bool> mayShow();
+
+  /// Opens the page of the phone's settings where this is decided.
+  Future<void> openSettings();
+
   /// Puts up [reminders] in place of all that are still waiting.
   Future<void> put(List<Reminder> reminders);
 }
 
 final reminderBoardProvider = Provider<ReminderBoard>((ref) => PhoneReminderBoard());
+
+/// Whether the phone lets reminders through. Anybody can change their mind in
+/// the phone's settings, so it is looked up whenever a switch for reminders
+/// comes up and whenever the app comes back to the front.
+final remindersAllowedProvider = FutureProvider.autoDispose<bool>((ref) {
+  final life = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(life.dispose);
+  return ref.watch(reminderBoardProvider).mayShow();
+});
 
 /// Turns reminders on or off. The answer is false when the phone will not show
 /// any, and they stay off then.
@@ -30,6 +46,7 @@ final reminderSwitchProvider = Provider<Future<bool> Function(bool on)>(
     final may = !on || await ref.read(reminderBoardProvider).ask();
     if (may) {
       ref.read(settingsProvider.notifier).change((settings) => settings.copyWith(reminders: on));
+      ref.invalidate(remindersAllowedProvider);
     }
     return may;
   },
@@ -39,6 +56,10 @@ final reminderSwitchProvider = Provider<Future<bool> Function(bool on)>(
 /// has trouble with them, nothing happens: a reminder is a courtesy, and no
 /// reason to stop anyone.
 class PhoneReminderBoard implements ReminderBoard {
+  /// The kind of notification as Android lists it in the settings of the app,
+  /// where it can be turned off by itself.
+  static const _channel = 'trips';
+
   final _plugin = FlutterLocalNotificationsPlugin();
 
   /// One after the other, so that two changes in a row cannot mix.
@@ -81,6 +102,24 @@ class PhoneReminderBoard implements ReminderBoard {
   });
 
   @override
+  Future<bool> mayShow() => _quietly(true, () async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      if (await android.areNotificationsEnabled() == false) return false;
+      final channels = await android.getNotificationChannels() ?? const [];
+      return !channels.any(
+        (channel) => channel.id == _channel && channel.importance == Importance.none,
+      );
+    }
+    final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    return (await ios?.checkPermissions())?.isEnabled ?? true;
+  });
+
+  @override
+  Future<void> openSettings() => _quietly(null, _plugin.openAppNotificationSettings);
+
+  @override
   Future<void> put(List<Reminder> reminders) => _last = _last.then(
     (_) => _quietly(null, () async {
       await _plugin.cancelAllPendingNotifications();
@@ -93,7 +132,7 @@ class PhoneReminderBoard implements ReminderBoard {
           scheduledDate: TZDateTime.from(reminder.at, UTC),
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
-              'trips',
+              _channel,
               'Before a trip',
               channelDescription: 'A week before you leave and on the evening before',
               importance: Importance.high,

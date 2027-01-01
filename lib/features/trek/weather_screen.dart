@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
@@ -84,7 +85,8 @@ class _WeatherPageState extends ConsumerState<_WeatherPage> with TickerProviderS
 
   WeatherDay _dayOf(WeatherReport report) {
     final date = _date;
-    return (date == null ? null : report.dayOn(date)) ?? report.today;
+    return (date == null ? null : report.dayOn(date)) ??
+        report.currentDay(ref.read(clockProvider)());
   }
 
   void _pick(WeatherDay day) {
@@ -154,9 +156,10 @@ class _WeatherPageState extends ConsumerState<_WeatherPage> with TickerProviderS
             trek: _trek,
             time: _time,
             moonPhase: moonPhaseAt(day?.date ?? today),
-            height: (screen.height * .42).clamp(290.0, 420.0),
+            // Low enough for the answer to stand in the upper half.
+            height: (screen.height * .34).clamp(240.0, 360.0),
             scene: _trek.scene.copyWith(air: air),
-            title: 'Weather',
+            title: '${_trek.name}, weather',
             home: false,
             wrapScene: (diorama) => _ChangingSky(air: air, child: diorama),
           ),
@@ -179,85 +182,89 @@ class _WeatherPageState extends ConsumerState<_WeatherPage> with TickerProviderS
     );
   }
 
-  List<Widget> _sections(WeatherReport report, WeatherDay day) => [
-    if (_trek.access != Access.open)
+  List<Widget> _sections(WeatherReport report, WeatherDay day) {
+    final access = accessLook(_trek, month: day.date.month).tone;
+    // A trail that says no says so before anything that could sound like "go".
+    final saysNo = access == Tone.danger || access == Tone.warn;
+    return [
+      if (saysNo)
+        Padding(
+          padding: Space.pageOf(context).copyWith(top: 4, bottom: 10),
+          child: AccessLine(trek: _trek, month: day.date.month),
+        ),
+      WeatherAnswer(trek: _trek, report: report, day: day, time: _time),
+      if (report.isLive && report.days.length > 1)
+        Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 6),
+          child: DayStrip(
+            days: report.days,
+            picked: day,
+            now: ref.read(clockProvider)(),
+            onPick: _pick,
+          ),
+        ),
+      WeatherReasons(trek: _trek, report: report, day: day, busy: _busy, onRetry: _askAgain),
+      if (!saysNo && _trek.access != Access.open)
+        Padding(
+          padding: Space.pageOf(context).copyWith(top: 10),
+          child: AccessLine(trek: _trek, month: day.date.month),
+        ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 10),
-        child: AccessLine(trek: _trek),
+        padding: Space.pageOf(context).copyWith(top: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Hour(day: day, time: _time),
+            const SizedBox(height: 10),
+            HourRibbon(day: day, time: _time),
+            const SizedBox(height: 22),
+            _DayFigures(day: day, isLive: report.isLive),
+          ],
+        ),
       ),
-    if (report.isLive && report.days.length > 1)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: DayStrip(
+      // A seasonal estimate is one typical day, so there is no week to show.
+      if (report.isLive)
+        WeekAhead(
           days: report.days,
           picked: day,
           now: ref.read(clockProvider)(),
-          onPick: _pick,
+          onPick: _pickAndShow,
+        ),
+      TopAndBottom(trek: _trek, day: day, atM: heightOf(report, _trek), isLive: report.isLive),
+      Padding(
+        padding: Space.pageOf(context).copyWith(top: 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            RowGroup(
+              children: [
+                TrailRow(
+                  icon: Icons.auto_awesome_outlined,
+                  title: 'The night sky',
+                  detail:
+                      'Dark after ${Format.time(day.sunset)}. '
+                      '${MoonShape.of(moonPhaseAt(day.sunset)).label}.',
+                  onTap: () => context.push(Routes.sky(_trek.id)),
+                ),
+                TrailRow(
+                  icon: Icons.backpack_outlined,
+                  title: 'Packing list',
+                  detail: 'For this trek and this time of year',
+                  onTap: () => context.push(Routes.packing(_trek.id)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'This is about the weather and nothing else. Mountains make their own, and your leader '
+              'and official warnings come first.',
+              style: Type.small.soft(context),
+            ),
+          ],
         ),
       ),
-    WeatherAnswer(
-      trek: _trek,
-      report: report,
-      day: day,
-      time: _time,
-      busy: _busy,
-      onRetry: _askAgain,
-    ),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 20, Space.gutter, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Hour(day: day, time: _time),
-          const SizedBox(height: 10),
-          HourRibbon(day: day, time: _time),
-          const SizedBox(height: 22),
-          _DayFigures(day: day, isLive: report.isLive),
-        ],
-      ),
-    ),
-    // A seasonal estimate is one typical day, so there is no week to show.
-    if (report.isLive)
-      WeekAhead(
-        days: report.days,
-        picked: day,
-        now: ref.read(clockProvider)(),
-        onPick: _pickAndShow,
-      ),
-    TopAndBottom(trek: _trek, day: day, atM: heightOf(report, _trek), isLive: report.isLive),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 26, Space.gutter, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RowGroup(
-            children: [
-              TrailRow(
-                icon: Icons.auto_awesome_outlined,
-                title: 'The night sky',
-                detail:
-                    'Dark after ${Format.time(day.sunset)}. '
-                    '${MoonShape.of(moonPhaseAt(day.sunset)).label}.',
-                onTap: () => context.push(Routes.sky(_trek.id)),
-              ),
-              TrailRow(
-                icon: Icons.backpack_outlined,
-                title: 'Packing list',
-                detail: 'For this trek and this time of year',
-                onTap: () => context.push(Routes.packing(_trek.id)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'This is about the weather and nothing else. Mountains make their own, and your leader '
-            'and official warnings come first.',
-            style: Type.small.soft(context),
-          ),
-        ],
-      ),
-    ),
-  ];
+    ];
+  }
 }
 
 /// Lets one sky fade into another: the snow of Tuesday arrives.
@@ -369,7 +376,7 @@ class _NoAnswer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 20, Space.gutter, 0),
+    padding: Space.pageOf(context).copyWith(top: 20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

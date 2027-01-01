@@ -7,32 +7,13 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../domain/domain.dart';
-import 'notice_sun.dart';
-
-extension NoticeWords on NoticeKind {
-  String get plural => switch (this) {
-    NoticeKind.booking => 'Trips',
-    NoticeKind.batch => 'Batches',
-    NoticeKind.safety => 'Safety',
-    NoticeKind.community => 'Campfire',
-    NoticeKind.role => 'Roles',
-    NoticeKind.tip => 'Tips',
-  };
-
-  IconData get icon => switch (this) {
-    NoticeKind.booking => Icons.confirmation_number_outlined,
-    NoticeKind.batch => Icons.groups_outlined,
-    NoticeKind.safety => Icons.health_and_safety_outlined,
-    NoticeKind.community => Icons.local_fire_department_outlined,
-    NoticeKind.role => Icons.assignment_ind_outlined,
-    NoticeKind.tip => Icons.lightbulb_outline_rounded,
-  };
-}
+import 'notice_look.dart';
 
 /// One notice. Tapping opens what it is about, a swipe only marks it as read.
 class NoticeRow extends StatelessWidget {
   const NoticeRow({
     required this.notice,
+    required this.look,
     required this.isNew,
     required this.when,
     required this.wait,
@@ -42,6 +23,7 @@ class NoticeRow extends StatelessWidget {
   });
 
   final Notice notice;
+  final NoticeLook look;
   final bool isNew;
   final String when;
   final Duration wait;
@@ -80,13 +62,13 @@ class NoticeRow extends StatelessWidget {
                   '${isNew ? 'New. ' : ''}${notice.title}. ${notice.body} '
                   '${notice.kind.plural}, $when',
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: 13),
+                padding: Space.pageOf(context).copyWith(top: 13, bottom: 13),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
-                      child: NoticeSun(up: isNew, wait: wait),
+                      child: NoticeTile(look: look, isNew: isNew, wait: wait),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -103,18 +85,7 @@ class NoticeRow extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(notice.body, style: Type.small.soft(context)),
                           const SizedBox(height: 7),
-                          Row(
-                            children: [
-                              Icon(notice.kind.icon, size: 15, color: c.inkSoft),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  '${notice.kind.plural}, $when',
-                                  style: Type.caption.soft(context),
-                                ),
-                              ),
-                            ],
-                          ),
+                          Text('${notice.kind.plural}, $when', style: Type.caption.soft(context)),
                         ],
                       ),
                     ),
@@ -147,7 +118,7 @@ class _Behind extends StatelessWidget {
       child: Align(
         alignment: side,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          padding: Space.pageOf(context),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

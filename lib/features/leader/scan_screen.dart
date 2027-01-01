@@ -38,7 +38,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   ScanOutcome? _outcome;
   int _turn = 0;
-  bool _typing = false;
+  bool _typing = false, _wasHidden = false;
 
   /// The pass in view right now. It is seen many times a second and must count
   /// once, until it has been gone for a moment.
@@ -51,7 +51,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   void initState() {
     super.initState();
     _camera.start();
-    _life = AppLifecycleListener(onHide: _camera.stop, onResume: _camera.start);
+    // The phone's own question whether the camera may be used covers the page for
+    // a moment too. Starting again after that would ask again, and so for ever.
+    _life = AppLifecycleListener(
+      onHide: () {
+        _wasHidden = true;
+        _camera.stop();
+      },
+      onResume: () {
+        if (_wasHidden) _camera.resume();
+        _wasHidden = false;
+      },
+    );
   }
 
   @override
@@ -142,12 +153,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       bottom: 0,
                       child: SingleChildScrollView(
                         key: ValueKey(_turn),
-                        padding: EdgeInsets.fromLTRB(
-                          Space.gutter,
-                          22,
-                          Space.gutter,
-                          MediaQuery.paddingOf(context).bottom + 20,
-                        ),
+                        padding: Space.pageOf(context)
+                            .copyWith(top: 22, bottom: MediaQuery.paddingOf(context).bottom + 20),
                         child: _outcome == null
                             ? _Waiting(trouble: state.trouble, onType: () => _type(context))
                             : _Passed(outcome: _outcome!, onType: () => _type(context)),
@@ -208,8 +215,8 @@ class _Top extends ConsumerWidget {
     final style = Type.heading.ink(context);
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 8,
-      left: Space.gutter,
-      right: Space.gutter,
+      left: Space.sideOf(context),
+      right: Space.sideOf(context),
       child: Row(
         children: [
           RoundAction(

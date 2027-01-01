@@ -99,7 +99,10 @@ class StudioWorld extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
-                    center: const Alignment(-.85, -.7),
+                    center: Alignment(
+                      2 * Space.sideOf(context) / MediaQuery.sizeOf(context).width - 1,
+                      -.7,
+                    ),
                     radius: .95,
                     colors: [veil.withValues(alpha: .42), veil.withValues(alpha: 0)],
                   ),
@@ -122,8 +125,8 @@ class StudioWorld extends StatelessWidget {
             ),
             Positioned(
               top: top + 8,
-              left: Space.gutter,
-              right: Space.gutter,
+              left: Space.sideOf(context),
+              right: Space.sideOf(context),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

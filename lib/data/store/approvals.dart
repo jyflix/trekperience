@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/routes.dart';
 import '../../domain/domain.dart';
 import '../../domain/json.dart';
+import '../../domain/wording.dart';
 import '../seed/seeder.dart';
 import 'audit.dart';
 import 'guard.dart';
@@ -160,8 +161,10 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
       route: what.route,
     );
     final name = peek(userByIdProvider(approval.userId))?.name ?? 'Someone';
-    peek(auditProvider.notifier)
-        .record('${approved ? 'Approved' : 'Turned down'} $name: ${what.subject}');
+    peek(auditProvider.notifier).record(
+      '${approved ? 'Approved' : 'Turned down'} $name: ${what.subject}'
+      '${reason.trim().isEmpty ? '' : '. ${asSentence(reason)}'}',
+    );
   }
 
   // Small jobs

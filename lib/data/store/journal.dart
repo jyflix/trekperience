@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/routes.dart';
@@ -108,7 +110,7 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
   /// it was. It earned its XP before, and never lost it.
   void restore(TrekLog log) {
     if (guard.requireActive().id != log.userId) {
-      throw const StoreRefusal(Refusal.notYours, 'That entry is from somebody else\'s journal.');
+      throw const StoreRefusal(Refusal.notYours, 'That entry is from somebody else’s journal.');
     }
     if (state.any((other) => other.id == log.id)) return;
     _insert(log);
@@ -116,49 +118,91 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
 
   // For the store's own use, unchecked.
 
-  /// Saves a walk the app recorded, with its [Xp.forLog].
+  /// Saves a walk the app recorded, with the XP it adds to its expedition.
   void record(TrekLog log) {
+    final xp = _xpOfAdding(log);
     _insert(log);
-    peek(usersProvider.notifier).award(log.userId, Xp.forLog(log));
+    peek(usersProvider.notifier).award(log.userId, xp);
   }
 
-  /// Gives someone who walked with a batch their log, unless they recorded it
-  /// live themselves.
+  /// Gives someone who walked with a batch the whole trek, unless their own
+  /// recordings hold all of it. An hour recorded on the first day, or a day on
+  /// which they turned back, must not cost them the rest.
   void stampFor(String userId, Batch batch) {
     final trek = peek(trekByIdProvider(batch.trekId));
     if (trek == null) return;
-    final isLogged = state.any(
-      (log) =>
-          !log.simulated &&
-          log.userId == userId &&
-          log.trekId == batch.trekId &&
-          batch.dayNumberOn(log.startedAt) != null,
-    );
-    if (isLogged) return;
-    final log = _wholeTrek(trek, userId, batch.start.add(const Duration(hours: 7)));
-    record(log);
+    final during = [
+      for (final log in state)
+        if (!log.simulated &&
+            log.userId == userId &&
+            log.trekId == batch.trekId &&
+            batch.dayNumberOn(log.startedAt) != null)
+          log,
+    ];
+    final recorded = during.where((log) => log.viaLive);
+    final written = during.where((log) => !log.viaLive && log.finished).firstOrNull;
+    if (written?.batchId != null) return;
+    if (recorded.isNotEmpty &&
+        Expedition(trekId: trek.id, trek: trek, logs: [...recorded]).isRecordedWhole) {
+      return;
+    }
+    // Somebody who was quicker to write it down has the log. It only lacks the
+    // word that the app was there.
+    final log =
+        written?.copyWith(batchId: batch.id) ??
+        _wholeTrek(
+          trek,
+          userId,
+          batch.start.add(const Duration(hours: 7)),
+        ).copyWith(batchId: batch.id);
+    final xp = _xpOfAdding(log);
+    if (written == null) {
+      _insert(log);
+    } else {
+      state = [for (final other in state) other.id == log.id ? log : other];
+    }
+    peek(usersProvider.notifier).award(userId, xp);
     peek(noticesProvider.notifier).send(
       to: userId,
       kind: NoticeKind.community,
       title: '${trek.name} is in your passport',
-      body: 'Stamped, with ${Xp.forLog(log)} XP. Add your notes and photos.',
+      body: written == null
+          ? 'Stamped, with $xp XP. Add your notes and photos.'
+          : 'You wrote it down yourself. Walking it with the batch earned you $xp XP.',
       route: Routes.journalEntry(log.id),
     );
   }
 
-  TrekLog _wholeTrek(Trek trek, String userId, DateTime startedAt) {
-    final hours = trek.itinerary.fold(0.0, (sum, day) => sum + day.hours);
-    return TrekLog(
-      id: ids.next('lg'),
-      userId: userId,
-      trekId: trek.id,
-      startedAt: startedAt,
-      duration: Duration(minutes: (hours * 60).round()),
-      distanceKm: trek.distanceKm,
-      ascentM: trek.ascentM,
-      maxAltitudeM: trek.high.altitudeM,
-    );
+  /// What [log] adds to the XP of the expedition it belongs to, so that a trek
+  /// earns the same in one log or in five. What they wrote down from memory
+  /// earned nothing, and takes nothing away either.
+  int _xpOfAdding(TrekLog log) {
+    final trek = peek(trekByIdProvider(log.trekId));
+    final earned = [
+      for (final other in state)
+        if (other.userId == log.userId &&
+            other.trekId == log.trekId &&
+            other.id != log.id &&
+            (other.viaLive || other.batchId != null))
+          other,
+    ];
+    int worth(List<TrekLog> logs) => Expedition.of(
+      logs,
+      (_) => trek,
+    ).fold(0, (sum, expedition) => sum + Xp.forExpedition(expedition));
+    return math.max(0, worth([...earned, log]) - worth(earned));
   }
+
+  TrekLog _wholeTrek(Trek trek, String userId, DateTime startedAt) => TrekLog(
+    id: ids.next('lg'),
+    userId: userId,
+    trekId: trek.id,
+    startedAt: startedAt,
+    duration: trek.hoursOnFoot,
+    distanceKm: trek.distanceKm,
+    ascentM: trek.ascentM,
+    maxAltitudeM: trek.high.altitudeM,
+  );
 
   TrekLog _mine(String id) {
     final me = guard.requireActive();

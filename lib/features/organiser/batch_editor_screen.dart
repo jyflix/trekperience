@@ -23,6 +23,7 @@ import 'batch_form_parts.dart';
 import 'batch_seed.dart';
 import 'board_focus.dart';
 import 'departures.dart';
+import 'move_batch.dart';
 
 /// Opens a new date, or changes one that has not left yet. A batch that is out,
 /// over or on a closed trek cannot be changed, so it is shown instead.
@@ -47,6 +48,9 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
 
   /// What the page started from, to know whether anything would be lost.
   BatchDraft? _first;
+
+  /// The draft that waits while another trek is being chosen.
+  BatchDraft? _kept;
 
   /// After one try at the button, whatever is missing says so.
   bool _tried = false;
@@ -77,9 +81,10 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
     super.dispose();
   }
 
-  void _take(BatchDraft draft) {
-    _first = draft;
+  void _take(BatchDraft draft, {BatchDraft? first}) {
+    _first = first ?? draft;
     _draft = draft;
+    _kept = null;
     _price.text = draft.priceInr == null
         ? ''
         : const RupeeFormatter()
@@ -92,14 +97,29 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
   void _pick(Trek trek, {DateTime? around}) {
     final today = ref.read(todayProvider);
     final week = around ?? _around;
-    _take(
-      BatchDraft.fresh(
-        trek,
-        mine: ref.read(myBatchesProvider),
-        start: week == null ? null : firstOpenDay(trek, week, today),
-      ),
+    final fresh = BatchDraft.fresh(
+      trek,
+      mine: ref.read(myBatchesProvider),
+      start: week == null ? null : firstOpenDay(trek, week, today),
     );
     _tried = false;
+    final kept = _kept;
+    if (kept == null) return _take(fresh);
+    if (kept.trek.id == trek.id) return _backToKept();
+    _take(
+      kept.onto(trek, first: _first!, fresh: fresh, today: today),
+      first: fresh,
+    );
+  }
+
+  void _chooseAgain() => setState(() {
+    _kept = _draft;
+    _draft = null;
+  });
+
+  void _backToKept() {
+    _draft = _kept;
+    _kept = null;
   }
 
   /// Why [leader] cannot walk the days that are chosen.
@@ -172,18 +192,29 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
     );
     if (batch == null) return;
     ref.read(batchSeedProvider.notifier).clear();
+    final what = '${draft.trek.name}, ${Format.range(batch.start, batch.end)},';
     _leave(
       batch,
-      '${draft.trek.name}, ${Format.range(batch.start, batch.end)}, can be booked now.',
+      batch.offlineSeats >= batch.capacity
+          ? '$what is open, and full already.'
+          : ref.read(bookingOpenProvider)
+          ? '$what can be booked now.'
+          : '$what is open. People can book it once an admin opens booking again.',
     );
   }
 
-  void _save(BatchDraft draft, Departure d) {
+  Future<void> _save(BatchDraft draft, Departure d) async {
     final store = ref.read(batchesProvider.notifier);
-    final moved =
-        draft.start != d.batch.start ||
-        draft.reportAt != d.batch.reportAt ||
-        draft.meetingPoint.trim() != d.batch.meetingPoint;
+    final after = draft.asBatch(d.batch.start);
+    final otherDays = !after.hasDaysOf(d.batch);
+    final otherPlace =
+        draft.reportAt != d.batch.reportAt || draft.meetingPoint.trim() != d.batch.meetingPoint;
+    var reason = '';
+    if (otherDays && d.sold > 0) {
+      final answer = await askToMove(context, d, to: after);
+      if (answer == null || !mounted) return;
+      reason = answer;
+    }
     final saved = attemptDo(
       context,
       () => store.update(
@@ -197,13 +228,15 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
         reportAt: draft.reportAt,
         note: draft.note,
         leaderId: () => draft.leaderId,
+        reason: reason,
       ),
     );
     if (!saved) return;
     _leave(
-      draft.asBatch(d.batch.start),
-      moved && d.heads > 0
-          ? 'Saved. ${Format.plural(d.heads, 'person knows', 'people know')} the new plan.'
+      after,
+      (otherDays || otherPlace) && d.heads > 0
+          ? 'Saved. ${Format.plural(d.heads, 'person knows', 'people know')} the new '
+                '${otherDays ? 'days' : 'plan'}.'
           : 'Saved.',
     );
   }
@@ -254,15 +287,25 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
     ref.watch(batchesProvider);
     final problems = draft == null ? const <BatchField, String>{} : _problems(draft, d);
     return PopScope(
-      canPop: !dirty,
+      canPop: !dirty && _kept == null,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _askToLeave();
+        if (popped) return;
+        _kept == null ? _askToLeave() : setState(_backToKept);
       },
       child: TrailPage(
         title: id == null ? 'New batch' : 'Edit batch',
         padding: EdgeInsets.zero,
         bottom: draft == null
-            ? null
+            ? (_kept == null || _kept!.trek.isClosed
+                  ? null
+                  : QuietButton(
+                      label: 'Keep ${_kept!.trek.name}',
+                      expand: true,
+                      onPressed: () => setState(_backToKept),
+                    ))
+            // The page says why, and there is only one way on.
+            : draft.trek.isClosed
+            ? SunButton(label: 'Pick another trek', onPressed: _chooseAgain)
             : _Dock(
                 draft: draft,
                 problem: problems.values.firstOrNull,
@@ -298,7 +341,7 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
                               key: value,
                         },
                   onChanged: (next) => setState(() => _draft = next),
-                  onOtherTrek: id == null ? () => setState(() => _draft = null) : null,
+                  onOtherTrek: id == null ? _chooseAgain : null,
                 ),
               ),
             ),

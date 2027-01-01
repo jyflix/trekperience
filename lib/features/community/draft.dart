@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/scenery/scene_spec.dart';
 import '../../data/store/posts.dart';
 import '../../domain/domain.dart';
+import '../../domain/json.dart';
 
 /// Where the picture of a story comes from.
 enum Picture { painted, photo, none }
@@ -52,6 +53,28 @@ class Draft {
     photo: photo ?? this.photo,
     air: air ?? this.air,
     plan: plan ?? this.plan,
+  );
+
+  /// What of it can be written down, to be taken up again after a restart.
+  Json toJson() => {
+    'kind': kind.name,
+    'trekId': trek?.id,
+    'picture': picture.name,
+    'photo': photo,
+    'air': air.name,
+    'plan': plan.toJson(),
+  };
+
+  static Draft fromJson(Json j, {required Trek? Function(String id) trekOf}) => Draft(
+    kind: enumNamed(PostKind.values, j['kind'], PostKind.story),
+    trek: switch (j.textOrNull('trekId')) {
+      final id? => trekOf(id),
+      null => null,
+    },
+    picture: enumNamed(Picture.values, j['picture'], Picture.painted),
+    photo: j.textOrNull('photo'),
+    air: enumNamed(Air.values, j['air'], Air.clear),
+    plan: BuddyPlan.fromJson(j.object('plan') ?? const {}),
   );
 
   /// Leaves out whatever belongs to another kind of post.

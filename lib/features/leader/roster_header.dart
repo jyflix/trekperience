@@ -47,7 +47,7 @@ class RosterHeader extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 16),
+          padding: Space.pageOf(context).copyWith(top: 8, bottom: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -159,7 +159,9 @@ class _BatchList extends ConsumerWidget {
           TrailRow(
             leading: const SizedBox(width: 46, child: Icon(Icons.hiking_rounded, size: 30)),
             title: ref.watch(trekByIdProvider(current.trekId))?.name ?? 'This trek',
-            detail: 'Out now, ${Format.range(current.start, current.end)}',
+            detail:
+                '${now.daysUntil(current.end) < 0 ? 'Not closed yet' : 'Out now'}, '
+                '${Format.range(current.start, current.end)}',
             onTap: () => choose(current),
           ),
         for (final batch in ahead) ComingBatch(batch: batch, now: now, onTap: () => choose(batch)),

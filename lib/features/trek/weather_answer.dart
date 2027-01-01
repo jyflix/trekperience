@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
 import '../../common/units.dart';
 import '../../common/weather_glyph.dart';
 import '../../core/motion/fade.dart';
@@ -11,6 +12,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/settings.dart';
@@ -22,15 +24,16 @@ import 'access_panel.dart';
 import 'sun_time.dart';
 import 'weather_words.dart';
 
-/// "Will it be good up there?" in a few words, and why.
+/// "Will it be good up there?" in two words: where, the answer, and when.
+///
+/// It keeps its height whatever the day, so that the row of days under it
+/// stays where the finger is.
 class WeatherAnswer extends ConsumerWidget {
   const WeatherAnswer({
     required this.trek,
     required this.report,
     required this.day,
     required this.time,
-    required this.busy,
-    required this.onRetry,
     super.key,
   });
 
@@ -38,10 +41,6 @@ class WeatherAnswer extends ConsumerWidget {
   final WeatherReport report;
   final WeatherDay day;
   final SunTime time;
-
-  /// Whether a new forecast has been asked for.
-  final bool busy;
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,52 +56,81 @@ class WeatherAnswer extends ConsumerWidget {
     // The unit stays with its number.
     final height = ref.altitude(heightOf(report, trek)).replaceAll(' ', '\u00a0');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 0),
+      padding: Space.pageOf(context).copyWith(top: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SnugText(trek.name, lines: null, style: Type.heading.ink(context)),
+                const SizedBox(height: 2),
+                Semantics(
+                  header: true,
+                  liveRegion: true,
+                  child: AnimatedSwitcher(
+                    duration: Motion.base,
+                    switchInCurve: Motion.ascend,
+                    transitionBuilder: plainFade,
+                    layoutBuilder: (now, before) =>
+                        Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
+                    child: MediaQuery.withClampedTextScaling(
+                      key: ValueKey(words),
+                      maxScaleFactor: 1.3,
+                      child: Text(words, style: Type.display.tint(colour)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  report.isLive
+                      ? '${dayInWords(day.date, now)} at ${trek.high.name}, $height'
+                      : 'A typical ${Format.month(day.date.month)} day ${hasCamp(trek) ? 'at the high camp' : 'at ${trek.high.name}'}, $height',
+                  style: Type.small.soft(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          // The glyph follows the hour that is being looked at.
+          ListenableBuilder(
+            listenable: time,
+            builder: (_, _) => WeatherGlyph(day.kind, size: 64, night: !time.day.isDay(time.clock)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Why it is that answer, how it is this minute, and who says so.
+class WeatherReasons extends ConsumerWidget {
+  const WeatherReasons({
+    required this.trek,
+    required this.report,
+    required this.day,
+    required this.busy,
+    required this.onRetry,
+    super.key,
+  });
+
+  final Trek trek;
+  final WeatherReport report;
+  final WeatherDay day;
+
+  /// Whether a new forecast has been asked for.
+  final bool busy;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.read(clockProvider)();
+    final window = trekWindow(report, trek, on: day);
+    return Padding(
+      padding: Space.pageOf(context).copyWith(top: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      report.isLive
-                          ? '${dayInWords(day.date, now)} at ${trek.high.name}, $height'
-                          : 'A typical ${Format.month(day.date.month)} day ${hasCamp(trek) ? 'at the high camp' : 'at ${trek.high.name}'}, $height',
-                      style: Type.small.soft(context),
-                    ),
-                    const SizedBox(height: 4),
-                    Semantics(
-                      header: true,
-                      liveRegion: true,
-                      child: AnimatedSwitcher(
-                        duration: Motion.base,
-                        switchInCurve: Motion.ascend,
-                        transitionBuilder: plainFade,
-                        layoutBuilder: (now, before) =>
-                            Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
-                        child: MediaQuery.withClampedTextScaling(
-                          key: ValueKey(words),
-                          maxScaleFactor: 1.3,
-                          child: Text(words, style: Type.display.tint(colour)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              // The glyph follows the hour that is being looked at.
-              ListenableBuilder(
-                listenable: time,
-                builder: (_, _) =>
-                    WeatherGlyph(day.kind, size: 64, night: !time.day.isDay(time.clock)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           if (window.reasons.isEmpty)
             Text('Nothing in the forecast stands out.', style: Type.body.ink(context))
           else
@@ -134,26 +162,27 @@ class WeatherAnswer extends ConsumerWidget {
 /// The state of the trail in one line, above anything that could sound like
 /// "go".
 class AccessLine extends StatelessWidget {
-  const AccessLine({required this.trek, super.key});
+  const AccessLine({required this.trek, required this.month, super.key});
 
   final Trek trek;
 
+  /// 1 to 12.
+  final int month;
+
   @override
   Widget build(BuildContext context) {
-    final tone = switch (trek.access) {
-      Access.closed => Tone.danger,
-      Access.restricted => Tone.warn,
-      Access.seasonal || Access.permitOnly || Access.open => Tone.plain,
-    };
-    final (wash, ink) = tone.of(context.palette);
+    final look = accessLook(trek, month: month);
+    final (wash, ink) = look.tone.of(context.palette);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(color: wash, borderRadius: Corners.controlAll),
       child: Row(
         children: [
-          Icon(iconOf(trek.access), size: 20, color: ink),
+          Icon(look.icon, size: 20, color: ink),
           const SizedBox(width: 10),
-          Expanded(child: Text(accessInShort(trek), style: Type.smallStrong.tint(ink))),
+          Expanded(
+            child: Text(accessInShort(trek, month: month), style: Type.smallStrong.tint(ink)),
+          ),
         ],
       ),
     );

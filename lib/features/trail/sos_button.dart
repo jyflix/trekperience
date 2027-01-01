@@ -57,11 +57,11 @@ class OpenSosLine extends ConsumerWidget {
           icon: Icons.sos_rounded,
           danger: true,
           title: 'Your SOS is open',
-          detail: switch (sos.status) {
-            IncidentStatus.raised => 'Nobody has seen it in the app yet. Call 112.',
-            IncidentStatus.acknowledged => 'Your leader or the admin has seen it.',
-            IncidentStatus.responding || IncidentStatus.resolved => 'Help is on the way.',
-          },
+          detail: sos.status != IncidentStatus.raised
+              ? demoAnswer(sos)
+              : sos.isDrill
+              ? 'This is a drill. Nobody has seen it in the app yet.'
+              : 'Nobody has seen it in the app yet. Call 112.',
           trailing: const Icon(Icons.chevron_right_rounded),
         ),
       ),

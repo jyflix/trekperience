@@ -144,6 +144,7 @@ class _DayStonesState extends State<DayStones> with SingleTickerProviderStateMix
           word: _word,
           scale: DayStones._scaleOf(context),
           words: DayStones.wordsHeight(context),
+          side: Space.sideOf(context),
         ),
       ),
     ),
@@ -190,13 +191,14 @@ class _StonesPainter extends CustomPainter {
     required this.word,
     required this.scale,
     required this.words,
+    required this.side,
   }) : super(repaint: play);
 
   final Animation<double> play;
   final Map<DateTime, _Stand> from, to;
   final Palette c;
   final TextPainter Function(String text, TextStyle style) word;
-  final double scale, words;
+  final double scale, words, side;
 
   static const _kerb = 13.0, _widest = 50.0, _between = 4.0;
 
@@ -207,8 +209,8 @@ class _StonesPainter extends CustomPainter {
     _paintGround(canvas, size, road);
 
     final rooms = looks.fold(0.0, (sum, look) => sum + look.stand.room);
-    final unit = math.min(_widest, (size.width - 2 * Space.gutter + _between) / rooms);
-    var x = Space.gutter;
+    final unit = math.min(_widest, (size.width - 2 * side + _between) / rooms);
+    var x = side;
     for (final (:day, :stand) in looks) {
       final wide = unit * stand.room;
       if (wide > 6) _paintDay(canvas, day, stand, Rect.fromLTWH(x, 0, wide - _between, road + 4));

@@ -9,7 +9,7 @@ import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/milestone.dart';
-import 'climb_plan.dart';
+import '../../data/climb_plan.dart';
 import 'hill_motion.dart';
 import 'hill_shape.dart';
 

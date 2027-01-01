@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,12 +34,22 @@ class DeskLeaf extends ConsumerStatefulWidget {
 
 class _DeskLeafState extends ConsumerState<DeskLeaf> {
   bool _cancelling = false;
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
 
   Booking get _booking => widget.entry.booking;
 
   Future<bool> _cancel() async {
     final name = _booking.leadName;
-    final back = attempt(context, () => ref.read(bookingsProvider.notifier).cancel(_booking.id));
+    final back = attempt(
+      context,
+      () => ref.read(bookingsProvider.notifier).cancel(_booking.id, reason: _reason.text),
+    );
     if (back == null) return false;
     showToast(
       context,
@@ -108,7 +119,7 @@ class _DeskLeafState extends ConsumerState<DeskLeaf> {
                 ),
                 if (!booking.isCancelled && !d.batch.isOver)
                   QuietButton(
-                    label: 'Chat',
+                    label: 'Batch room',
                     icon: Icons.forum_outlined,
                     onPressed: () => context.push(Routes.room(d.batch.id)),
                   ),
@@ -169,6 +180,15 @@ class _DeskLeafState extends ConsumerState<DeskLeaf> {
               : 'Went back on ${Format.day(_booking.cancelledAt!)}',
           amount: back,
         ),
+      for (final seat in _booking.former)
+        if (seat.fare case final fare?)
+          _Line(
+            '${seat.person.name} gave up a seat of ${Format.inr(fare.total)} on '
+            '${Format.day(seat.at)}. Went back',
+            amount: seat.refundInr,
+          )
+        else
+          _Line('${seat.takenBy} took the seat of ${seat.person.name} on ${Format.day(seat.at)}'),
     ];
   }
 
@@ -181,6 +201,14 @@ class _DeskLeafState extends ConsumerState<DeskLeaf> {
         'When you cancel, all ${Format.inr(_booking.fare.total)} goes back, GST included. '
         '${_booking.heads == 1 ? 'The seat is' : 'The ${_booking.heads} seats are'} for sale again.',
         style: Type.small.soft(context),
+      ),
+      const SizedBox(height: 14),
+      Entry(
+        label: 'Reason',
+        help: '${_booking.leadName.split(' ').first} will read it.',
+        controller: _reason,
+        lines: 2,
+        formatters: [LengthLimitingTextInputFormatter(160)],
       ),
       const SizedBox(height: 14),
       SlideToConfirm(label: 'Slide to cancel', doneLabel: 'Cancelled', onConfirmed: _cancel),

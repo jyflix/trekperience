@@ -175,10 +175,6 @@ TrekMatch _match(Trek trek, MatchAnswers answers, int order) {
   );
 }
 
-/// Whether the access note warns of avalanches, in the months they come down.
-bool avalancheAlert(Trek trek, int month) =>
-    const {12, 1, 2, 3}.contains(month) && trek.accessNote.toLowerCase().contains('avalanche');
-
 double _taste(Trek trek, MatchAnswers answers, Set<Wish> found) {
   final wished = answers.wishes.length;
   var score = 20.0 * math.min(1, trek.days / math.min(answers.days, 9));

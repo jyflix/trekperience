@@ -23,6 +23,7 @@ import 'package:trekperience/features/intro/splash_screen.dart';
 import 'package:trekperience/features/intro/trail_ready_screen.dart';
 
 import '../support/app.dart';
+import '../support/reading.dart';
 
 /// The first screens in the order the app opens them, from the very first
 /// frame, with the app's own page transitions.
@@ -292,7 +293,7 @@ void main() {
       await letSettle(tester);
     }
     await shoot(tester, 'intro_quiz_dark_6');
-    await tester.tap(find.text('Above 3,500 m'));
+    await tester.tap(find.text(asWritten('Above 3,500 m')));
     await letSettle(tester);
     await tester.tap(find.text('Show my treks'));
     await letSettle(tester, 4);

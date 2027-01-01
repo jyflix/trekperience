@@ -18,6 +18,7 @@ import '../core/ui/snug_text.dart';
 import '../core/util/format.dart';
 import '../data/store/treks.dart';
 import '../domain/domain.dart';
+import 'access_look.dart';
 import 'attempt.dart';
 import 'scene_hero.dart';
 import 'stone_badge.dart';
@@ -76,7 +77,7 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
     // A closed trek says so wherever it turns up, unless the screen has
     // something more pressing to say about it.
     final note = widget.note ?? (trek.isClosed ? trek.access.label : null);
-    final noteTone = widget.note == null ? Tone.warn : widget.noteTone;
+    final noteTone = widget.note == null ? accessLook(trek).tone : widget.noteTone;
     final stone = SizedBox(
       width: widget.width,
       height: height,
@@ -133,23 +134,32 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            trek.devanagari,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Type.hindi(13.5).soft(context),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(trek.devanagari, style: Type.hindi(13.5).soft(context)),
                           ),
-                          SnugText(
+                          _StoneName(
                             trek.name,
                             style: Type.title.copyWith(color: c.ink, fontSize: 19),
                           ),
                           const SizedBox(height: 9),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(child: AltitudeFigure(trek.high.altitudeM, size: 25)),
-                              Peaks(level: trek.difficulty.index + 1, label: trek.difficulty.label),
-                            ],
+                          // On a narrow stone the peaks go under the height
+                          // rather than over its unit.
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                AltitudeFigure(trek.high.altitudeM, size: 25),
+                                Peaks(
+                                  level: trek.difficulty.index + 1,
+                                  label: trek.difficulty.label,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -164,6 +174,40 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
     );
     return widget.canSave ? Shouldered(badge: StoneHeart(trek), child: stone) : stone;
   }
+}
+
+/// The name on one line, closed up a little if that is all it needs, and else on
+/// two. No trek's name ends in dots.
+class _StoneName extends StatelessWidget {
+  const _StoneName(this.name, {required this.style});
+
+  final String name;
+  final TextStyle style;
+
+  static const _tries = [(1, 100), (1, 92), (1, 84), (2, 100), (2, 92), (2, 84), (2, 76)];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context);
+      bool fits((int, num) way) {
+        final painter = TextPainter(
+          text: TextSpan(text: name, style: _closed(way.$2).asThePhoneHasIt(context)),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: way.$1,
+        )..layout(maxWidth: box.maxWidth);
+        final cut = painter.didExceedMaxLines;
+        painter.dispose();
+        return !cut;
+      }
+
+      final (lines, width) = _tries.firstWhere(fits, orElse: () => _tries.last);
+      return SnugText(name, lines: lines, style: _closed(width));
+    },
+  );
+
+  TextStyle _closed(num width) => width == 100 ? style : style.vary(width: width.toDouble());
 }
 
 /// "3,810 m" with a quiet unit, in whichever unit this person uses.
@@ -303,7 +347,7 @@ class _TrekLineState extends ConsumerState<TrekLine> {
                         ],
                       ),
                       if (isBelow) ?widget.trailing,
-                      if (trek.isClosed) Tag(trek.access.label, tone: Tone.warn),
+                      if (trek.isClosed) AccessSign(trek),
                     ],
                   ),
                 ],
@@ -396,7 +440,7 @@ class _StoneRailState extends State<StoneRail> {
       controller: _scroll,
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
-      padding: const EdgeInsets.only(left: Space.gutter, right: Space.gutter - _gap),
+      padding: EdgeInsets.only(left: Space.sideOf(context), right: Space.sideOf(context) - _gap),
       physics: _StonePhysics(_step),
       itemExtent: _step,
       itemCount: widget.treks.length,

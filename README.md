@@ -18,7 +18,7 @@ Every landscape is painted by the app itself, with its own land, trees, season a
 
 **Getting ready.** A packing list that weighs the bag, a training plan, lessons on altitude, weather and leaving nothing behind, reminders that come without a connection, and your plan sent to somebody at home with the hour at which to worry.
 
-**Walking.** GPS tracking that goes on with the screen off, distance, climb and pace, a compass, a lantern, an altitude check, the real stars over tonight's camp, and SOS: hold for three seconds, real numbers at hand, signed in or not.
+**Walking.** GPS tracking that goes on with the screen off for as long as the app stays open in the background, distance, climb and pace, a compass, a lantern, an altitude check, the real stars over tonight's camp, and SOS: hold for three seconds, real numbers at hand, signed in or not.
 
 **Coming home.** A stamp in the passport, a journal, certificates, a level that grows with the walks, and a campfire for stories, tips and company for the next one.
 
@@ -66,7 +66,7 @@ The demo world is built around the day you open it, so somebody is always out on
 5. **Compare the public holidays** in `lib/data/catalog/holidays_data.dart` with the order of the Department of Personnel and Training. They were taken from sites that reprint it. Eid, Bakrid, Muharram and Milad follow the moon and can move by a day. Each summer, add the list of the year to come.
 6. **Read Open-Meteo's terms.** The free service is for non-commercial use.
 7. **Sign it with your own keys**, and choose the final application id before the first upload.
-8. **Prepare what the stores ask for:** a privacy policy, Google Play's declaration for a location service that runs in the foreground (with a short video), and the privacy forms of both stores. Location, health answers, contacts and photos belong in them, and so do the usage figures that the barcode reader, Google ML Kit, reports to Google.
+8. **Prepare what the stores ask for:** a privacy policy (on an iPhone, health answers are part of the phone's own backup, see docs/ARCHITECTURE.md), Google Play's declaration for a location service that runs in the foreground (with a short video), and the privacy forms of both stores. Location, health answers, contacts and photos belong in them, and so do the usage figures that the barcode reader, Google ML Kit, reports to Google.
 
 ## How it is put together
 

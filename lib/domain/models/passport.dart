@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../wording.dart';
+import 'expedition.dart';
 import 'journal.dart';
 import 'ritu.dart';
 import 'trek.dart';
@@ -15,7 +16,8 @@ class Stamp {
 
   final String trekId;
 
-  /// The log of the first time.
+  /// The log that earned it the first time: the day they stood at the top, or
+  /// the whole trek.
   final String logId;
   final DateTime date;
   final int times;
@@ -65,7 +67,12 @@ class PassportTotals {
 /// Everything someone has earned, worked out from their logs each time so it
 /// can never disagree with them.
 class Passport {
-  const Passport({required this.stamps, required this.milestones, required this.totals});
+  const Passport({
+    required this.stamps,
+    required this.milestones,
+    required this.totals,
+    this.expeditions = const [],
+  });
 
   factory Passport.of(String userId, Iterable<TrekLog> logs, Iterable<Trek> treks) {
     final walk = _Walk(
@@ -76,12 +83,13 @@ class Passport {
       treks: {for (final trek in treks) trek.id: trek},
     );
     return Passport(
+      expeditions: walk.expeditions,
       stamps: walk.stamps,
       milestones: [for (final goal in _goals) goal.measure(walk)],
       totals: PassportTotals(
         treks: walk.finished.length,
         km: walk.km,
-        ascentM: walk.logs.fold(0, (sum, log) => sum + log.ascentM),
+        ascentM: walk.expeditions.fold(0, (sum, expedition) => sum + expedition.ascentM),
         nights: walk.nights,
         highestM: walk.highestM,
         regions: walk.regions,
@@ -95,52 +103,64 @@ class Passport {
   /// In the order they are usually earned within each group.
   final List<Milestone> milestones;
   final PassportTotals totals;
+
+  /// Every time they went on a trek, oldest first.
+  final List<Expedition> expeditions;
+
+  /// The expedition that [logId] belongs to. Null for a simulated walk, and for a
+  /// recording that ended before the first steps.
+  Expedition? expeditionOf(String logId) =>
+      expeditions.where((expedition) => expedition.logs.any((log) => log.id == logId)).firstOrNull;
 }
 
 /// A set of logs, oldest first, and the questions milestones ask of it.
 class _Walk {
-  const _Walk({required this.logs, required this.treks});
+  _Walk({required this.logs, required this.treks});
 
   final List<TrekLog> logs;
   final Map<String, Trek> treks;
 
+  late final List<Expedition> expeditions = Expedition.of(logs, (trekId) => treks[trekId]);
+
   _Walk upTo(int count) => _Walk(logs: logs.sublist(0, count), treks: treks);
 
-  Iterable<TrekLog> get finished => logs.where((log) => log.finished);
+  Iterable<Expedition> get finished => expeditions.where((expedition) => expedition.isDone);
 
-  double get km => logs.fold(0, (sum, log) => sum + log.distanceKm);
+  double get km => expeditions.fold(0, (sum, expedition) => sum + expedition.km);
 
-  int get highestM => logs.fold(0, (best, log) => math.max(best, log.maxAltitudeM));
+  int get highestM =>
+      expeditions.fold(0, (best, expedition) => math.max(best, expedition.highestM));
 
-  int get nights =>
-      finished.fold(0, (sum, log) => sum + math.max(0, (treks[log.trekId]?.days ?? 1) - 1));
+  int get nights => expeditions.fold(0, (sum, expedition) => sum + expedition.nights);
 
-  Set<TrekRegion> get regions => {for (final log in finished) ?treks[log.trekId]?.region};
+  int get nightsOfFinished => finished.fold(0, (sum, expedition) => sum + expedition.nights);
 
-  Set<Ritu> get ritus => {for (final log in finished) Ritu.of(log.startedAt.month)};
+  Set<TrekRegion> get regions => {for (final expedition in finished) ?expedition.trek?.region};
+
+  Set<Ritu> get ritus => {for (final expedition in finished) Ritu.of(expedition.start.month)};
 
   Set<String> get spotted => {for (final log in logs) ...log.spotted};
 
   /// Different treks finished that go by a place of this [kind], no lower than
   /// [fromM].
   int treksWith(WaypointKind kind, {int fromM = 0}) => {
-    for (final log in finished)
-      if (treks[log.trekId]?.waypoints.any((w) => w.kind == kind && w.altitudeM >= fromM) ?? false)
-        log.trekId,
+    for (final expedition in finished)
+      if (expedition.trek?.waypoints.any((w) => w.kind == kind && w.altitudeM >= fromM) ?? false)
+        expedition.trekId,
   }.length;
 
   List<Stamp> get stamps {
-    final byTrek = <String, List<TrekLog>>{};
-    for (final log in finished) {
-      byTrek.putIfAbsent(log.trekId, () => []).add(log);
+    final byTrek = <String, List<Expedition>>{};
+    for (final expedition in finished) {
+      byTrek.putIfAbsent(expedition.trekId, () => []).add(expedition);
     }
     return [
-      for (final MapEntry(key: trekId, value: walks) in byTrek.entries)
+      for (final MapEntry(key: trekId, value: times) in byTrek.entries)
         Stamp(
           trekId: trekId,
-          logId: walks.first.id,
-          date: walks.first.startedAt,
-          times: walks.length,
+          logId: times.first.stampedBy!.id,
+          date: times.first.stampedBy!.startedAt,
+          times: times.length,
         ),
     ]..sort((a, b) => b.date.compareTo(a.date));
   }
@@ -208,7 +228,7 @@ final _goals = [
     'Finish a trek with a night in camp',
     MilestoneCap.orange,
     1,
-    (walk) => walk.nights,
+    (walk) => walk.nightsOfFinished,
   ),
   _Goal(
     'ten-nights',
@@ -342,8 +362,16 @@ abstract final class Xp {
   static const lesson = 20;
   static const rightAnswer = 5;
 
-  /// A weekend fort earns about 120, a Himalayan week about 400, a simulated
-  /// walk nothing.
-  static int forLog(TrekLog log) =>
-      log.simulated ? 0 : (log.distanceKm * 5 + log.ascentM / 20 + (log.finished ? 50 : 0)).round();
+  /// For getting to the top of a trek, or to the end of its route.
+  static const finish = 50;
+
+  /// What the way itself is worth. A simulated walk earns nothing.
+  static int forLog(TrekLog log) => log.simulated ? 0 : _onFoot(log.distanceKm, log.ascentM);
+
+  /// A weekend fort earns about 120, a Himalayan week about 400, however many
+  /// logs it was written down in.
+  static int forExpedition(Expedition expedition) =>
+      _onFoot(expedition.km, expedition.ascentM) + (expedition.isDone ? finish : 0);
+
+  static int _onFoot(double km, int ascentM) => (km * 5 + ascentM / 20).round();
 }

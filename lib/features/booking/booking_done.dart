@@ -115,7 +115,7 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
               SizedBox(height: bar),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(Space.gutter, himalaya ? 98 : 14, Space.gutter, 22),
+                  padding: Space.pageOf(context).copyWith(top: himalaya ? 98 : 14, bottom: 22),
                   child: Column(
                     children: [
                       AnimatedBuilder(
@@ -188,8 +188,8 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
           else
             const Positioned.fill(child: PetalFall(colors: PetalFall.genda)),
           Positioned(
-            left: 14,
-            right: Space.gutter,
+            left: Space.sideOf(context),
+            right: Space.sideOf(context),
             top: inset + 6,
             child: Row(
               children: [

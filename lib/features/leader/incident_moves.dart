@@ -9,15 +9,19 @@ import '../../core/ui/layout.dart';
 import '../../data/store/incidents.dart';
 import '../../domain/domain.dart';
 import 'incident_words.dart';
+import 'leader_batches.dart';
 
 /// Moves an incident on to [to]. Having seen it takes one tap and no words;
-/// sending help and closing ask what to tell the person who called.
+/// sending help and closing ask what to tell the person who called. Nothing is
+/// closed without a word about how it ended: there is no way back, and the log
+/// is all that is left. [picked] are words the page already knows to be true.
 Future<void> moveOn(
   BuildContext context,
   WidgetRef ref,
   Incident incident,
-  IncidentStatus to,
-) async {
+  IncidentStatus to, {
+  Set<String> picked = const {},
+}) async {
   final store = ref.read(incidentsProvider.notifier);
   if (to == IncidentStatus.acknowledged) {
     if (attemptDo(context, () => store.advance(incident.id, to))) Haptics.land();
@@ -33,12 +37,20 @@ Future<void> moveOn(
         ? 'It goes into the log, where the safety desk and your organiser read it.'
         : '$first gets this as a notice.',
     picks: closing ? endingWords(incident.kind) : onTheWayWords,
+    picked: picked,
     action: closing ? 'Close it' : 'Help is on the way',
-    wordless: true,
+    wordless: !closing,
   );
   if (words == null || !context.mounted) return;
   if (!attemptDo(context, () => store.advance(incident.id, to, words))) return;
   closing ? Haptics.strike() : Haptics.land();
+  // Whoever is back with the group need not be looked for in the count either.
+  final standing = ref.read(standingProvider(incident.id));
+  if (closing && standing.isLeader && words.contains(backWithTheGroup)) {
+    countAsFound(ref, incident.batchId!, {
+      for (final entry in ref.read(aboutProvider(incident.id))) entry.participant.id,
+    });
+  }
 }
 
 /// Adds to the log without moving anything.
@@ -91,12 +103,14 @@ Future<String?> _askWords(
   required String title,
   required String why,
   required List<String> picks,
+  Set<String> picked = const {},
   required String action,
   required bool wordless,
 }) => showTrailSheet<String>(
   context,
   title: title,
-  builder: (_) => _WordsForm(why: why, picks: picks, action: action, wordless: wordless),
+  builder: (_) =>
+      _WordsForm(why: why, picks: picks, picked: picked, action: action, wordless: wordless),
 );
 
 /// Sentences to tap with gloves on, and a field for anything else.
@@ -104,12 +118,16 @@ class _WordsForm extends StatefulWidget {
   const _WordsForm({
     required this.why,
     required this.picks,
+    required this.picked,
     required this.action,
     required this.wordless,
   });
 
   final String why;
   final List<String> picks;
+
+  /// Those of [picks] that are ticked from the start.
+  final Set<String> picked;
   final String action;
 
   /// Whether it may go without a word.
@@ -121,7 +139,7 @@ class _WordsForm extends StatefulWidget {
 
 class _WordsFormState extends State<_WordsForm> {
   final _own = TextEditingController();
-  final _picked = <String>{};
+  late final _picked = {...widget.picked};
 
   @override
   void initState() {

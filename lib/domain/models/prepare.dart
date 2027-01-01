@@ -18,7 +18,25 @@ enum GearCategory {
 }
 
 /// What about a trek makes an item worth its weight.
-enum GearWhen { always, snow, monsoon, high, multiDay, coastal }
+enum GearWhen {
+  always,
+  snow,
+  monsoon,
+  high,
+  multiDay,
+  coastal,
+
+  /// Sleeping out where the nights come down to 5 °C or less, on whatever
+  /// mountain that is.
+  coldNights,
+
+  /// Rain is to be reckoned with, in the monsoon or out of it.
+  showers,
+
+  /// The rains on a trail that begins down in the forest, where the leeches
+  /// and mosquitoes are.
+  wetForest,
+}
 
 class GearItem {
   const GearItem({
@@ -27,9 +45,12 @@ class GearItem {
     required this.category,
     required this.grams,
     this.when = const {GearWhen.always},
+    this.unless = const {},
     required this.why,
     this.rentPerDayInr,
     this.essential = false,
+    this.essentialWhen,
+    this.comfortC,
     this.worn = false,
   });
 
@@ -40,6 +61,9 @@ class GearItem {
 
   /// Packed when any of these apply.
   final Set<GearWhen> when;
+
+  /// Left at home when any of these do.
+  final Set<GearWhen> unless;
   final String why;
 
   /// Null when it is not for rent.
@@ -48,29 +72,87 @@ class GearItem {
   /// Do not leave without it.
   final bool essential;
 
+  /// Essential only when one of these applies, and a choice otherwise. Null
+  /// when the trek makes no difference.
+  final Set<GearWhen>? essentialWhen;
+
+  /// The coldest night a sleeping bag keeps you warm in, in °C. Null for
+  /// everything else. A list has one bag at most: the lightest that will do.
+  final int? comfortC;
+
   /// On your body while you walk, so its weight is not in the rucksack.
   final bool worn;
+
+  GearItem copyWith({String? why, bool? essential}) => GearItem(
+    id: id,
+    name: name,
+    category: category,
+    grams: grams,
+    when: when,
+    unless: unless,
+    why: why ?? this.why,
+    rentPerDayInr: rentPerDayInr,
+    essential: essential ?? this.essential,
+    essentialWhen: essentialWhen,
+    comfortC: comfortC,
+    worn: worn,
+  );
 }
 
 abstract final class PackingList {
   /// The items from [catalog] that [trek] calls for in [month], in catalogue
-  /// order.
-  static List<GearItem> forTrek(Trek trek, int month, List<GearItem> catalog) {
-    final conditions = conditionsFor(trek, month);
+  /// order. What is essential only on some treks is marked for this one.
+  ///
+  /// [nightC] is the coldest night to reckon with and [rainPct] the share of
+  /// wet days. Without them it goes by what the trek itself says of its nights.
+  static List<GearItem> forTrek(
+    Trek trek,
+    int month,
+    List<GearItem> catalog, {
+    int? nightC,
+    int rainPct = 0,
+  }) {
+    final conditions = conditionsFor(trek, month, nightC: nightC, rainPct: rainPct);
+    final bag = bagFor(nightC ?? trek.nightTempC, catalog);
     return [
       for (final item in catalog)
-        if (item.when.any(conditions.contains)) item,
+        if (item.when.any(conditions.contains) &&
+            !item.unless.any(conditions.contains) &&
+            (item.comfortC == null || item == bag))
+          switch (item.essentialWhen) {
+            final needed? => item.copyWith(essential: needed.any(conditions.contains)),
+            null => item,
+          },
     ];
   }
 
-  static Set<GearWhen> conditionsFor(Trek trek, int month) => {
+  /// The lightest sleeping bag in [catalog] that is warm enough for [nightC],
+  /// or the warmest when none is.
+  static GearItem? bagFor(int nightC, List<GearItem> catalog) {
+    final bags = [
+      for (final item in catalog)
+        if (item.comfortC != null) item,
+    ]..sort((a, b) => b.comfortC!.compareTo(a.comfortC!));
+    return bags.where((bag) => bag.comfortC! <= nightC).firstOrNull ?? bags.lastOrNull;
+  }
+
+  static Set<GearWhen> conditionsFor(Trek trek, int month, {int? nightC, int rainPct = 0}) => {
     GearWhen.always,
     if (_expectsSnow(trek, month)) GearWhen.snow,
-    if (_inTheRains(trek.region, month)) GearWhen.monsoon,
+    if (_inTheRains(trek.region, month)) ...[
+      GearWhen.monsoon,
+      if (trek.base.altitudeM < _forestTopM && trek.region != TrekRegion.aravalli)
+        GearWhen.wetForest,
+    ],
     if (trek.high.altitudeM >= 3500) GearWhen.high,
     if (trek.days >= 2) GearWhen.multiDay,
     if (_onTheCoast(trek)) GearWhen.coastal,
+    if (trek.days >= 2 && (nightC ?? trek.nightTempC) <= 5) GearWhen.coldNights,
+    if (rainPct >= 10) GearWhen.showers,
   };
+
+  /// Trails that begin higher than this start above the wet forest.
+  static const _forestTopM = 2500;
 
   /// Height above which a Himalayan trail usually has snow on it, by month.
   static const _snowlineM = [

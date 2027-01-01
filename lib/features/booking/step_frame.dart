@@ -51,7 +51,7 @@ class _StepFrameState extends State<StepFrame> {
         ListView(
           controller: _scroll,
           key: PageStorageKey(widget.title),
-          padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 30),
+          padding: Space.pageOf(context).copyWith(top: 14, bottom: 30),
           children: [
             Semantics(header: true, child: Text(widget.title, style: Type.title.ink(context))),
             const SizedBox(height: 16),

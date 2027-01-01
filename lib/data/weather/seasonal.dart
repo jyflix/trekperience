@@ -68,6 +68,22 @@ WeatherReport seasonalEstimate(Trek trek, DateTime now) {
   );
 }
 
+/// The coldest night to reckon with on [trek] in [month], in whole degrees and
+/// rounded to the cold side. In season it is never warmer than what the trek
+/// says of its own nights.
+int coldestNight(Trek trek, int month) {
+  final climate = _Climate.of(trek);
+  final shift = trek.nightTempC - climate.warmthInSeason(trek);
+  final coldest = [
+    for (final day in [1, 15, 28]) shift + climate.warmth(DateTime(2027, month, day)),
+    if (trek.isInSeason(month)) trek.nightTempC.toDouble(),
+  ].reduce(math.min);
+  return coldest.floor();
+}
+
+/// The share of days with rain or snow on [trek] in [month], 0 to 100.
+int rainyDaysPct(Trek trek, int month) => (_Climate.of(trek).wet[month - 1] * 100).round();
+
 double _half(double value) => (value * 2).round() / 2;
 
 /// Midday ultraviolet under a mostly clear sky.

@@ -47,7 +47,7 @@ class _BuddiesScreenState extends ConsumerState<BuddiesScreen> {
                 const TrailBar(title: 'Who is going my way?'),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 0),
+                    padding: Space.pageOf(context).copyWith(top: 4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -82,7 +82,7 @@ class _BuddiesScreenState extends ConsumerState<BuddiesScreen> {
                 if (shown.isEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: Space.page,
+                      padding: Space.pageOf(context),
                       child: _NobodyGoes(
                         _way,
                         others: all.isNotEmpty,
@@ -93,7 +93,7 @@ class _BuddiesScreenState extends ConsumerState<BuddiesScreen> {
                 else
                   SliverPadding(
                     key: ValueKey(_way),
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 36),
+                    padding: Space.pageOf(context).copyWith(bottom: 36),
                     sliver: SliverList.builder(
                       itemCount: shown.length,
                       itemBuilder: (context, i) {

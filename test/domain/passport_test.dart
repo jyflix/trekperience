@@ -106,6 +106,61 @@ void main() {
     expect(milestone(result, 'six-ritus').unlockedAt, DateTime(2026, 11, 10));
   });
 
+  group('a trek recorded day by day', () {
+    TrekLog day(String id, int date, double km, int high, {bool finished = true}) => walk(
+      id,
+      DateTime(2026, 5, date, 7),
+      km: km,
+      ascentM: 400,
+      maxAltitudeM: high,
+      viaLive: true,
+      finished: finished,
+    );
+
+    test('is one trek, one stamp and the nights between its days', () {
+      final result = passport([
+        day('one', 1, 4, 2400),
+        day('two', 2, 6, 3000),
+        day('three', 3, 6, 3190),
+      ]);
+      expect(result.stamps.single.times, 1);
+      expect(result.stamps.single.logId, 'three', reason: 'the day they stood at the top');
+      expect(result.stamps.single.date, DateTime(2026, 5, 3, 7));
+      expect(result.totals.treks, 1);
+      expect(result.totals.nights, 2);
+      expect(result.totals.km, 16);
+      expect(milestone(result, 'ten-nights').unlocked, isFalse);
+    });
+
+    test('leaves no stamp before the top, but counts what was walked', () {
+      final result = passport([day('one', 1, 4, 2400), day('two', 2, 6, 3000)]);
+      expect(result.stamps, isEmpty);
+      expect(result.totals.treks, 0);
+      expect(result.totals.km, 10);
+      expect(result.totals.nights, 1);
+    });
+
+    test('starts again once those days are over', () {
+      final result = passport([day('may', 1, 20, 3200), day('later', 20, 20, 3200)]);
+      expect(result.stamps.single.times, 2);
+      expect(result.totals.nights, 6, reason: 'each of the two holds the whole trek');
+    });
+
+    test('ended before the first step is no trek', () {
+      final result = passport([day('nothing', 1, 0, 3200)]);
+      expect(result.stamps, isEmpty);
+      expect(result.totals.nights, 0);
+      expect(result.totals.highestM, 0);
+    });
+
+    test('is not added to the whole of it, written down as well', () {
+      final result = passport([day('one', 1, 4, 2400), walk('all', DateTime(2026, 5, 1, 9))]);
+      expect(result.stamps.single.times, 1);
+      expect(result.totals.km, 20);
+      expect(result.totals.nights, 3);
+    });
+  });
+
   test('levels start where they say and end at the summit', () {
     expect(Level.fromXp(0).name, 'Trailhead');
     expect(Level.fromXp(-50).xp, 0);

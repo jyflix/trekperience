@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/announcement_banner.dart';
+import '../../common/help_button.dart';
+import '../../common/paused_note.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/motion.dart';
@@ -42,6 +44,7 @@ class ExplorerHomeScreen extends ConsumerWidget {
     ];
     final slivers = [
       for (final part in Ascend.all([
+        if (me?.suspended ?? false) const _Inset(child: PausedNote()),
         // What could hurt someone comes before everything else.
         for (final alert in alerts) _Inset(child: _Notice(alert)),
         _Inset(
@@ -86,6 +89,7 @@ class ExplorerHomeScreen extends ConsumerWidget {
       title: stepsToGo(done.length),
       detail: next == null ? null : 'Next: ${next.title.toLowerCase()}',
       actions: [
+        const HelpButton(),
         RoundAction(
           icon: Icons.notifications_none_rounded,
           label: 'Notifications',
@@ -162,7 +166,7 @@ class _Inset extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(padding: Space.page, child: child);
+  Widget build(BuildContext context) => Padding(padding: Space.pageOf(context), child: child);
 }
 
 class _Notice extends StatelessWidget {

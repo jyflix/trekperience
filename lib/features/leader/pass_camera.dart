@@ -36,6 +36,10 @@ abstract interface class PassCamera {
   Widget view({required Rect window, required ValueChanged<String> onCode});
 
   Future<void> start();
+
+  /// Goes on after [stop]. Whoever said no is not asked again: it only looks
+  /// whether they have allowed it in the settings since.
+  Future<void> resume();
   Future<void> stop();
   Future<void> switchTorch();
   void dispose();
@@ -108,6 +112,12 @@ class PhoneCamera implements PassCamera {
   }
 
   @override
+  Future<void> resume() async {
+    if (state.value.trouble == CameraTrouble.refused && !await _isAllowed()) return;
+    return start();
+  }
+
+  @override
   Future<void> stop() => _scanner.stop();
 
   @override
@@ -121,13 +131,26 @@ class PhoneCamera implements PassCamera {
     state.dispose();
   }
 
+  static const _channel = MethodChannel('dev.steenbakker.mobile_scanner/scanner/method');
+
+  /// Whether the camera may be used. Only looks, and never asks.
+  static Future<bool> _isAllowed() async {
+    // A browser asks by itself, and remembers what was said.
+    if (kIsWeb) return true;
+    try {
+      return await _channel.invokeMethod<int>('state') ==
+          MobileScannerAuthorizationState.authorized.rawValue;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   /// Whether there is a scanner behind the plugin at all. Starting it on a
   /// device without one raises an error nobody can act on.
   static Future<bool> _hasPlugin() async {
     if (kIsWeb) return true;
     try {
-      await const MethodChannel('dev.steenbakker.mobile_scanner/scanner/method')
-          .invokeMethod<int>('state');
+      await _channel.invokeMethod<int>('state');
       return true;
     } on MissingPluginException {
       return false;

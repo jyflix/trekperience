@@ -169,7 +169,13 @@ void main() {
     }
     await scroll(tester, 640);
     await shoot(tester, 'youm_cred_1');
-    await tester.tap(find.text('Read all licences'));
+    await tester.scrollUntilVisible(
+      find.text('Read all licences'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await letSettle(tester, 1);
+    await tester.tap(find.text('Read all licences').hitTestable());
     await letSettle(tester);
     await shoot(tester, 'youm_cred_licences');
   });

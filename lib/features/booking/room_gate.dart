@@ -22,13 +22,17 @@ class RoomGate extends ConsumerWidget {
     final batch = ref.watch(batchByIdProvider(batchId));
     final trek = batch == null ? null : ref.watch(trekByIdProvider(batch.trekId));
     final me = ref.watch(currentUserProvider);
-    final gaveUp = ref.watch(myBookingsProvider).any((booking) => booking.batchId == batchId);
+    final had = ref.watch(myBookingsProvider).where((booking) => booking.batchId == batchId);
+    final gaveUp = had.isNotEmpty;
+    // Nobody is told they gave up what was taken from them.
+    final wasCancelled = gaveUp && had.every((booking) => booking.cancelledByOther);
     final leader = ref.watch(userByIdProvider(batch?.leaderId ?? ''));
     final onSale =
         batch != null &&
         trek != null &&
         !trek.isClosed &&
         batch.status == BatchStatus.open &&
+        ref.watch(isLookedAfterProvider(batch.id)) &&
         ref.watch(todayProvider).daysUntil(batch.start) > 0 &&
         ref.watch(seatsLeftProvider(batch.id)) > 0;
     void seeTrek() => context.push(Routes.trek(trek!.id));
@@ -53,7 +57,11 @@ class RoomGate extends ConsumerWidget {
         seeTrek,
       ),
       _ => (
-        gaveUp ? 'You gave up your seat' : 'This room is for the batch',
+        wasCancelled
+            ? 'Your booking was cancelled'
+            : gaveUp
+            ? 'You gave up your seat'
+            : 'This room is for the batch',
         [
           gaveUp
               ? 'With the seat went the room.'

@@ -131,7 +131,10 @@ void main() {
       final profile = find.semantics.byLabel(RegExp('^Elevation profile'));
       expect(
         profile.evaluate().single,
-        isSemantics(value: 'Lohajung, 2,330 m, 0 km', increasedValue: 'Bekaltal, 3,030 m, 6 km'),
+        isSemantics(
+          value: asWritten('Lohajung, 2,330 m, 0 km'),
+          increasedValue: asWritten('Bekaltal, 3,030 m, 6 km'),
+        ),
       );
       tester.semantics.increase(profile);
       await tester.pump();
@@ -139,11 +142,11 @@ void main() {
       await tester.pump();
       expect(
         profile.evaluate().single,
-        isSemantics(value: 'Brahmatal top, 3,850 m, 12 km', hasIncreaseAction: false),
+        isSemantics(value: asWritten('Brahmatal top, 3,850 m, 12 km'), hasIncreaseAction: false),
       );
       tester.semantics.decrease(profile);
       await tester.pump();
-      expect(profile.evaluate().single, isSemantics(value: 'Bekaltal, 3,030 m, 6 km'));
+      expect(profile.evaluate().single, isSemantics(value: asWritten('Bekaltal, 3,030 m, 6 km')));
       semantics.dispose();
     });
   });

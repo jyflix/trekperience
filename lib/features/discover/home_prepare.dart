@@ -3,14 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_note.dart';
 import '../../common/trek_stone.dart';
 import '../../core/theme/palette.dart';
-import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/stone_road.dart';
 import '../../core/util/format.dart';
-import '../../data/catalog/training_data.dart';
+import '../../data/climb_plan.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/prepare.dart';
@@ -28,20 +28,17 @@ List<PrepState> prepOf(WidgetRef ref, Trip trip) {
     for (final item in ref.watch(packingListProvider(trek.id))) item.id,
     for (final item in packing.custom) item.id,
   };
-  final sessions = {
-    for (final week in trainingPlan)
-      for (final session in week.sessions) session.id,
-  };
+  final climb = ClimbPlan(
+    ref.watch(trainingProvider),
+    daysToGo: trip.daysToGo(ref.watch(todayProvider)),
+  );
   final sorted = ref.watch(permitsDoneProvider(trek.id));
   final talked = ref.watch(roomProvider(trip.batch.id)).any((message) => message.authorId == me);
   return [
     const PrepState(Prep.pass, done: 1, of: 1),
     PrepState(Prep.room, done: talked ? 1 : 0, of: 1),
-    PrepState(
-      Prep.training,
-      done: ref.watch(trainingProvider).intersection(sessions).length,
-      of: sessions.length,
-    ),
+    // Out of what there is time for, not out of all eight weeks.
+    PrepState(Prep.training, done: climb.climbed, of: climb.climbed + climb.left),
     if (trek.permits.isNotEmpty)
       PrepState(
         Prep.permits,
@@ -183,39 +180,16 @@ class LaterTrips extends ConsumerWidget {
   }
 }
 
-/// The booked trek is closed or restricted right now. Comes before any advice
-/// on getting ready for it.
-class TripShut extends StatelessWidget {
-  const TripShut({required this.trek, super.key});
+/// The booked trek is closed or restricted right now, or there is danger of
+/// avalanches on it. Comes before any advice on getting ready for it.
+class TripAccess extends StatelessWidget {
+  const TripAccess(this.trek, {super.key});
 
   final Trek trek;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 18),
-    child: Panel(
-      onTap: () => context.push(Routes.trek(trek.id)),
-      label: '${trek.name}: ${trek.access.label}. ${trek.accessNote}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Tag(trek.access.label, tone: Tone.warn, icon: Icons.block_rounded),
-              if (trek.checkedOn.isNotEmpty)
-                Text(
-                  'Checked on ${Format.date(DateTime.parse(trek.checkedOn))}',
-                  style: Type.small.soft(context),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(trek.accessNote, style: Type.small.ink(context)),
-        ],
-      ),
-    ),
+    child: Panel(child: AccessNote(trek)),
   );
 }

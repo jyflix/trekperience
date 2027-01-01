@@ -190,7 +190,6 @@ final _everyday = <String, void Function(Phone phone)>{
   'report a post': (phone) => phone.read(postsProvider.notifier).report('none', ''),
   'delete a post': (phone) => phone.read(postsProvider.notifier).remove('none'),
   'write in a room': (phone) => phone.read(roomProvider('none').notifier).send('Hi'),
-  'cancel a booking': (phone) => phone.read(bookingsProvider.notifier).cancel('none'),
   'edit the journal': (phone) => phone.read(journalProvider.notifier).remove('none'),
 };
 
@@ -256,6 +255,8 @@ void main() {
     expect(phone.read(myNoticesProvider).map((n) => n.title), contains('Your account is paused'));
     phone.read(noticesProvider.notifier).markAllRead();
     expect(phone.read(unreadCountProvider), 0);
+    // Nor is anybody kept from giving up what they have paid for.
+    expect(() => phone.read(bookingsProvider.notifier).cancel('none'), refuses(Refusal.notFound));
 
     phone.as(DemoAccounts.admin);
     phone.read(usersProvider.notifier).setSuspended(DemoAccounts.leader, false);

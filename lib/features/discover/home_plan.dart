@@ -10,8 +10,9 @@ enum HomePart {
   /// Notices nobody should miss.
   alerts,
 
-  /// The booked trek cannot be walked as things stand.
-  shut,
+  /// The booked trek cannot be walked as things stand, or there is danger of
+  /// avalanches on it.
+  access,
 
   /// The day's walk, for someone who is out on it.
   today,
@@ -43,13 +44,14 @@ enum HomePart {
 
 /// Which parts there are, in the order that matters [today].
 List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
-  final shut = switch (trip?.trek.access) {
-    Access.closed || Access.restricted => true,
-    _ => false,
+  final warned = switch (trip?.trek) {
+    null => false,
+    Trek(access: Access.closed || Access.restricted) => true,
+    final trek => avalancheAlert(trek, today.month),
   };
   return [
     HomePart.alerts,
-    if (shut) HomePart.shut,
+    if (warned) HomePart.access,
     ...switch (trip) {
       null => [
         if (back) HomePart.back,

@@ -98,6 +98,7 @@ class Announcement {
     required this.at,
     required this.byName,
     this.active = true,
+    this.isSample = false,
   });
 
   final String id;
@@ -111,6 +112,9 @@ class Announcement {
   final String byName;
   final bool active;
 
+  /// Made up for the demo, and not by anybody who knows today's weather.
+  final bool isSample;
+
   bool isFor(Role role) => active && (audience.isEmpty || audience.contains(role));
 
   Announcement copyWith({bool? active}) => Announcement(
@@ -122,6 +126,7 @@ class Announcement {
     at: at,
     byName: byName,
     active: active ?? this.active,
+    isSample: isSample,
   );
 
   Json toJson() => {
@@ -133,6 +138,7 @@ class Announcement {
     'at': writeInstant(at),
     'byName': byName,
     'active': active,
+    if (isSample) 'isSample': true,
   };
 
   factory Announcement.fromJson(Json j) => Announcement(
@@ -144,6 +150,7 @@ class Announcement {
     at: j.instant('at'),
     byName: j.text('byName'),
     active: j.flag('active'),
+    isSample: j.flag('isSample'),
   );
 }
 

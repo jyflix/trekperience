@@ -169,7 +169,7 @@ abstract final class Sights {
     needs: 2.6,
     story:
         'The one star that stays where it is, and it is always north. Face it, and east is on your '
-        'right. They tell of a young prince, sent away from his father\'s court, who prayed so '
+        'right. They tell of a young prince, sent away from his father’s court, who prayed so '
         'steadily that he was given the place in the sky that never moves. It tells you which way '
         'you face, not where the trail goes.',
   );

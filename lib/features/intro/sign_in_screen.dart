@@ -272,10 +272,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         'What should we call you?',
         'You start as an explorer. Four short steps later you can book.',
       ),
-      _ => (
-        'What is your number?',
-        'It stays on this phone. This demo has no server and sends no SMS.',
-      ),
+      _ => ('What is your number?', 'Nobody gets it. This demo has no server and sends no SMS.'),
     };
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,7 +294,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
     return Padding(
       key: const ValueKey('mine'),
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 28),
+      padding: Space.pageOf(context).copyWith(bottom: 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -181,7 +181,7 @@ class _PausedBand extends ConsumerWidget {
           ? 'Suspended'
           : 'Suspended on ${Format.date(paused.at)} by ${paused.byName}',
       detail: paused == null || paused.why.isEmpty
-          ? 'They can look around and send an SOS, nothing else.'
+          ? 'They can look around, cancel their own trips and send an SOS, nothing else.'
           : 'The reason they were given: ${paused.why}',
       tone: Tone.warn,
     );

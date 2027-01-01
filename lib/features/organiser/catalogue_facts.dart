@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/samples.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
@@ -12,6 +13,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
+import '../../data/store/reviews.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'access_card.dart';
@@ -114,15 +116,19 @@ class CatalogueFacts extends ConsumerWidget {
 }
 
 /// What people thought of it, and how many came.
-class _Figures extends StatelessWidget {
+class _Figures extends ConsumerWidget {
   const _Figures(this.entry);
 
   final CatalogueEntry entry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final trek = entry.trek;
     final rated = trek.ratingCount > 0;
+    final samples = ref
+        .watch(reviewsForProvider(trek.id))
+        .where((review) => review.isSample)
+        .length;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -134,7 +140,7 @@ class _Figures extends StatelessWidget {
               style: Type.figure(38).ink(context),
             ),
             words: rated
-                ? 'from ${Format.plural(trek.ratingCount, 'review', 'reviews')}'
+                ? 'from ${countWithSamples(trek.ratingCount, samples, one: 'review', many: 'reviews')}'
                 : 'reviews so far',
             icon: rated ? Icons.star_rounded : null,
           ),

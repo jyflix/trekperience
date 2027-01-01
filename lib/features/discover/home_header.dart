@@ -203,7 +203,7 @@ class WeatherPill extends ConsumerWidget {
     final report = ref.watch(weatherProvider(trek.id)).value;
     if (report == null) return const SizedBox.shrink();
     final now = ref.watch(clockProvider)();
-    final today = report.today;
+    final today = report.currentDay(now);
     final range = '${Format.degrees(today.minC)} to ${Format.degrees(today.maxC)}';
     final source = weatherSource(report, now);
     return Ascend(

@@ -24,7 +24,7 @@ Future<void> showBill(
   Expense bill, {
   required bool mayEdit,
 }) {
-  final names = Nicknames(booking.people);
+  final names = Nicknames(booking.everyoneEver);
   return showTrailSheet<void>(
     context,
     title: bill.isPayback

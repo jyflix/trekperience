@@ -509,6 +509,8 @@ class PretendCamera implements PassCamera {
   @override
   Future<void> start() async {}
   @override
+  Future<void> resume() async {}
+  @override
   Future<void> stop() async {}
   @override
   Future<void> switchTorch() async =>

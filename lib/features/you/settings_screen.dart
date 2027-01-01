@@ -36,7 +36,8 @@ class SettingsScreen extends ConsumerWidget {
       slivers: [
         SettingsSky(scene: ref.watch(roleProvider).scene, night: context.palette.night),
         SliverPadding(
-          padding: Space.page.copyWith(top: 10, bottom: MediaQuery.paddingOf(context).bottom + 32),
+          padding: Space.pageOf(context)
+              .copyWith(top: 10, bottom: MediaQuery.paddingOf(context).bottom + 32),
           sliver: SliverList.list(
             children: Ascend.all(const [
               _Appearance(),

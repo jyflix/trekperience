@@ -139,7 +139,7 @@ class _LessonState extends ConsumerState<_Lesson> {
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 10),
+                padding: Space.pageOf(context).copyWith(top: 8, bottom: 10),
                 child: Row(
                   children: [
                     RoundAction(
@@ -178,7 +178,7 @@ class _LessonState extends ConsumerState<_Lesson> {
                   ),
                   _ => Padding(
                     key: const ValueKey('cards'),
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 34),
+                    padding: Space.pageOf(context).copyWith(bottom: 34),
                     child: CardPile(lesson: _lesson, at: _card, onAt: _turnTo, onLast: _startQuiz),
                   ),
                 },

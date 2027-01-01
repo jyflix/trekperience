@@ -16,12 +16,15 @@ void main() {
       GearWhen.snow,
       GearWhen.high,
       GearWhen.multiDay,
+      GearWhen.coldNights,
     });
     expect(PackingList.conditionsFor(high, 8), {
       GearWhen.always,
       GearWhen.monsoon,
+      GearWhen.wetForest,
       GearWhen.high,
       GearWhen.multiDay,
+      GearWhen.coldNights,
     });
   });
 
@@ -32,7 +35,11 @@ void main() {
       high: const GeoSpot(name: 'Fort', altitudeM: 1400, lat: 19, lng: 73),
     );
     expect(PackingList.conditionsFor(fort, 1), {GearWhen.always});
-    expect(PackingList.conditionsFor(fort, 7), {GearWhen.always, GearWhen.monsoon});
+    expect(PackingList.conditionsFor(fort, 7), {
+      GearWhen.always,
+      GearWhen.monsoon,
+      GearWhen.wetForest,
+    });
     final ladakh = ridge.copyWith(region: TrekRegion.ladakh);
     expect(PackingList.conditionsFor(ladakh, 7), isNot(contains(GearWhen.monsoon)));
   });

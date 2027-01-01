@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -10,7 +12,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
-import '../../domain/models/trek.dart';
+import '../../domain/domain.dart';
 
 /// Whether the trail can be walked at all, as far as anyone knew on the day it
 /// was checked.
@@ -36,9 +38,10 @@ class _AccessPanelState extends State<AccessPanel> {
   Widget build(BuildContext context) {
     final c = context.palette;
     final trek = widget.trek;
-    final (wash, colour) = _tone.of(c);
-    // Colour is kept for the trails that say no.
-    final loud = _tone == Tone.danger || _tone == Tone.warn;
+    final look = accessLook(trek, month: widget.month);
+    final (wash, colour) = look.tone.of(c);
+    // Large areas of colour are kept for the trails that say no.
+    final loud = look.tone == Tone.danger || look.tone == Tone.warn;
     final note = splitNote(trek.accessNote);
     return Panel(
       color: loud ? wash : c.surface,
@@ -48,16 +51,16 @@ class _AccessPanelState extends State<AccessPanel> {
         children: [
           Row(
             children: [
-              Icon(iconOf(trek.access), size: 22, color: colour),
+              Icon(look.icon, size: 22, color: colour),
               const SizedBox(width: 9),
-              Expanded(child: Text(_title, style: Type.heading.tint(loud ? colour : c.ink))),
+              Expanded(child: Text(look.words, style: Type.heading.tint(loud ? colour : c.ink))),
             ],
           ),
           if (note.lead.isNotEmpty) ...[
             const SizedBox(height: 8),
             Grow(
               duration: Motion.settle,
-              child: Text(_all ? trek.accessNote : note.lead, style: Type.body.ink(context)),
+              child: HeightText(_all ? trek.accessNote : note.lead, style: Type.body.ink(context)),
             ),
           ],
           const SizedBox(height: 8),
@@ -84,24 +87,6 @@ class _AccessPanelState extends State<AccessPanel> {
     );
   }
 
-  Tone get _tone {
-    final trek = widget.trek;
-    return switch (trek.access) {
-      Access.open => Tone.good,
-      Access.permitOnly => Tone.plain,
-      Access.seasonal => trek.isInSeason(widget.month) ? Tone.plain : Tone.warn,
-      Access.restricted => Tone.warn,
-      Access.closed => Tone.danger,
-    };
-  }
-
-  /// "Seasonal" says little to someone who wants to go this month.
-  String get _title {
-    final trek = widget.trek;
-    if (trek.access != Access.seasonal || trek.isInSeason(widget.month)) return trek.access.label;
-    return 'Out of season now';
-  }
-
   String get _checked {
     final on = DateTime.tryParse(widget.trek.checkedOn);
     const again = 'Things change, so ask again before you travel.';
@@ -109,32 +94,14 @@ class _AccessPanelState extends State<AccessPanel> {
   }
 }
 
-IconData iconOf(Access access) => switch (access) {
-  Access.open => Icons.check_circle_outline_rounded,
-  Access.seasonal => Icons.ac_unit_rounded,
-  Access.permitOnly => Icons.description_outlined,
-  Access.restricted => Icons.warning_amber_rounded,
-  Access.closed => Icons.block_rounded,
-};
-
 /// "Closed for now. Checked on 1 Jan 2027." Where there is no room for the
 /// whole panel but someone could still start planning.
-String accessInShort(Trek trek) {
+String accessInShort(Trek trek, {int? month}) {
   final on = DateTime.tryParse(trek.checkedOn);
-  return ['${trek.access.label}.', if (on != null) 'Checked on ${Format.date(on)}.'].join(' ');
-}
-
-/// Cuts a long note after the sentence that answers the question. A sentence
-/// that starts with "But" takes back part of the one before it, so it is never
-/// left behind.
-({String lead, String rest}) splitNote(String note) {
-  const enough = 90;
-  for (final end in RegExp(r'[.!?](?=\s+[A-Z0-9])').allMatches(note)) {
-    final rest = note.substring(end.end).trimLeft();
-    if (end.end < enough || rest.startsWith('But ')) continue;
-    return (lead: note.substring(0, end.end), rest: rest);
-  }
-  return (lead: note, rest: '');
+  return [
+    '${accessLook(trek, month: month).words}.',
+    if (on != null) 'Checked on ${Format.date(on)}.',
+  ].join(' ');
 }
 
 /// A small link in the running text of a panel.

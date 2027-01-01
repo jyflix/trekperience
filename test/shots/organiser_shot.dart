@@ -422,6 +422,8 @@ void main() {
     region: TrekRegion.garhwal,
     district: 'Uttarkashi',
     gettingThere: 'Train to Dehradun, then 210 km by road to Sankri.',
+    sources: 'The range office in Sankri',
+    checkedOn: DateTime(2027, 1, 8),
     baseName: 'Sankri',
     baseAltitudeM: 1950,
     baseAt: (lat: 31.0783, lng: 78.1847),

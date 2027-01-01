@@ -14,6 +14,7 @@ import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/phone/phone.dart';
 import '../../core/phone/screen_light.dart';
+import '../../core/phone/screen_turn.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
@@ -35,6 +36,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
   StreamSubscription<AccelerometerEvent>? _tilt;
+  final _turnedAlong = ScreenTurn();
 
   double _level = .78;
   bool _red = false;
@@ -77,17 +79,22 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
     } else if (!listens) {
       _tilt?.cancel();
       _tilt = null;
+      _turnedAlong.stop();
     }
   }
 
   void _listen() {
+    _turnedAlong.start();
     try {
       _tilt = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen(
         // Gravity itself, so the lantern hangs straight down whichever way the
         // phone is turned. Lying flat there is no down to hang towards.
-        (e) => _swing.rest = e.x.abs() + e.y.abs() < 2
-            ? 0
-            : math.atan2(-e.x, math.max(e.y, .5)).clamp(-.3, .3),
+        (e) {
+          final push = _turnedAlong(e.x, e.y, e.z);
+          _swing.rest = push.x.abs() + push.y.abs() < 2
+              ? 0
+              : math.atan2(-push.x, math.max(push.y, .5)).clamp(-.3, .3);
+        },
         onError: (_) => _tilt?.cancel(),
         cancelOnError: true,
       );
@@ -133,6 +140,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
 
   @override
   void dispose() {
+    _turnedAlong.stop();
     _ticker.dispose();
     _tilt?.cancel();
     _swing.dispose();
@@ -199,7 +207,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
         ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 8),
+            padding: Space.pageOf(context).copyWith(top: 8, bottom: 8),
             child: Column(
               children: [
                 Row(

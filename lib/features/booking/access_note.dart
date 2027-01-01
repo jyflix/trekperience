@@ -1,5 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -8,39 +11,37 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/util/format.dart';
+import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
 
 /// Whether people may walk here, when that was last checked, and what the
 /// people who checked it found. It belongs above anything that leads to a
-/// booking. Starts folded to a few lines; a tap shows all of it.
-class AccessNote extends StatefulWidget {
+/// booking. Starts with what decides, whole; a tap shows all of it.
+class AccessNote extends ConsumerStatefulWidget {
   const AccessNote(this.trek, {this.open = false, super.key});
 
   final Trek trek;
   final bool open;
 
   @override
-  State<AccessNote> createState() => _AccessNoteState();
+  ConsumerState<AccessNote> createState() => _AccessNoteState();
 }
 
-class _AccessNoteState extends State<AccessNote> {
+class _AccessNoteState extends ConsumerState<AccessNote> {
   late bool _open = widget.open;
 
   @override
   Widget build(BuildContext context) {
     final trek = widget.trek;
     final c = context.palette;
-    final tone = switch (trek.access) {
-      Access.open => Tone.plain,
-      Access.seasonal || Access.permitOnly => Tone.info,
-      Access.restricted => Tone.warn,
-      Access.closed => Tone.danger,
-    };
+    final (:tone, :icon, :words) = accessLook(trek, month: ref.watch(todayProvider).month);
+    final (:lead, :rest) = splitNote(trek.accessNote);
+    final folds = !widget.open && rest.isNotEmpty;
     final (bg, fg) = tone.of(c);
     final checked = DateTime.tryParse(trek.checkedOn);
     return Pressable(
       depth: .01,
-      onTap: widget.open ? null : () => setState(() => _open = !_open),
+      onTap: !folds ? null : () => setState(() => _open = !_open),
       focusRadius: Corners.cardAll,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -56,23 +57,13 @@ class _AccessNoteState extends State<AccessNote> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Icon(
-                    switch (trek.access) {
-                      Access.open => Icons.signpost_outlined,
-                      Access.seasonal => Icons.calendar_month_outlined,
-                      Access.permitOnly => Icons.badge_outlined,
-                      Access.restricted => Icons.warning_amber_rounded,
-                      Access.closed => Icons.block_rounded,
-                    },
-                    size: 20,
-                    color: fg,
-                  ),
+                  child: Icon(icon, size: 20, color: fg),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text.rich(
                     TextSpan(
-                      text: trek.access.label,
+                      text: words,
                       style: Type.label.copyWith(color: tone == Tone.plain ? c.ink : fg),
                       children: [
                         if (checked != null)
@@ -89,14 +80,12 @@ class _AccessNoteState extends State<AccessNote> {
             const SizedBox(height: 9),
             Grow(
               duration: Motion.settle,
-              child: Text(
-                trek.accessNote,
-                maxLines: _open ? null : 2,
-                overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
+              child: HeightText(
+                _open ? trek.accessNote : lead,
                 style: Type.small.copyWith(color: c.ink),
               ),
             ),
-            if (!widget.open) ...[
+            if (folds) ...[
               const SizedBox(height: 6),
               Text(
                 _open ? 'Show less' : 'Read all of it',

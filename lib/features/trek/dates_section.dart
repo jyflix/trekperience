@@ -44,7 +44,7 @@ class _DatesSectionState extends ConsumerState<DatesSection> {
     final month = ref.watch(todayProvider).month;
     final opens = {for (final batch in shown) batch.id: _opens(batch)};
     return Padding(
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -57,7 +57,7 @@ class _DatesSectionState extends ConsumerState<DatesSection> {
                 for (final batch in shown)
                   _DateRow(
                     batch: batch,
-                    isMine: _bookingOn(batch) != null,
+                    mine: _bookingOn(batch),
                     onTap: opens[batch.id],
                     // One full date must not push its price out of line.
                     hasArrows: opens.values.any((onTap) => onTap != null),
@@ -87,11 +87,14 @@ class _DatesSectionState extends ConsumerState<DatesSection> {
   };
 
   /// This person's own booking on [batch].
-  Booking? _bookingOn(Batch batch) => ref
-      .watch(myTripsProvider)
-      .where((trip) => trip.batch.id == batch.id && !trip.booking.isCancelled)
-      .firstOrNull
-      ?.booking;
+  /// Their own seat comes before one they have booked for somebody else.
+  Booking? _bookingOn(Batch batch) {
+    final booked = [
+      for (final trip in ref.watch(myTripsProvider))
+        if (trip.batch.id == batch.id && !trip.booking.isCancelled) trip.booking,
+    ];
+    return booked.where((booking) => booking.bookerGoes).firstOrNull ?? booked.firstOrNull;
+  }
 
   /// Where a tap on [batch] leads for whoever is looking, if anywhere.
   VoidCallback? _opens(Batch batch) {
@@ -111,13 +114,15 @@ class _DatesSectionState extends ConsumerState<DatesSection> {
 class _DateRow extends ConsumerWidget {
   const _DateRow({
     required this.batch,
-    required this.isMine,
+    required this.mine,
     required this.onTap,
     required this.hasArrows,
   });
 
   final Batch batch;
-  final bool isMine;
+
+  /// What the signed-in person has booked on it.
+  final Booking? mine;
   final VoidCallback? onTap;
 
   /// Whether the rows of this list have an arrow at their end.
@@ -171,10 +176,15 @@ class _DateRow extends ConsumerWidget {
                           : Type.small.soft(context),
                     ),
                   ),
-                  if (isMine)
+                  if (mine case final mine?)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text('You are on this one', style: Type.smallStrong.tint(c.good)),
+                      child: Text(
+                        mine.bookerGoes
+                            ? 'You are on this one'
+                            : 'Booked for ${Format.plural(mine.heads, 'other', 'others')}',
+                        style: Type.smallStrong.tint(c.good),
+                      ),
                     ),
                 ],
               ),

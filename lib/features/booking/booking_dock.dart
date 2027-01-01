@@ -29,6 +29,8 @@ class BookingDock extends StatelessWidget {
 
   /// Null until there is a date to price.
   final int? totalInr;
+
+  /// 0 before anybody is chosen. The price is for one person then.
   final int heads;
 
   /// What the button does.
@@ -162,10 +164,11 @@ class _Fare extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
-            heads > 1 ? (wide ? 'for $heads' : '$heads people, with GST') : 'With GST',
-            style: Type.small.soft(context),
-          ),
+          child: Text(switch (heads) {
+            0 => 'a person, with GST',
+            1 => 'With GST',
+            _ => wide ? 'for $heads' : '$heads people, with GST',
+          }, style: Type.small.soft(context)),
         ),
         Icon(Icons.expand_less_rounded, size: 19, color: c.inkSoft),
       ],
@@ -175,7 +178,8 @@ class _Fare extends StatelessWidget {
       depth: .02,
       focusRadius: Corners.controlAll,
       label:
-          '${Format.inr(totalInr!)} for ${Format.plural(heads, 'person', 'people')} with GST. '
+          '${Format.inr(totalInr!)} '
+          '${heads == 0 ? 'a person' : 'for ${Format.plural(heads, 'person', 'people')}'} with GST. '
           'Opens the bill.',
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: wide ? 46 : 54),

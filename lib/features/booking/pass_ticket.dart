@@ -76,10 +76,14 @@ class PassTicket extends ConsumerStatefulWidget {
   /// The stub at normal text size.
   static const stub = 122.0;
 
-  /// A ticket is a fixed object, so letters on it grow only a little. The page
-  /// under it repeats what matters at full size.
+  /// Letters grow as anywhere else, and the ticket in height with them, up to
+  /// where the code no longer fits across.
   static TextScaler scalerOf(BuildContext context) =>
-      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.18);
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6);
+
+  /// Whether letters are so large that what stands side by side on a ticket has
+  /// to go below each other.
+  static bool isLarge(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;
 
   @override
   ConsumerState<PassTicket> createState() => _PassTicketState();

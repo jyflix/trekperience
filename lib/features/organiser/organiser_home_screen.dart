@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/announcement_banner.dart';
+import '../../common/help_button.dart';
 import '../../common/open_route.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
@@ -65,6 +66,7 @@ class OrganiserHomeScreen extends ConsumerWidget {
         title: me?.company ?? hello,
         detail: _today(out, ahead, now),
         actions: [
+          const HelpButton(),
           RoundAction(
             icon: Icons.notifications_none_rounded,
             label: 'Notifications',
@@ -125,7 +127,7 @@ class _Inset extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(padding: Space.page, child: child);
+  Widget build(BuildContext context) => Padding(padding: Space.pageOf(context), child: child);
 }
 
 /// What to do, then what is somebody else's turn.
@@ -150,13 +152,14 @@ class _Needs extends ConsumerWidget {
           mine.isEmpty ? 'Nothing needs you right now' : 'Needs you today',
           padding: const EdgeInsets.only(top: 8, bottom: 12),
         ),
-        if (mine.isEmpty)
+        if (mine.isNotEmpty)
+          RowGroup(children: [for (final need in mine) _NeedRow(need)])
+        // While nothing can be sold, nobody was asked to fill a batch.
+        else if (!waiting.any((need) => need.kind == NeedKind.stopped))
           Text(
             'Every batch that leaves soon has a leader and people on it.',
             style: Type.body.soft(context),
-          )
-        else
-          RowGroup(children: [for (final need in mine) _NeedRow(need)]),
+          ),
         if (waiting.isNotEmpty) ...[
           const SizedBox(height: 18),
           for (final need in waiting) _NeedRow(need),
@@ -180,6 +183,7 @@ class _NeedRow extends StatelessWidget {
       NeedKind.leader => (Icons.person_search_outlined, Tone.warn),
       NeedKind.empty => (Icons.event_seat_outlined, Tone.warn),
       NeedKind.refused => (Icons.edit_note_rounded, Tone.warn),
+      NeedKind.stopped => (Icons.pause_circle_outline_rounded, Tone.warn),
       NeedKind.inReview => (Icons.hourglass_empty_rounded, Tone.plain),
       NeedKind.payout => (Icons.account_balance_outlined, Tone.plain),
     };

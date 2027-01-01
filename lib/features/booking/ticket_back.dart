@@ -18,6 +18,7 @@ import '../../data/store/bookings.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'pass_qr.dart';
+import 'pass_ticket.dart';
 import 'ticket_front.dart';
 import 'ticket_layout.dart';
 import 'ticket_paper.dart';
@@ -90,7 +91,10 @@ class _Head extends StatelessWidget {
     final booking = trip.booking;
     final (title, detail) = switch (booking.status) {
       BookingStatus.completed => ('This trek is behind you', 'The code is kept as a keepsake.'),
-      BookingStatus.checkedIn => ('You are checked in', 'Nobody needs to scan this again.'),
+      BookingStatus.checkedIn => (
+        booking.bookerGoes ? 'You are checked in' : 'Everybody is checked in',
+        'Nobody needs to scan this again.',
+      ),
       _ => (
         'Show this to ${leader?.firstName ?? 'your leader'}',
         'At ${trip.batch.meetingPoint}, ${trip.batch.reportTime}',
@@ -120,13 +124,13 @@ class _Cancelled extends StatelessWidget {
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          Format.inr(booking.refundInr ?? 0),
+          Format.inr(booking.returnedInr),
           style: Type.figure(54, weight: 700).copyWith(color: context.palette.ink, height: 1.1),
         ),
       ),
       const SizedBox(height: 2),
       Text(
-        'came back to you, of ${Format.inr(booking.fare.total)}',
+        'came back to you, of ${Format.inr(booking.paidInr)}',
         textAlign: TextAlign.center,
         style: Type.body.soft(context),
       ),
@@ -199,40 +203,42 @@ class _PersonLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final title = SnugText(name, lines: null, style: Type.label.ink(context));
+    final state = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedSwitcher(
+          duration: Motion.base,
+          switchInCurve: Curves.easeOutBack,
+          transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
+          child: Icon(
+            isIn ? Icons.check_circle_rounded : Icons.circle_outlined,
+            key: ValueKey(isIn),
+            size: 18,
+            color: isIn ? c.good : c.inkFaint,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          detail ?? (isIn ? 'Checked in' : 'Not in yet'),
+          style: Type.smallStrong.copyWith(color: isIn ? c.good : c.inkSoft),
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: MergeSemantics(
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Type.label.ink(context),
+        child: PassTicket.isLarge(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [title, if (!off) state],
+              )
+            : Row(
+                children: [
+                  Expanded(child: title),
+                  if (!off) ...[const SizedBox(width: 10), state],
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            if (!off) ...[
-              AnimatedSwitcher(
-                duration: Motion.base,
-                switchInCurve: Curves.easeOutBack,
-                transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
-                child: Icon(
-                  isIn ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  key: ValueKey(isIn),
-                  size: 18,
-                  color: isIn ? c.good : c.inkFaint,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                detail ?? (isIn ? 'Checked in' : 'Not in yet'),
-                style: Type.smallStrong.copyWith(color: isIn ? c.good : c.inkSoft),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -319,11 +325,15 @@ class _Number extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SnugText(name, lines: 1, style: Type.smallStrong.ink(context)),
+            SnugText(
+              name,
+              lines: PassTicket.isLarge(context) ? 2 : 1,
+              style: Type.smallStrong.ink(context),
+            ),
             if (detail case final detail?)
               Text(
                 demo ? '$detail, demo number' : detail,
-                maxLines: 2,
+                maxLines: PassTicket.isLarge(context) ? 3 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: Type.small.soft(context),
               ),

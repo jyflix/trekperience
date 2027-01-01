@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/heights.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -28,7 +29,7 @@ class TrekIntro extends ConsumerWidget {
     final km = trek.distanceKm;
     final onFoot = trek.itinerary.where((day) => day.km > 0).length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 6, Space.gutter, 0),
+      padding: Space.pageOf(context).copyWith(top: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -89,7 +90,7 @@ class TrekIntro extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 20),
-          Text(trek.tagline, style: Type.body.ink(context)),
+          HeightText(trek.tagline, style: Type.body.ink(context)),
           if (trek.beginnerFriendly && _isOpen) ...[
             const SizedBox(height: 8),
             const _Small(icon: Icons.hiking_rounded, text: 'Fine for a first trek, with a guide'),

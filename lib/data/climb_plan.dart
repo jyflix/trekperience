@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 
-import '../../data/catalog/training_data.dart';
-import '../../domain/domain.dart';
+import '../domain/domain.dart';
+import 'catalog/training_data.dart';
 
 /// One week of training.
 @immutable
@@ -62,14 +62,28 @@ class ClimbPlan {
 
   bool get isComplete => climbed == steps;
 
+  /// All that fits before departure is done, whether or not that is the whole
+  /// plan. Nobody can do more than that.
+  bool get isReady => isFinished(now);
+
+  /// Sessions still to do on [route].
+  int get left => route.fold(0, (sum, week) => sum + week.sessions.length - doneIn(week));
+
   /// Where on the hill they stand, in steps: in the week to do now, past
   /// whatever there is no time for.
   int get standing => isFinished(now) ? steps : now.stepsBelow + doneIn(now);
 
-  /// Weeks until departure, a begun one counted in full. Null without a date
-  /// that lies ahead.
+  /// Whole weeks until departure, counted as the booking counts them. Null
+  /// without a date that lies ahead.
   int? get weeksLeft => switch (daysToGo) {
-    final days? when days > 0 => (days / 7).ceil(),
+    final days? when days > 0 => wholeWeeks(days),
+    _ => null,
+  };
+
+  /// How many weeks of the plan that makes room for. A begun week is one to
+  /// train in when most of it is left.
+  int? get _room => switch (daysToGo) {
+    final days? when days > 0 => math.max(1, (days / 7).round()),
     _ => null,
   };
 
@@ -81,7 +95,7 @@ class ClimbPlan {
       for (final week in weeks)
         if (week != last && !isFinished(week)) week,
     ];
-    final room = weeksLeft;
+    final room = _room;
     return [...room == null ? open : open.take(room - 1), last];
   }();
 
@@ -97,19 +111,20 @@ class ClimbPlan {
   ];
 
   /// Days until the plan has to begin for all of [route] to fit: zero when that
-  /// is now, null without a date.
+  /// is now or not everything fits, null without a date.
   int? get spareDays => switch (daysToGo) {
+    final days? when days > 0 && missed.isNotEmpty => 0,
     final days? when days > 0 => math.max(0, days - 7 * route.length),
     _ => null,
   };
 
   /// When [week] falls, in days from today, so that the last one ends the day
-  /// before departure. Null without a date, or for a week that does not fit.
+  /// before departure. When time is short the first one begins today. Null without a date, or for a week that does not fit.
   ({int from, int to})? daysOf(ClimbWeek week) {
     final at = route.indexOf(week);
     final days = daysToGo;
     if (at < 0 || days == null || days <= 0) return null;
     final from = days - 7 * (route.length - at);
-    return (from: math.max(0, from), to: from + 6);
+    return (from: at == 0 && missed.isNotEmpty ? 0 : math.max(0, from), to: from + 6);
   }
 }

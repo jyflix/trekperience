@@ -20,9 +20,12 @@ typedef Contour = ({double height, List<Offset> line, bool closed});
 /// rises where the trail is low, as the sides of a valley do, and falls where
 /// it is high, as the sides of a mountain do.
 class RouteLand {
-  RouteLand(this.sketch, this.trek)
-    : cols = (sketch.bounds.width / cell).ceil() + 1,
-      rows = (sketch.bounds.height / cell).ceil() + 1 {
+  RouteLand(RouteSketch sketch, Trek trek, {Rect? bounds})
+    : this._(sketch, trek, bounds ?? sketch.bounds, _cellFor(bounds ?? sketch.bounds));
+
+  RouteLand._(this.sketch, this.trek, this.bounds, this.cell)
+    : cols = (bounds.width / cell).ceil() + 1,
+      rows = (bounds.height / cell).ceil() + 1 {
     _raise();
     _fillLakes();
     _runStreams();
@@ -31,8 +34,15 @@ class RouteLand {
   final RouteSketch sketch;
   final Trek trek;
 
+  /// How far the land goes. From afar it has to fill the whole view.
+  final Rect bounds;
+
   /// Distance between two points of the grid.
-  static const cell = 10.0;
+  final double cell;
+
+  /// Ten, unless that made more points than one set of triangles can name.
+  static double _cellFor(Rect bounds) =>
+      math.max(10, math.sqrt(bounds.width * bounds.height / 50000));
 
   final int cols;
   final int rows;
@@ -47,7 +57,7 @@ class RouteLand {
   final lakes = <Lake>[];
   final streams = <Path>[];
 
-  Offset get _origin => sketch.bounds.topLeft;
+  Offset get _origin => bounds.topLeft;
 
   Offset point(int col, int row) => _origin + Offset(col * cell, row * cell);
 
@@ -101,40 +111,68 @@ class RouteLand {
     final grain = _Grain(trek.scene.seed);
     final heights = this.heights = Float64List(cols * rows);
     final off = _off = Float64List(cols * rows);
+    void raise(int col, int row) {
+      final x = _origin.dx + col * cell, y = _origin.dy + row * cell;
+      var sum = 0.0, weight = 0.0, nearest = double.infinity;
+      var seaside = 0.0;
+      for (var n = 0; n < knownH.length; n++) {
+        final dx = x - knownX[n], dy = y - knownY[n];
+        final d2 = dx * dx + dy * dy;
+        final w = 1 / ((d2 + 30) * (d2 + 30));
+        sum += knownH[n] * w;
+        weight += w;
+        if (d2 < nearest) {
+          nearest = d2;
+          seaside = dx;
+        }
+      }
+      final near = weight == 0 ? floor : sum / weight;
+      final away = math.sqrt(nearest);
+      final u = clamp01((near - floor) / span);
+      // The sides of a valley, or of a mountain.
+      final slope = away / (away + 130);
+      final flank = lerp(.62, -.86, smoothstep(.12, .78, u)) * span * slope;
+      final rough =
+          (grain.at(x / 150, y / 150) - .5) * span * 1.15 * slope +
+          (grain.at(x / 46 + 9, y / 46) - .5) * span * .3 * slope;
+      var h = near + flank + rough;
+      if (sea != 0) {
+        // Towards the sea there is nothing but the slope down to it.
+        final towards = clamp01(seaside * sea / 60);
+        final shore = near * (1 - away / 56) - away * .35;
+        h = lerp(h, math.min(h, shore), towards * clamp01(1.4 - near / 260));
+      }
+      heights[row * cols + col] = h;
+      off[row * cols + col] = away;
+    }
+
+    // Every other point of every other row, and then those between them. Far
+    // from the trail the land is soft enough to take the middle of its
+    // neighbours, which is most of it.
+    bool isKnown(int col, int row) =>
+        (col.isEven || col == cols - 1) && (row.isEven || row == rows - 1);
     for (var row = 0; row < rows; row++) {
       for (var col = 0; col < cols; col++) {
-        final x = _origin.dx + col * cell, y = _origin.dy + row * cell;
-        var sum = 0.0, weight = 0.0, nearest = double.infinity;
-        var seaside = 0.0;
-        for (var n = 0; n < knownH.length; n++) {
-          final dx = x - knownX[n], dy = y - knownY[n];
-          final d2 = dx * dx + dy * dy;
-          final w = 1 / ((d2 + 30) * (d2 + 30));
-          sum += knownH[n] * w;
-          weight += w;
-          if (d2 < nearest) {
-            nearest = d2;
-            seaside = dx;
-          }
+        if (isKnown(col, row)) raise(col, row);
+      }
+    }
+    for (var row = 0; row < rows; row++) {
+      for (var col = 0; col < cols; col++) {
+        if (isKnown(col, row)) continue;
+        final r = row & ~1, c = col & ~1;
+        final int right = math.min(c + 2, cols - 1), below = math.min(r + 2, rows - 1);
+        final a = r * cols + c, b = r * cols + right, down = (below - r) * cols;
+        if (off[a] < 130) {
+          raise(col, row);
+          continue;
         }
-        final near = weight == 0 ? floor : sum / weight;
-        final away = math.sqrt(nearest);
-        final u = clamp01((near - floor) / span);
-        // The sides of a valley, or of a mountain.
-        final slope = away / (away + 130);
-        final flank = lerp(.62, -.86, smoothstep(.12, .78, u)) * span * slope;
-        final rough =
-            (grain.at(x / 150, y / 150) - .5) * span * 1.15 * slope +
-            (grain.at(x / 46 + 9, y / 46) - .5) * span * .3 * slope;
-        var h = near + flank + rough;
-        if (sea != 0) {
-          // Towards the sea there is nothing but the slope down to it.
-          final towards = clamp01(seaside * sea / 60);
-          final shore = near * (1 - away / 56) - away * .35;
-          h = lerp(h, math.min(h, shore), towards * clamp01(1.4 - near / 260));
-        }
-        heights[row * cols + col] = h;
-        off[row * cols + col] = away;
+        double middle(Float64List grid) => col == c
+            ? (grid[a] + grid[a + down]) / 2
+            : row == r
+            ? (grid[a] + grid[b]) / 2
+            : (grid[a] + grid[b] + grid[a + down] + grid[b + down]) / 4;
+        heights[row * cols + col] = middle(heights);
+        off[row * cols + col] = middle(off);
       }
     }
     low = heights.reduce(math.min);
@@ -210,7 +248,7 @@ class RouteLand {
       heading = heading == Offset.zero ? pull : heading * .55 + pull * .45;
       if (heading.distance < .1) break;
       at += heading / heading.distance * 9;
-      if (!sketch.bounds.deflate(4).contains(at)) break;
+      if (!bounds.deflate(4).contains(at)) break;
       final h = heightAt(at);
       // Water does not run uphill.
       if (!up && line.length * 9 > escape && h > heightAt(line.last) + 3) break;

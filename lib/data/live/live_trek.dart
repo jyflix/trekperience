@@ -412,7 +412,9 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
   }
 
   /// Ends the walk and writes it into the journal. [complete] says whether they
-  /// did what they set out to do; turning back is logged as that.
+  /// did what they set out to do; turning back is logged as that. Whether it
+  /// was all of the trek follows from where they began and how far they came:
+  /// see [Expedition].
   ///
   /// A simulated walk is kept for its replay but marked as such: no stamp and
   /// no XP.
@@ -438,7 +440,9 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
       distanceKm: whole ? trek.distanceKm : (state.km * 100).round() / 100,
       ascentM: whole ? trek.ascentM : state.ascentM,
       maxAltitudeM: whole ? trek.high.altitudeM : state.maxAltitudeM,
-      trace: state.trace,
+      // Somebody who jumped to the end gets the line of all of it, like their
+      // figures.
+      trace: whole ? _toTheEnd(trek) : state.trace,
       notes: [
         for (final mark in state.marks)
           '${mark.label}: ${mark.km.toStringAsFixed(1)} km, ${mark.altitudeM} m',
@@ -446,6 +450,8 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
       viaLive: true,
       simulated: state.simulated,
       finished: complete,
+      startKm: state.startKm,
+      endedAt: state.simulated ? null : now,
     );
     peek(journalProvider.notifier).record(log);
     _forget();
@@ -498,6 +504,26 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
     if (moment.isOver) _stop();
   }
 
+  /// The trace of a simulated walk, with the part of the route that was never
+  /// played.
+  List<TrackPoint> _toTheEnd(Trek trek) {
+    const step = .1;
+    final trace = [...state.trace];
+    final from = trace.lastOrNull?.km ?? 0;
+    final steps = ((trek.routeKm - from) / step).ceil();
+    for (var i = 1; i <= steps; i++) {
+      final km = math.min(from + i * step, trek.routeKm);
+      trace.add(
+        TrackPoint(
+          km: (km * 1000).round() / 1000,
+          altitudeM: trek.altitudeAt(km).round(),
+          t: trek.walkingTime(0, km).inSeconds,
+        ),
+      );
+    }
+    return trace;
+  }
+
   double _simClimb = 0;
 
   // Real.
@@ -508,25 +534,32 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
     _fixes = peek(positionSourceProvider)
         .watch(
           title: 'On the trail: ${trek.name}',
-          text: 'Recording your walk. Pause it in the app to save battery.',
+          // The recording lives only as long as the app does.
+          text: 'Recording your walk. Do not clear the app, or it stops.',
         )
         .listen((fix) => _take(fix, trek), onError: (_) => _lostGps());
     _beat = Timer.periodic(const Duration(seconds: 1), (_) => _second());
   }
 
   void _take(Fix fix, Trek trek) {
-    if (fix.accuracyM <= TrackFilter.worstAccuracy) _lastGoodFix = now;
+    // Too vague to use, so it is no better than silence.
+    if (fix.accuracyM > TrackFilter.worstAccuracy) return;
+    _lastGoodFix = now;
     final moved = _filter.add(fix);
-    if (!moved && _filter.altitudeM == null) return;
+    if (!moved && _filter.altitudeM == null) {
+      // Standing still. It says where that is all the same.
+      state = state.copyWith(fix: _filter.last, clearTrouble: true);
+      return;
+    }
     final along = math.min(state.startKm + _filter.km, trek.routeKm);
     // Without a height from the sky, the route knows roughly how high it is.
     final height = (_filter.altitudeM ?? trek.altitudeAt(along)).round();
+    // The filter goes on from there once the sky does give a height.
+    if (_filter.altitudeM == null) _filter.ascentM += math.max(0, height - state.altitudeM);
     state = state.copyWith(
       km: _filter.km,
       altitudeM: height,
-      ascentM: _filter.altitudeM == null
-          ? state.ascentM + math.max(0, height - state.altitudeM)
-          : _filter.ascentM.round(),
+      ascentM: _filter.ascentM.round(),
       maxAltitudeM: math.max(state.maxAltitudeM, height),
       speedKmh: _filter.speedKmh,
       fix: _filter.last,

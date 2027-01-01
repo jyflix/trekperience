@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/person.dart';
 import '../../common/units.dart';
 import '../../core/theme/type.dart';
@@ -40,7 +41,7 @@ class TodayOnTrail extends ConsumerWidget {
           _DayFigures(day: day, last: day.day >= trip.batch.days),
           if (day.note.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text(day.note, style: Type.body.ink(context)),
+            HeightText(day.note, style: Type.body.ink(context)),
           ],
           const SizedBox(height: 22),
         ],

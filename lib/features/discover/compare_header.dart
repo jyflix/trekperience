@@ -76,7 +76,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
     builder: (context, box) {
       final t = clamp01(shrink / (maxExtent - minExtent));
       final width = box.maxWidth, height = math.max(minExtent, maxExtent - shrink);
-      const margin = Space.gutter;
+      final margin = Space.sideOf(context);
       final first = margin + (onBack == null ? 0.0 : _button + 8);
       final centre = Offset(
         lerp(width / 2, (first + width - margin) / 2, t),

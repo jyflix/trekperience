@@ -18,9 +18,15 @@ import 'walk_line.dart';
 /// Everything is laid out once in a fixed box; painting only scales it. Keep an
 /// art for as long as it is on screen and [dispose] it after.
 class CertificateArt {
-  CertificateArt({required this.log, required this.trek, required this.name, required bool feet})
-    : stamp = StampArt(trek, log.startedAt, feet: feet),
-      _hill = _hillOf(log, trek) {
+  /// [struckOn] is the day on the stamp, the same as in the passport.
+  CertificateArt({
+    required this.log,
+    required this.trek,
+    required this.name,
+    required DateTime struckOn,
+    required bool feet,
+  }) : stamp = StampArt(trek, struckOn, feet: feet),
+       _hill = _hillOf(log, trek) {
     _words = [
       _write(name, Type.display.vary(weight: 740), 30, 284, 247),
       _write('finished', Type.body, 14, 200, 273, color: BookPaint.inkSoft),

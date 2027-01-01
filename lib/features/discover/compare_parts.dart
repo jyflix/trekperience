@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../common/trek_stone.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
@@ -46,7 +48,8 @@ class Comparison extends ConsumerWidget {
       children: Ascend.all([
         _AnswerBlock(answer, judged: me != null),
         for (final trek in [a, b])
-          if (shutNote(trek) != null) _ShutNotice(trek, key: ValueKey('shut ${trek.id}')),
+          if (shutNote(trek) != null || avalancheAlert(trek, month))
+            _AccessNotice(trek, month: month, key: ValueKey('shut ${trek.id}')),
         const SectionTitle('The climb, on one scale'),
         TwinProfile(a: a, b: b, feet: feet),
         const SectionTitle('What sets them apart'),
@@ -106,16 +109,17 @@ class _AnswerBlock extends StatelessWidget {
 }
 
 /// Why a trek cannot simply be walked now, in the words of whoever checked.
-class _ShutNotice extends StatefulWidget {
-  const _ShutNotice(this.trek, {super.key});
+class _AccessNotice extends StatefulWidget {
+  const _AccessNotice(this.trek, {required this.month, super.key});
 
   final Trek trek;
+  final int month;
 
   @override
-  State<_ShutNotice> createState() => _ShutNoticeState();
+  State<_AccessNotice> createState() => _AccessNoticeState();
 }
 
-class _ShutNoticeState extends State<_ShutNotice> {
+class _AccessNoticeState extends State<_AccessNotice> {
   bool _all = false;
 
   @override
@@ -123,11 +127,13 @@ class _ShutNoticeState extends State<_ShutNotice> {
     final c = context.palette;
     final trek = widget.trek;
     final on = DateTime.tryParse(trek.checkedOn);
-    final (lead, rest) = leadOf(trek.accessNote);
+    final (:lead, :rest) = splitNote(trek.accessNote);
+    final look = accessLook(trek, month: widget.month);
+    final (wash, ink) = look.tone.of(c);
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Panel(
-        color: c.warnWash,
+        color: wash,
         padding: EdgeInsets.fromLTRB(18, 15, 18, rest.isEmpty ? 15 : 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,12 +141,12 @@ class _ShutNoticeState extends State<_ShutNotice> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber_rounded, size: 21, color: c.warn),
+                Icon(look.icon, size: 21, color: ink),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
-                    '${trek.name}: ${trek.access.label.toLowerCase()}',
-                    style: Type.heading.tint(c.warn),
+                    '${trek.name}: ${look.words.toLowerCase()}',
+                    style: Type.heading.tint(ink),
                   ),
                 ),
               ],
@@ -150,7 +156,7 @@ class _ShutNoticeState extends State<_ShutNotice> {
               duration: Motion.settle,
               child: SizedBox(
                 width: double.infinity,
-                child: Text(_all ? trek.accessNote : lead, style: Type.body.ink(context)),
+                child: HeightText(_all ? trek.accessNote : lead, style: Type.body.ink(context)),
               ),
             ),
             if (on != null) ...[

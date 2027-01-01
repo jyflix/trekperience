@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../common/open_route.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/motion.dart';
@@ -11,9 +12,12 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
+import '../../data/store/incidents.dart';
 import '../../data/store/notices.dart';
+import '../../data/store/posts.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import 'notice_look.dart';
 import 'notice_row.dart';
 
 /// Everything that happened while somebody was not looking, by day. What is new
@@ -63,10 +67,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       for (final notice in notices)
         if (kind == null || notice.kind == kind) notice,
     ];
+    final incidents = {
+      for (final incident in ref.watch(visibleIncidentsProvider))
+        Routes.incident(incident.id): incident,
+    };
+    final posts = {for (final post in ref.watch(postsProvider)) Routes.post(post.id): post};
+    final urgent = _stillOpen(shown, incidents);
+    final sections = [
+      if (urgent.isNotEmpty) ('Still open', urgent),
+      ..._byDay([
+        for (final notice in shown)
+          if (!urgent.contains(notice)) notice,
+      ], now),
+    ];
+    var order = 0;
     final rows = [
       if (notices.isEmpty)
-        const Padding(
-          padding: Space.page,
+        Padding(
+          padding: Space.pageOf(context),
           child: EmptyState(
             title: 'Nothing yet',
             message:
@@ -78,31 +96,60 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         _NewCount(count: ref.watch(unreadCountProvider), onReadAll: _readAll),
         if (filters)
           _Kinds(kinds: kinds, picked: kind, onPick: (kind) => setState(() => _kind = kind)),
-        for (final (i, notice) in shown.indexed) ...[
-          if (i == 0 || !shown[i - 1].at.isSameDay(notice.at))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.gutter, 26, Space.gutter, 4),
-              child: Semantics(
-                header: true,
-                child: Text(_dayOf(notice.at, now), style: Type.heading.ink(context)),
+        for (final (heading, notices) in sections) ...[
+          Padding(
+            padding: Space.pageOf(context).copyWith(top: 26, bottom: 4),
+            child: Semantics(header: true, child: Text(heading, style: Type.heading.ink(context))),
+          ),
+          for (final notice in notices)
+            Ascend(
+              key: ValueKey((kind, notice.id)),
+              order: order++,
+              child: NoticeRow(
+                notice: notice,
+                look: NoticeLook.of(
+                  notice,
+                  incident: incidents[notice.route],
+                  post: posts[notice.route],
+                ),
+                isNew: !notice.isReadBy(me),
+                when: switch (Format.time(notice.at)) {
+                  _ when notice.at.isSameDay(now) => Format.ago(notice.at, now),
+                  // Away from its day, so it brings the day along.
+                  final time when notices == urgent => '${_dayOf(notice.at, now)} at $time',
+                  final time => time,
+                },
+                wait: _all ? Duration(milliseconds: 90 * order.clamp(1, 10)) : Duration.zero,
+                onOpen: () => _open(notice),
+                onRead: () => _read(notice),
               ),
             ),
-          Ascend(
-            key: ValueKey((kind, notice.id)),
-            order: i,
-            child: NoticeRow(
-              notice: notice,
-              isNew: !notice.isReadBy(me),
-              when: notice.at.isSameDay(now) ? Format.ago(notice.at, now) : Format.time(notice.at),
-              wait: _all ? Duration(milliseconds: 90 * i.clamp(0, 9)) : Duration.zero,
-              onOpen: () => _open(notice),
-              onRead: () => _read(notice),
-            ),
-          ),
         ],
       ],
     ];
     return TrailPage(title: 'Notifications', padding: EdgeInsets.zero, children: rows);
+  }
+
+  /// The latest word on every incident that nobody has closed yet, read or not:
+  /// reading about somebody in trouble does not get them out of it.
+  static List<Notice> _stillOpen(List<Notice> notices, Map<String, Incident> incidents) {
+    final seen = <String>{};
+    return [
+      for (final notice in notices)
+        if (incidents[notice.route] case Incident(:final id, isOpen: true) when seen.add(id))
+          notice,
+    ];
+  }
+
+  static List<(String, List<Notice>)> _byDay(List<Notice> notices, DateTime now) {
+    final days = <(String, List<Notice>)>[];
+    for (final (i, notice) in notices.indexed) {
+      if (i == 0 || !notices[i - 1].at.isSameDay(notice.at)) {
+        days.add((_dayOf(notice.at, now), []));
+      }
+      days.last.$2.add(notice);
+    }
+    return days;
   }
 
   static String _dayOf(DateTime at, DateTime now) => switch (at.daysUntil(now)) {
@@ -120,7 +167,7 @@ class _NewCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: Space.page,
+    padding: Space.pageOf(context),
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Wrap(
@@ -156,7 +203,7 @@ class _Kinds extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 16, Space.gutter, 0),
+    padding: Space.pageOf(context).copyWith(top: 16),
     child: Row(
       children: [
         for (final kind in [null, ...kinds]) ...[

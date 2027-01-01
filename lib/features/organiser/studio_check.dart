@@ -106,6 +106,8 @@ List<StudioGap> _safety(StudioDraft draft) {
     if (draft.access == Access.restricted && draft.accessNote.trim().isEmpty)
       gap('Say what is restricted, and by whom.'),
     if (draft.safetyNote.trim().isEmpty) gap('Say what goes wrong here, and what to do about it.'),
+    if (draft.sources.trim().isEmpty) gap('Say where these facts come from.'),
+    if (draft.checkedOn == null) gap('Say on which day you checked them.'),
   ];
 }
 

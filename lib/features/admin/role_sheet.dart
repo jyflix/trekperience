@@ -12,6 +12,7 @@ import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/ui/snug_text.dart';
 import '../../domain/domain.dart';
+import 'person_concerns.dart';
 import 'role_words.dart';
 
 /// Lets an admin choose another cap for [user] and says what it would change.
@@ -171,16 +172,16 @@ class _Change extends StatelessWidget {
         for (final concern in concerns)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _Line(concern, icon: Icons.warning_amber_rounded, color: c.warn, strong: true),
+            child: SignedLine.warning(concern, c),
           ),
         if (change.gains.isNotEmpty) ...[
           _Head('As ${to.withArticle} they can'),
-          for (final gain in change.gains) _Line(gain, icon: Icons.add_rounded, color: c.good),
+          for (final gain in change.gains) SignedLine(gain, icon: Icons.add_rounded, color: c.good),
         ],
         if (change.losses.isNotEmpty) ...[
           const _Head('And no longer'),
           for (final loss in change.losses)
-            _Line(loss, icon: Icons.remove_rounded, color: c.danger),
+            SignedLine(loss, icon: Icons.remove_rounded, color: c.danger),
         ],
       ],
     );
@@ -196,32 +197,5 @@ class _Head extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 6),
     child: Text(text, style: Type.heading.ink(context)),
-  );
-}
-
-class _Line extends StatelessWidget {
-  const _Line(this.text, {required this.icon, required this.color, this.strong = false});
-
-  final String text;
-  final IconData icon;
-  final Color color;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Text(text, style: (strong ? Type.smallStrong : Type.small).ink(context)),
-          ),
-        ),
-      ],
-    ),
   );
 }

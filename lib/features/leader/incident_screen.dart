@@ -84,9 +84,8 @@ class _IncidentPage extends ConsumerWidget {
               slivers: [
                 _header(context, ref, trek, scene, hour, about),
                 SliverPadding(
-                  padding: Space.page.copyWith(
-                    bottom: 32 + (hasDock ? 0 : MediaQuery.paddingOf(context).bottom),
-                  ),
+                  padding: Space.pageOf(context)
+                      .copyWith(bottom: 32 + (hasDock ? 0 : MediaQuery.paddingOf(context).bottom)),
                   sliver: SliverList.list(
                     children: Ascend.all([
                       if (incident.isDrill)
@@ -95,6 +94,11 @@ class _IncidentPage extends ConsumerWidget {
                           '112.',
                         ),
                       _Call(incident),
+                      // Whoever called must not sit and wait because of an answer here.
+                      if (onlyCaller && incident.isOpen && !incident.isWaiting) ...[
+                        const SizedBox(height: 14),
+                        Text(demoAnswer(incident), style: Type.bodyStrong.ink(context)),
+                      ],
                       const SizedBox(height: 22),
                       _Road(
                         incident,
@@ -260,9 +264,11 @@ class _Road extends StatelessWidget {
         RoadStop(
           status.stone,
           icon: status.icon,
-          done: incident.status.index >= status.index,
+          done: incident.stepTo(status) != null,
+          skipped: incident.status.index > status.index && incident.stepTo(status) == null,
           detail: switch (incident.stepTo(status)) {
             final step? => Format.time(step.at),
+            null when incident.status.index > status.index => 'Skipped',
             null => null,
           },
           onTap: onMove == null || status.index <= incident.status.index

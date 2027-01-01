@@ -5,6 +5,10 @@
 /// calendar instead.
 library;
 
+/// Weeks in [days], a begun one left out. Wherever somebody reads how many
+/// weeks they have, it is this.
+int wholeWeeks(int days) => days <= 0 ? 0 : days ~/ 7;
+
 extension CalendarDays on DateTime {
   DateTime get dateOnly => DateTime(year, month, day);
 

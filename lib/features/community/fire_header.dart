@@ -168,7 +168,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
     builder: (context, box) {
       final t = clamp01(shrink / (maxExtent - minExtent));
       final pulled = box.maxHeight > maxExtent ? box.maxHeight / maxExtent : 1.0;
-      final left = Space.gutter + (onBack == null ? 0 : 58);
+      final side = Space.sideOf(context);
+      final left = side + (onBack == null ? 0 : 58);
       final place = _place(box.biggest, t, left);
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: TrailTheme.overScene,
@@ -227,15 +228,15 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                     child: RidgeEdge(color: ridge, open: 1 - t, seed: _camp.seed),
                   ),
                   Positioned(
-                    left: lerp(Space.gutter, left + 31, t),
-                    right: Space.gutter + (h.action == null ? 0 : 54 * t),
+                    left: lerp(side, left + 31, t),
+                    right: side + (h.action == null ? 0 : 54 * t),
                     top: lerp(top + (onBack == null ? 11 : 64), top + 20, t),
                     child: _Words(detail: h.detail, t: t),
                   ),
                   Positioned(
                     top: top + 8,
-                    left: Space.gutter,
-                    right: Space.gutter,
+                    left: side,
+                    right: side,
                     child: Row(
                       children: [
                         if (onBack case final back?)

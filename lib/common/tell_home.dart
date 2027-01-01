@@ -13,6 +13,7 @@ import '../data/store/users.dart';
 import '../data/weather/sun_times.dart';
 import '../domain/domain.dart';
 import 'outside.dart';
+import 'samples.dart';
 
 /// Leaves the plan with someone who stays behind. It is how most searches
 /// start in time, and it works where a phone does not.
@@ -188,7 +189,7 @@ String planForHome(
         'so say that I am in ${trek.state}.',
     if ([leader, organiser].any((user) => user != null && isSampleNumber(user.phone))) ...[
       '',
-      'This is a sample trip from the Trekperience demo, not a real departure.',
+      sampleTripNote,
     ],
   ].join('\n');
 }

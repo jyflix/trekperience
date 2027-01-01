@@ -113,7 +113,7 @@ class _LongWeekendsScreenState extends ConsumerState<LongWeekendsScreen> {
           const TrailBar(title: 'Long weekends'),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 30),
+              padding: Space.pageOf(context).copyWith(top: 4, bottom: 30),
               child: _Ask(free: free, leave: _leave, onLeave: _giveLeave),
             ),
           ),
@@ -127,10 +127,10 @@ class _LongWeekendsScreenState extends ConsumerState<LongWeekendsScreen> {
             itemBuilder: (context, i, size) => _item(_shown[i], size),
           ),
           if (free.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: Space.gutter),
-                child: EmptyState(
+                padding: Space.pageOf(context),
+                child: const EmptyState(
                   title: 'None without leave',
                   message: 'Give a day of leave and see which days join up.',
                 ),
@@ -138,12 +138,8 @@ class _LongWeekendsScreenState extends ConsumerState<LongWeekendsScreen> {
             ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                Space.gutter,
-                0,
-                Space.gutter,
-                32 + MediaQuery.paddingOf(context).bottom,
-              ),
+              padding: Space.pageOf(context)
+                  .copyWith(bottom: 32 + MediaQuery.paddingOf(context).bottom),
               child: const _AboutTheDates(),
             ),
           ),
@@ -449,10 +445,7 @@ class _Gutter extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-    child: child,
-  );
+  Widget build(BuildContext context) => Padding(padding: Space.pageOf(context), child: child);
 }
 
 class _OutingLine extends ConsumerWidget {

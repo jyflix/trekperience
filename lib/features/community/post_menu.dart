@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/choice_sheet.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -18,54 +19,43 @@ import 'photos.dart';
 
 /// What can be done about a post: its author may delete it, everyone else may
 /// report it. [onGone] runs once it has been deleted.
-Future<void> showPostMenu(
-  BuildContext context,
-  WidgetRef ref,
-  Post post, {
-  VoidCallback? onGone,
-}) async {
+Future<void> showPostMenu(BuildContext context, WidgetRef ref, Post post, {VoidCallback? onGone}) {
   final guard = ref.read(guardProvider);
   final mine = guard.user?.id == post.authorId;
   final author = ref.read(userByIdProvider(post.authorId));
   final reported = post.reports.containsKey(guard.user?.id);
-  final choice = await showTrailSheet<VoidCallback>(
+  return showChoices(
     context,
-    title: mine ? 'Your post' : '${author?.firstName ?? 'This'}${author == null ? '' : "'s"} post',
-    builder: (sheet) {
-      void pick(VoidCallback next) => Navigator.of(sheet).pop(next);
-      return Column(
-        children: [
-          if (mine)
-            TrailRow(
-              icon: Icons.delete_outline_rounded,
-              title: 'Delete this post',
-              detail: 'It disappears for everyone.',
-              danger: true,
-              onTap: () => pick(() => _confirmDelete(context, ref, post, onGone)),
-            )
-          else
-            TrailRow(
-              icon: Icons.flag_outlined,
-              title: reported ? 'Change your report' : 'Report this post',
-              detail: reported
-                  ? 'You said: ${post.reports[guard.user?.id]}'
-                  : 'A moderator reads it. ${author?.firstName ?? 'The author'} is not told who reported.',
-              onTap: () => pick(() => _askWhy(context, ref, post)),
-            ),
-          if (guard.can(Permission.moderate))
-            TrailRow(
-              icon: Icons.shield_outlined,
-              title: 'Open moderation',
-              detail: post.reports.isEmpty
-                  ? 'Nobody has reported this post.'
-                  : 'Reported by ${Format.plural(post.reports.length, 'person', 'people')}.',
-              onTap: () => pick(() => context.push(Routes.moderation)),
-            ),
-        ],
-      );
-    },
+    title: mine ? 'Your post' : '${author?.firstName ?? 'This'}${author == null ? '' : '’s'} post',
+    choices: [
+      if (mine)
+        SheetChoice(
+          icon: Icons.delete_outline_rounded,
+          title: 'Delete this post',
+          detail: 'It disappears for everyone.',
+          danger: true,
+          then: () => _confirmDelete(context, ref, post, onGone),
+        )
+      else
+        SheetChoice(
+          icon: Icons.flag_outlined,
+          title: reported ? 'Change your report' : 'Report this post',
+          detail: reported
+              ? 'You said: ${post.reports[guard.user?.id]}'
+              : 'A moderator reads it. ${author?.firstName ?? 'The author'} is not told who reported.',
+          then: () => _askWhy(context, ref, post),
+        ),
+      if (guard.can(Permission.moderate))
+        SheetChoice(
+          icon: Icons.shield_outlined,
+          title: 'Open moderation',
+          detail: post.reports.isEmpty
+              ? 'Nobody has reported this post.'
+              : 'Reported by ${Format.plural(post.reports.length, 'person', 'people')}.',
+          then: () => context.push(Routes.moderation),
+        ),
+    ],
   );
-  if (context.mounted) choice?.call();
 }
 
 /// The button that opens the same menu as a long press.

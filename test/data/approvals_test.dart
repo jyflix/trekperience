@@ -54,6 +54,10 @@ void main() {
 
       phone.as(DemoAccounts.admin);
       approvals.decide(request.id, false, 'Please add your registration.');
+      expect(
+        phone.read(auditProvider).first.text,
+        'Turned down Zara Ansari: Organiser. Please add your registration.',
+      );
       expect(() => approvals.decide(request.id, true), refuses(Refusal.tooLate));
 
       phone.as(zara.id);

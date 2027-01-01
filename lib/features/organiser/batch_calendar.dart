@@ -75,7 +75,7 @@ class _MonthRailState extends State<MonthRail> {
       child: SingleChildScrollView(
         controller: _scroll,
         scrollDirection: Axis.horizontal,
-        padding: Space.page,
+        padding: Space.pageOf(context),
         child: SizedBox(
           width: MonthRail.months * _cell,
           height: _tall + 10,

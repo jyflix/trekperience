@@ -90,7 +90,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
               slivers: [
                 _top(post, trek),
                 SliverPadding(
-                  padding: Space.page,
+                  padding: Space.pageOf(context),
                   sliver: SliverList.list(
                     children: [
                       if (post.hidden) HiddenNote(post),

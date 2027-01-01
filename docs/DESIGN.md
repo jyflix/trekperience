@@ -7,7 +7,7 @@ Trekperience is a trekking app for India. It should feel like a well-kept trail:
 Indian roads are marked by painted milestones, and the colour of the cap tells you which road you are on. Here the cap tells you who you are: explorer orange, member yellow, leader green, organiser blue, admin black.
 
 - **The interface is snow and ink.** One colour, sun yellow, marks the one thing to do next. All other colour comes from the country itself: the dioramas, the map, the flags.
-- **The milestone outline (`StoneBorder`) is the signature shape.** Use it for a trek, a stamp, a person or a milestone. Never as a generic card.
+- **The milestone outline (`StoneBorder`) is the signature shape.** Use it for a trek, a stamp, a person, a milestone or the small mark on a notice. Never as a generic card.
 - **No photographs.** Every trek has a `SceneSpec`, drawn live by the scenery engine.
 
 ## Rules for every screen
@@ -44,9 +44,9 @@ Plain, concrete, warm, Indian English. Write like a good trek leader talks.
 Motion explains: where something came from, what changed, how far along you are. Each screen gets **one** memorable movement; everything else is quiet.
 
 - Timings and curves only from `Motion`. Arrive with `Motion.ascend`, leave with `Motion.descend`, travel with `Motion.cross`, land with the spring `Motion.give`.
-- Lists and sections: wrap the children of a page in `Ascend.all([...])`. Anything that draws itself (chart, ring, profile, counter) goes in `Reveal`.
+- Lists and sections: wrap the children of a page in `Ascend.all([...])`. It is for the opening of a page: whatever a list builds once somebody has scrolled is simply there. Anything that draws itself (chart, ring, profile, counter) goes in `Reveal`.
 - Haptics through `Haptics`: `tick` while choosing, `tap` on press, `land` when something settles, `strike` for SOS and stamps.
-- `Motion.reduced(context)` must turn off anything that loops or travels. Fades may stay. Check it in every `AnimationController.repeat` and every parallax.
+- `Motion.reduced(context)` is true when the app's own switch or either phone's asks for it (Android's "Remove animations", iOS's Reduce Motion). It must turn off anything that loops or travels. Fades may stay. Check it in every `AnimationController.repeat` and every parallax.
 - Run animations on `transform`, `opacity` and painters. Use `repaint:` listenables instead of `setState` per frame, and put `RepaintBoundary` around anything that animates on its own.
 - Start a repeating controller only while visible: `TickerMode` already pauses hidden tabs, so never use a `Timer` for animation.
 - Dispose every controller, notifier, subscription and timer.
@@ -55,50 +55,65 @@ Motion explains: where something came from, what changed, how far along you are.
 
 Every control is at least 46 px, has a label a screen reader can say, and works without colour. Painted widgets get `Semantics`. Gestures such as dragging the sun or flipping the pass need a button or an increase/decrease action that does the same. Status always has a word or an icon as well as a colour.
 
+- A `Slider` makes a node of its own, so a label around it is not heard: put both into `MergeSemantics`.
+- Words people must read are `ink` or `inkSoft`, also on a button that waits and in the hint of a field. `inkFaint` is for lines and marks.
+- Letters grow to twice their size and phones are 320 wide. Words wrap and never split: `SnugText` with `lines: null` wherever a name stands in less than the full width.
+- A phone set to bold text gets bold letters. `Type` gives the weight as a `FontWeight` for that reason; a `wght` variation would win over the phone's wish. Whatever measures words before it lays them out asks `style.asThePhoneHasIt(context)`.
+- Nothing that is read or pressed gets wider than `Space.widest`. Take the side margin from `Space.pageOf(context)`, which centres a column on a tablet. Only scenes, maps and rows that scroll sideways use the whole width.
+- `test/app/every_page_*_test.dart` opens every page as every role and fails for things that do not fit, words broken in two, sliders and buttons without a name, and anything too small to hit.
+
 ## Parts
 
 Import `package:material_ui/material_ui.dart`, **never** `package:flutter/material.dart`. Use these parts before writing your own, and write your own where a screen deserves one.
 
 ### Frames (`core/ui/layout.dart`, `core/ui/scene_header.dart`)
 
-- `TrailPage({title, lede, children, actions, bottom, spacing, controller})`: every pushed screen. Back button, big title that shrinks into the bar, margin of `Space.gutter`.
-- `TabPage({title, lede, children, slivers, header, actions, onRefresh})`: the root of a tab. It leaves room for the ridge bar. It shows a back button by itself when it was opened as a page. Pass a `SceneHeader` as `header` for a diorama on top, `onRefresh` for the sunrise pull.
-- `SceneHeader({scene, title, kicker, detail, actions, hour, height, foot, trekker, moonPhase, onBack, wrapScene})`: a sliver. A scene that folds into a slim bar; the page cuts into it as the nearest ridge. It also sets the status bar icons.
+- `TrailPage({title, lede, children, actions, bottom, spacing, controller})`: every pushed screen. Back button, big title that shrinks into the bar, margins from `Space.pageOf`.
+- `TabPage({title, lede, children, slivers, header, actions, onRefresh})`: the root of a tab. It leaves room for the ridge bar. It shows a back button by itself when it was opened as a page. Pass a `SceneHeader` as `header` for a diorama on top, `onRefresh` for the sunrise pull. Without a header its title comes back as a slim bar below the clock once the page has been scrolled.
+- Each of their `children` is a block of its own to a screen reader, and so is every text in it, in the order in which they stand.
+- `SceneHeader({scene, title, kicker, detail, actions, hour, height, foot, trekker, moonPhase, onBack, wrapScene})`: a sliver. A scene that folds into a slim bar; the page cuts into it as the nearest ridge. It also sets the status bar icons. Behind its words it deepens the sky in the sky's own colour, so that they can be read at noon; `test/core/scene_header_test.dart` measures that right at the letters. Any other words on a scene need the same care.
 - `sceneBars(scene, [hour])`: status bar icons for any other scene that reaches the top of the screen, as the value of an `AnnotatedRegion`.
 - `RidgeEdge({color, seed})`: that same ridge line, for any other place where a diorama meets the page. Lay it over the scene's lower edge; never let a scene end in a straight cut.
-- `BottomDock`, `SectionTitle(title, {action, onAction})` (the action goes below when both do not fit), `Panel({child, onTap, color})`, `RowGroup(children: [TrailRow(...)])`, `TrailRow({title, detail, icon, leading, trailing, onTap, danger})`, `Figure({value, unit, label})`, `EmptyState({title, message, action, onAction, scene})`.
-- `showTrailSheet(context, title:, builder:, tall:)` for choices and short forms, `showToast(context, message, {icon, action, onAction})`.
+- `BottomDock`, `SectionTitle(title, {action, onAction})` (the action goes below when both do not fit), `Panel({child, onTap, color})`, `RowGroup(children: [TrailRow(...)])`, `TrailRow({title, detail, icon, leading, trailing, onTap, selected, danger})` (`selected` for a row in a sheet of choices: it draws the tick and says it), `Figure({value, unit, label})`, `EmptyState({title, message, action, onAction, scene})`.
+- `showTrailSheet(context, title:, builder:, tall:)` for choices and short forms, `showToast(context, message, {icon, action, onAction})`, `pickDay(context, question:, from:, until:, today:, picked:)` (`core/ui/pick_day.dart`) instead of `showDatePicker`, which starts its weeks on Sunday and writes the month first.
+- `LiveStrip` (`app/live_strip.dart`) lies over the tab bar while a walk or an SOS of one's own is going on. Nothing to do for a screen; the SOS goes first.
 
 ### Controls (`core/ui/controls.dart`)
 
-`SunButton`, `QuietButton`, `RoundAction({icon, label, onPressed, onScene, active, badge})`, `PickChip({label, picked, onTap, icon})`, `Tag(label, {tone, icon})`, `Segments<T>({options, value, onChanged})` (turns into wrapping chips when a word does not fit), `Entry({label, controller, hint, help, error, prefix, keyboard, lines})`, `CountStepper`, `Picks<T>({label, options, isPicked, onPick, error, more})` (`core/ui/picks.dart`) for a question answered with chips, `MobileEntry({label, controller, error, help, isMine})` (`core/ui/mobile_entry.dart`) for an Indian mobile number, with `mobileDigits` and `mobileProblem` to read and check it. `RelationPicks` and `BloodGroupPicks` (`common/person_questions.dart`) ask the two questions every form about a person has. For switches use Material's `Switch` in a `TrailRow.trailing`; it is themed.
+`SunButton`, `QuietButton`, `RoundAction({icon, label, onPressed, onScene, active, badge})`, `PickChip({label, picked, onTap, icon})`, `Tag(label, {tone, icon})`, `Segments<T>({options, value, onChanged})` (turns into wrapping chips when a word does not fit), `Entry({label, controller, hint, help, error, prefix, suffix, button, keyboard, lines})` (`suffix` for a unit, `button` for a round button at its end; a button inside the field itself is lost to screen readers once it scrolls away), `CountStepper`, `Picks<T>({label, options, isPicked, onPick, error, more})` (`core/ui/picks.dart`) for a question answered with chips, `MobileEntry({label, controller, error, help, isMine})` (`core/ui/mobile_entry.dart`) for an Indian mobile number, with `mobileDigits` and `mobileProblem` to read and check it. `RelationPicks` and `BloodGroupPicks` (`common/person_questions.dart`) ask the two questions every form about a person has. For switches use Material's `Switch` in a `TrailRow.trailing`; it is themed.
 
 ### Milestones (`core/ui/milestone.dart`)
 
 - `RoadStone({cap, width, height, capShare, onCap, child, unpainted, planted})`: a painted stone. Changing `cap` brushes the new colour on.
 - `Avatar({initials, role, size})`, `AvatarStack(people:)`, and from `common/person.dart` `PersonAvatar(userId)` and `PersonRow(user:)`.
-- `StoneRoad({stops: [RoadStop(label, {done, detail, icon, onTap})], at, cap})` (`core/ui/stone_road.dart`): three to five steps as stones along a road. Done is painted, the sun stands behind the next one, and the road is walked up to it. Use it wherever something moves through stages, so that they look the same everywhere.
+- `StoneRoad({stops: [RoadStop(label, {done, skipped, detail, icon, onTap})], at, cap})` (`core/ui/stone_road.dart`): three to five steps as stones along a road. Done is painted, skipped stays bare, the sun stands behind the next one, and the road is walked up to it. Use it wherever something moves through stages, so that they look the same everywhere.
 - `Peaks({level, label})` for difficulty, `SeasonStrip({best, avoid, now, t})` for months.
 
 ### Treks (`common/`)
 
-- `TrekStone({trek, width, height, note, noteTone, canSave})`: the signature card, with the heart on its shoulder. Opening it grows the scene into the trek page. A closed trek says so by itself when there is no other `note`.
+- `TrekStone({trek, width, height, note, noteTone, canSave})`: the signature card, with the heart on its shoulder. Opening it grows the scene into the trek page. A closed trek says so by itself when there is no other `note`. A name that does not fit on one line takes two, and the peaks go under the height where both do not fit: give it about 210 of height at least.
 - `Shouldered({child, badge})`, `StoneBadge`, `StoneHeart` (`common/stone_badge.dart`): a round button on the shoulder of any other stone.
-- `AccessNote(trek, {lines})`: whether a trek can be walked, as of which day, and why. `showReviewSheet(context, trek, {mine})`: the one place to write or change a review.
+- `accessLook(trek, {month})` and `AccessSign(trek)` (`common/access_look.dart`): the one colour, icon and word for closed, restricted, permit only, out of season and open. Given a month with an avalanche alert it says "Avalanche danger". Keep no table of your own. Open is plain, never green, because open is not the same as safe.
+- `HeightText(text, {style})`, `ref.heightsIn(text)` (`common/heights.dart`): a sentence from the catalogue with its heights in the unit the person chose. Distances stay in metres, and so does what nobody can tell apart.
+- `AccessNote(trek)`: whether a trek can be walked, as of which day, and why. It shows the whole first part of the note, and the rest at a tap. Nothing that warns of danger may end in dots: where there is little room, show the `lead` of `splitNote(trek.accessNote)`, never the first lines.
+- `HelpButton()` (`common/help_button.dart`): the helplines, in the header of every home, beside the bell. Always there, so that nobody has to look for it. `showReviewSheet(context, trek, {mine})`: the one place to write or change a review.
 - `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin. `noteFor` is `(Trek) => ({String text, Tone tone})?`, for example `(t) => (text: '3 seats left', tone: Tone.warn)`.
 - `TrekLine({trek, onTap, trailing, detail})`: one line, for results and pickers.
 - `TrekFacts(trek:)`, `AltitudeFigure(metres)`, `SaveButton(trekId:)`, `pickTrek(context, {title, where})`.
-- `SceneHero.page(trekId:, scene:, child:)` on the trek page, so the card's scene lands there.
-- `StampMark({trek, date, times, size})` and `StampArt` (`common/stamp_art.dart`): the stamp a finished trek leaves, drawn from its region, shape and day, and the same wherever it is struck. `common/passport_paper.dart` is the page under it. A simulated walk leaves only `pencilStamp`, the outline.
+- `SceneHero.page(trekId:, scene:, seen:, child:)` on the trek page, so the card's scene lands there. `seen` is how much of it has not been scrolled over, so that going back never covers the words.
+- `StampMark({trek, date, times, size})` and `StampArt` (`common/stamp_art.dart`): the stamp a finished trek leaves, drawn from its region, shape and day, and the same wherever it is struck. `common/passport_paper.dart` is the page under it. A simulated walk, or a part of a trek, leaves only `pencilStamp`, the outline.
 - `role.scene` (`common/role_scene.dart`), `showAccountSwitcher(context)`.
-- `Announcements({padding})`: admin banners, for home screens. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
+- `showChoices(context, title:, choices: [SheetChoice({icon, title, detail, danger, then})])` (`common/choice_sheet.dart`): the menu of one thing, such as a message or a post.
+- `whoSeesHealth` (`common/who_sees_health.dart`): the one sentence about who reads health notes. Say it wherever they are asked for.
+- `Announcements({padding})`: admin banners, for home screens, under a `PausedNote` when the account is paused. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
+- `SearchField({controller, hint, shortHint, onChanged, focusNode})` (`core/ui/search_field.dart`): every search. `shortHint` stands in where letters are large.
 - `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split, and with `lines: null` they take as many lines as they need.
 - `TrailMark({height, t})` (`core/ui/trail_mark.dart`): the app's own mark. `t` paints it from nothing to done.
 
 ### Scenery and maps
 
 - `Diorama({scene, hour, shift, alive, trekker, moonPhase})`. `hour` can change every frame, `trekker` 0-1 walks a party up the path. Use `alive: false` in lists. Wrap in `TiltBuilder` for parallax.
-- `IndiaMap({pins, selected, onPin, lit, heat, onState, onPlace, focus, onLook, interactive, drawIn})`. Inside anything that scrolls, one finger belongs to the page until the map is zoomed in, and two belong to the map; give `onLook` back as `focus` there. Use `interactive: false` when there is nothing to zoom in on. `lit` and `heat` use state codes from `IndiaGeometry.codeOf(stateName)`.
+- `IndiaMap({pins, selected, onPin, lit, heat, onState, onPlace, focus, onLook, interactive, inPage, drawIn})`. Inside anything that scrolls, one finger belongs to the page until the map is zoomed in, and two belong to the map; give `onLook` back as `focus` there. `inPage: true` leaves one finger to the page closer by as well, for a map in the middle of a long form. Use `interactive: false` when there is nothing to zoom in on. `lit` and `heat` use state codes from `IndiaGeometry.codeOf(stateName)`.
 
 ### Data drawn (`core/ui/charts.dart`, `core/ui/elevation_profile.dart`)
 
@@ -119,6 +134,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 ### The phone itself (`core/phone/`)
 
 - `ScreenLight({level, enabled, child})` keeps the screen on while its page is showing and sets the brightness to `level` (0 to 1) when given. It lets go by itself when the page closes, is covered or goes to the background. For a pass under a scanner, a lantern, a headcount, an SOS.
+- A page that reads a sensor turns its numbers along with the page: `ScreenTurn` in `core/phone/screen_turn.dart`. Tablets may lie on their side.
 - `Phone.torch(on)` → `Future<bool>`, the phone's own torch. False when it has none or the camera is using it, so say so instead of pretending.
 
 ## State

@@ -28,12 +28,12 @@ abstract final class Format {
   static num altitudeValue(num metres, {required bool feet}) =>
       feet ? (metres * metresToFeet / 10).round() * 10 : metres.round();
 
-  /// 3,810 m or 12,500 ft
+  /// 3,810 m or 12,500 ft. The unit stays on the line of its number.
   static String altitude(num metres, {bool feet = false}) =>
-      '${count(altitudeValue(metres, feet: feet))} ${feet ? 'ft' : 'm'}';
+      '${count(altitudeValue(metres, feet: feet))}\u00a0${feet ? 'ft' : 'm'}';
 
   static String km(num v) =>
-      '${v == v.roundToDouble() || v >= 100 ? v.round() : v.toStringAsFixed(1)} km';
+      '${v == v.roundToDouble() || v >= 100 ? v.round() : v.toStringAsFixed(1)}\u00a0km';
 
   /// −9°, with a real minus.
   static String degrees(num celsius) {

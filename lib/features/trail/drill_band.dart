@@ -39,12 +39,8 @@ class _Tape extends StatelessWidget {
       child: CustomPaint(
         painter: _TapePainter(context.palette.sun),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            Space.gutter,
-            MediaQuery.paddingOf(context).top + 6,
-            Space.gutter,
-            16,
-          ),
+          padding: Space.pageOf(context)
+              .copyWith(top: MediaQuery.paddingOf(context).top + 6, bottom: 16),
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.25,
             child: Row(

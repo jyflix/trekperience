@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
@@ -9,14 +7,11 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/glide.dart';
-import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
-import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
-import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/gear_data.dart';
 import '../../data/store/batches.dart';
@@ -29,10 +24,10 @@ import '../../data/weather/weather_provider.dart';
 import '../../domain/domain.dart';
 import 'batch_gate.dart';
 import 'briefing_card.dart';
+import 'briefing_draft.dart';
 import 'briefing_note.dart';
+import 'briefing_parts.dart';
 import 'briefing_plan.dart';
-import 'group_hill.dart';
-import 'incident_hill.dart';
 import 'leader_batches.dart';
 import 'start_dial.dart';
 import 'trail_day.dart';
@@ -124,7 +119,7 @@ class _BriefingPage extends ConsumerStatefulWidget {
 
 class _BriefingPageState extends ConsumerState<_BriefingPage> {
   late final List<Carry> _choices = daypackFor(widget.day.trek, widget.date.month, gearCatalog);
-  late final Set<String> _carry = {
+  late Set<String> _carry = {
     for (final one in _choices)
       if (one.usual) one.name,
   };
@@ -140,24 +135,61 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
 
   /// Null follows the start.
   DateTime? _turn;
+  bool _isPinning = false;
+
+  late final _draftKey = BriefingDrafts.key(widget.batch.id, widget.day.number);
 
   @override
   void initState() {
     super.initState();
     _start = BriefingPlan.usual(widget.day, widget.date, widget.batch).start;
-    // What is up already is what they go on from, not a fresh plan beside it.
-    if (_posted(ref.read(roomProvider(widget.batch.id))) case final note?) {
-      final told = BriefingNote.read(note.text, date: widget.date)!;
+    if (ref.read(briefingDraftsProvider)[_draftKey] case final draft?) {
+      _start = draft.start;
+      _turn = draft.turn;
+      _carry = {...draft.carry};
+      _words.text = draft.words;
+      _own.text = draft.own ?? '';
+      _isOwn = draft.own != null;
+    } else if (_posted(ref.read(roomProvider(widget.batch.id))) case final note?) {
+      // What is up already is what they go on from, not a fresh plan beside it.
+      final told = briefingIn(note, date: widget.date)!;
       _start = told.start;
       _turn = told.turnBy;
       _own.text = note.text;
       _isOwn = true;
     }
-    _words.addListener(_redraw);
-    _own.addListener(_redraw);
+    _wordsWere = _words.text;
+    _ownWas = _own.text;
+    _words.addListener(_typed);
+    _own.addListener(_typed);
   }
 
-  void _redraw() => setState(() {});
+  /// What the fields held last. They also speak up when only the cursor moves.
+  String _wordsWere = '', _ownWas = '';
+
+  void _typed() {
+    if (_words.text == _wordsWere && _own.text == _ownWas) return;
+    _wordsWere = _words.text;
+    _ownWas = _own.text;
+    _change(() {});
+  }
+
+  /// Makes a change that waits here until it is pinned, also when they leave.
+  void _change(VoidCallback change) {
+    setState(change);
+    ref
+        .read(briefingDraftsProvider.notifier)
+        .keep(
+          _draftKey,
+          BriefingDraft(
+            start: _start,
+            turn: _turn,
+            carry: {..._carry},
+            words: _words.text,
+            own: _isOwn ? _own.text : null,
+          ),
+        );
+  }
 
   @override
   void dispose() {
@@ -170,8 +202,7 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
   RoomMessage? _posted(List<RoomMessage> room) => room
       .where(
         (message) =>
-            message.pinned &&
-            BriefingNote.read(message.text, date: widget.date)?.day == widget.day.number,
+            message.pinned && briefingIn(message, date: widget.date)?.day == widget.day.number,
       )
       .lastOrNull;
 
@@ -180,10 +211,22 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
 
   void _dialled(int minutes) {
     final time = DateTime(widget.date.year, widget.date.month, widget.date.day, 0, minutes);
-    setState(() => _hand == _Hand.start ? _start = time : _turn = time);
+    _change(() => _hand == _Hand.start ? _start = time : _turn = time);
     if (_isOwn) {
       _own.text = BriefingNote.retime(_own.text, start: _start, turnBy: _plan.turnBy);
     }
+  }
+
+  /// What [text] tells the group. Its words go first, and the wheel has the rest:
+  /// nobody has to write in a way the app can read.
+  Briefing _told(String text) {
+    final read = BriefingNote.read(text, date: widget.date);
+    final isToday = read != null && read.day == widget.day.number;
+    return Briefing(
+      day: widget.day.number,
+      start: isToday ? read.start : _start,
+      turnBy: (isToday ? read.turnBy : null) ?? _plan.turnBy,
+    );
   }
 
   String _write(BriefingPlan plan) => BriefingNote(
@@ -202,11 +245,25 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     words: _words.text,
   ).write();
 
+  /// Whether [posted] says all of it, the wheel included.
+  bool _isSaidBy(RoomMessage posted, String text) {
+    if (posted.text != text) return false;
+    final up = posted.briefing, now = _told(text);
+    return up == null || (up.start == now.start && up.turnBy == now.turnBy);
+  }
+
   Future<void> _pin(String text) async {
+    if (_isPinning) return;
+    _isPinning = true;
+    await _pinNow(text);
+    _isPinning = false;
+  }
+
+  Future<void> _pinNow(String text) async {
     final room = ref.read(roomProvider(widget.batch.id).notifier);
     final old = [
       for (final message in ref.read(roomProvider(widget.batch.id)))
-        if (message.pinned && BriefingNote.isOne(message.text)) message.id,
+        if (message.pinned && briefingIn(message, date: widget.date) != null) message.id,
     ];
     FocusManager.instance.primaryFocus?.unfocus();
     // The card first, so that they see the pin land on it.
@@ -215,7 +272,13 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     }
     if (!mounted) return;
     // One plan at a time: yesterday's comes down when today's goes up.
-    attemptDo(context, () => room.sendPinned(text, insteadOf: old));
+    final went = attemptDo(
+      context,
+      () => room.sendPinned(text, insteadOf: old, briefing: _told(text)),
+    );
+    if (!went) return;
+    ref.read(briefingDraftsProvider.notifier).drop(_draftKey);
+    showToast(context, 'Pinned in the room. The group is told.', icon: Icons.push_pin_rounded);
   }
 
   @override
@@ -224,7 +287,7 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     final text = _isOwn ? _own.text.trim() : _write(plan);
     final room = ref.watch(roomProvider(widget.batch.id));
     final posted = _posted(room);
-    final isUp = posted != null && posted.text == text;
+    final isUp = posted != null && _isSaidBy(posted, text);
     final now = ref.watch(clockProvider)();
     final hour = plan.start.hour + plan.start.minute / 60;
     final me = ref.watch(currentUserProvider);
@@ -239,10 +302,11 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
                 TweenAnimationBuilder(
                   tween: Tween(end: hour),
                   duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-                  builder: (context, hour, _) => _header(plan, hour, now),
+                  builder: (context, hour, _) =>
+                      BriefingHeader(plan, batchId: widget.batch.id, hour: hour, now: now),
                 ),
                 SliverPadding(
-                  padding: Space.page.copyWith(bottom: 32),
+                  padding: Space.pageOf(context).copyWith(bottom: 32),
                   sliver: SliverList.list(
                     children: Ascend.all([
                       if (widget.days.length > 1)
@@ -265,7 +329,7 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
                         ),
                       _dial(plan),
                       const SizedBox(height: 20),
-                      _Consequences(plan, hand: _hand),
+                      BriefingOutcome(plan, aboutTurn: _hand == _Hand.turn),
                       if (!_isOwn) ..._parts(),
                       KeyedSubtree(key: _cardKey, child: const SizedBox(height: 30)),
                       if (_isOwn && !isUp)
@@ -286,7 +350,7 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
                           child: QuietButton(
                             label: isUp ? 'Write it again' : 'Change the wording',
                             icon: Icons.edit_outlined,
-                            onPressed: () => setState(() {
+                            onPressed: () => _change(() {
                               if (isUp) {
                                 _isOwn = false;
                               } else {
@@ -321,41 +385,6 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     );
   }
 
-  Widget _header(BriefingPlan plan, double hour, DateTime now) {
-    final screen = MediaQuery.sizeOf(context), day = widget.day;
-    final height = math.min(330.0, screen.height * .42);
-    final group = ref.watch(groupProvider(widget.batch.id));
-    return SceneHeader(
-      scene: day.trek.scene,
-      hour: hour,
-      height: height + (Navigator.of(context).canPop() ? 46 : 0),
-      kicker: Text('Day ${day.number}, ${Format.day(widget.date)}'),
-      title: switch (now.daysUntil(widget.date)) {
-        0 => 'Today',
-        1 => 'Tomorrow',
-        _ => 'The first day',
-      },
-      detail: day.plan.title,
-      foot: HillFoot(
-        height: height * .5,
-        // The names under the hill have a fixed height. The page below says the
-        // same at any size.
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.05,
-          child: GroupHill(
-            day: day,
-            km: 0,
-            mark: day.goal,
-            times: DayTimes(day, start: plan.start),
-            hour: hour,
-            walkers: [for (final entry in group) (name: entry.participant.name, flagged: false)],
-            label: plan.outcome,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _dial(BriefingPlan plan) {
     final day = widget.day, onStart = _hand == _Hand.start;
     final shown = onStart ? plan.start : plan.turnBy!;
@@ -386,7 +415,7 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
             PickChip(
               label: toBeginningOfSentenceCase(one.name.replaceFirst(RegExp('^a '), '')),
               picked: _carry.contains(one.name),
-              onTap: () => setState(
+              onTap: () => _change(
                 () => _carry.contains(one.name) ? _carry.remove(one.name) : _carry.add(one.name),
               ),
             ),
@@ -410,9 +439,8 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
       const SizedBox(height: 10),
       if (told == null || told.day != widget.day.number) ...[
         Text(
-          'Keep "Day ${widget.day.number}" at the start and "walk at ${Format.time(_start)}" '
-          'somewhere. Your home page reads the plan from them.',
-          style: Type.small.copyWith(color: context.palette.warn),
+          'Your own pages go by the wheel: ${Format.time(_start)}. Turn it to the time you wrote.',
+          style: Type.small.soft(context),
         ),
         const SizedBox(height: 10),
       ],
@@ -421,62 +449,9 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
         child: QuietButton(
           label: 'Write it from the plan again',
           icon: Icons.restart_alt_rounded,
-          onPressed: () => setState(() => _isOwn = false),
+          onPressed: () => _change(() => _isOwn = false),
         ),
       ),
     ];
-  }
-}
-
-/// What the times on the wheel lead to, and what to look out for.
-class _Consequences extends StatelessWidget {
-  const _Consequences(this.plan, {required this.hand});
-
-  final BriefingPlan plan;
-  final _Hand hand;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.palette;
-    return Grow(
-      child: Semantics(
-        liveRegion: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(plan.outcome, style: Type.body.ink(context)),
-            const SizedBox(height: 4),
-            Text(
-              hand == _Hand.start
-                  ? 'Estimated from the itinerary, halts included.'
-                  : 'Wherever you are by then, you go back. Suggested: an hour after you should be '
-                        'there, and early enough for an hour of light at the end.',
-              style: Type.small.soft(context),
-            ),
-            for (final caution in plan.cautions)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      caution.isGrave ? Icons.warning_amber_rounded : Icons.flashlight_on_rounded,
-                      size: 21,
-                      color: caution.isGrave ? c.danger : c.warn,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        caution.text,
-                        style: Type.body.copyWith(color: caution.isGrave ? c.danger : c.warn),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }

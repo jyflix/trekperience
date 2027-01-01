@@ -4,6 +4,7 @@ import '../../app/routes.dart';
 import '../../domain/domain.dart';
 import '../../domain/json.dart';
 import '../../domain/wording.dart';
+import '../live/track_filter.dart' show metresBetween;
 import '../seed/seeder.dart';
 import 'audit.dart';
 import 'batches.dart';
@@ -57,6 +58,12 @@ final mySosProvider = Provider<Incident?>((ref) {
   return null;
 });
 
+/// What an answer in the app is worth, for whoever called. There is no service
+/// behind it, so no answer may sound as if somebody were coming.
+String demoAnswer(Incident call) =>
+    '${call.status == IncidentStatus.acknowledged ? 'Seen' : 'Answered'} in the app, on this phone. '
+    '${call.isDrill ? 'This is a drill.' : 'It is part of the demo. Call 112 if you have not.'}';
+
 /// Stands in for a person when somebody calls for help without signing in.
 const guestId = 'guest';
 
@@ -89,7 +96,8 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
   /// to it, newest position included, rather than splitting the rescue in two.
   ///
   /// [aboutIds] are the participants it is about, when that is somebody else on
-  /// the batch.
+  /// the batch. [positionAt] is when the phone was at [lat] and [lng], to within
+  /// [positionWithinM] metres.
   Incident raise({
     required IncidentKind kind,
     Severity? severity,
@@ -97,6 +105,8 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
     String? batchId,
     double? lat,
     double? lng,
+    DateTime? positionAt,
+    int? positionWithinM,
     int? altitudeM,
     String note = '',
     Iterable<String> aboutIds = const [],
@@ -108,10 +118,16 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
     final open = kind == IncidentKind.sos ? peek(mySosProvider) : null;
     if (open != null) {
       final about = _onBatch(open.batchId, {...open.aboutIds, ...aboutIds});
-      final updated = open.copyWith(
-        lat: lat,
-        lng: lng,
-        altitudeM: altitudeM,
+      final there = lat == null || lng == null
+          ? open.copyWith(altitudeM: altitudeM)
+          : open.movedTo(
+              lat: lat,
+              lng: lng,
+              at: positionAt,
+              withinM: positionWithinM,
+              altitudeM: altitudeM,
+            );
+      final updated = there.copyWith(
         aboutIds: [for (final person in about) person.id],
         aboutNames: [for (final person in about) person.name],
         events: [
@@ -140,6 +156,8 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       batchId: batch?.id,
       lat: lat,
       lng: lng,
+      positionAt: positionAt,
+      positionWithinM: positionWithinM,
       altitudeM: altitudeM,
       note: note.trim(),
       aboutIds: [for (final person in about) person.id],
@@ -158,12 +176,53 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
     return incident;
   }
 
+  /// Keeps the position of somebody's own call up to date. Whoever helps hears
+  /// of it when there was none before, or when they have moved a long way, and
+  /// not at every step.
+  void placeMe(
+    String id, {
+    required double lat,
+    required double lng,
+    required DateTime at,
+    int? withinM,
+    int? altitudeM,
+  }) {
+    final incident = _visible(id);
+    if (!incident.isOpen || incident.reporterId != (peek(currentUserProvider)?.id ?? guestId)) {
+      return;
+    }
+    final moved = incident.movedTo(
+      lat: lat,
+      lng: lng,
+      at: at,
+      withinM: withinM,
+      altitudeM: altitudeM,
+    );
+    final isFirst = !incident.hasPosition;
+    if (!isFirst && metresBetween(incident.lat!, incident.lng!, lat, lng) < _farMetres) {
+      _put(moved);
+      return;
+    }
+    final within = withinM == null || withinM <= 0 ? '' : ', to within ${metres(withinM)}';
+    final updated = moved.copyWith(
+      events: [
+        ...moved.events,
+        _event('${isFirst ? 'Position found' : 'Has moved. New position'}$within.'),
+      ],
+    );
+    _put(updated);
+    _alert(updated, '${incident.reporterName}: ${isFirst ? 'position found' : 'has moved'}');
+  }
+
+  /// Further than this, a rescue would go to the wrong place.
+  static const _farMetres = 500;
+
   /// Moves an incident on. The safety desk may, and the leader of the batch it
   /// happened on. There is no going back: a mistake is corrected with a note.
   void advance(String id, IncidentStatus status, [String text = '']) {
     final incident = _handled(id);
     if (status.index <= incident.status.index) {
-      throw StoreRefusal(Refusal.tooLate, 'This is already marked "${incident.status.label}".');
+      throw StoreRefusal(Refusal.tooLate, 'This is already marked “${incident.status.label}”.');
     }
     final updated = incident.copyWith(
       status: status,
@@ -174,21 +233,37 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
     );
     _put(updated);
     if (incident.reporterId != me.id) {
+      final title = switch (status) {
+        IncidentStatus.raised ||
+        IncidentStatus.acknowledged => '${me.firstName} has seen your call',
+        IncidentStatus.responding => '${me.firstName} has answered your call',
+        IncidentStatus.resolved => 'Your call is closed',
+      };
       peek(noticesProvider.notifier).send(
         to: incident.reporterId,
         kind: NoticeKind.safety,
-        title: switch (status) {
-          IncidentStatus.raised ||
-          IncidentStatus.acknowledged => '${me.firstName} has seen your call',
-          IncidentStatus.responding => 'Help is on the way',
-          IncidentStatus.resolved => 'Your call is closed',
-        },
-        body: text.trim().isEmpty ? 'Open it to see what happens next.' : text.trim(),
+        title: incident.isDrill ? 'Drill. $title' : title,
+        body: updated.isOpen
+            // Nobody is on the way because of this app. Not even a friendly word
+            // may leave somebody waiting for them.
+            ? [if (text.trim().isNotEmpty) asSentence(text), demoAnswer(updated)].join(' ')
+            : text.trim().isNotEmpty
+            ? text.trim()
+            : 'If you still need help, call 112 or raise a new one.',
         route: Routes.incident(id),
       );
     }
+    // Whoever was called to help has to hear that they can stop.
+    if (!updated.isOpen) {
+      _alert(
+        updated,
+        'Closed: ${incident.kind.label}, ${incident.who}',
+        says: text.trim().isEmpty ? 'Nobody wrote down how it ended.' : text.trim(),
+        besides: incident.reporterId,
+      );
+    }
     peek(auditProvider.notifier)
-        .record('Marked ${incident.kind.label}, ${incident.who}, as "${status.label}"');
+        .record('Marked ${incident.kind.label}, ${incident.who}, as “${status.label}”');
   }
 
   /// Adds to the log without moving the incident on. For the person who raised
@@ -258,7 +333,7 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       if (batch.status != BatchStatus.onTrail) continue;
       if (batch.leaderId == userId) return batch;
       final isOnIt = peek(batchBookingsProvider(batch.id))
-          .any((booking) => booking.userId == userId && !booking.isCancelled);
+          .any((booking) => booking.userId == userId && booking.bookerGoes && !booking.isCancelled);
       if (isOnIt) return batch;
     }
     return null;
@@ -285,8 +360,9 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
   void _put(Incident incident) =>
       state = [for (final other in state) other.id == incident.id ? incident : other];
 
-  /// Tells everyone who can do something about it, except whoever did this.
-  void _alert(Incident incident, String title) {
+  /// Tells everyone who can do something about it, except whoever did this and
+  /// [besides], who has heard already. [says] replaces where it happened.
+  void _alert(Incident incident, String title, {String? says, String? besides}) {
     final batch = incident.batchId == null ? null : peek(batchByIdProvider(incident.batchId!));
     final trek = incident.trekId == null ? null : peek(trekByIdProvider(incident.trekId!));
     final actor = peek(currentUserProvider)?.id;
@@ -302,13 +378,16 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       roles: roles,
       kind: NoticeKind.safety,
       title: heading,
-      body: body.isEmpty ? 'Open it for details.' : _sentence(body),
+      body: says ?? (body.isEmpty ? 'Open it for details.' : _sentence(body)),
       route: Routes.incident(incident.id),
+      // A notice to a role reaches everyone in it. Nobody has to open one about
+      // what they did themselves.
+      readBy: {?actor},
     );
 
     tell(roles: const {Role.admin});
     final people = {?batch?.leaderId, ?batch?.organiserId};
-    for (final userId in people.difference({actor})) {
+    for (final userId in people.difference({actor, besides})) {
       tell(to: userId);
     }
   }

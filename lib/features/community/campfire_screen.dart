@@ -154,10 +154,10 @@ class _CampfireScreenState extends ConsumerState<CampfireScreen>
                     : null,
               ),
               slivers: [
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(Space.gutter, 10, Space.gutter, 0),
-                    child: CampfireDoors(),
+                    padding: Space.pageOf(context).copyWith(top: 10),
+                    child: const CampfireDoors(),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -165,12 +165,12 @@ class _CampfireScreenState extends ConsumerState<CampfireScreen>
                 ),
                 if (shown.isEmpty)
                   SliverToBoxAdapter(
-                    child: Padding(padding: Space.page, child: NothingHere(_only)),
+                    child: Padding(padding: Space.pageOf(context), child: NothingHere(_only)),
                   )
                 else
                   SliverPadding(
                     key: ValueKey(_only),
-                    padding: Space.page,
+                    padding: Space.pageOf(context),
                     sliver: SliverList.builder(
                       itemCount: shown.length + 1,
                       itemBuilder: (context, i) {
@@ -235,7 +235,7 @@ class _Filters extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 26, Space.gutter, 24),
+    padding: Space.pageOf(context).copyWith(top: 26, bottom: 24),
     child: Row(
       children: [
         for (final (kind, label) in const [

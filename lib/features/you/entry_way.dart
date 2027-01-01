@@ -62,6 +62,8 @@ class EntryWay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Switched off again before the first bend: there is no way to show.
+    if (log.viaLive && log.trace.length < 2) return const SizedBox.shrink();
     final line = WalkLine.of(log, trek);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

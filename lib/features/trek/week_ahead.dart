@@ -44,11 +44,11 @@ class WeekAhead extends StatelessWidget {
       children: [
         SectionTitle(
           days.length == 1 ? 'The day' : 'The next ${_count(days.length)} days',
-          padding: const EdgeInsets.fromLTRB(Space.gutter, 34, Space.gutter, 8),
+          padding: Space.pageOf(context).copyWith(top: 34, bottom: 8),
         ),
         for (final day in days)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter - 12),
+            padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - 12),
             child: _Day(
               day: day,
               name: dayInWords(day.date, now),
@@ -88,10 +88,11 @@ class DayStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final least = math.max(46.0, scaler.scale(42));
+    final side = Space.sideOf(context) - 6;
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Space.gutter - 6),
+        padding: EdgeInsets.symmetric(horizontal: side),
         child: Row(
           children: [
             for (final day in days)
@@ -99,7 +100,7 @@ class DayStrip extends StatelessWidget {
                 day: day,
                 now: now,
                 isPicked: day == picked,
-                width: math.max(least, (box.maxWidth - 2 * (Space.gutter - 6)) / days.length),
+                width: math.max(least, (box.maxWidth - 2 * side) / days.length),
                 scaler: scaler,
                 onTap: () {
                   Haptics.tick();
@@ -272,7 +273,7 @@ class TopAndBottom extends ConsumerWidget {
       ends.map((end) => end.$4).reduce(math.max),
     );
     return Padding(
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

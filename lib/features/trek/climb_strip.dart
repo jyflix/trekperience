@@ -171,7 +171,10 @@ class _ClimbStripState extends ConsumerState<ClimbStrip> {
                             topLabel: topLabel,
                             readout: Alignment(side, -1).inscribe(
                               Size(width, 44),
-                              (Offset.zero & box.biggest).deflate(Space.gutter / 2),
+                              EdgeInsets.symmetric(
+                                horizontal: Space.sideOf(context) - Space.gutter / 2,
+                                vertical: Space.gutter / 2,
+                              ).deflateRect(Offset.zero & box.biggest),
                             ),
                             scaler: MediaQuery.textScalerOf(context),
                             page: c.ground,
@@ -183,8 +186,8 @@ class _ClimbStripState extends ConsumerState<ClimbStrip> {
                   ),
                   Positioned(
                     top: 8,
-                    left: Space.gutter,
-                    right: Space.gutter,
+                    left: Space.sideOf(context),
+                    right: Space.sideOf(context),
                     child: Align(
                       alignment: Alignment(side, 0),
                       child: _Altimeter(reader: _reader, isShort: isNarrow),

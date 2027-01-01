@@ -55,10 +55,9 @@ class LookAgain extends StatelessWidget {
             ),
           if (unwell) ...[
             const SizedBox(height: 8),
-            // It speaks to the person it is about.
-            Text('Read this to $firstName', style: Type.label.ink(context)),
+            Text('What to do now', style: Type.label.ink(context)),
             const SizedBox(height: 4),
-            Text(score!.advice, style: Type.body.ink(context)),
+            Text(score!.adviceAbout(firstName), style: Type.body.ink(context)),
             // Too early for a name is not too early to take care.
             if (!scoreCounts && score.hasAms) ...[
               const SizedBox(height: 10),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/who_sees_health.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -84,12 +85,24 @@ class CheckResult extends ConsumerWidget {
         const SizedBox(height: 10),
         Panel(
           color: context.palette.dangerWash,
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.south_rounded, size: 26, color: context.palette.danger),
-              const SizedBox(width: 12),
-              Expanded(child: Text(LakeLouise.redFlags, style: Type.bodyStrong.ink(context))),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.south_rounded, size: 26, color: context.palette.danger),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(LakeLouise.redFlags, style: Type.bodyStrong.ink(context))),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // These three are the easiest to say, and not all there is.
+              QuietButton(
+                label: 'All the danger signs',
+                icon: Icons.list_rounded,
+                onPressed: () => _showSigns(context),
+              ),
             ],
           ),
         ),
@@ -105,10 +118,7 @@ class CheckResult extends ConsumerWidget {
           child: QuietButton(label: 'Check again', icon: Icons.refresh_rounded, onPressed: onAgain),
         ),
         const SizedBox(height: 16),
-        Text(
-          '${Safety.symptomCheckIsNot} Your checks stay on this phone.',
-          style: Type.small.soft(context),
-        ),
+        Text('${Safety.symptomCheckIsNot} $whereHealthIsKept', style: Type.small.soft(context)),
       ]),
     );
   }
@@ -123,6 +133,27 @@ class CheckResult extends ConsumerWidget {
         : 'The same as $at: $b.';
   }
 }
+
+Future<void> _showSigns(BuildContext context) => showTrailSheet<void>(
+  context,
+  title: 'Any one of these: go down now',
+  builder: (context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (:where, :flag) in dangerSigns) ...[
+        Semantics(header: true, child: Text(where, style: Type.heading.ink(context))),
+        const SizedBox(height: 6),
+        for (final sign in flag.signs)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Text(sign, style: Type.body.ink(context)),
+          ),
+        const SizedBox(height: 14),
+      ],
+      Text(Safety.redFlagRule, style: Type.bodyStrong.ink(context)),
+    ],
+  ),
+);
 
 /// "at 4:10 pm", "yesterday at 4:10 pm", "on Fri, 8 Jan".
 String _when(DateTime at, DateTime now) => switch (at.daysUntil(now)) {

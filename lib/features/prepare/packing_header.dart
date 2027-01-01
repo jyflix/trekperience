@@ -29,12 +29,16 @@ class PackingHeader extends StatelessWidget {
     required this.motion,
     required this.bagKey,
     required this.onDropped,
+    this.carriedForYou = false,
     super.key,
   });
 
   final Trek trek;
   final PackPlan plan;
   final RucksackMotion motion;
+
+  /// A mule or a porter takes the big bag, so this is not on anybody's back.
+  final bool carriedForYou;
 
   /// Finds the drawing on screen, so that things know where to fly.
   final GlobalKey bagKey;
@@ -135,7 +139,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 _words(context, t, white, math.max(minExtent, maxExtent - shrink)),
                 Positioned(
                   top: top + 8,
-                  left: Space.gutter,
+                  left: Space.sideOf(context),
                   child: RoundAction(
                     icon: Icons.arrow_back_rounded,
                     label: 'Back',
@@ -157,7 +161,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
   double _bagWidth(double t) => _bagHeight(t) * BagBox.bounds.width / BagBox.bounds.height;
 
   Widget _bag(BuildContext context, double shrink, double t) => Positioned(
-    right: lerp(4, 0, t),
+    right: Space.sideOf(context) - Space.gutter + lerp(4, 0, t),
     bottom: lerp(3, 1, t),
     width: _bagWidth(t),
     height: _bagHeight(t),
@@ -192,12 +196,13 @@ class _Delegate extends SliverPersistentHeaderDelegate {
     // The left edge of the bag itself. Words may run over the boots' share.
     final body = _bagWidth(t) * (1 - 64 / BagBox.bounds.width);
     final from = lerp(top + 66, top + 18, t);
+    final side = Space.sideOf(context);
     final room = Size(
-      math.max(96, MediaQuery.sizeOf(context).width - Space.gutter - body),
+      math.max(96, MediaQuery.sizeOf(context).width - 2 * side + Space.gutter - body),
       math.max(40, height - from - lerp(34, 6, t)),
     );
     return Positioned(
-      left: Space.gutter,
+      left: side,
       top: from,
       width: room.width,
       height: room.height,
@@ -248,11 +253,11 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                     suffix: ' kg',
                     style: on(Type.figure(lerp(46, 29, t))),
                     suffixStyle: on(Type.figure(lerp(24, 17, t), weight: 560)),
-                    semanticsLabel: '${weightOf(plan.carriedGrams)} on your back',
+                    semanticsLabel: '${weightOf(plan.carriedGrams)} $_where',
                   ),
                 ),
                 SizedBox(height: lerp(3, 1, t)),
-                ExcludeSemantics(child: Text('on your back', style: on(Type.smallStrong))),
+                ExcludeSemantics(child: Text(_where, style: on(Type.smallStrong))),
                 if (plan.wornGrams > 0)
                   _folding(t, Text('and ${weightOf(plan.wornGrams)} worn', style: on(Type.small))),
                 SizedBox(height: lerp(12, 2, t)),
@@ -264,6 +269,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
       ),
     );
   }
+
+  String get _where => header.carriedForYou ? 'packed' : 'on your back';
 
   /// There while the header is open, gone by the time it is a bar.
   static Widget _folding(double t, Widget child) => ClipRect(
@@ -278,6 +285,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_Delegate old) =>
       old.header.plan != header.plan ||
       old.header.trek != header.trek ||
+      old.header.carriedForYou != header.carriedForYou ||
       old.top != top ||
       old.open != open ||
       old.ground != ground;

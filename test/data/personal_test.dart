@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/data/catalog/lessons_data.dart';
+import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/expenses.dart';
 import 'package:trekperience/data/store/headcounts.dart';
@@ -294,5 +295,113 @@ void main() {
     phone.as(DemoAccounts.member);
     phone.read(permits.notifier).toggle('Park entry');
     expect(phone.read(permits), isEmpty);
+  });
+
+  group('Ticks belong to a trip', () {
+    late Trek trek;
+    Packing packing() => phone.read(packingProvider(trek.id));
+    Set<String> permits() => phone.read(permitsDoneProvider(trek.id));
+    void tickAll() {
+      phone.read(packingProvider(trek.id).notifier).toggle('boots');
+      phone.read(permitsDoneProvider(trek.id).notifier).toggle('Forest permit');
+    }
+
+    /// Meera's batch [inDays] from now, booked by Asha.
+    Booking bookAgain(String who, int inDays) {
+      final batch = phone.openBatch(trek: trek, inDays: inDays);
+      phone.as(who);
+      return phone.book(batch);
+    }
+
+    setUp(() => trek = phone.listTrek(ridge.copyWith(avoidMonths: const [])));
+
+    test('the second trip to a trek starts with nothing ticked', () {
+      final who = phone.join('Asha').id;
+      bookAgain(who, 20);
+      tickAll();
+      phone.read(packingProvider(trek.id).notifier).addCustom('Harmonica');
+      phone
+        ..now = phone.now.plusDays(30)
+        ..wake();
+      expect(packing().packed, isEmpty);
+      expect(permits(), isEmpty);
+
+      bookAgain(who, 25);
+      expect(packing().packed, isEmpty);
+      expect(permits(), isEmpty);
+      // What they added themselves is theirs, whatever the trip.
+      expect(packing().custom.single.name, 'Harmonica');
+    });
+
+    test('cancelling and booking another date starts afresh too', () {
+      final who = phone.join('Asha').id;
+      final first = bookAgain(who, 20);
+      tickAll();
+      phone.read(bookingsProvider.notifier).cancel(first.id);
+      expect(permits(), isEmpty);
+      bookAgain(who, 40);
+      expect(packing().packed, isEmpty);
+      expect(permits(), isEmpty);
+    });
+
+    test('what was ticked before there was a date goes along, once', () {
+      final who = phone.join('Asha').id;
+      tickAll();
+      bookAgain(who, 20);
+      expect(packing().packed, {'boots'});
+      expect(permits(), {'Forest permit'});
+      phone
+        ..now = phone.now.plusDays(30)
+        ..wake();
+      bookAgain(who, 25);
+      expect(packing().packed, isEmpty);
+      expect(permits(), isEmpty);
+    });
+
+    test('two trips ahead keep their ticks apart', () {
+      final who = phone.join('Asha').id;
+      bookAgain(who, 60);
+      tickAll();
+      // An earlier date comes first from now on.
+      final sooner = bookAgain(who, 20);
+      expect(packing().packed, isEmpty);
+      phone.read(bookingsProvider.notifier).cancel(sooner.id);
+      expect(packing().packed, {'boots'});
+      expect(permits(), {'Forest permit'});
+    });
+
+    test('a list from before ticks knew their trip goes to the first one', () async {
+      final who = phone.join('Asha').id;
+      bookAgain(who, 20);
+      await phone.restart();
+      phone.storage.raw['packing.${trek.id}.$who'] =
+          '{"packed":["boots"],"custom":[{"id":"my-1","name":"Mug"}]}';
+      phone.storage.raw['permits.${trek.id}.$who'] = '["Forest permit"]';
+      await phone.restart();
+      phone.as(who);
+      expect(packing().packed, {'boots'});
+      expect(permits(), {'Forest permit'});
+
+      phone
+        ..now = phone.now.plusDays(30)
+        ..wake();
+      bookAgain(who, 25);
+      expect(packing().packed, isEmpty);
+      expect(packing().custom.single.name, 'Mug');
+      expect(permits(), isEmpty);
+    });
+
+    test('a permit is for a date, so it goes when the date moves', () {
+      final who = phone.join('Asha').id;
+      final booking = bookAgain(who, 20);
+      tickAll();
+      phone.as(DemoAccounts.organiser);
+      phone
+          .read(batchesProvider.notifier)
+          .update(booking.batchId, start: phone.now.plusDays(27), note: 'Snow');
+      phone.as(who);
+      expect(permits(), isEmpty);
+      expect(packing().packed, {'boots'});
+    });
   });
 }

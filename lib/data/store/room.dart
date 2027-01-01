@@ -44,7 +44,9 @@ class RoomNotifier extends Notifier<List<RoomMessage>> with StoreAccess {
         if (message.batchId == batchId) message,
   ];
 
-  RoomMessage send(String text) {
+  RoomMessage send(String text) => _write(text);
+
+  RoomMessage _write(String text, {Briefing? briefing}) {
     final me = guard.requireActive();
     if (!peek(isInRoomProvider(batchId))) {
       throw const StoreRefusal(Refusal.notYours, 'Only people on this batch can write here.');
@@ -58,16 +60,18 @@ class RoomNotifier extends Notifier<List<RoomMessage>> with StoreAccess {
       authorId: me.id,
       text: text.trim(),
       at: now,
+      briefing: briefing,
     );
     peek(roomMessagesProvider.notifier).put(message);
     return message;
   }
 
   /// Writes [text] at the top of the room, where it takes the place of the pinned
-  /// messages in [insteadOf].
-  RoomMessage sendPinned(String text, {Iterable<String> insteadOf = const []}) {
+  /// messages in [insteadOf]. [briefing] says which day it is about, if it is the
+  /// plan for one.
+  RoomMessage sendPinned(String text, {Iterable<String> insteadOf = const [], Briefing? briefing}) {
     _mayPin();
-    final message = send(text);
+    final message = _write(text, briefing: briefing);
     for (final old in state) {
       if (old.pinned && insteadOf.contains(old.id)) pin(old.id);
     }

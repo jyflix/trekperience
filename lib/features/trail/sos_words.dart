@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../common/fix_words.dart';
 import '../../core/util/format.dart';
 import '../../data/live/live_trek.dart';
 import '../../data/live/position_source.dart';
@@ -16,7 +17,8 @@ final myLeaderProvider = Provider<AppUser?>((ref) {
   final me = ref.watch(currentUserProvider)?.id;
   for (final trip in ref.watch(myTripsProvider)) {
     final leader = trip.batch.leaderId;
-    final out = trip.batch.status == BatchStatus.onTrail && !trip.booking.isCancelled;
+    final out =
+        trip.batch.status == BatchStatus.onTrail && trip.bookerGoes && !trip.booking.isCancelled;
     if (out && leader != null && leader != me) return ref.watch(userByIdProvider(leader));
   }
   return null;
@@ -26,18 +28,21 @@ final myLeaderProvider = Provider<AppUser?>((ref) {
 /// known stays null: a rescue sent to a guess is worse than one that has to ask.
 @immutable
 class Whereabouts {
-  const Whereabouts({this.trek, this.stretch, this.heightM, this.fix});
+  const Whereabouts({this.trek, this.stretch, this.heightM, this.fix, this.lastFix});
 
-  /// [trek] is the one the call is filed under, if any. A simulated walk says
-  /// nothing about where the phone is, so it adds nothing here.
-  factory Whereabouts.of({required LiveTrek live, Trek? trek, Fix? fix}) {
-    final real = live.isOn && !live.simulated;
-    final walked = real && trek != null && live.trekId == trek.id;
+  /// [trek] is the one the call is filed under, if any. [fix] is the best
+  /// position there is, however old. A simulated walk says nothing about where
+  /// the phone is, so it adds nothing here, and a paused one says only where it
+  /// was paused.
+  factory Whereabouts.of({required LiveTrek live, required DateTime now, Trek? trek, Fix? fix}) {
+    final walked = _isRecording(live, now) && trek != null && live.trekId == trek.id;
+    final isCurrent = fix?.isCurrentAt(now) ?? false;
     return Whereabouts(
       trek: trek,
       stretch: walked ? _stretch(live, trek) : null,
-      heightM: real && live.altitudeM > 0 ? live.altitudeM : fix?.altitudeM?.round(),
-      fix: fix,
+      heightM: isCurrent ? heightOf(fix!, live) : null,
+      fix: isCurrent ? fix : null,
+      lastFix: isCurrent ? null : fix,
     );
   }
 
@@ -46,7 +51,25 @@ class Whereabouts {
   /// The part of the route they are on, going by the distance walked.
   final String? stretch;
   final int? heightM;
+
+  /// Where they are. Say how old it is all the same.
   final Fix? fix;
+
+  /// Where the phone was when it last knew, too long ago to go there and look.
+  /// Only without a [fix].
+  final Fix? lastFix;
+
+  /// A real walk that has heard from the sky lately, so that its distance says
+  /// where somebody is.
+  static bool _isRecording(LiveTrek live, DateTime now) =>
+      live.isOn && !live.simulated && (live.fix?.isCurrentAt(now) ?? false);
+
+  /// The height that belongs to [fix]. A walk smooths the heights of its own
+  /// positions, and they are of no use to any other.
+  static int? heightOf(Fix fix, LiveTrek live) =>
+      identical(fix, live.fix) && !live.simulated && fix.altitudeM != null
+      ? live.altitudeM
+      : fix.altitudeM?.round();
 
   static String? _stretch(LiveTrek live, Trek trek) {
     final next = live.nextOn(trek);
@@ -63,15 +86,16 @@ class Whereabouts {
   /// "Brahmatal, Chamoli district, Uttarakhand".
   String? get region =>
       trek == null ? null : '${trek!.name}, ${trek!.district} district, ${trek!.state}';
-
-  /// Five decimals are about a metre.
-  String? get coordinates =>
-      fix == null ? null : '${fix!.lat.toStringAsFixed(5)}, ${fix!.lng.toStringAsFixed(5)}';
-
-  /// How far the position can be trusted, and how old it is.
-  String? get accuracy =>
-      fix == null ? null : 'Within ${fix!.accuracyM.ceil()} m, found at ${Format.time(fix!.at)}';
 }
+
+/// How far a position can be trusted, and how old it is: "Within 12 m, 4 min
+/// ago, at 6:40 pm".
+String trustIn(Fix fix, DateTime now) => '${Format.capital(fix.within)}, ${fix.foundWhen(now)}';
+
+/// For the people who get the call, when nobody knows where the phone is now.
+String lastPlaceNote(Fix fix, DateTime now) =>
+    'Position not known. The phone was last at ${fix.coordinates}, ${fix.foundWhen(now)}, '
+    '${fix.within}.';
 
 /// The text message to the emergency contact. It opens ready to send; the
 /// person holding the phone presses send.
@@ -90,23 +114,53 @@ String sosMessage({
   ?at.stretch,
   if (at.heightM case final height?) 'Height about ${Format.altitude(height, feet: feet)}',
   if (at.fix case final fix?) ...[
-    'Position ${at.coordinates}. ${at.accuracy}.',
-    'https://www.google.com/maps/search/?api=1&query=${fix.lat.toStringAsFixed(5)},'
-        '${fix.lng.toStringAsFixed(5)}',
+    'Position ${fix.coordinates}. ${trustIn(fix, now)}.',
+    _map(fix),
+  ] else if (at.lastFix case final last?) ...[
+    'My phone does not know where I am now. It was last at ${last.coordinates}, '
+        '${last.foundWhen(now)}, ${last.within}.',
+    _map(last),
   ] else
     'My phone has no position.',
   'Written ${Format.day(now)}, ${Format.time(now)}',
 ].join('\n');
 
-/// What the header says about a call, in the order things happen.
-String sosHeadline(Incident call) {
+String _map(Fix fix) =>
+    'https://www.google.com/maps/search/?api=1&query=${fix.lat.toStringAsFixed(5)},'
+    '${fix.lng.toStringAsFixed(5)}';
+
+/// What the header says about a call. While it is open that is the next thing to
+/// do, and never that somebody has been reached: the app reaches nobody.
+String sosHeadline(Incident call) => switch (call.status) {
+  IncidentStatus.resolved => isSafeByOwnWord(call) ? 'You are safe' : 'Your SOS is closed',
+  _ when call.isDrill => 'Drill: now you would call 112',
+  IncidentStatus.raised => 'Now call 112',
+  IncidentStatus.acknowledged || IncidentStatus.responding => 'Have you called 112?',
+};
+
+/// Under it: what the app has done, which is to write it down.
+String sosDetail(Incident call) => 'Noted in the app at ${Format.time(call.createdAt)}';
+
+/// What the app's part in it is worth, without any gilding: first what matters,
+/// then the rest. [leader] is the one of today's batch.
+(String, String) sosTruth(Incident call, AppUser? leader) {
+  if (call.status == IncidentStatus.raised) {
+    final who = leader == null ? 'the admin' : '${leader.firstName} and the admin';
+    return (
+      'The app has told nobody outside this phone.',
+      call.isDrill
+          ? 'In this demo $who can see it here. In a drill nobody is called: read through what '
+                'comes next.'
+          : 'Call 112, then send the message. In this demo $who can see your SOS, but only on '
+                'this phone.',
+    );
+  }
   final by = _lastMove(call)?.byName.split(' ').first;
-  return switch (call.status) {
-    IncidentStatus.raised => 'Your SOS is out',
-    IncidentStatus.acknowledged => by == null ? 'It has been seen' : '$by has seen it',
-    IncidentStatus.responding => 'Help is on the way',
-    IncidentStatus.resolved => isSafeByOwnWord(call) ? 'You are safe' : 'Your SOS is closed',
-  };
+  return (
+    'Nobody is on the way because of this app.',
+    '${by == null ? 'The answer' : 'What $by answered'} was written on this phone and is part of '
+        'the demo. ${call.isDrill ? 'This is a drill.' : 'A rescue has to be called on 112.'}',
+  );
 }
 
 /// Written by the person who called. Somebody who is not signed in has no name to

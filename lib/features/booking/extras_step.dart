@@ -10,6 +10,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/gear_data.dart';
+import '../../data/gear_for.dart';
 import '../../data/store/prepare.dart';
 import '../../domain/domain.dart';
 import 'booking_draft.dart';
@@ -24,14 +25,6 @@ class ExtrasStep extends ConsumerWidget {
 
   final Trek trek;
 
-  /// What can be rented and is called for on this trek in the month of
-  /// departure, what nobody should go without first.
-  static List<GearItem> rentable(Trek trek, int month) => [
-    for (final needed in const [true, false])
-      for (final item in PackingList.forTrek(trek, month, gearCatalog))
-        if (item.rentPerDayInr != null && item.essential == needed) item,
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final batch = ref.watch(draftBatchProvider(trek.id));
@@ -39,7 +32,9 @@ class ExtrasStep extends ConsumerWidget {
     final heads = ref.watch(draftPeopleProvider(trek.id)).length;
     final extras = ref.watch(bookingDraftProvider(trek.id).select((draft) => draft.extras));
     final packed = ref.watch(packingProvider(trek.id)).packed;
-    final gear = rentable(trek, batch.start.month);
+    final leftOut = ref.watch(bookingDraftProvider(trek.id).select((draft) => draft.leftOut));
+    final month = Format.month(batch.start.month);
+    final gear = rentableFor(trek, batch.start.month);
     void set(Extras next) {
       Haptics.tap();
       ref.read(bookingDraftProvider(trek.id).notifier).setExtras(next);
@@ -82,7 +77,7 @@ class ExtrasStep extends ConsumerWidget {
           ],
         ),
         if (gear.isNotEmpty) ...[
-          SectionTitle('Rent gear for ${Format.month(batch.start.month)}'),
+          SectionTitle('Rent gear for $month'),
           _Group(
             children: [
               for (final item in gear)
@@ -90,7 +85,7 @@ class ExtrasStep extends ConsumerWidget {
                   title: gearShortName(item),
                   detail: packed.contains(item.id)
                       ? 'You have ticked this off on your packing list.'
-                      : item.why,
+                      : _lentWords[item.id] ?? item.why,
                   tag: item.essential ? 'Essential' : null,
                   price: item.rentPerDayInr! * batch.days * heads,
                   note: '${Format.inr(item.rentPerDayInr!)} a day each',
@@ -107,10 +102,42 @@ class ExtrasStep extends ConsumerWidget {
                 ),
             ],
           ),
+          if (noBagFor(trek, batch.start.month) case final colder?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(colder, style: Type.small.ink(context)),
+            ),
+          if (extras.gearIds.any(_sized.contains))
+            const _Note('Once you have booked, tell the organiser your size in the batch room.'),
         ],
+        if (leftOut.isNotEmpty)
+          _Note(
+            'Not lent out for $month, so off the bill: '
+            '${[for (final item in gearCatalog)
+              if (leftOut.contains(item.id)) gearShortName(item)].join(', ')}.',
+          ),
       ],
     );
   }
+}
+
+/// What to say about gear that is somebody else's, where the packing list only
+/// speaks of one's own.
+const _lentWords = {'boots': 'If you have a pair you have walked in, take those instead.'};
+
+/// Lent gear that has to fit somebody.
+const _sized = {'boots', 'padded-jacket', 'rain-jacket', 'over-trousers'};
+
+class _Note extends StatelessWidget {
+  const _Note(this.words);
+
+  final String words;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(words, style: Type.small.ink(context)),
+  );
 }
 
 class _Group extends StatelessWidget {

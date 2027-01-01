@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
 import '../../common/person_questions.dart';
+import '../../common/who_sees_health.dart';
 import '../../core/motion/confirm.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
@@ -227,10 +228,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
   }
 
   List<Widget> _health() => [
-    Text(
-      'You see this, and so does the leader of a batch you book.',
-      style: Type.body.soft(context),
-    ),
+    Text(whoSeesHealth, style: Type.body.soft(context)),
     const SizedBox(height: 18),
     KeyedSubtree(
       key: _places[ReadyField.declared],

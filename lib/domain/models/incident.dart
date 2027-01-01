@@ -82,6 +82,8 @@ class Incident {
     this.batchId,
     this.lat,
     this.lng,
+    this.positionAt,
+    this.positionWithinM,
     this.altitudeM,
     this.note = '',
     this.aboutIds = const [],
@@ -104,6 +106,11 @@ class Incident {
   /// sending a rescue to a made-up one is worse than asking.
   final double? lat;
   final double? lng;
+
+  /// When the phone was there, and to within how many metres. Show the hour
+  /// with the position: people move on.
+  final DateTime? positionAt;
+  final int? positionWithinM;
   final int? altitudeM;
   final String note;
 
@@ -139,6 +146,36 @@ class Incident {
 
   bool get hasPosition => lat != null && lng != null;
 
+  /// The same with a newer position. What goes with the old one goes with it:
+  /// a height from two hours ago does not belong to the place they are at now.
+  Incident movedTo({
+    required double lat,
+    required double lng,
+    DateTime? at,
+    int? withinM,
+    int? altitudeM,
+  }) => Incident(
+    id: id,
+    kind: kind,
+    severity: severity,
+    reporterId: reporterId,
+    reporterName: reporterName,
+    trekId: trekId,
+    batchId: batchId,
+    lat: lat,
+    lng: lng,
+    positionAt: at,
+    positionWithinM: withinM,
+    altitudeM: altitudeM,
+    note: note,
+    aboutIds: aboutIds,
+    aboutNames: aboutNames,
+    status: status,
+    events: events,
+    createdAt: createdAt,
+    isDrill: isDrill,
+  );
+
   Incident copyWith({
     IncidentKind? kind,
     Severity? severity,
@@ -162,6 +199,8 @@ class Incident {
     batchId: batchId ?? this.batchId,
     lat: lat ?? this.lat,
     lng: lng ?? this.lng,
+    positionAt: positionAt,
+    positionWithinM: positionWithinM,
     altitudeM: altitudeM ?? this.altitudeM,
     note: note ?? this.note,
     aboutIds: aboutIds ?? this.aboutIds,
@@ -182,6 +221,8 @@ class Incident {
     'batchId': batchId,
     'lat': lat,
     'lng': lng,
+    'positionAt': positionAt == null ? null : writeInstant(positionAt!),
+    'positionWithinM': positionWithinM,
     'altitudeM': altitudeM,
     'note': note,
     'aboutIds': aboutIds,
@@ -202,6 +243,8 @@ class Incident {
     batchId: j.textOrNull('batchId'),
     lat: j.realOrNull('lat'),
     lng: j.realOrNull('lng'),
+    positionAt: j.instantOrNull('positionAt'),
+    positionWithinM: j.wholeOrNull('positionWithinM'),
     altitudeM: j.wholeOrNull('altitudeM'),
     note: j.text('note'),
     aboutIds: j.texts('aboutIds'),

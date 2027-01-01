@@ -16,7 +16,6 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/approvals.dart';
-import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
 import 'studio_check.dart';
 import 'studio_draft.dart';
@@ -96,9 +95,7 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
     }
     final trek = attempt(
       context,
-      () => ref
-          .read(approvalsProvider.notifier)
-          .submitTrek(draft.toTrek(today: ref.read(todayProvider)), note: draft.note),
+      () => ref.read(approvalsProvider.notifier).submitTrek(draft.toTrek(), note: draft.note),
     );
     if (trek == null) return;
     Haptics.strike();
@@ -130,7 +127,7 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
                   _world(context, draft, gaps, typing: typing),
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 40),
+                      padding: Space.pageOf(context).copyWith(top: 14, bottom: 40),
                       child: Ascend(key: ValueKey((_life, step)), child: _page(draft, gaps)),
                     ),
                   ),
@@ -338,7 +335,7 @@ class _StepsState extends State<_Steps> {
       maxScaleFactor: 1.3,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        padding: Space.pageOf(context),
         child: Row(
           children: [
             for (final step in StudioStep.values)

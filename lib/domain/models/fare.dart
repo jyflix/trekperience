@@ -89,6 +89,22 @@ class Fare {
 
   int get total => base + extras - discount + gst;
 
+  /// What one of [heads] people on this fare paid, the group discount and their
+  /// part of the extras included.
+  Fare shareOf(int heads) => Fare(
+    base: base ~/ heads,
+    extras: extras ~/ heads,
+    discount: discount ~/ heads,
+    gst: gst ~/ heads,
+  );
+
+  Fare operator -(Fare other) => Fare(
+    base: base - other.base,
+    extras: extras - other.extras,
+    discount: discount - other.discount,
+    gst: gst - other.gst,
+  );
+
   /// Rounds half a rupee up.
   static int _percentOf(int amount, int pct) => (amount * pct + 50) ~/ 100;
 
@@ -131,6 +147,17 @@ abstract final class RefundPolicy {
     RefundBand(minDays: 0, percent: 0),
   ];
 
+  /// How long people may leave with everything after the organiser has changed
+  /// the days they booked.
+  static const daysAfterMove = 7;
+
+  /// The last day for that, when a batch is moved on [now]. Once it sets off
+  /// nobody can cancel, so the day it starts is the last one at most.
+  static DateTime freeUntil(DateTime newStart, DateTime now) {
+    final last = now.dateOnly.plusDays(daysAfterMove);
+    return newStart.isBefore(last) && !newStart.isBefore(now.dateOnly) ? newStart : last;
+  }
+
   static int percentFor(DateTime startDate, DateTime now) {
     final daysLeft = now.daysUntil(startDate);
     for (final band in bands) {
@@ -140,11 +167,15 @@ abstract final class RefundPolicy {
   }
 
   /// When the organiser calls a batch off, trekkers get everything back
-  /// however late it is.
+  /// however late it is. So they do when its days were changed and they leave
+  /// by [freeUntil].
   static int refundFor(
     int fareTotal,
     DateTime startDate,
     DateTime now, {
     bool cancelledByOrganiser = false,
-  }) => cancelledByOrganiser ? fareTotal : fareTotal * percentFor(startDate, now) ~/ 100;
+    DateTime? freeUntil,
+  }) => cancelledByOrganiser || (freeUntil != null && now.daysUntil(freeUntil) >= 0)
+      ? fareTotal
+      : fareTotal * percentFor(startDate, now) ~/ 100;
 }

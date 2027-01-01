@@ -58,7 +58,7 @@ class _CodePadState extends ConsumerState<_CodePad> {
 
   /// The bookings they still wait for whose code starts like this.
   List<Booking> get _possible {
-    final today = ref.watch(currentBatchProvider);
+    final today = ref.watch(scannedBatchProvider);
     return [
       if (today != null)
         for (final booking in ref.watch(batchBookingsProvider(today.id)))

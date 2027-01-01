@@ -30,7 +30,7 @@ class CallSign extends StatelessWidget {
 
   /// The digits get what a hand needs, the words whatever they take.
   static double _open(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width - Space.gutter * 2;
+    final width = MediaQuery.sizeOf(context).width - Space.sideOf(context) * 2;
     double heightOf(String text, TextStyle style) {
       final words = TextPainter(
         text: TextSpan(text: text, style: style),
@@ -119,7 +119,7 @@ class _SignDelegate extends SliverPersistentHeaderDelegate {
               child: ColoredBox(
                 color: Color.lerp(c.sun, c.ground, gone)!,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(Space.gutter, top, Space.gutter, 0),
+                  padding: Space.pageOf(context).copyWith(top: top),
                   child: Row(
                     children: [
                       if (onBack != null) ...[
@@ -170,7 +170,7 @@ class _Sign extends StatelessWidget {
       label: 'Call 112. Police, fire, ambulance and disaster response, anywhere in India',
       focusRadius: BorderRadius.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, RidgeEdge.height + 8),
+        padding: Space.pageOf(context).copyWith(top: 4, bottom: RidgeEdge.height + 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

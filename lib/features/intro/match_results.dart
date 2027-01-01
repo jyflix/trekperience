@@ -47,7 +47,7 @@ class MatchResults extends ConsumerWidget {
     final saved = ref.watch(savedTreksProvider);
     final allSaved = matches.every((match) => saved.contains(match.trek.id));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 30),
+      padding: Space.pageOf(context).copyWith(bottom: 30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -207,7 +207,7 @@ class _Winner extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Ascend(order: 4, child: AccessNote(trek, lines: 3)),
+        Ascend(order: 4, child: AccessNote(trek)),
         const SizedBox(height: 12),
         Ascend(order: 5, child: _Cautions(cautionsFor(match, answers, height: height))),
       ],

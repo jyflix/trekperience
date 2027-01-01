@@ -6,6 +6,7 @@ import '../core/motion/motion.dart';
 import '../core/theme/palette.dart';
 import '../core/theme/type.dart';
 import '../core/ui/layout.dart';
+import '../core/ui/search_field.dart';
 import '../data/store/treks.dart';
 import '../domain/domain.dart';
 import 'trek_stone.dart';
@@ -27,31 +28,35 @@ class _Picker extends ConsumerStatefulWidget {
 }
 
 class _PickerState extends ConsumerState<_Picker> {
-  String _query = '';
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final query = _text.text;
     final all = [
       for (final t in ref.watch(liveTreksProvider))
         if (widget.where?.call(t) ?? true) t,
     ];
     final treks = [
       for (final t in all)
-        if (trekAnswers(t, _query)) t,
+        if (trekAnswers(t, query)) t,
     ];
-    final near = treks.isEmpty ? nearestName(all, _query) : null;
+    final near = treks.isEmpty ? nearestName(all, query) : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          onChanged: (v) => setState(() => _query = v),
-          style: Type.body.ink(context),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: 'Name, town or state',
-            prefixIcon: const Icon(Icons.search_rounded),
-            fillColor: context.palette.sunken,
-          ),
+        SearchField(
+          controller: _text,
+          hint: 'Name, town or state',
+          shortHint: 'Name or town',
+          fill: context.palette.sunken,
+          onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         AnimatedSwitcher(

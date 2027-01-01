@@ -200,6 +200,10 @@ class WeatherReport {
     return null;
   }
 
+  /// The day to show somebody who asks at [now]. After midnight that is no
+  /// longer the first one, until a new report has come in.
+  WeatherDay currentDay(DateTime now) => dayOn(now) ?? today;
+
   Json toJson() => {
     'now': now.toJson(),
     'days': [for (final day in days) day.toJson()],

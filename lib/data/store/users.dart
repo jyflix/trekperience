@@ -5,10 +5,13 @@ import '../../domain/domain.dart';
 import '../../domain/json.dart';
 import '../seed/seeder.dart';
 import 'audit.dart';
+import 'batches.dart';
+import 'bookings.dart';
 import 'guard.dart';
 import 'notices.dart';
 import 'persisted_notifier.dart';
 import 'session.dart';
+import 'standing.dart';
 import 'world.dart';
 
 final usersProvider = NotifierProvider<UsersNotifier, List<AppUser>>(UsersNotifier.new);
@@ -78,7 +81,9 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
     guard.require(Permission.managePeople);
     final user = _other(userId);
     if (user.role == role) return;
-    patch(userId, (user) => user.copyWith(role: role));
+    final after = user.copyWith(role: role);
+    patch(userId, (_) => after);
+    StandingNews(this, user, after).tell();
     peek(noticesProvider.notifier).send(
       to: userId,
       kind: NoticeKind.role,
@@ -96,7 +101,16 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
     final user = _other(userId);
     if (user.suspended == suspended) return;
     final why = reason.trim();
-    patch(userId, (user) => user.copyWith(suspended: suspended));
+    final after = user.copyWith(suspended: suspended);
+    final today = now;
+    final hasTrips = peek(bookingsProvider).any(
+      (booking) =>
+          booking.userId == userId &&
+          booking.status == BookingStatus.confirmed &&
+          today.daysUntil(peek(batchByIdProvider(booking.batchId))?.start ?? today) >= 0,
+    );
+    patch(userId, (_) => after);
+    StandingNews(this, user, after).tell();
     peek(noticesProvider.notifier).send(
       to: userId,
       kind: NoticeKind.role,
@@ -106,6 +120,7 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
         suspended
             ? 'You can look around and send an SOS, nothing else for now.'
             : 'Everything works again.',
+        if (suspended && hasTrips) 'Trips you have booked stay booked, and you can cancel them.',
       ].join('\n'),
       route: Routes.you,
     );

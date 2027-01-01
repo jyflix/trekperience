@@ -60,7 +60,7 @@ class LearnScreen extends ConsumerWidget {
       slivers: [
         SliverToBoxAdapter(child: _Trail(scores)),
         SliverPadding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           sliver: SliverList.list(
             children: [
               const SectionTitle('When you need it'),
@@ -143,6 +143,8 @@ class _TrailState extends State<_Trail> with SingleTickerProviderStateMixin {
   /// One stone back, so that they arrive as the page opens.
   double get _start => _goal - .6;
 
+  static const _widest = 480.0;
+
   final _nextKey = GlobalKey();
 
   /// Brings the next stone into view when it is further down than a screen
@@ -195,18 +197,20 @@ class _TrailState extends State<_Trail> with SingleTickerProviderStateMixin {
     builder: (context, box) {
       final width = box.maxWidth;
       final night = context.palette.night;
-      final wordsWide = width - TrailLayout.stone - 20 - 8 - 14 - 20;
+      // Any wider, and the trail would run through the words beside it.
+      final side = math.max(Space.gutter, (width - _widest) / 2);
+      final wordsWide = width - 2 * side - TrailLayout.stone - 8 - 14;
       final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
       final tall = [
         for (final (i, lesson) in lessons.indexed) _heightOf(context, lesson, i, wordsWide, scale),
       ];
       final leg = math.max(206.0, tall.reduce(math.max) + 96);
       if (_layout?.width != width || _layout?.leg != leg) {
-        _layout = TrailLayout(width: width, leg: leg, count: lessons.length);
+        _layout = TrailLayout(width: width, leg: leg, count: lessons.length, side: side);
       }
       final layout = _layout!;
       Rect words(int i) => Rect.fromLTWH(
-        TrailLayout.isLeft(i) ? width - 20 - wordsWide : 20,
+        TrailLayout.isLeft(i) ? width - side - wordsWide : side,
         layout.top(i) + 62,
         wordsWide,
         tall[i],

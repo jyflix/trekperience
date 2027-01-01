@@ -44,10 +44,24 @@ private enum Phone {
         case "askToNotify":
           // iOS shows its own mark in the status bar while a walk is recorded.
           result(nil)
+        case "quarterTurns":
+          result(quarterTurns())
         default:
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  /// How often an iPad was turned to the left. On landscapeRight the bottom edge
+  /// is on the right, which is one turn.
+  private static func quarterTurns() -> Int {
+    let scene = UIApplication.shared.connectedScenes.first { $0 is UIWindowScene }
+    switch (scene as? UIWindowScene)?.interfaceOrientation {
+    case .landscapeRight: return 1
+    case .portraitUpsideDown: return 2
+    case .landscapeLeft: return 3
+    default: return 0
+    }
   }
 
   private static func torch(_ on: Bool) -> Bool {

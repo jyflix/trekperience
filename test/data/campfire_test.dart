@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/posts.dart';
 import 'package:trekperience/data/store/reviews.dart';
@@ -86,6 +87,7 @@ void main() {
       expect(phone.read(reportedPostsProvider).map((p) => p.id), contains(post.id));
       expect(phone.read(myNoticesProvider).first.title, 'A post was reported');
       posts.hide(post.id, 'Permits are free.');
+      expect(phone.read(auditProvider).first.text, endsWith(': Permits are free.'));
       expect(phone.read(reportedPostsProvider).map((p) => p.id), isNot(contains(post.id)));
       expect(phone.read(hiddenPostsProvider).map((p) => p.id), contains(post.id));
       expect(phone.read(feedProvider).map((p) => p.id), isNot(contains(post.id)));

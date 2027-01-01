@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/ready_steps.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -46,10 +47,8 @@ class RoadToReady extends ConsumerWidget {
         StoneRoad(
           cap: Role.member.cap,
           stops: [
-            RoadStop('About you', done: ready.profile, icon: Icons.person_outline, onTap: open),
-            RoadStop('Emergency', done: ready.emergency, icon: Icons.call_outlined, onTap: open),
-            RoadStop('Health', done: ready.health, icon: Icons.favorite_border, onTap: open),
-            RoadStop('ID', done: ready.id, icon: Icons.badge_outlined, onTap: open),
+            for (final step in ReadyStep.values)
+              RoadStop(step.short, done: step.doneBy(me), icon: step.icon, onTap: open),
           ],
         ),
         const SizedBox(height: 18),
@@ -86,10 +85,7 @@ class CompanyDesk extends ConsumerWidget {
     final now = ref.watch(todayProvider);
     final due = nextPayouts(books.batches, books.bookings, now);
     final sum = due.fold(0, (sum, payout) => sum + payout.amountInr);
-    final leaderless = ref
-        .watch(myBatchesProvider)
-        .where((batch) => batch.leaderId == null && !batch.isOver)
-        .length;
+    final leaderless = ref.watch(leaderlessProvider).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

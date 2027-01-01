@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/choice_sheet.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -45,6 +46,30 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     });
   }
 
+  /// There is room for one draft, and nobody loses a page of work to a plus.
+  void _askForNew(String draftName) => showChoices(
+    context,
+    title: 'Start another trek?',
+    choices: [
+      SheetChoice(
+        icon: Icons.edit_outlined,
+        title: 'Go on with $draftName',
+        detail: 'It has not been sent yet.',
+        then: () => context.push(Routes.studio),
+      ),
+      SheetChoice(
+        icon: Icons.delete_outline_rounded,
+        title: 'Start a new one',
+        detail: 'It takes the place of $draftName, which is then gone.',
+        danger: true,
+        then: () {
+          ref.read(studioDraftProvider.notifier).clear();
+          context.push(Routes.studio);
+        },
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final entries = ref.watch(catalogueProvider);
@@ -55,6 +80,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         ? 'your draft'
         : draft.name.trim();
     void write() => context.push(Routes.studio);
+    void writeNew() => draftName == null ? write() : _askForNew(draftName);
 
     if (entries.isEmpty) return _Empty(draftName: draftName, onWrite: write);
 
@@ -72,11 +98,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       title: 'Your treks',
       lede: '${Format.plural(entries.length, 'trek', 'treks')}, as members see them.',
       actions: [
-        RoundAction(
-          icon: Icons.add_rounded,
-          label: draftName == null ? 'List a new trek' : 'Go on with $draftName',
-          onPressed: write,
-        ),
+        RoundAction(icon: Icons.add_rounded, label: 'List a new trek', onPressed: writeNew),
       ],
       slivers: [
         SliverToBoxAdapter(
@@ -95,7 +117,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(Space.gutter, 20, Space.gutter, 0),
+          padding: Space.pageOf(context).copyWith(top: 20),
           sliver: SliverToBoxAdapter(
             child: Ascend(
               order: 1,
@@ -106,8 +128,32 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           ),
         ),
       ],
+      children: [if (draftName != null) _Waiting(draftName, onTap: write)],
     );
   }
+}
+
+/// What was left halfway, so that nobody has to remember it.
+class _Waiting extends StatelessWidget {
+  const _Waiting(this.name, {required this.onTap});
+
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: RowGroup(
+      children: [
+        TrailRow(
+          icon: Icons.edit_note_rounded,
+          title: '${name[0].toUpperCase()}${name.substring(1)}',
+          detail: 'Not sent yet. Go on',
+          onTap: onTap,
+        ),
+      ],
+    ),
+  );
 }
 
 /// Under the stone that has not been cut yet.

@@ -56,17 +56,23 @@ class _ReportedPostState extends State<ReportedPost> with SingleTickerProviderSt
   );
 
   @override
+  void initState() {
+    super.initState();
+    // It was scrolled away while it was leaving, and is back before the list
+    // knows that it has gone.
+    if (widget.leaving != null) _goneAfterThis();
+  }
+
+  @override
   void didUpdateWidget(ReportedPost old) {
     super.didUpdateWidget(old);
     if (old.leaving != null || widget.leaving == null) return;
-    if (Motion.reduced(context)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onGone();
-      });
-    } else {
-      _out.forward();
-    }
+    Motion.reduced(context) ? _goneAfterThis() : _out.forward();
   }
+
+  void _goneAfterThis() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) widget.onGone();
+  });
 
   @override
   void dispose() {

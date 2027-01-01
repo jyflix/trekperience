@@ -20,7 +20,7 @@ enum DockAction {
 /// The one right thing to offer someone on a trek's page, or the reason why
 /// there is nothing to offer.
 class DockPlan {
-  const DockPlan(this.action, {this.priceInr, this.reason = ''});
+  const DockPlan(this.action, {this.priceInr, this.reason = '', this.warning});
 
   /// [onSale] are the dates still to come with the seats left on each, and
   /// [mine] is this person's own booking on one of them.
@@ -46,6 +46,20 @@ class DockPlan {
         reason: onSale.isEmpty ? 'No dates on sale' : Format.plural(onSale.length, 'date'),
       );
     }
+    // First of all, or taking a trek off sale looks as if their seat had gone.
+    if (mine != null) {
+      return DockPlan(
+        DockAction.openPass,
+        reason: Format.range(mine.start, mine.end),
+        warning: switch (trek) {
+          Trek(isClosed: true) =>
+            'This trek is closed for now. Your booking is still there. Ask your organiser before '
+                'you travel.',
+          Trek(status: TrekStatus.live) => null,
+          _ => 'No longer on sale. Your booking stays as it is.',
+        },
+      );
+    }
     if (trek.isClosed) {
       return const DockPlan(
         DockAction.none,
@@ -61,9 +75,6 @@ class DockPlan {
           TrekStatus.paused || TrekStatus.live => 'Not on sale at the moment.',
         },
       );
-    }
-    if (mine != null) {
-      return DockPlan(DockAction.openPass, reason: Format.range(mine.start, mine.end));
     }
     if (me != null && me.suspended) {
       return DockPlan(DockAction.none, priceInr: price, reason: 'Your account is paused.');
@@ -97,6 +108,9 @@ class DockPlan {
 
   /// Instead of a button, or a few words beside it.
   final String reason;
+
+  /// Something to know before pressing it.
+  final String? warning;
 
   static String _whyEmpty(Trek trek, List<Object> onSale, int month) {
     if (onSale.isNotEmpty) return 'Every date is full right now.';

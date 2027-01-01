@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
 import '../../common/trek_stone.dart';
 import '../../core/scenery/diorama.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/util/format.dart';
@@ -146,7 +146,7 @@ class FirstTreksRail extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -173,8 +173,9 @@ class FirstTreksRail extends ConsumerWidget {
         StoneRail(
           treks: treks.take(8).toList(),
           width: 190,
-          noteFor: (trek) =>
-              trek.access == Access.permitOnly ? (text: trek.access.label, tone: Tone.info) : null,
+          noteFor: (trek) => trek.access == Access.permitOnly
+              ? (text: trek.access.label, tone: accessLook(trek).tone)
+              : null,
         ),
       ],
     );

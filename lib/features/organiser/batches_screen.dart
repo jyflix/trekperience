@@ -20,6 +20,7 @@ import 'departure_row.dart';
 import 'departures.dart';
 import 'season_board.dart';
 import 'season_rows.dart';
+import 'stop_note.dart';
 
 /// The season board, and under it whatever it has been set to: a week, or all
 /// the dates of one trek.
@@ -35,7 +36,7 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
 
   /// Where another screen wants the board to go when it opens.
   late final DateTime? _arriveAt = ref.read(boardFocusProvider);
-  DateTime? _monday;
+  late DateTime? _monday = _arriveAt == null ? null : mondayOf(_arriveAt);
   String? _trekId;
 
   @override
@@ -75,6 +76,18 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
       ],
       slivers: [
         if (all.isNotEmpty) ...[
+          SliverPadding(
+            padding: Space.pageOf(context),
+            sliver: SliverList.list(
+              children: [
+                for (final it in ref.watch(stoppedSalesProvider))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: StopNote(title: it.stop.title(it.trek), detail: it.inWords),
+                  ),
+              ],
+            ),
+          ),
           SliverToBoxAdapter(
             child: SeasonBoard(
               key: _board,
@@ -88,7 +101,7 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
             ),
           ),
           SliverPadding(
-            padding: Space.page,
+            padding: Space.pageOf(context),
             sliver: SliverList.list(
               children: [
                 const SizedBox(height: 6),

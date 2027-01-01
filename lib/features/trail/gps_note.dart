@@ -36,6 +36,12 @@ class GpsNote extends ConsumerWidget {
       'The phone will not ask you again. Open the app’s settings and allow location there.',
       Icons.lock_outline_rounded,
     ),
+    GpsTrouble.rough => (
+      'The phone only gives a rough position',
+      'Good to a kilometre or two, too little to draw a walk. Switch on the precise location for '
+          'this app in the phone’s settings, then try again.',
+      Icons.blur_on_rounded,
+    ),
     GpsTrouble.weak => (
       'The GPS cannot see enough sky',
       'Step out from under rock or thick trees for a minute. Your time still counts, the distance '
@@ -72,7 +78,7 @@ class GpsNote extends ConsumerWidget {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  if (trouble == GpsTrouble.off || trouble == GpsTrouble.blocked)
+                  if (trouble case GpsTrouble.off || GpsTrouble.blocked || GpsTrouble.rough)
                     QuietButton(
                       label: 'Open settings',
                       onPressed: () => ref.read(positionSourceProvider).openSettings(trouble),

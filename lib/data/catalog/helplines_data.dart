@@ -42,7 +42,7 @@ const List<Helpline> helplines = [
   Helpline(
     name: 'State disaster control room',
     numbers: ['1070'],
-    detail: "Dial from inside the state. From outside the state, use the landline of that state's control room.",
+    detail: 'Dial from inside the state. From outside the state, use the landline of that state’s control room.',
     allDay: true,
     states: [],
     district: null,
@@ -410,7 +410,7 @@ const List<Helpline> helplines = [
     district: null,
   ),
   Helpline(
-    name: "Mountaineers' rescue centre (MMRCC)",
+    name: 'Mountaineers’ rescue centre (MMRCC)',
     numbers: ['76202 30231'],
     detail: 'Volunteer climbing clubs across the Sahyadri. Call 112 as well.',
     allDay: true,

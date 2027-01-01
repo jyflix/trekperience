@@ -25,7 +25,7 @@ class WalkSection extends StatelessWidget {
       ),
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.gutter - 12),
+          padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - 12),
           child: Column(
             key: reader.list,
             crossAxisAlignment: CrossAxisAlignment.stretch,

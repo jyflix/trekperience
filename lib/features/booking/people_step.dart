@@ -63,9 +63,10 @@ class PeopleStep extends ConsumerWidget {
     final people = ref.watch(draftPeopleProvider(trek.id));
     final draft = ref.watch(bookingDraftProvider(trek.id));
     final left = ref.watch(seatsLeftProvider(batch.id));
-    final hasSeat = ref.watch(ownSeatProvider(batch.id)) != null;
+    final needsSeat = ref.watch(needsSeatProvider(batch.id));
+    final already = ref.watch(myPeopleOnProvider(batch.id));
     final me = people.where((person) => person.isSelf).firstOrNull;
-    final gap = gapIn(people, seatsLeft: left);
+    final gap = ref.watch(draftGapProvider(trek.id));
     final minor = people.where((person) => person.age < adultAge && person.age > 0).firstOrNull;
     final wrong = switch (gap) {
       PeopleGap.seats =>
@@ -74,18 +75,20 @@ class PeopleStep extends ConsumerWidget {
       PeopleGap.adult when minor != null =>
         '${minor.isSelf ? 'You are' : '${firstName(minor.name)} is'} ${minor.age}. Someone who '
             'is 18 or older has to be on the same booking.',
+      PeopleGap.twice => _twiceWords(namesakeIn(people, already)!, already),
       _ => trouble,
     };
-    final before = _companions(ref, draft.others);
-    final cheaper = groupWords(people.length);
+    final before = _companions(ref, [...people, ...already]);
+    final cheaper = groupWords(people.length, seatsLeft: left);
 
     return StepFrame(
       title: 'Who is going?',
       trouble: wrong,
       children: [
-        if (hasSeat) ...[
+        if (!needsSeat) ...[
           Text(
-            'You already have a seat on this batch, so this booking is for your friends.',
+            '${ref.watch(leadsProvider(batch.id)) ? 'You lead this batch' : 'You already have a seat on this batch'}, '
+            'so this booking is for your friends.',
             style: Type.body.soft(context),
           ),
           const SizedBox(height: 14),
@@ -100,7 +103,7 @@ class PeopleStep extends ConsumerWidget {
                 trailing: const _EditMark(),
                 onTap: () => editMe(context, ref, trek.id, me),
               )
-            else if (!hasSeat)
+            else if (needsSeat)
               TrailRow(
                 icon: Icons.person_add_alt_1_outlined,
                 title: 'Add yourself',
@@ -181,21 +184,32 @@ class PeopleStep extends ConsumerWidget {
     }
   }
 
-  /// People from earlier bookings who are not on this one, latest first.
-  static List<Participant> _companions(WidgetRef ref, List<Participant> others) {
-    final seen = {for (final person in others) person.name.toLowerCase()};
+  static String _twiceWords(Participant twice, List<Participant> already) =>
+      '${twice.name}, ${twice.age}, '
+      '${already.any(twice.isNamesakeOf) ? 'already has a seat on these dates' : 'is on this list twice'}. '
+      'Take them off here, unless this is somebody else of the same name and age.';
+
+  /// Who was there on a trek this person finished, latest first. Leaves out the
+  /// [taken], who have a seat on these dates or are about to get one.
+  static List<Participant> _companions(WidgetRef ref, List<Participant> taken) {
+    final seen = {for (final person in taken) person.name.toLowerCase()};
     return [
       for (final trip in ref.watch(myTripsProvider).reversed)
-        for (final person in trip.booking.people)
-          if (!person.isSelf && seen.add(person.name.toLowerCase())) person.copyWith(id: ''),
+        if (trip.booking.bookerWalked)
+          for (final person in trip.booking.people)
+            if (!person.isSelf &&
+                trip.booking.checkedInIds.contains(person.id) &&
+                seen.add(person.name.toLowerCase()))
+              person.copyWith(id: ''),
     ].take(4).toList();
   }
 }
 
 /// What the size of the group does to the price, when it is worth knowing.
-String? groupWords(int heads) {
+/// Nobody is sent looking for more people than there are seats.
+String? groupWords(int heads, {required int seatsLeft}) {
   final now = Fare.groupDiscountPct(heads);
-  for (var more = 1; more <= 2; more++) {
+  for (var more = 1; more <= 2 && heads + more <= seatsLeft; more++) {
     final then = Fare.groupDiscountPct(heads + more);
     if (then <= now) continue;
     final who = more == 1 ? 'One more person' : 'Two more people';
@@ -230,14 +244,14 @@ class _Readiness extends ConsumerWidget {
     final c = context.palette;
     final score = ReadinessScore.forTrek(me, trek);
     final weakest = score.parts.reduce((a, b) => b.score < a.score ? b : a);
-    final weeks = ref.watch(todayProvider).daysUntil(batch.start) ~/ 7;
+    final weeks = wholeWeeks(ref.watch(todayProvider).daysUntil(batch.start));
     final tooSoon = !score.isReady && weeks < score.weeksToReady;
     final isGuess = me.fitness.longestWalkKm == 0;
     final later = ref
         .watch(openBatchesForProvider(trek.id))
         .any(
           (other) =>
-              ref.watch(todayProvider).daysUntil(other.start) ~/ 7 >= score.weeksToReady &&
+              wholeWeeks(ref.watch(todayProvider).daysUntil(other.start)) >= score.weeksToReady &&
               ref.watch(seatsLeftProvider(other.id)) > 0,
         );
     final time = score.isReady

@@ -130,9 +130,12 @@ const onTheWayWords = [
   'We are bringing them down.',
 ];
 
+/// Said of somebody who was lost. Who is back is there at the next count too.
+const backWithTheGroup = 'Found, and back with the group.';
+
 /// And about how it ended.
 List<String> endingWords(IncidentKind kind) => switch (kind) {
-  IncidentKind.lost => const ['Found, and back with the group.', 'With the police now.'],
+  IncidentKind.lost => const [backWithTheGroup, 'With the police now.'],
   IncidentKind.weather => const ['Everyone is in camp and counted.', 'The weather has passed.'],
   IncidentKind.altitude => const [
     'Went down and feels better.',

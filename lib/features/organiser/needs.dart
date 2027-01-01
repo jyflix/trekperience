@@ -27,11 +27,14 @@ enum NeedKind {
   empty,
   refused,
 
-  /// From here on it is somebody else's turn.
+  // From here on it is somebody else's turn.
+
+  /// Nobody can book a trek, because it is paused or booking is closed.
+  stopped,
   inReview,
   payout;
 
-  bool get isWaiting => this == inReview || this == payout;
+  bool get isWaiting => index >= stopped.index;
 }
 
 /// One thing to deal with, and where that is done.
@@ -61,6 +64,7 @@ final needsProvider = Provider<List<Need>>((ref) {
   final now = ref.watch(clockProvider)();
   return needsOf(
     departures: ref.watch(departuresProvider),
+    stopped: ref.watch(stoppedSalesProvider),
     incidents: ref.watch(visibleIncidentsProvider),
     approvals: ref.watch(myApprovalsProvider),
     payouts: nextPayouts(books.batches, books.bookings, now),
@@ -75,6 +79,7 @@ final needsProvider = Provider<List<Need>>((ref) {
 
 List<Need> needsOf({
   required List<Departure> departures,
+  required List<StoppedSale> stopped,
   required List<Incident> incidents,
   required List<Approval> approvals,
   required List<Payout> payouts,
@@ -89,9 +94,17 @@ List<Need> needsOf({
   for (final d in departures) ?_overdue(d, now),
   ?_leaders(departures, freeLeaders, now),
   for (final d in departures)
-    if (_isEmptySoon(d, now)) _empty(d, now),
+    // Nobody can be won for a date that nobody can book.
+    if (_isEmptySoon(d, now) && !stopped.any((it) => it.stopsSaleOf(d))) _empty(d, now),
   for (final listing in listingsOf(approvals, trekOf))
     if (listing.trek.status == TrekStatus.rejected) _refused(listing),
+  for (final it in stopped)
+    Need(
+      NeedKind.stopped,
+      title: it.stop.title(it.trek),
+      detail: it.inWords,
+      route: Routes.batches,
+    ),
   for (final listing in listingsOf(approvals, trekOf))
     if (listing.trek.status == TrekStatus.inReview) _inReview(listing, now),
   for (final payout in payouts.take(1))
@@ -115,7 +128,7 @@ Need _incident(Incident incident, Trek? trek, DateTime now) => Need(
       '${Format.ago(incident.createdAt, now)}. ${switch (incident.status) {
         IncidentStatus.raised => 'Nobody has answered yet.',
         IncidentStatus.acknowledged => 'It has been seen.',
-        IncidentStatus.responding => 'Help is on the way.',
+        IncidentStatus.responding => 'It has been answered in the app.',
         IncidentStatus.resolved => 'It is resolved.',
       }}',
   route: Routes.incident(incident.id),

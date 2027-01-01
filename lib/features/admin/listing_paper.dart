@@ -3,12 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../common/person.dart';
 import '../../common/trek_stone.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
 import '../../core/ui/elevation_profile.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
@@ -53,7 +54,7 @@ class ListingPaper extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Text(trek.tagline, style: Type.heading.ink(context), textAlign: TextAlign.center),
+        HeightText(trek.tagline, style: Type.heading.ink(context), textAlign: TextAlign.center),
         const SizedBox(height: 14),
         _AccessLine(trek),
         if (checks.isNotEmpty) ...[
@@ -90,7 +91,7 @@ class ListingPaper extends ConsumerWidget {
           style: Type.small.soft(context),
         ),
         const PaperHeading('What members would read'),
-        Text(trek.story, style: Type.body.ink(context)),
+        HeightText(trek.story, style: Type.body.ink(context)),
         const SizedBox(height: 14),
         for (final (label, text) in [
           ('Safety', trek.safetyNote),
@@ -132,11 +133,7 @@ class _AccessLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Tag(
-        trek.access.label,
-        tone: trek.access == Access.open ? Tone.good : Tone.warn,
-        icon: trek.access == Access.open ? Icons.lock_open_rounded : Icons.badge_outlined,
-      ),
+      AccessSign(trek),
       const SizedBox(height: 7),
       Text(
         [
@@ -202,7 +199,7 @@ class _Said extends StatelessWidget {
       children: [
         Text(label, style: Type.smallStrong.ink(context)),
         const SizedBox(height: 2),
-        Text(
+        HeightText(
           text.isEmpty ? 'Not given' : text,
           style: text.isEmpty
               ? Type.body.copyWith(color: context.palette.warn)

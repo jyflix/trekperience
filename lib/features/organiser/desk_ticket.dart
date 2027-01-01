@@ -131,7 +131,8 @@ class _DeskTicketState extends State<DeskTicket> with TickerProviderStateMixin {
       Icons.close_rounded,
       switch (booking.refundInr ?? 0) {
         0 => 'Cancelled, nothing back',
-        final back when back == booking.fare.total => 'Cancelled, all of it back',
+        final back when back == booking.fare.total && booking.former.isEmpty =>
+          'Cancelled, all of it back',
         final back => 'Cancelled, ${Format.inr(back)} back',
       },
       (c) => c.danger,

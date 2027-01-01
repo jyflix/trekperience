@@ -249,7 +249,7 @@ class _LeaderPickerState extends ConsumerState<LeaderPicker> {
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             // Faces carry half of the margin themselves.
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter - 8),
+            padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -277,7 +277,7 @@ class _LeaderPickerState extends ConsumerState<LeaderPicker> {
         ),
         const SizedBox(height: 12),
         Padding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: Grow(
             alignment: Alignment.topLeft,
             child: asked != null

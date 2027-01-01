@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../data/live/live_trek.dart';
 import '../../data/live/position_source.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/incidents.dart';
 import '../../data/store/settings.dart';
 import '../../data/store/treks.dart';
@@ -41,8 +44,16 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
   bool _covered = false;
   Offset _button = Offset.zero;
 
+  /// The best of what the phone has said since the page opened. The phone goes
+  /// on looking for as long as it is.
   Fix? _found;
+  StreamSubscription<Fix>? _eye;
+
+  /// They asked for it themselves, and wait.
   bool _looking = false;
+
+  /// Positions grow old while the page stands still.
+  late final Timer _minutes;
 
   /// How the last search for a position ended, when it found none.
   GpsTrouble? _trouble;
@@ -56,57 +67,86 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
       final covered = _burst.isAnimating && _burst.value < .38;
       if (covered != _covered) setState(() => _covered = covered);
     });
-    // Quietly, without asking for anything: nothing may stand between a person
-    // and the button. Help is never kept waiting for this.
-    _look();
+    _minutes = Timer.periodic(const Duration(seconds: 20), (_) => setState(() {}));
+    _watch();
   }
 
   @override
   void dispose() {
+    _minutes.cancel();
+    _eye?.cancel();
     _burst.dispose();
     super.dispose();
   }
 
-  /// The best position there is: from a real walk, else the one just found.
+  /// The best position there is, however old: from a real walk or from the
+  /// phone itself. A walk that is paused stopped listening long ago.
   Fix? get _fix {
     final live = ref.read(myLiveTrekProvider);
-    return (live.isOn && !live.simulated ? live.fix : null) ?? _found;
+    final walked = live.isOn && !live.simulated ? live.fix : null;
+    return Fix.better(walked, _found, ref.read(clockProvider)());
   }
 
-  Future<void> _look({bool ask = false}) async {
+  /// Quietly, without asking for anything: nothing may stand between a person
+  /// and the button. Help is never kept waiting for this.
+  void _watch() {
+    _eye?.cancel();
+    _eye = ref
+        .read(positionSourceProvider)
+        .look()
+        // No leave, or no sky. They can still ask for it themselves.
+        .listen(_hear, onError: (Object _) {});
+  }
+
+  void _hear(Fix fix) {
+    if (!mounted) return;
+    setState(() => _found = Fix.better(_found, fix, ref.read(clockProvider)()));
+    _keepPlace();
+  }
+
+  /// Looks because they said so, and may ask for leave to.
+  Future<void> _look() async {
     if (_looking) return;
-    _looking = true;
-    if (ask) setState(() => _cameBackEmpty = false);
+    setState(() {
+      _looking = true;
+      _cameBackEmpty = false;
+    });
     final gps = ref.read(positionSourceProvider);
-    final trouble = ask ? await gps.prepare() : null;
-    final fix = trouble == null ? await gps.current(ask: ask) : null;
+    final trouble = await gps.prepare().catchError((Object _) => GpsTrouble.off);
+    // A rough position is better than none to whoever is looking for them.
+    final fix = trouble == null || trouble == GpsTrouble.rough ? await gps.current() : null;
     if (!mounted) return;
     setState(() {
       _looking = false;
-      _found = fix ?? _found;
       _trouble = trouble;
-      _cameBackEmpty = ask && fix == null;
+      _cameBackEmpty = fix == null;
     });
-    if (fix != null) _sendPosition(fix, always: ask);
+    if (fix != null) _hear(fix);
+    _watch();
   }
 
-  /// Adds a position to a call that went out without one, or a newer one when
-  /// they asked for it.
-  void _sendPosition(Fix fix, {required bool always}) {
+  /// Keeps the position in an open call as new as the one on the page, so that
+  /// both say the same. Only ever with one that can pass for where they are.
+  void _keepPlace() {
     final call = ref.read(mySosProvider);
-    if (call == null || (call.hasPosition && !always)) return;
-    attempt(
-      context,
-      () => ref
-          .read(incidentsProvider.notifier)
-          .raise(
-            kind: IncidentKind.sos,
-            lat: fix.lat,
-            lng: fix.lng,
-            altitudeM: fix.altitudeM?.round(),
-            note: 'Position found, to within ${fix.accuracyM.ceil()} m.',
-          ),
-    );
+    final fix = _fix;
+    if (call == null || fix == null || !fix.isCurrentAt(ref.read(clockProvider)())) return;
+    if (call.positionAt case final before? when call.hasPosition) {
+      final isNewer = fix.at.difference(before) >= const Duration(minutes: 1);
+      final isCloser =
+          fix.at.isAfter(before) && fix.accuracyM * 2 <= (call.positionWithinM ?? double.infinity);
+      if (!isNewer && !isCloser) return;
+    }
+    ref
+        .read(incidentsProvider.notifier)
+        .placeMe(
+          call.id,
+          lat: fix.lat,
+          lng: fix.lng,
+          at: fix.at,
+          withinM: fix.accuracyM.ceil(),
+          altitudeM: Whereabouts.heightOf(fix, ref.read(myLiveTrekProvider)),
+        );
   }
 
   void _raise(Offset button) {
@@ -114,7 +154,9 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
     if (_burst.isAnimating || ref.read(mySosProvider) != null) return;
     final live = ref.read(myLiveTrekProvider);
     final real = live.isOn && !live.simulated;
-    final fix = _fix;
+    final now = ref.read(clockProvider)();
+    final known = _fix;
+    final fix = (known?.isCurrentAt(now) ?? false) ? known : null;
     final call = attempt(
       context,
       () => ref
@@ -124,12 +166,15 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
             trekId: real ? live.trekId : null,
             lat: fix?.lat,
             lng: fix?.lng,
-            altitudeM: real ? live.altitudeM : fix?.altitudeM?.round(),
+            positionAt: fix?.at,
+            positionWithinM: fix?.accuracyM.ceil(),
+            altitudeM: fix == null ? null : Whereabouts.heightOf(fix, live),
             note: [
-              ?_reason?.label,
+              if (_reason case final reason?) '${reason.label}.',
               // The desk has to know that nobody is on a mountain.
-              if (live.isOn && live.simulated) 'Raised during a simulated walk',
-            ].join('. '),
+              if (live.isOn && live.simulated) 'Raised during a simulated walk.',
+              if (known != null && fix == null) lastPlaceNote(known, now),
+            ].join(' '),
           ),
     );
     if (call == null) return;
@@ -145,12 +190,15 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     final call = _callId == null ? null : ref.watch(incidentByIdProvider(_callId!));
+    final now = ref.watch(clockProvider)();
     // A real walk moves on while the page is open.
-    ref.watch(
-      myLiveTrekProvider.select(
-        (l) => l.isOn && !l.simulated ? ((l.km * 10).round(), l.altitudeM, l.fix?.at) : null,
-      ),
-    );
+    ref
+      ..watch(
+        myLiveTrekProvider.select(
+          (l) => l.isOn && !l.simulated ? ((l.km * 10).round(), l.altitudeM, l.fix?.at) : null,
+        ),
+      )
+      ..listen(myLiveTrekProvider.select((l) => l.fix?.at), (_, _) => _keepPlace());
     final isRaised = call != null && !_covered;
     final page = Stack(
       children: [
@@ -166,6 +214,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
                 reason: _reason,
                 onReason: (kind) => setState(() => _reason = kind),
                 fix: _fix,
+                now: now,
               ),
             ),
           ),
@@ -174,6 +223,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
             call: call,
             at: Whereabouts.of(
               live: ref.read(myLiveTrekProvider),
+              now: now,
               trek: call.trekId == null ? null : ref.watch(trekByIdProvider(call.trekId!)),
               fix: _fix,
             ),
@@ -183,7 +233,7 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
               looking: _looking,
               cameBackEmpty: _cameBackEmpty,
               trouble: _trouble,
-              onLook: () => _look(ask: true),
+              onLook: _look,
               onSettings: (trouble) => ref.read(positionSourceProvider).openSettings(trouble),
             ),
             onReason: (kind) => attemptDo(
@@ -234,12 +284,15 @@ class _FindPosition extends StatelessWidget {
       GpsTrouble.off => 'Location is switched off on this phone.',
       GpsTrouble.denied => 'The app needs you to allow location. Try again and say yes.',
       GpsTrouble.blocked => 'Location is blocked for this app.',
+      GpsTrouble.rough =>
+        'The phone gives this app only a rough position. Switch on the precise location for it in '
+            'the settings.',
       GpsTrouble.weak || null => 'No position found. Say where you are in words.',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (cameBackEmpty)
+        if (cameBackEmpty || trouble == GpsTrouble.rough)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Semantics(
@@ -260,7 +313,7 @@ class _FindPosition extends StatelessWidget {
               icon: Icons.my_location_rounded,
               onPressed: looking ? null : onLook,
             ),
-            if (trouble case final trouble? when cameBackEmpty && trouble != GpsTrouble.denied)
+            if (trouble case final trouble? when trouble != GpsTrouble.denied)
               QuietButton(label: 'Open settings', onPressed: () => onSettings(trouble)),
           ],
         ),

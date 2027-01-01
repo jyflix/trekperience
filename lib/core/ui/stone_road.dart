@@ -14,10 +14,20 @@ import 'snug_text.dart';
 /// One stop on a [StoneRoad].
 @immutable
 class RoadStop {
-  const RoadStop(this.label, {this.done = false, this.detail, this.icon, this.onTap});
+  const RoadStop(
+    this.label, {
+    this.done = false,
+    this.skipped = false,
+    this.detail,
+    this.icon,
+    this.onTap,
+  });
 
   final String label;
   final bool done;
+
+  /// The road went past it, but it never happened. Its stone stays bare.
+  final bool skipped;
 
   /// A few words under the label, such as "7 of 24".
   final String? detail;
@@ -57,7 +67,7 @@ class _StoneRoadState extends State<StoneRoad> with SingleTickerProviderStateMix
   late final _walked = AnimationController.unbounded(vsync: this, value: _goal);
 
   double get _goal {
-    final next = widget.at ?? widget.stops.indexWhere((stop) => !stop.done);
+    final next = widget.at ?? widget.stops.indexWhere((stop) => !stop.done && !stop.skipped);
     return (next < 0 ? widget.stops.length : next).toDouble();
   }
 
@@ -148,6 +158,8 @@ class _Stop extends StatelessWidget {
     final onCap = cap.computeLuminance() > .35 ? StonePaint.ink : Colors.white;
     final state = stop.done
         ? 'done'
+        : stop.skipped
+        ? 'skipped'
         : now
         ? 'next'
         : 'not yet';

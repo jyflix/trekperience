@@ -467,7 +467,11 @@ void main() {
       );
       expect(
         splitMessage(container.read(tripByIdProvider(_trip))!, bills),
-        allOf(contains('Everyone is even.'), contains('Tejas has paid Ananya ₹1,560')),
+        allOf(
+          contains('Everyone is even.'),
+          contains('Tejas has paid Ananya ₹1,560'),
+          contains('not a real departure'),
+        ),
       );
     });
 

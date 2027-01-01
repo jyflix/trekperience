@@ -11,7 +11,8 @@ class WalkLine {
 
   factory WalkLine.of(TrekLog log, Trek? trek) {
     if (log.trace.length > 1) return WalkLine._(_recorded(log, trek), isRecorded: true);
-    if (trek == null || trek.routeKm <= 0) {
+    // A recording without a line never got anywhere worth drawing.
+    if (trek == null || trek.routeKm <= 0 || log.viaLive) {
       final high = log.maxAltitudeM.toDouble();
       return WalkLine._([
         (km: 0, altitudeM: high, name: null),
@@ -68,19 +69,13 @@ class WalkLine {
         ),
     ];
     if (trek == null || trek.routeKm <= 0) return points;
-    // A phone never measures quite what the guidebook says, so names go where
-    // they belong along the recorded distance.
-    final reach = _reachOf(log, trek);
-    final stretch = points.last.km / reach;
-    for (final waypoint in trek.waypoints) {
-      if (waypoint.km > reach + .05) break;
-      final at = waypoint.km * stretch;
+    for (final (:place, km: at) in WalkedWay(log, trek).places) {
       var nearest = 0;
       for (var i = 1; i < points.length; i++) {
         if ((points[i].km - at).abs() < (points[nearest].km - at).abs()) nearest = i;
       }
       final point = points[nearest];
-      points[nearest] = (km: point.km, altitudeM: point.altitudeM, name: waypoint.name);
+      points[nearest] = (km: point.km, altitudeM: point.altitudeM, name: place.name);
     }
     return points;
   }

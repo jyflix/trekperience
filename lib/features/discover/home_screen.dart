@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/announcement_banner.dart';
+import '../../common/help_button.dart';
+import '../../common/paused_note.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/theme/space.dart';
@@ -56,13 +58,14 @@ class HomeScreen extends ConsumerWidget {
     final back = lastTrek != null && isJustBack(last!, lastTrek.days, today);
 
     final parts = <Widget>[
+      if (ref.watch(currentUserProvider)?.suspended ?? false) const _Inset(child: PausedNote()),
       for (final part in homeParts(trip, today, back: back))
         ...switch (part) {
           HomePart.alerts => [for (final a in news.where(urgent)) _Inset(child: _Notice(a))],
           HomePart.notices => [
             for (final a in news.where((a) => !urgent(a))) _Inset(child: _Notice(a)),
           ],
-          HomePart.shut => [_Inset(child: TripShut(trek: trip!.trek))],
+          HomePart.access => [_Inset(child: TripAccess(trip!.trek))],
           HomePart.today => [
             _Inset(
               child: TodayOnTrail(trip: trip!, day: day),
@@ -155,6 +158,7 @@ class HomeScreen extends ConsumerWidget {
         _ => HeaderFoot(trip: trip, stone: MeetingStone(trip)),
       },
       actions: [
+        const HelpButton(),
         RoundAction(
           icon: Icons.notifications_none_rounded,
           label: 'Notifications',
@@ -181,7 +185,7 @@ class _Inset extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(padding: Space.page, child: child);
+  Widget build(BuildContext context) => Padding(padding: Space.pageOf(context), child: child);
 }
 
 class _Notice extends StatelessWidget {

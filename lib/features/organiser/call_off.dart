@@ -5,15 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/confirm.dart';
 import '../../core/motion/rolling_number.dart';
-import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/batches.dart';
-import '../../data/store/bookings.dart';
 import 'batch_detail.dart';
 import 'departures.dart';
+import 'who_has_seats.dart';
 
 /// What calling a batch off costs, name by name, and the slide that does it.
 class CallOff extends ConsumerStatefulWidget {
@@ -60,14 +59,9 @@ class _CallOffState extends ConsumerState<CallOff> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.palette;
     final d = widget.departure;
-    final going = [
-      for (final booking in ref.watch(batchBookingsProvider(d.batch.id)))
-        if (!booking.isCancelled) booking,
-    ];
+    final going = standingOn(ref, d);
     final refund = going.fold(0, (sum, booking) => sum + booking.fare.total);
-    final outside = d.batch.offlineSeats;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -90,36 +84,8 @@ class _CallOffState extends ConsumerState<CallOff> {
             style: Type.body.soft(context),
           ),
           const SizedBox(height: 12),
-          for (final booking in going)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      booking.heads == 1
-                          ? booking.leadName
-                          : '${booking.leadName} and ${booking.heads - 1} more',
-                      style: Type.small.ink(context),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    Format.inr(booking.fare.total),
-                    style: Type.figure(16, weight: 560).ink(context),
-                  ),
-                ],
-              ),
-            ),
         ],
-        if (outside > 0) ...[
-          const SizedBox(height: 10),
-          Text(
-            '${Format.plural(outside, 'seat was', 'seats were')} sold outside the app. '
-            'Tell those people yourself.',
-            style: Type.small.copyWith(color: c.warn),
-          ),
-        ],
+        WhoHasSeats(d, bookings: going),
         const SizedBox(height: 16),
         Entry(
           label: 'Reason',

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/weather_glyph.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -18,14 +19,14 @@ import 'weather_words.dart';
 
 /// What the mountain is like to be on: the weather at the top, the nights, the
 /// signal, the water and the height.
-class UpThere extends StatelessWidget {
+class UpThere extends ConsumerWidget {
   const UpThere({required this.trek, super.key});
 
   final Trek trek;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: Space.page,
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: Space.pageOf(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -38,7 +39,7 @@ class UpThere extends StatelessWidget {
               TrailRow(
                 icon: Icons.warning_amber_rounded,
                 title: 'Take care here',
-                detail: trek.safetyNote,
+                detail: ref.heightsIn(trek.safetyNote),
               ),
             if (trek.amsRisk != AmsRisk.none)
               TrailRow(
@@ -63,10 +64,14 @@ class UpThere extends StatelessWidget {
               TrailRow(
                 icon: Icons.signal_cellular_alt_rounded,
                 title: 'Phone signal',
-                detail: trek.signal,
+                detail: ref.heightsIn(trek.signal),
               ),
             if (trek.water.isNotEmpty)
-              TrailRow(icon: Icons.water_drop_outlined, title: 'Water', detail: trek.water),
+              TrailRow(
+                icon: Icons.water_drop_outlined,
+                title: 'Water',
+                detail: ref.heightsIn(trek.water),
+              ),
           ],
         ),
       ],

@@ -49,7 +49,7 @@ class RoundSummary extends ConsumerWidget {
         if (one.now!.needsAttention) one,
     ];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 28),
+      padding: Space.pageOf(context).copyWith(top: 14, bottom: 28),
       children: [
         Semantics(
           header: true,

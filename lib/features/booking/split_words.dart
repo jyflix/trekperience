@@ -1,3 +1,4 @@
+import '../../common/samples.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../domain/domain.dart';
@@ -34,6 +35,24 @@ class Nicknames {
   String inside(String id) => id == you ? 'you' : of(id);
 }
 
+/// Whose bills these are: everybody on the booking, and whoever has given up
+/// their seat since but is still in one of the [bills].
+List<Participant> sharersOf(Booking booking, List<Expense> bills) {
+  final named = {
+    for (final bill in bills) ...{bill.paidBy, ...bill.among},
+  };
+  return [
+    ...booking.people,
+    for (final seat in booking.former)
+      if (named.contains(seat.person.id)) seat.person,
+  ];
+}
+
+/// What the people on [booking] still have to give each other.
+int openIn(Booking booking, List<Expense> bills) => settle(bills, [
+  for (final person in sharersOf(booking, bills)) person.id,
+]).fold(0, (sum, payment) => sum + payment.amountInr);
+
 /// Who [expense] is for: "for both of you", "for Tejas", "for all 4 of you".
 String amongWords(Expense expense, Nicknames names, int everyone) {
   final among = expense.among.toSet();
@@ -52,8 +71,9 @@ String eachWords(int amountInr, int heads) => amountInr % heads == 0
 
 /// The bills of a trip as a message for the group.
 String splitMessage(Trip trip, List<Expense> bills) {
-  final names = Nicknames([for (final p in trip.booking.people) p.copyWith(isSelf: false)]);
-  final people = [for (final person in trip.booking.people) person.id];
+  final sharers = sharersOf(trip.booking, bills);
+  final names = Nicknames([for (final p in sharers) p.copyWith(isSelf: false)]);
+  final people = [for (final person in sharers) person.id];
   final bought = [
     for (final bill in bills.reversed)
       if (!bill.isPayback) bill,
@@ -84,6 +104,8 @@ String splitMessage(Trip trip, List<Expense> bills) {
       for (final payment in open)
         '${names.of(payment.from)} pays ${names.of(payment.to)} ${Format.inr(payment.amountInr)}',
     ],
+    '',
+    sampleTripNote,
   ].join('\n');
 }
 

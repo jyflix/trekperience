@@ -150,7 +150,7 @@ class ClosedRows extends ConsumerWidget {
               ref.watch(trekByIdProvider(id))?.name ?? 'Trek gone',
             Format.date(incident.createdAt),
             if (incident.lastStep case final end?)
-              'closed after ${spokenTime(end.at.difference(incident.createdAt))}',
+              'closed after ${runningTime(end.at.difference(incident.createdAt))}',
           ].join(', '),
           onTap: () => context.push(Routes.incident(incident.id)),
         ),

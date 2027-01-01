@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/common/stone_badge.dart';
+import 'package:trekperience/common/trek_stone.dart';
 import 'package:trekperience/core/map/india_map.dart';
 import 'package:trekperience/core/ui/controls.dart';
 import 'package:trekperience/core/util/format.dart';
@@ -19,6 +20,7 @@ import 'package:trekperience/features/discover/home_plan.dart';
 import 'package:trekperience/features/discover/home_prepare.dart';
 import 'package:trekperience/features/discover/home_screen.dart';
 import 'package:trekperience/features/discover/saved_screen.dart';
+import 'package:trekperience/features/discover/season_bar.dart';
 import 'package:trekperience/features/discover/season_data.dart';
 import 'package:trekperience/features/discover/season_dial_screen.dart';
 import 'package:trekperience/features/discover/trek_deck.dart';
@@ -27,6 +29,7 @@ import 'package:trekperience/features/discover/trek_status.dart';
 import 'package:trekperience/features/discover/twin_profile.dart';
 
 import '../support/app.dart';
+import '../support/reading.dart';
 
 Trek trekOf(String id) => catalogTreks.firstWhere((trek) => trek.id == id);
 
@@ -162,7 +165,7 @@ void main() {
       );
       expect(
         found.map((difference) => '$difference'),
-        contains('Goechala is 866 m higher, at 4,600 m.'),
+        contains(asWritten('Goechala is 866 m higher, at 4,600 m.')),
       );
       for (var i = 1; i < found.length; i++) {
         expect(found[i].weight, lessThanOrEqualTo(found[i - 1].weight));
@@ -212,6 +215,24 @@ void main() {
   test('a shut trek says so before anything else', () {
     final note = trekNote(trekOf('kedarkantha'), month: 1, going: DateTime(2027, 1, 20));
     expect(note.text, 'Restricted');
+  });
+
+  test('danger of avalanches is said before the next date', () {
+    final trek = trekOf('brahmatal');
+    final batch = Batch(
+      id: 'b',
+      trekId: trek.id,
+      organiserId: 'u-meera',
+      start: DateTime(2027, 1, 16),
+      days: trek.days,
+      capacity: 12,
+      priceInr: 9000,
+      meetingPoint: 'Kathgodam',
+    );
+    final dates = [(batch: batch, seats: 9)];
+    expect(trekNote(trek, month: 1, dates: dates).text, 'Avalanche danger');
+    expect(trekStatusLine(trek, month: 1, dates: dates), contains('avalanche danger'));
+    expect(trekNote(trekOf('rajmachi'), month: 1, dates: dates).text, 'Next 16 Jan');
   });
 
   group('Explore', () {
@@ -278,6 +299,19 @@ void main() {
       await letSettle(tester);
       expect(pushed, [Routes.trek('saddle-peak')]);
     });
+
+    for (final size in const [Size(1180, 820), Size(820, 1180)]) {
+      testWidgets('a tablet of ${size.width} shows treks by name', (tester) async {
+        await pumpScreen(tester, const ExploreScreen(), size: size, tab: Routes.explore);
+        final screen = Offset.zero & size;
+        final named = [
+          for (final stone in tester.widgetList<TrekStone>(find.byType(TrekStone)))
+            if (screen.contains(tester.getCenter(find.text(stone.trek.name)))) stone.trek.id,
+        ];
+        expect(named, hasLength(greaterThanOrEqualTo(size.width > size.height ? 3 : 8)));
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a heart keeps a trek', (tester) async {
       final world = await pumpScreen(tester, const ExploreScreen(), tab: Routes.explore);
@@ -349,8 +383,10 @@ void main() {
   group('Compare', () {
     testWidgets('both there: an answer, and sides that change', (tester) async {
       await pumpScreen(tester, const CompareScreen(a: 'kedarkantha', b: 'brahmatal'));
-      expect(find.text('Plan on Brahmatal for now'), findsOneWidget);
-      expect(find.textContaining('Checked on 1 Jan 2027'), findsOneWidget);
+      expect(find.text('Only Brahmatal is open'), findsOneWidget);
+      expect(find.textContaining('has avalanche danger this month'), findsOneWidget);
+      // One of them is restricted, the other has the avalanche alert.
+      expect(find.textContaining('Checked on 1 Jan 2027'), findsNWidgets(2));
       double x(String name) => tester.getCenter(find.text(name).first).dx;
       expect(x('Kedarkantha'), lessThan(x('Brahmatal')));
       // Twice in a hurry, then once more: the last one counts.
@@ -360,7 +396,7 @@ void main() {
       }
       await letSettle(tester);
       expect(x('Kedarkantha'), greaterThan(x('Brahmatal')));
-      expect(find.text('Plan on Brahmatal for now'), findsOneWidget);
+      expect(find.text('Only Brahmatal is open'), findsOneWidget);
     });
 
     testWidgets('one missing: the next tap completes it', (tester) async {
@@ -410,9 +446,20 @@ void main() {
         overrides: [brahmatalFrom(DateTime(2027, 1, 17))],
       );
       expect(find.text('8 days to Brahmatal'), findsOneWidget);
+      // The avalanche note stands above it.
+      await tester.ensureVisible(find.byType(SunButton).first);
+      await letSettle(tester);
       await tester.tap(find.byType(SunButton).first);
       await letSettle(tester);
       expect(pushed, [Routes.packing('brahmatal')]);
+    });
+
+    testWidgets('danger of avalanches on the booked trek comes first, and whole', (tester) async {
+      await pumpScreen(tester, const HomeScreen(), tab: Routes.home);
+      final note = find.textContaining('Ask at the Lohajung check post before you go up');
+      expect(find.text('Avalanche danger'), findsWidgets);
+      expect(tester.widget<Text>(note).data, endsWith('30 December 2026.'));
+      expect(tester.getTopLeft(note).dy, lessThan(tester.getTopLeft(find.byType(BeforeYouGo)).dy));
     });
 
     testWidgets('on the trail: the day comes first and opens the trail', (tester) async {
@@ -480,6 +527,44 @@ void main() {
       await letSettle(tester);
     }
     expect(find.text('Best in December'), findsOneWidget);
+  });
+
+  testWidgets('once the dial has gone, the month and its arrows stay above what scrolls', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const SeasonDialScreen());
+    Finder inBar(Finder what) => find.descendant(of: find.byType(SeasonBar), matching: what);
+    expect(inBar(find.byIcon(Icons.chevron_right_rounded)).hitTestable(), findsNothing);
+
+    // From below the wheel, which turns under a finger.
+    await tester.dragFrom(const Offset(195, 640), const Offset(0, -600));
+    await letSettle(tester, 1);
+    expect(inBar(find.text('January')).hitTestable(), findsOne);
+    final bar = tester.getRect(find.byType(SeasonBar));
+    for (final arrow in [Icons.chevron_left_rounded, Icons.chevron_right_rounded]) {
+      expect(bar.contains(tester.getCenter(inBar(find.byIcon(arrow)))), isTrue);
+    }
+    await tester.tap(inBar(find.byIcon(Icons.chevron_right_rounded)));
+    await letSettle(tester, 3);
+    expect(inBar(find.text('February')), findsOne);
+    expect(find.text('Best in February'), findsOne);
+  });
+
+  testWidgets('the two heights of a comparison keep the other line off their digits', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: TwinProfile(a: trekOf('sandakphu'), b: trekOf('brahmatal')),
+      ),
+    );
+    await letSettle(tester, 3);
+    // Two ends of the scale, and two heights with a halo each.
+    expect(
+      find.descendant(of: find.byType(TwinProfile), matching: find.byType(CustomPaint)).first,
+      paintsExactlyCountTimes(#drawParagraph, 6),
+    );
   });
 
   group('opens for everyone', () {

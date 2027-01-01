@@ -16,10 +16,12 @@ import 'package:trekperience/features/intro/explorer_sections.dart';
 import 'package:trekperience/features/intro/match_quiz_screen.dart';
 import 'package:trekperience/features/intro/match_rules.dart';
 import 'package:trekperience/features/intro/onboarding_screen.dart';
+import 'package:trekperience/features/intro/ready_draft.dart';
 import 'package:trekperience/features/intro/ready_steps.dart';
 import 'package:trekperience/features/intro/sign_in_screen.dart';
 import 'package:trekperience/features/intro/splash_screen.dart';
 import 'package:trekperience/features/intro/trail_ready_screen.dart';
+import 'package:trekperience/features/intro/travelling_text.dart';
 
 import '../support/whole_app.dart';
 
@@ -193,6 +195,23 @@ void main() {
       expect(read.read(sessionProvider).sawWelcome, isTrue);
     });
 
+    testWidgets('promises no SOS that somebody would hear', (tester) async {
+      await pumpScreen(tester, const OnboardingScreen(), as: null);
+      final words = [
+        for (final text in tester.widgetList<TravellingText>(find.byType(TravellingText)))
+          text.text,
+      ].join(' ');
+      expect(words, isNot(contains('reaches them')));
+      expect(words, contains('This is a demo'));
+      expect(words, contains('an SOS reaches nobody else'));
+    });
+
+    testWidgets('help is there before the welcome is over', (tester) async {
+      await pumpScreen(tester, const OnboardingScreen(), as: null);
+      await press(tester, 'Helplines');
+      expect(pushed, [Routes.helplines]);
+    });
+
     testWidgets('seen again from the settings it ends with Done', (tester) async {
       await pumpScreen(tester, const OnboardingScreen(), still: true);
       expect(find.text('Close'), findsOne);
@@ -345,6 +364,82 @@ void main() {
   });
 
   group('Trail-ready', () {
+    testWidgets('keeps what was typed while somebody looks around elsewhere', (tester) async {
+      final app = await WholeApp.start(tester, as: 'u-ishaan');
+      app.router.push(Routes.trailReady).ignore();
+      await letSettle(tester);
+      await press(tester, 'Someone to call');
+      await type(tester, 0, 'Leela Rao');
+      await press(tester, 'Mother', 1);
+      await tester.tapAt(const Offset(200, 20));
+      await letSettle(tester);
+      // Another answer that is saved in between does not wipe it out either.
+      await press(tester, 'Your health');
+      await press(tester, 'Nothing to declare', 1);
+      await press(tester, 'Save');
+      app.router.pop();
+      await letSettle(tester);
+      // Nor does a change made on another page, which is not undone by it.
+      app.container.read(usersProvider.notifier).updateMe((me) => me.copyWith(city: 'Nagpur'));
+
+      app.router.push(Routes.trailReady).ignore();
+      await letSettle(tester);
+      await press(tester, 'Someone to call');
+      expect(find.text('Leela Rao'), findsOne);
+      await type(tester, 1, '98123 45679');
+      await press(tester, 'Save');
+      expect(app.container.read(currentUserProvider)!.emergency!.relation, 'Mother');
+      await press(tester, 'About you');
+      expect(find.text('Nagpur'), findsOne);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('forgets what was typed when they sign out', (tester) async {
+      final read = await pumpScreen(tester, const TrailReadyScreen(), as: 'u-ishaan');
+      final me = read.read(currentUserProvider)!;
+      read.read(readyDraftsProvider).of(me).contact.text = 'Leela Rao';
+      read.read(sessionProvider.notifier)
+        ..signOut()
+        ..signInAs('u-ishaan');
+      expect(read.read(readyDraftsProvider).of(me).contact.text, isEmpty);
+    });
+
+    testWidgets('leads back to the trek that somebody wanted to book', (tester) async {
+      final app = await WholeApp.start(tester, as: 'u-ishaan');
+      app.router.push(Routes.trek('rajmachi')).ignore();
+      await letSettle(tester);
+      await press(tester, 'Get trail-ready to book');
+      expect(app.at, Routes.trailReadyFor('rajmachi'));
+      app.container.read(usersProvider.notifier).updateMe(_finished);
+      await letSettle(tester);
+      await press(tester, 'Become a member', 4);
+
+      expect(app.at, Routes.roleArrivalFor('rajmachi'));
+      await press(tester, 'Not now');
+      expect(app.at, Routes.trailReadyFor('rajmachi'));
+      await press(tester, 'Book Rajmachi');
+      expect(app.at, Routes.book('rajmachi'));
+      app.router.pop();
+      await letSettle(tester);
+      expect(app.at, Routes.trek('rajmachi'));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('or from the arrival itself', (tester) async {
+      final app = await WholeApp.start(tester, as: 'u-ishaan');
+      app.router.push(Routes.book('rajmachi')).ignore();
+      await letSettle(tester);
+      await press(tester, 'Get trail-ready');
+      app.container.read(usersProvider.notifier).updateMe(_finished);
+      await letSettle(tester);
+      await press(tester, 'Become a member', 4);
+      await press(tester, 'Book Rajmachi');
+      // The booking that sent them away is open now.
+      expect(app.at, Routes.book('rajmachi'));
+      expect(find.text('When do you want to go?'), findsOne);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('keeps what was typed when the sheet is swept away', (tester) async {
       await pumpScreen(tester, const TrailReadyScreen(), as: 'u-ishaan');
       await press(tester, 'Someone to call');

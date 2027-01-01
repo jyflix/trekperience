@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,25 +9,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/phone/phone.dart';
+import 'package:trekperience/core/theme/theme.dart';
+import 'package:trekperience/data/catalog/safety_data.dart';
 import 'package:trekperience/data/live/live_trek.dart';
 import 'package:trekperience/data/live/position_source.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/journal.dart';
+import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/trail/altitude_check_screen.dart';
+import 'package:trekperience/features/trail/before_walk.dart';
 import 'package:trekperience/features/trail/compass_maths.dart';
 import 'package:trekperience/features/trail/compass_screen.dart';
 import 'package:trekperience/features/trail/compass_sensor.dart';
 import 'package:trekperience/features/trail/distress_signal.dart';
+import 'package:trekperience/features/trail/keep_recording.dart';
 import 'package:trekperience/features/trail/lantern_screen.dart';
 import 'package:trekperience/features/trail/recap_screen.dart';
 import 'package:trekperience/features/trail/recap_story.dart';
 import 'package:trekperience/features/trail/signal_view.dart';
+import 'package:trekperience/features/trail/sos_button.dart';
+import 'package:trekperience/features/trail/sos_contacts.dart';
+import 'package:trekperience/features/trail/sos_raised.dart';
 import 'package:trekperience/features/trail/sos_screen.dart';
+import 'package:trekperience/features/trail/sos_words.dart';
 import 'package:trekperience/features/trail/symptom_check.dart';
 import 'package:trekperience/features/trail/trail_plan.dart';
 import 'package:trekperience/features/trail/trail_screen.dart';
@@ -81,6 +91,33 @@ List<bool> _torch({bool works = true}) {
   );
   return told;
 }
+
+/// A phone that says what the test makes it say.
+class _Gps implements PositionSource {
+  _Gps({this.trouble});
+
+  GpsTrouble? trouble;
+  Fix? now;
+  final said = StreamController<Fix>.broadcast(sync: true);
+
+  @override
+  Future<GpsTrouble?> prepare() async => trouble;
+
+  @override
+  Stream<Fix> watch({required String title, required String text}) => said.stream;
+
+  @override
+  Stream<Fix> look() => said.stream;
+
+  @override
+  Future<Fix?> current({bool ask = false}) async => now;
+
+  @override
+  Future<void> openSettings(GpsTrouble trouble) async {}
+}
+
+Fix _fix(Duration age, {double lat = 30.1, double accuracy = 12, double? altitude}) =>
+    Fix(lat: lat, lng: 79.2, accuracyM: accuracy, at: testNow.subtract(age), altitudeM: altitude);
 
 void main() {
   setUpAll(loadFonts);
@@ -152,6 +189,42 @@ void main() {
       await _tap(tester, find.text('Night sky'));
       expect(pushed.last, Routes.sky('kalsubai'));
     });
+
+    testWidgets('on a restricted trek is asked about first', (tester) async {
+      final gps = _Gps();
+      final app = await pumpScreen(tester, const TrailScreen(), tab: Routes.trail, gps: gps);
+      app.read(chosenTrekProvider.notifier).choose('triund');
+      await letSettle(tester, 1);
+      expect(tester.widget<WayToWalk>(find.byType(WayToWalk).first).title, 'Walk it here');
+      for (final answer in ['Not now', 'I asked, I may go']) {
+        await _tap(tester, find.text('Track with GPS'));
+        expect(app.read(myLiveTrekProvider).isOn, isFalse);
+        final note = app.read(trekByIdProvider('triund'))!.accessNote;
+        expect(note, contains('prohibited'));
+        expect(find.textContaining('prohibited').hitTestable(), findsOneWidget);
+        await _tap(tester, find.text(answer));
+      }
+      expect(app.read(myLiveTrekProvider).isOn, isTrue);
+      app.read(liveTrekProvider.notifier).discard();
+      await letSettle(tester, 1);
+    });
+
+    testWidgets('says what ends a recording, until they have recorded one', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final asked = <String>[];
+      final app = await pumpScreen(tester, const TrailScreen(), as: 'u-sneha', tab: Routes.trail);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(Phone.channel, (call) async {
+        asked.add(call.method);
+        return null;
+      });
+      app.read(chosenTrekProvider.notifier).choose('kalsubai');
+      await letSettle(tester, 1);
+      expect(app.read(hasRecordedProvider), isFalse);
+      expect(find.textContaining('clearing it stops the recording'), findsOneWidget);
+      await _tap(tester, find.text('Battery settings'), 1);
+      expect(asked, contains('batterySettings'));
+      debugDefaultTargetPlatformOverride = null;
+    });
   });
 
   group('SOS', () {
@@ -193,11 +266,145 @@ void main() {
       await _hold(tester, 3.3);
       expect(app.read(mySosProvider), isNotNull);
     });
+
+    /// The page on a phone that [gps] is the eye of.
+    Future<ProviderContainer> open(WidgetTester tester, _Gps gps, {String? as = _member}) =>
+        pumpScreen(tester, const SosScreen(), as: as, gps: gps);
+
+    testWidgets('never sends an old position as a new one', (tester) async {
+      final gps = _Gps();
+      final app = await open(tester, gps);
+      gps.said.add(_fix(const Duration(days: 3), lat: 28.5));
+      await letSettle(tester, 1);
+      expect(find.textContaining('3 days ago'), findsOneWidget);
+      await _hold(tester, 3.3);
+      var call = app.read(mySosProvider)!;
+      expect(call.hasPosition, isFalse);
+      expect(call.note, contains('3 days ago, at 7:40 am on Wed, 6 Jan'));
+      await letSettle(tester);
+      expect(find.text('The phone was last at'), findsOneWidget);
+
+      // The sky opens while the page is up.
+      gps.said.add(_fix(Duration.zero, altitude: 3105));
+      await letSettle(tester, 1);
+      call = app.read(mySosProvider)!;
+      expect((call.lat, call.positionAt, call.positionWithinM), (30.1, testNow, 12));
+      expect(call.altitudeM, 3105);
+      expect(find.text('The phone was last at'), findsNothing);
+      expect(find.textContaining('Within 12 m, just now, at 7:40 am'), findsOneWidget);
+    });
+
+    testWidgets('a walk paused hours ago does not stand in for where they are', (tester) async {
+      final gps = _Gps();
+      final app = await open(tester, gps);
+      app.read(chosenTrekProvider.notifier).choose('kalsubai');
+      await app.read(liveTrekProvider.notifier).start('kalsubai');
+      // Good to six metres, and from two hours ago.
+      gps.said.add(_fix(const Duration(hours: 2), lat: 19.6, accuracy: 6));
+      app.read(liveTrekProvider.notifier).pause();
+      gps.said.add(_fix(const Duration(minutes: 1), accuracy: 40));
+      await letSettle(tester, 1);
+      await _hold(tester, 3.3);
+      expect(app.read(mySosProvider)!.lat, 30.1);
+      app.read(liveTrekProvider.notifier).discard();
+      await letSettle(tester, 1);
+    });
+
+    testWidgets('a rough position is used, and called rough', (tester) async {
+      final gps = _Gps(trouble: GpsTrouble.rough)..now = _fix(Duration.zero, accuracy: 2000);
+      final app = await open(tester, gps);
+      await _hold(tester, 3.3);
+      await _tap(tester, find.text('Find my position'));
+      expect(app.read(mySosProvider)!.positionWithinM, 2000);
+      expect(find.textContaining('only a rough position'), findsOneWidget);
+      expect(find.text('Open settings'), findsOneWidget);
+    });
+
+    testWidgets('says first what to do and that nobody has been told', (tester) async {
+      await open(tester, _Gps());
+      await _hold(tester, 3.3);
+      await letSettle(tester);
+      expect(find.text('Now call 112'), findsOneWidget);
+      final truth = find.text('The app has told nobody outside this phone.');
+      expect(truth.hitTestable(), findsOneWidget, reason: 'without scrolling');
+      expect(
+        tester.getTopLeft(truth).dy,
+        lessThan(tester.getTopLeft(find.byType(MessageContact)).dy),
+      );
+    });
+
+    testWidgets('never says that help is coming, whatever is answered', (tester) async {
+      final app = await pumpScreen(tester, const SizedBox());
+      final walker = _walker(app);
+      final shown = await pumpScreen(tester, const SosScreen(), as: walker);
+      await _hold(tester, 3.3);
+      final call = shown.read(mySosProvider)!;
+      shown.read(sessionProvider.notifier).signInAs(_leader);
+      shown.read(incidentsProvider.notifier).advance(call.id, IncidentStatus.responding);
+      shown.read(sessionProvider.notifier).signInAs(walker);
+      await letSettle(tester);
+      expect(find.text('Have you called 112?'), findsOneWidget);
+      expect(find.text('Nobody is on the way because of this app.'), findsOneWidget);
+      expect(find.textContaining('elp is on the way'), findsNothing);
+      expect(shown.read(myNoticesProvider).first.body, contains('part of the demo'));
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: shown,
+          child: MaterialApp(
+            theme: TrailTheme.day,
+            home: const Scaffold(body: OpenSosLine()),
+          ),
+        ),
+      );
+      await letSettle(tester);
+      expect(find.textContaining('It is part of the demo. Call 112'), findsOneWidget);
+    });
+
+    testWidgets('a call that nobody saw is not called seen once it is closed', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, _Gps());
+      await _hold(tester, 3.3);
+      await _tap(tester, find.text('I am safe'), 1);
+      await _tap(tester, find.text('Yes, I am safe'));
+      await tester.ensureVisible(find.text('Closed'));
+      await letSettle(tester, 1);
+      expect(find.byType(SosRaised), findsOneWidget);
+      for (final (step, state) in [
+        ('Noted', 'done'),
+        ('Seen', 'skipped'),
+        ('Answered', 'skipped'),
+        ('Closed', 'done'),
+      ]) {
+        expect(find.bySemanticsLabel(RegExp('^$step, $state')), findsOneWidget, reason: step);
+      }
+      semantics.dispose();
+    });
+
+    test('a message that is sent says how old its position is', () {
+      String message(Whereabouts at) =>
+          sosMessage(at: at, now: testNow, isDrill: false, feet: false, name: 'Ananya');
+      const live = LiveTrek();
+      final old = _fix(const Duration(days: 3), altitude: 220);
+      final at = Whereabouts.of(live: live, now: testNow, fix: old);
+      expect((at.fix, at.lastFix, at.heightM), (null, old, null));
+      expect(message(at), contains('does not know where I am now'));
+      expect(message(at), contains('3 days ago, at 7:40 am on Wed, 6 Jan'));
+      final fresh = Whereabouts.of(
+        live: live,
+        now: testNow,
+        fix: _fix(const Duration(minutes: 12), altitude: 3100),
+      );
+      expect(fresh.heightM, 3100);
+      expect(message(fresh), contains('Within 12 m, 12 min ago, at 7:28 am'));
+    });
   });
 
   group('the altitude check', () {
     testWidgets('sends every red flag straight down, with no score', (tester) async {
-      for (final (:sign, of: _) in firstSigns) {
+      final signs = [...Safety.brain.signs, ...Safety.lungs.signs];
+      expect(signs, hasLength(10));
+      for (final sign in signs) {
         final app = await pumpScreen(tester, const AltitudeCheckScreen());
         await _tap(tester, find.text(sign));
         expect(find.text('Go down now'), findsOneWidget, reason: sign);
@@ -396,7 +603,7 @@ void main() {
     RecapStory storyOf(ProviderContainer app, TrekLog log) => RecapStory.of(
       log: log,
       trek: app.read(trekByIdProvider(log.trekId)),
-      treks: app.read(treksProvider),
+      treks: app.read(liveTreksProvider),
       passport: app.read(passportProvider),
     );
 

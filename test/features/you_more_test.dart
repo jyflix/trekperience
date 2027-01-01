@@ -7,6 +7,7 @@ import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/data/catalog/helplines_data.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/store/bookings.dart';
+import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/posts.dart';
 import 'package:trekperience/data/store/session.dart';
@@ -19,6 +20,7 @@ import 'package:trekperience/features/you/credits_screen.dart';
 import 'package:trekperience/features/you/credits_sources.dart';
 import 'package:trekperience/features/you/helplines_screen.dart';
 import 'package:trekperience/features/you/hold_bar.dart';
+import 'package:trekperience/features/you/notice_look.dart';
 import 'package:trekperience/features/you/notice_row.dart';
 import 'package:trekperience/features/you/notifications_screen.dart';
 import 'package:trekperience/features/you/settings_screen.dart';
@@ -92,6 +94,10 @@ void main() {
 
     test('a place is found by state, trek, district or valley', () {
       List<CallPlace> find(String typed) => findCallPlaces(typed, catalogTreks);
+      expect(find('kedarkanta').single.trek?.name, 'Kedarkantha');
+      expect(find('har ki doon').single.trek?.name, 'Har Ki Dun');
+      expect(find('kedarkantah').single.trek?.name, 'Kedarkantha');
+      expect(find('uttrakhand'), isNotEmpty);
       expect(find(''), hasLength(callStates.length));
       expect(find('sikk').first.state, 'Sikkim');
       expect(find(' GOECHALA ').single.district, 'Gyalshing');
@@ -117,6 +123,16 @@ void main() {
       await tester.tap(find.text('112'));
       await tester.pump();
       expect(rung, ['tel:112']);
+    });
+
+    testWidgets('a place nobody knows still leaves 112 and every state', (tester) async {
+      await pumpScreen(tester, const HelplinesScreen(), as: null);
+      final field = find.byType(TextField);
+      await tester.scrollUntilVisible(field, 200, scrollable: find.byType(Scrollable).first);
+      await tester.enterText(field, 'nowhere at all');
+      await letSettle(tester);
+      expect(find.textContaining('We do not know that place. Call 112'), findsOneWidget);
+      expect(find.text(callStates.first), findsOneWidget);
     });
 
     testWidgets('112 follows the thumb once the sign has gone', (tester) async {
@@ -336,6 +352,37 @@ void main() {
       expect(rows, isNotEmpty);
       expect(rows.map((row) => row.notice.kind).toSet(), {NoticeKind.safety});
       expect(app.read(myNoticesProvider).map((n) => n.kind).toSet(), hasLength(greaterThan(1)));
+    });
+
+    testWidgets('an incident nobody has closed stands above the day', (tester) async {
+      final app = await pumpScreen(tester, const NotificationsScreen(), as: 'u-kabir');
+      final open = [
+        for (final incident in app.read(visibleIncidentsProvider))
+          if (incident.isOpen) Routes.incident(incident.id),
+      ];
+      expect(open, isNotEmpty);
+      double topOf(Finder finder) => tester.getTopLeft(finder).dy;
+      expect(topOf(find.text('Still open')), lessThan(topOf(find.text('Today'))));
+      final urgent = find.ancestor(
+        of: find.byIcon(Icons.sos_rounded),
+        matching: find.byType(NoticeRow),
+      );
+      expect(open, contains(tester.widget<NoticeRow>(urgent).notice.route));
+      expect(topOf(urgent), lessThan(topOf(find.text('Today'))));
+    });
+
+    testWidgets('each shows what it is about, and a reply who wrote it', (tester) async {
+      await pumpScreen(tester, const NotificationsScreen());
+      NoticeTile tileIn(String title) => tester.widget(
+        find.descendant(
+          of: find.ancestor(of: find.text(title), matching: find.byType(NoticeRow)),
+          matching: find.byType(NoticeTile),
+        ),
+      );
+      expect(tileIn('Bikram replied to you').look.personId, isNotNull);
+      expect(tileIn('6 days to go').look.tone, NoticeTone.plain);
+      await reach(tester, find.textContaining('Booking cancelled'));
+      expect(tileIn('Booking cancelled: Rajmachi').look.tone, NoticeTone.setback);
     });
 
     testWidgets('say so when there are none', (tester) async {

@@ -133,7 +133,7 @@ class CompassFoot extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 14),
+            padding: Space.pageOf(context).copyWith(top: 4, bottom: 14),
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.35,
               child: Row(

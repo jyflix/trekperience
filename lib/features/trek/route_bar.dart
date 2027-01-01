@@ -1,11 +1,15 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
+import '../../common/access_look.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/layout.dart';
 import '../../domain/models/trek.dart';
 import 'access_panel.dart';
 import 'route_marks.dart';
@@ -20,7 +24,8 @@ class RouteHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.palette;
     final blocked = trek.access == Access.closed || trek.access == Access.restricted;
-    final tone = (trek.isClosed ? Tone.danger : Tone.warn).of(c);
+    final look = accessLook(trek);
+    final tone = look.tone.of(c);
     return ColoredBox(
       color: c.ground,
       child: SafeArea(
@@ -31,7 +36,7 @@ class RouteHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 10),
+                padding: Space.pageOf(context).copyWith(top: 8, bottom: 10),
                 child: Row(
                   children: [
                     if (Navigator.of(context).canPop()) ...[
@@ -70,10 +75,10 @@ class RouteHeader extends StatelessWidget {
                 ColoredBox(
                   color: tone.$1,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Space.gutter, vertical: 9),
+                    padding: Space.pageOf(context).copyWith(top: 9, bottom: 9),
                     child: Row(
                       children: [
-                        Icon(iconOf(trek.access), size: 18, color: tone.$2),
+                        Icon(look.icon, size: 18, color: tone.$2),
                         const SizedBox(width: 9),
                         Expanded(
                           child: Text(accessInShort(trek), style: Type.smallStrong.tint(tone.$2)),
@@ -101,7 +106,7 @@ class LayerChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: Space.page,
+    padding: Space.pageOf(context),
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Row(
@@ -127,7 +132,18 @@ class _LayerChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
-    final ink = isOn ? c.ink : c.inkSoft;
+    // By night the page is as dark as the land under the chip, so what is on
+    // turns light there, like any other picked chip.
+    final ground = !isOn
+        ? c.sunken
+        : c.night
+        ? c.ink
+        : c.surface;
+    final ink = !isOn
+        ? c.inkSoft
+        : c.night
+        ? c.surface
+        : c.ink;
     return MergeSemantics(
       child: Semantics(
         toggled: isOn,
@@ -141,8 +157,9 @@ class _LayerChip extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
-              color: isOn ? c.surface : c.sunken,
+              color: ground,
               borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: isOn ? ground : c.line),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -162,4 +179,46 @@ class _LayerChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A line round a round button, which at night is as dark as the land it lies
+/// on.
+class Edged extends StatelessWidget {
+  const Edged({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: c.night ? c.inkFaint : c.line),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// For a trek whose organiser has listed no places.
+class NoRoute extends StatelessWidget {
+  const NoRoute({required this.trek, super.key});
+
+  final Trek trek;
+
+  @override
+  Widget build(BuildContext context) => TrailPage(
+    title: 'Route map',
+    children: [
+      EmptyState(
+        title: 'No route yet',
+        message:
+            'The organiser has not listed the places along the way, so there is no map to draw.',
+        action: 'See the trek',
+        onAction: () => context.canPop() ? context.pop() : context.go(Routes.trek(trek.id)),
+      ),
+    ],
+  );
 }

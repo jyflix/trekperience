@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -55,7 +56,7 @@ class DayEntry extends ConsumerWidget {
           _Figures(day),
           if (day.plan.note.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(day.plan.note, style: Type.body.soft(context)),
+            HeightText(day.plan.note, style: Type.body.soft(context)),
           ],
           const SizedBox(height: 10),
           _line(context, Icons.bedtime_outlined, _night(ref), c.inkSoft),

@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/search_field.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
 import 'app_switches.dart';
 import 'flag_band.dart';
 import 'flag_words.dart';
-import 'search_field.dart';
 import 'trek_switches.dart';
 
 /// Opens and closes parts of the app, and takes treks off the list.

@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import '../../domain/domain.dart';
-import '../catalog/gear_data.dart';
 import '../catalog/lessons_data.dart';
 import '../catalog/training_data.dart';
+import '../gear_for.dart';
 import 'batches.dart';
 import 'moments.dart';
 import 'people.dart';
@@ -16,11 +16,11 @@ typedef PackingByTrek = Map<(String userId, String trekId), Packing>;
 PackingByTrek seedPacking(SeedBatches batches, List<Trek> treks) {
   final next = batches.next;
   final trek = treks.firstWhere((trek) => trek.id == next.trekId);
-  final list = PackingList.forTrek(trek, next.start.month, gearCatalog);
+  final list = gearFor(trek, next.start.month);
   return {
     (DemoAccounts.member, trek.id): Packing(
       packed: {for (final item in list.take(list.length ~/ 3)) item.id, 'my-chivda'},
-      custom: const [CustomItem(id: 'my-chivda', name: "Aaji's chivda")],
+      custom: const [CustomItem(id: 'my-chivda', name: 'Aaji’s chivda')],
     ),
   };
 }

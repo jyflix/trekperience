@@ -64,7 +64,8 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
     return RecapStory.of(
       log: log,
       trek: ref.read(trekByIdProvider(log.trekId)),
-      treks: ref.read(treksProvider),
+      // Not every trek: one that waits for approval cannot be found anywhere.
+      treks: ref.read(liveTreksProvider),
       passport: ref.read(passportProvider),
     );
   }
@@ -203,8 +204,8 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
                 if (!isLast) gestures,
                 Positioned(
                   top: MediaQuery.paddingOf(context).top + 12,
-                  left: Space.gutter,
-                  right: 12,
+                  left: Space.sideOf(context),
+                  right: Space.sideOf(context) - 8,
                   child: Row(
                     children: [
                       Expanded(

@@ -8,7 +8,9 @@ import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/batches.dart';
+import '../../data/store/headcounts.dart';
 import '../../domain/domain.dart';
+import 'batch_gaps.dart';
 import 'leader_batches.dart';
 
 /// The two moments a leader turns a batch over: setting off and coming home.
@@ -22,7 +24,7 @@ Future<bool> askToSetOff(BuildContext context, Batch batch) => _ask(
   to: BatchStatus.onTrail,
   slide: 'Slide to start',
   done: 'You are on the trail',
-  says: (here) =>
+  says: (here, _) =>
       'The batch goes on the trail with ${Format.plural(here, 'person', 'people')}. Health rounds, '
       'headcounts and briefings go by the itinerary from now on. Latecomers can still check in.',
 );
@@ -34,8 +36,10 @@ Future<bool> askToClose(BuildContext context, Batch batch) => _ask(
   title: 'Close the trek',
   to: BatchStatus.completed,
   slide: 'Slide to close',
-  done: 'Everyone is home',
-  says: (here) =>
+  done: 'The trek is closed',
+  says: (here, missing) =>
+      '${missing.isEmpty ? '' : '${nameList(missing)} ${missing.length == 1 ? 'was' : 'were'} '
+                'missing at the last count, and nobody has counted them since.\n\n'}'
       'It ends the batch for good and stamps the passport of the '
       '${Format.plural(here, 'person', 'people')} who checked in, and yours. Close it when the '
       'last one is down and accounted for.',
@@ -48,7 +52,7 @@ Future<bool> _ask(
   required BatchStatus to,
   required String slide,
   required String done,
-  required String Function(int here) says,
+  required String Function(int here, List<String> missing) says,
 }) async {
   final turned = await showTrailSheet<bool>(
     context,
@@ -57,7 +61,12 @@ Future<bool> _ask(
       builder: (context, ref, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(says(ref.watch(groupProvider(batch.id)).length), style: Type.body.soft(context)),
+          Text(
+            says(ref.watch(groupProvider(batch.id)).length, [
+              for (final entry in ref.watch(missingProvider(batch.id))) entry.participant.name,
+            ]),
+            style: Type.body.soft(context),
+          ),
           const SizedBox(height: 22),
           SlideToConfirm(
             label: slide,

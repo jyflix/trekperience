@@ -46,18 +46,27 @@ class _OnTrail extends ConsumerWidget {
   final Trek trek;
   final LeaderMoment moment;
 
+  String get _missing =>
+      nameList([for (final person in moment.missing) person.name.split(' ').first]);
+
+  /// How many of those who booked are really there, and what became of the rest.
+  String get _count {
+    final away = moment.absent, missing = moment.missing.length;
+    if (away == 0 && missing == 0) return '';
+    return '${['${moment.present} of ${moment.group + away} are with you', if (missing > 0) '$_missing ${missing == 1 ? 'is' : 'are'} missing', if (away > 0) '$away never checked in'].join(', ')}. ';
+  }
+
   /// The same picture for somebody who cannot see it.
   String _said(TrailDay day, Whereabouts where, List<String> flagged) {
     final next = where.next, times = moment.times;
+    final people = Format.plural(moment.present, 'person', 'people');
     return [
       switch (where.phase) {
-        WalkPhase.before =>
-          '${Format.plural(moment.group, 'person', 'people')} at ${day.start.name}',
-        WalkPhase.walking =>
-          '${Format.plural(moment.group, 'person', 'people')} on the way to ${day.end.name}',
-        WalkPhase.arrived =>
-          '${Format.plural(moment.group, 'person', 'people')} at ${day.end.name}',
+        WalkPhase.before => '$people at ${day.start.name}',
+        WalkPhase.walking => '$people on the way to ${day.end.name}',
+        WalkPhase.arrived => '$people at ${day.end.name}',
       },
+      if (moment.missing.isNotEmpty) '$_missing missing',
       if (next != null && times != null) 'next is ${next.name} at about ${times.about(next.km)}',
       if (flagged.isNotEmpty) '${nameList(flagged)} flagged',
       if (moment.absent > 0) '${moment.absent} not checked in',
@@ -69,6 +78,8 @@ class _OnTrail extends ConsumerWidget {
     final now = moment.now, day = moment.day, where = moment.where, times = moment.times;
     final watch = moment.round.toWatch;
     final flagged = {for (final one in watch) one.person.id};
+    // Nobody knows where they are, so they do not stand on the hill.
+    final missing = {for (final person in moment.missing) person.id};
     final open = [
       for (final incident in ref.watch(visibleIncidentsProvider))
         if (incident.isOpen && incident.batchId == batch.id) incident,
@@ -91,7 +102,11 @@ class _OnTrail extends ConsumerWidget {
                 bare: moment.absent,
                 walkers: [
                   for (final entry in ref.watch(groupProvider(batch.id)))
-                    (name: entry.participant.name, flagged: flagged.contains(entry.participant.id)),
+                    if (!missing.contains(entry.participant.id))
+                      (
+                        name: entry.participant.name,
+                        flagged: flagged.contains(entry.participant.id),
+                      ),
                 ],
                 label: _said(day, where, [
                   for (final one in watch) one.person.name.split(' ').first,
@@ -101,11 +116,7 @@ class _OnTrail extends ConsumerWidget {
       ),
       children: Ascend.all([
         if (times != null && day != null && day.walks)
-          Text(
-            '${moment.absent > 0 ? '${moment.group} of ${moment.group + moment.absent} are with '
-                      'you, ${moment.absent} never checked in. ' : ''}${times.basis}',
-            style: Type.small.soft(context),
-          ),
+          Text('$_count${times.basis}', style: Type.small.soft(context)),
         const SizedBox(height: 20),
         NextStepBlock(step, batch),
         const SizedBox(height: 26),

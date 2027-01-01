@@ -124,6 +124,12 @@ class AppUser {
 
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 
+  /// Whether they can look after batches of their own right now.
+  bool get sellsBatches => role == Role.organiser && !suspended;
+
+  /// Whether they can be in charge of a batch right now.
+  bool get leadsBatches => role == Role.leader && !suspended;
+
   /// One or two letters for an avatar.
   String get initials {
     final words = name.trim().split(RegExp(r'\s+'));

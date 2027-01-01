@@ -40,7 +40,7 @@ List<Notice> seedNotices(
     NoticeKind.safety,
     announcement.at,
     announcement.title,
-    announcement.body,
+    'Sample notice. ${announcement.body}',
     Routes.home,
     roles: Role.values.toSet(),
     readBy: const {

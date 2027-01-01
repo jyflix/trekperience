@@ -48,3 +48,5 @@ Rules that keep it simple:
 ## Store
 
 `PersistedNotifier<T>` loads JSON from `JsonStore` on build and writes back on change. `JsonStore` is backed by `shared_preferences` in the app and by a map in tests. Swapping in a backend means replacing these notifiers' load and save, not the screens.
+
+What is kept this way includes health answers and emergency contacts. Android is told to leave the app out of cloud backups and of the copy to a new phone. On an iPhone `shared_preferences` writes to the user defaults, which are part of every iCloud and computer backup, and there is no way to leave them out. So the app does not promise that health answers stay on an iPhone: `whereHealthIsKept` (`common/who_sees_health.dart`) says it for each system. Keeping them out for good means moving them to a file marked `isExcludedFromBackup`, or to the keychain.

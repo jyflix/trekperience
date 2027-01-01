@@ -202,7 +202,13 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
                 home: bar.home,
                 wrap:
                     bar.wrapScene ??
-                    (diorama) => SceneHero.page(trekId: trek.id, scene: trek.scene, child: diorama),
+                    (diorama) => SceneHero.page(
+                      trekId: trek.id,
+                      scene: trek.scene,
+                      // The folded bar is plain sky, so the page just fades.
+                      seen: t < 1 ? (extent + shrink * .42) / maxExtent : 0,
+                      child: diorama,
+                    ),
               ),
             ),
             Positioned.fill(
@@ -221,7 +227,7 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
             ),
             if (bar.wrapScene == null)
               Positioned(
-                left: Space.gutter,
+                left: Space.sideOf(context),
                 bottom: 42,
                 child: FadeTransition(
                   opacity: landed,
@@ -231,7 +237,7 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
                     folding: t,
                     room:
                         MediaQuery.sizeOf(context).width -
-                        Space.gutter * 2 -
+                        Space.sideOf(context) * 2 -
                         bar.actions.length * 54 -
                         8,
                   ),
@@ -240,7 +246,7 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
             if (onBack case final back?)
               Positioned(
                 top: top + 8,
-                left: Space.gutter,
+                left: Space.sideOf(context),
                 child: FadeTransition(
                   opacity: landed,
                   child: RoundAction(
@@ -252,7 +258,7 @@ class _SkyBarDelegate extends SliverPersistentHeaderDelegate {
                 ),
               ),
             Positioned(
-              right: Space.gutter,
+              right: Space.sideOf(context),
               // Riding on the ridge until there is a bar to rest in.
               top: (extent - 46 - 42).clamp(top + 8, double.infinity),
               child: FadeTransition(
@@ -379,9 +385,9 @@ class _Strip extends StatelessWidget {
                 ? const SizedBox.expand()
                 : Padding(
                     padding: EdgeInsets.fromLTRB(
-                      Space.gutter + (hasBack ? 58 : 0),
+                      Space.sideOf(context) + (hasBack ? 58 : 0),
                       inset,
-                      Space.gutter + bar.actions.length * 54 + 4,
+                      Space.sideOf(context) + bar.actions.length * 54 + 4,
                       0,
                     ),
                     child: Align(

@@ -6,6 +6,7 @@ import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/settings.dart';
 
+import '../support/reading.dart';
 import 'phone.dart';
 
 void main() {
@@ -67,7 +68,7 @@ void main() {
     phone.as(DemoAccounts.admin);
     expect(phone.read(myNoticesProvider).first.title, 'Injury: Zara Ansari');
     incidents.advance(injury.id, IncidentStatus.acknowledged);
-    expect(phone.read(auditProvider).first.text, 'Marked Injury, Zara Ansari, as "Seen"');
+    expect(phone.read(auditProvider).first.text, 'Marked Injury, Zara Ansari, as “Seen”');
   });
 
   test('a longer list is counted, and without one it is whoever raised it', () {
@@ -106,8 +107,21 @@ void main() {
       phone.as(id);
       final notice = phone.read(myNoticesProvider).first;
       expect(notice.title, 'SOS: Zara Ansari', reason: id);
-      expect(notice.body, 'Test Ridge, at 3,100 m.');
+      expect(notice.body, asWritten('Test Ridge, at 3,100 m.'));
     }
+  });
+
+  test('whoever booked only for friends is not on the trail with them', () {
+    final (leader, _, batch) = walking();
+    final booking = phone.read(batchBookingsProvider(batch.id)).single;
+    phone.read(bookingsProvider.notifier).state = [
+      booking.copyWith(
+        people: const [Participant(id: 'p-norbu', name: 'Norbu Dolma', age: 30)],
+      ),
+    ];
+    final sos = incidents.raise(kind: IncidentKind.sos, lat: 18.5, lng: 73.8);
+    expect(sos.batchId, isNull);
+    expect(sees(leader.id, sos), isFalse);
   });
 
   test('moves forward only, and the person who called hears about each step', () {
@@ -127,8 +141,13 @@ void main() {
 
     phone.as(member.id);
     final notices = phone.read(myNoticesProvider).take(2).toList();
-    expect(notices.first.title, 'Help is on the way');
-    expect(notices.first.body, 'Team of four left Sankri.');
+    expect(notices.first.title, 'Kabir has answered your call');
+    expect(
+      notices.first.body,
+      'Team of four left Sankri. Answered in the app, on this phone. It is part of the demo. '
+      'Call 112 if you have not.',
+      reason: 'nobody may wait for a rescue that does not exist',
+    );
     expect(notices.last.title, 'Bikram has seen your call');
     incidents.addNote(sos.id, 'We are at the cairn.');
 
@@ -146,6 +165,37 @@ void main() {
     expect(phone.read(mySosProvider), isNull);
   });
 
+  test('whoever was called to help hears that it is over, and how it ended', () {
+    final (leader, member, _) = walking();
+    final sos = incidents.raise(kind: IncidentKind.sos);
+    List<Notice> heard(String id) {
+      phone.as(id);
+      return [
+        for (final notice in phone.read(myNoticesProvider))
+          if (notice.title.contains('Closed:') || notice.title.contains('is closed')) notice,
+      ];
+    }
+
+    phone.as(leader.id);
+    incidents.advance(sos.id, IncidentStatus.resolved, 'Found at the stream.');
+    for (final id in [DemoAccounts.organiser, DemoAccounts.admin]) {
+      expect(heard(id).single.title, 'Closed: SOS, Zara Ansari');
+      expect(heard(id).single.body, 'Found at the stream.');
+      expect(phone.read(unreadCountProvider), greaterThan(0));
+    }
+    expect(heard(member.id).single.title, 'Your call is closed', reason: 'once, not twice');
+    expect(heard(leader.id), isEmpty, reason: 'they did it themselves');
+
+    // Without a word nobody is sent to look for what happens next.
+    phone.as(member.id);
+    final again = incidents.raise(kind: IncidentKind.injury);
+    phone.as(DemoAccounts.admin);
+    incidents.advance(again.id, IncidentStatus.resolved);
+    expect(heard(DemoAccounts.admin).first.isReadBy(DemoAccounts.admin), isTrue);
+    expect(heard(member.id).first.body, contains('call 112 or raise a new one'));
+    expect(heard(leader.id).single.body, 'Nobody wrote down how it ended.');
+  });
+
   test('calling again adds to the same SOS with the newest position', () {
     final (leader, _, _) = walking();
     final first = incidents.raise(kind: IncidentKind.sos);
@@ -160,6 +210,41 @@ void main() {
     incidents.advance(first.id, IncidentStatus.resolved);
     phone.as(first.reporterId);
     expect(incidents.raise(kind: IncidentKind.sos).id, isNot(first.id));
+  });
+
+  test('keeps the newest position, and only says so when it matters', () {
+    final (leader, member, _) = walking();
+    final sos = incidents.raise(kind: IncidentKind.sos, altitudeM: 3100);
+    final at = phone.now;
+    void place(double lat, {int? altitudeM}) => incidents.placeMe(
+      sos.id,
+      lat: lat,
+      lng: 79.58,
+      at: phone.now,
+      withinM: 12,
+      altitudeM: altitudeM,
+    );
+    place(30.05, altitudeM: 3150);
+    expect(now(sos).events.last.text, asWritten('Position found, to within 12 m.'));
+    expect(now(sos).positionAt, at);
+    expect(now(sos).altitudeM, 3150);
+
+    phone.now = at.add(const Duration(minutes: 20));
+    place(30.051);
+    expect(now(sos).events, hasLength(2), reason: 'a hundred metres are no news');
+    expect(now(sos).lat, 30.051);
+    expect(now(sos).positionAt, phone.now);
+    expect(now(sos).altitudeM, isNull, reason: 'the height was of the other place');
+    place(30.07);
+    expect(now(sos).events.last.text, startsWith('Has moved.'));
+
+    final saved = Incident.fromJson(now(sos).toJson());
+    expect(saved.positionAt, phone.now);
+    expect(saved.positionWithinM, 12);
+    phone.as(leader.id);
+    expect(phone.read(myNoticesProvider).first.title, 'Zara Ansari: has moved');
+    place(31);
+    expect(now(sos).lat, 30.07, reason: 'nobody else moves ${member.firstName}');
   });
 
   test('works without signing in, and calling it off is theirs alone', () {

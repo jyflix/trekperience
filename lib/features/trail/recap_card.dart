@@ -60,7 +60,7 @@ class _CardMomentState extends ConsumerState<CardMoment> {
             SizedBox(height: recapTop(context) - 6),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+                padding: Space.pageOf(context),
                 child: IgnorePointer(
                   child: Center(
                     child: FittedBox(
@@ -94,7 +94,7 @@ class _CardMomentState extends ConsumerState<CardMoment> {
             ),
             const SizedBox(height: 18),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+              padding: Space.pageOf(context),
               child: Row(
                 children: [
                   Expanded(

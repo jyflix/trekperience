@@ -13,17 +13,23 @@ import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'briefing_note.dart';
 import 'health_rounds.dart';
+import 'incident_words.dart';
 import 'next_step.dart';
 import 'trail_day.dart';
 
 /// The batches a leader still has to do with: the one on the trail first, then
-/// by date. One that was never closed stays until it is.
+/// by date. One that was never closed stays until it is, also when nobody
+/// marked it as started.
 final ledBatchesProvider = Provider<List<Batch>>((ref) {
   final today = ref.watch(todayProvider);
   final mine = ref.watch(myBatchesProvider).where((batch) => !batch.isOver);
   return [
     ...mine.where((batch) => batch.status == BatchStatus.onTrail),
-    ...mine.where((batch) => batch.status == BatchStatus.open && today.daysUntil(batch.end) >= 0),
+    ...mine.where(
+      (batch) =>
+          batch.status == BatchStatus.open &&
+          (today.daysUntil(batch.end) >= 0 || ref.watch(wasWalkedProvider(batch.id))),
+    ),
   ];
 });
 
@@ -35,11 +41,12 @@ final pastBatchesProvider = Provider<List<Batch>>(
   ],
 );
 
-/// The batch they are out with, or the one that starts today.
+/// The batch they are out with, the one that starts today, or one that is over
+/// and still has to be closed.
 final currentBatchProvider = Provider<Batch?>((ref) {
   final today = ref.watch(todayProvider);
   for (final batch in ref.watch(ledBatchesProvider)) {
-    if (batch.status == BatchStatus.onTrail || batch.dayNumberOn(today) != null) return batch;
+    if (batch.status == BatchStatus.onTrail || today.daysUntil(batch.start) <= 0) return batch;
   }
   return null;
 });
@@ -72,7 +79,7 @@ final scannedBatchProvider = Provider<Batch?>((ref) {
   final isOut =
       shown != null &&
       !shown.isOver &&
-      (shown.status == BatchStatus.onTrail || shown.dayNumberOn(ref.watch(todayProvider)) != null);
+      (shown.status == BatchStatus.onTrail || ref.watch(todayProvider).daysUntil(shown.start) <= 0);
   return isOut ? shown : ref.watch(currentBatchProvider);
 });
 
@@ -98,9 +105,9 @@ TrailDay? dayOf(Trek? trek, Batch batch, DateTime date) {
 }
 
 /// What the room has been told about day [number], if anything.
-BriefedTimes? briefingFor(int number, DateTime date, List<RoomMessage> room) {
+Briefing? briefingFor(int number, DateTime date, List<RoomMessage> room) {
   for (final message in room.reversed) {
-    final told = BriefingNote.read(message.text, date: date);
+    final told = briefingIn(message, date: date);
     if (told != null && told.day == number) return told;
   }
   return null;
@@ -136,10 +143,61 @@ final groupProvider = Provider.family<List<RosterEntry>, String>(
   ],
 );
 
+/// Open calls about somebody who is lost on a batch, latest first, each with the
+/// people on the roster it is about.
+final searchesProvider = Provider.family<List<({Incident call, List<RosterEntry> about})>, String>((
+  ref,
+  batchId,
+) {
+  final roster = ref.watch(rosterProvider(batchId));
+  return [
+    for (final call in ref.watch(visibleIncidentsProvider))
+      if (call.isOpen && call.kind == IncidentKind.lost && call.batchId == batchId)
+        (call: call, about: aboutOn(call, roster)),
+  ];
+});
+
+/// The calls of [searchesProvider] that nobody has to search for any more: the
+/// last count has everyone they are about.
+final endedSearchesProvider =
+    Provider.family<List<({Incident call, List<RosterEntry> about})>, String>((ref, batchId) {
+      final count = ref.watch(batchHeadcountsProvider(batchId)).firstOrNull;
+      final missing = {
+        for (final entry in ref.watch(missingProvider(batchId))) entry.participant.id,
+      };
+      return [
+        for (final search in ref.watch(searchesProvider(batchId)))
+          if (count != null &&
+              !count.at.isBefore(search.call.createdAt) &&
+              (search.about.isEmpty
+                  ? missing.isEmpty
+                  : search.about.every((entry) => !missing.contains(entry.participant.id))))
+            search,
+      ];
+    });
+
+/// Notes a count with [ids] among those who are there, if the last one missed
+/// them. Whoever else it missed stays missing.
+void countAsFound(WidgetRef ref, String batchId, Set<String> ids) {
+  final missing = {for (final entry in ref.read(missingProvider(batchId))) entry.participant.id};
+  if (missing.intersection(ids).isEmpty) return;
+  final still = missing.difference(ids);
+  ref
+      .read(headcountsProvider.notifier)
+      .record(
+        batchId: batchId,
+        here: {
+          for (final entry in ref.read(groupProvider(batchId)))
+            if (!still.contains(entry.participant.id)) entry.participant.id,
+        },
+      );
+}
+
 extension LeaderReads on WidgetRef {
-  /// The health round that is due on [batchId] right now.
-  HealthRound round(String batchId) => HealthRound.at(
-    watch(clockProvider)(),
+  /// The health round that is due on [batchId] right now, or the one that was
+  /// due [at] another time.
+  HealthRound round(String batchId, {DateTime? at}) => HealthRound.at(
+    at ?? watch(clockProvider)(),
     group: [for (final entry in watch(groupProvider(batchId))) entry.participant],
     readings: watch(batchHealthProvider(batchId)),
   );
@@ -167,6 +225,8 @@ extension LeaderReads on WidgetRef {
     final me = watch(currentUserProvider)?.id;
     final round = this.round(batch.id);
     final tomorrow = (batch.dayNumberOn(now) ?? 0) + 1;
+    final missing = [for (final entry in watch(missingProvider(batch.id))) entry.participant];
+    final missingIds = {for (final person in missing) person.id};
     return LeaderMoment(
       now: now,
       batch: batch,
@@ -180,6 +240,13 @@ extension LeaderReads on WidgetRef {
       },
       absent: watch(headsProvider(batch.id)) - round.people.length,
       lastCount: watch(batchHeadcountsProvider(batch.id)).firstOrNull,
+      missing: missing,
+      searches: [
+        for (final search in watch(searchesProvider(batch.id)))
+          if (search.about.isEmpty ||
+              search.about.any((entry) => missingIds.contains(entry.participant.id)))
+            search.call,
+      ],
       unanswered: [
         for (final call in watch(visibleIncidentsProvider))
           if (call.batchId == batch.id &&

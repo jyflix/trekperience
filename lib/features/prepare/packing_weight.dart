@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
+import '../../core/util/format.dart';
 import 'packing_plan.dart';
 
 /// The bag on a line of kilos, with the water still to be poured in, against
@@ -55,6 +56,56 @@ class WeightLine extends StatelessWidget {
                 scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// For a bag that a mule or a porter takes: no kilos to worry about, but
+/// something else to get right.
+class CarriedLine extends StatelessWidget {
+  const CarriedLine(this.plan, {super.key});
+
+  final PackPlan plan;
+
+  /// What has to be within reach while the bag is somewhere else, by the thing
+  /// on the list.
+  static const _atHand = {
+    'bottles': 'water',
+    'snacks': 'snacks',
+    'rain-jacket': 'rain jacket',
+    'padded-jacket': 'padded jacket',
+    'cap-gloves': 'cap and gloves',
+    'sunscreen': 'sunscreen',
+    'headlamp': 'headlamp',
+    'first-aid': 'your medicines',
+    'id-permits': 'ID and permits',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final onList = {for (final item in plan.items) item.id};
+    final atHand = [
+      for (final MapEntry(key: id, value: name) in _atHand.entries)
+        if (onList.contains(id)) name,
+    ];
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            plan.carriedGrams == 0
+                ? 'The big bag is carried for you'
+                : '${weightOf(plan.carriedGrams)}, and the big bag is carried for you',
+            style: Type.heading.ink(context),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'You see it again at camp. Keep in your daypack what you need on the way: '
+            '${Format.list(atHand)}.',
+            style: Type.small.soft(context),
           ),
         ],
       ),

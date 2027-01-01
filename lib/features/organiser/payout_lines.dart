@@ -36,10 +36,11 @@ class PayoutLine {
     for (final booking in bookings) {
       final takings = takingsOf(booking);
       amount += takings;
+      refunded += booking.returnedInr;
       if (booking.isCancelled) {
         kept += takings;
-        refunded += booking.refundInr ?? 0;
       } else {
+        kept += keptOfGivenUp(booking);
         people += booking.heads;
         gst += booking.fare.gst;
       }
@@ -70,7 +71,7 @@ class PayoutLine {
   /// Who booked and is still coming, or came.
   final int people;
 
-  /// What was left over from cancelled bookings, part of [amountInr].
+  /// What was left over from cancelled bookings and given up seats, part of [amountInr].
   final int keptInr;
 
   /// Collected on top, and passed on to the government.

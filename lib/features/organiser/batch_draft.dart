@@ -41,6 +41,35 @@ class BatchDraft {
     );
   }
 
+  /// This draft as the start of one on [trek], after somebody thought better of
+  /// the trek. Whatever they had changed since [first] and still fits comes
+  /// along; the price, the place and the length belong to the trek.
+  BatchDraft onto(
+    Trek trek, {
+    required BatchDraft first,
+    required BatchDraft fresh,
+    required DateTime today,
+  }) {
+    final day = start;
+    final dayFits =
+        day != null &&
+        day != first.start &&
+        today.daysUntil(day) > 0 &&
+        MonthKind.of(trek, day.month) != MonthKind.shut;
+    return BatchDraft(
+      trek: trek,
+      start: dayFits ? day : fresh.start,
+      days: fresh.days,
+      capacity: capacity == first.capacity ? fresh.capacity : capacity,
+      outside: outside,
+      priceInr: fresh.priceInr,
+      meetingPoint: fresh.meetingPoint,
+      reportAt: reportAt == first.reportAt ? fresh.reportAt : reportAt,
+      note: note == first.note ? fresh.note : note,
+      leaderId: leaderId,
+    );
+  }
+
   factory BatchDraft.of(Batch batch, Trek trek) => BatchDraft(
     trek: trek,
     start: batch.start,
@@ -153,7 +182,7 @@ Map<BatchField, String> problemsWith(
       BatchField.trek: '${trek.name} is closed to trekkers right now, so no date can open on it.',
     BatchField.start: ?date,
     BatchField.seats: ?seats,
-    if (draft.priceInr == null) BatchField.price: 'Say what one seat costs.',
+    if ((draft.priceInr ?? 0) < 1) BatchField.price: 'Say what one seat costs.',
     if (draft.meetingPoint.trim().isEmpty) BatchField.meeting: 'Say where people should meet.',
     BatchField.leader: ?leaderClash,
   };

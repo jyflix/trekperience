@@ -346,25 +346,31 @@ class _AssignLeadersScreenState extends ConsumerState<AssignLeadersScreen>
                   slivers: [
                     const TrailBar(title: 'Leaders'),
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 14),
+                      padding: Space.pageOf(context).copyWith(top: 4, bottom: 14),
                       sliver: SliverToBoxAdapter(child: _top(context, ahead)),
                     ),
                     if (shown.isEmpty)
                       SliverPadding(
-                        padding: Space.page,
+                        padding: Space.pageOf(context),
                         sliver: SliverToBoxAdapter(child: _nothing(context, ahead)),
                       )
                     else
-                      SliverToBoxAdapter(
-                        child: Column(
-                          children: [
-                            for (final (i, d) in shown.indexed)
-                              Ascend(
-                                key: _rows.putIfAbsent(d.batch.id, GlobalKey.new),
-                                order: i,
-                                child: _row(d, today, leaders, picked),
-                              ),
-                          ],
+                      SliverPadding(
+                        // The rows bring a margin of their own.
+                        padding: EdgeInsets.symmetric(
+                          horizontal: Space.sideOf(context) - Space.gutter,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            children: [
+                              for (final (i, d) in shown.indexed)
+                                Ascend(
+                                  key: _rows.putIfAbsent(d.batch.id, GlobalKey.new),
+                                  order: i,
+                                  child: _row(d, today, leaders, picked),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     const SliverToBoxAdapter(child: SizedBox(height: 28)),
@@ -410,7 +416,7 @@ class _AssignLeadersScreenState extends ConsumerState<AssignLeadersScreen>
   }
 
   Widget _top(BuildContext context, List<Departure> ahead) {
-    final without = ahead.where((d) => d.leader == null).length;
+    final without = ref.watch(leaderlessProvider).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

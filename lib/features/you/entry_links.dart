@@ -31,6 +31,7 @@ class EntryLinks extends ConsumerWidget {
         .where((review) => review.authorId == log.userId)
         .firstOrNull;
     final canWrite = !(guard.user?.suspended ?? true);
+    final isDone = ref.watch(passportProvider).expeditionOf(log.id)?.isDone ?? false;
     return Padding(
       padding: const EdgeInsets.only(top: 30),
       child: RowGroup(
@@ -41,7 +42,7 @@ class EntryLinks extends ConsumerWidget {
             detail: 'From the first step to the last, sped up',
             onTap: () => context.push(Routes.recap(log.id)),
           ),
-          if (log.finished && !log.simulated)
+          if (isDone)
             TrailRow(
               icon: Icons.workspace_premium_outlined,
               title: 'Certificate',

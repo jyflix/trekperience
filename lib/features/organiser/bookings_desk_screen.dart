@@ -11,6 +11,7 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/search_field.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
@@ -71,9 +72,9 @@ class _BookingsDeskScreenState extends ConsumerState<BookingsDeskScreen> {
       title: 'Bookings',
       slivers: [
         SliverPadding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           sliver: SliverToBoxAdapter(
-            child: _Search(controller: _query, onChanged: _filter.search),
+            child: SearchField(controller: _query, hint: 'Name or code', onChanged: _filter.search),
           ),
         ),
         SliverToBoxAdapter(
@@ -89,19 +90,19 @@ class _BookingsDeskScreenState extends ConsumerState<BookingsDeskScreen> {
           ),
         ),
         SliverPadding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           sliver: SliverToBoxAdapter(child: _ready(entries, filter, batch, now)),
         ),
         if (shown.isEmpty)
           SliverPadding(
-            padding: Space.page,
+            padding: Space.pageOf(context),
             sliver: SliverToBoxAdapter(
               child: _NoMatch(query: filter.query.trim(), batch: batch, onClear: _filter.clear),
             ),
           )
         else
           SliverPadding(
-            padding: Space.page,
+            padding: Space.pageOf(context),
             sliver: SliverList.builder(
               itemCount: shown.length,
               findChildIndexCallback: (key) {
@@ -233,39 +234,6 @@ class _BookingsDeskScreenState extends ConsumerState<BookingsDeskScreen> {
   }
 }
 
-class _Search extends StatelessWidget {
-  const _Search({required this.controller, required this.onChanged});
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
-    builder: (context, _) => TextField(
-      controller: controller,
-      onChanged: onChanged,
-      style: Type.body.ink(context),
-      textInputAction: TextInputAction.search,
-      autocorrect: false,
-      decoration: InputDecoration(
-        hintText: 'Name or code',
-        prefixIcon: const Icon(Icons.search_rounded),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.close_rounded),
-                tooltip: 'Clear the search',
-                onPressed: () {
-                  controller.clear();
-                  onChanged('');
-                },
-              ),
-      ),
-    ),
-  );
-}
-
 /// Which batch, then how the bookings stand. Only what there is some of.
 class _Chips extends StatelessWidget {
   const _Chips({
@@ -287,7 +255,7 @@ class _Chips extends StatelessWidget {
     final here = DeskFilter(query: filter.query, batchId: filter.batchId).of(entries);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Row(
         children: [
           PickChip(

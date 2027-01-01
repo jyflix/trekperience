@@ -16,11 +16,11 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/catalog/safety_data.dart';
+import '../../data/climb_plan.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/prepare.dart';
 import '../../domain/domain.dart';
-import 'climb_plan.dart';
 import 'hill_header.dart';
 import 'hill_motion.dart';
 import 'tick_mark.dart';
@@ -92,10 +92,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
             onWeek: _open,
           ),
           SliverPadding(
-            padding: Space.page.copyWith(
-              top: 14,
-              bottom: 40 + MediaQuery.paddingOf(context).bottom,
-            ),
+            padding: Space.pageOf(context)
+                .copyWith(top: 14, bottom: 40 + MediaQuery.paddingOf(context).bottom),
             sliver: SliverList.list(
               children: Ascend.all([
                 Row(
@@ -185,7 +183,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen>
     final dates = words.datesOf(week);
     return switch (plan) {
       _ when !plan.fits(week) => 'No time for this one before you leave',
-      _ when week == plan.now && plan.spareDays == 0 && dates != null => 'This week, $dates',
+      _ when week == plan.now && plan.spareDays == 0 && dates != null => 'Now, $dates',
       _ when dates != null => dates,
       _ when week == plan.now => 'The one to do now',
       _ => 'About ${Format.duration(Duration(minutes: week.minutes))} in all',

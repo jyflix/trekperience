@@ -74,6 +74,9 @@ class Batch {
 
   bool overlaps(Batch other) => end.daysUntil(other.start) <= 0 && start.daysUntil(other.end) >= 0;
 
+  /// Whether it starts and ends on the same days as [other].
+  bool hasDaysOf(Batch other) => start.isSameDay(other.start) && days == other.days;
+
   /// Nobody can join, change or cancel a batch that is over.
   bool get isOver => status == BatchStatus.completed || status == BatchStatus.cancelled;
 

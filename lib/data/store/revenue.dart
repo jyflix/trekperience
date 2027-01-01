@@ -37,13 +37,22 @@ final booksProvider = Provider<Books>((ref) {
   );
 });
 
-/// What a booking brings in, without GST. For a cancelled one that is the part
-/// that was not refunded.
-int takingsOf(Booking booking) {
-  final fare = booking.fare;
+/// What a booking brings in, without GST. Of a cancelled one and of seats that
+/// were given up that is the part that was not refunded.
+int takingsOf(Booking booking) =>
+    _keptOf(booking.fare, booking.isCancelled ? booking.refundInr ?? 0 : 0) +
+    keptOfGivenUp(booking);
+
+/// The part of [takingsOf] that stayed from seats somebody gave up while the
+/// others kept theirs.
+int keptOfGivenUp(Booking booking) => booking.former.fold(
+  0,
+  (sum, seat) => sum + (seat.fare == null ? 0 : _keptOf(seat.fare!, seat.refundInr)),
+);
+
+int _keptOf(Fare fare, int refund) {
   final net = fare.total - fare.gst;
-  if (!booking.isCancelled || fare.total == 0) return net;
-  return net * (fare.total - (booking.refundInr ?? 0)) ~/ fare.total;
+  return fare.total == 0 ? net : net * (fare.total - refund) ~/ fare.total;
 }
 
 typedef MonthTakings = ({DateTime month, int amountInr, int bookings});

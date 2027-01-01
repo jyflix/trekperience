@@ -17,6 +17,7 @@ import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
+import 'season_bar.dart';
 import 'season_data.dart';
 import 'season_dial.dart';
 import 'season_ring.dart';
@@ -36,13 +37,19 @@ class _SeasonDialScreenState extends ConsumerState<SeasonDialScreen>
   late final int _now = ref.read(todayProvider).month;
   late final _year = YearTurn(vsync: this, month: _now);
   late int _month = _now;
+  final _scroll = ScrollController();
   bool _all = false;
 
+  /// Whether the wheel has left the screen, and the month's arrows are about to.
+  bool _gone = false;
+
   static const _few = 4;
+  static const double _underWheel = 14;
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_scrolled);
     _year.at.addListener(() {
       if (_year.month == _month) return;
       Haptics.tick();
@@ -55,8 +62,20 @@ class _SeasonDialScreenState extends ConsumerState<SeasonDialScreen>
 
   @override
   void dispose() {
+    _scroll.dispose();
     _year.dispose();
     super.dispose();
+  }
+
+  double _dialSize(BuildContext context) => math.min(MediaQuery.sizeOf(context).width - 20, 390);
+
+  /// How far the wheel's top stands below the clock, for the sun on its rim.
+  double _sky(BuildContext context) => _dialSize(context) / 2 * SeasonRing.sunGlow;
+
+  void _scrolled() {
+    final wheel = _sky(context) + _dialSize(context) + _underWheel;
+    final gone = _scroll.offset > wheel - SeasonBar.height;
+    if (gone != _gone) setState(() => _gone = gone);
   }
 
   void _step(int months) => _year.step(months, still: Motion.reduced(context));
@@ -67,16 +86,17 @@ class _SeasonDialScreenState extends ConsumerState<SeasonDialScreen>
     final best = treks.where((trek) => trek.isInSeason(_month)).toList();
     final shut = best.where((trek) => shutNote(trek) != null).length;
     final avoid = treks.where((trek) => trek.avoidMonths.contains(_month)).toList();
-    final size = math.min(MediaQuery.sizeOf(context).width - 20, 390.0);
+    final size = _dialSize(context);
     final inset = MediaQuery.paddingOf(context);
     return Scaffold(
       body: Stack(
         children: [
           CustomScrollView(
+            controller: _scroll,
             slivers: [
               SliverList.list(
                 children: [
-                  SizedBox(height: inset.top + size / 2 * SeasonRing.sunGlow),
+                  SizedBox(height: inset.top + _sky(context)),
                   Center(
                     child: Ascend(
                       child: Semantics(
@@ -96,20 +116,20 @@ class _SeasonDialScreenState extends ConsumerState<SeasonDialScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: _underWheel),
                   Padding(
-                    padding: Space.page,
+                    padding: Space.pageOf(context),
                     child: _MonthWords(month: _month, onStep: _step),
                   ),
                   Padding(
-                    padding: Space.page,
+                    padding: Space.pageOf(context),
                     child: SectionTitle(
                       'Best in ${Format.month(_month)}',
                       padding: const EdgeInsets.only(top: 26, bottom: 2),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 14),
+                    padding: Space.pageOf(context).copyWith(bottom: 14),
                     child: Text(_bestInWords(best.length, shut), style: Type.small.soft(context)),
                   ),
                   SeasonStones(treks: treks, turn: _year.at),
@@ -119,24 +139,12 @@ class _SeasonDialScreenState extends ConsumerState<SeasonDialScreen>
               ),
             ],
           ),
-          // The wheel leaves its corners free, so the way back needs no bar.
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            height: inset.top,
-            child: ColoredBox(color: context.palette.ground),
+            child: SeasonBar(month: _month, gone: _gone, onStep: _step),
           ),
-          if (Navigator.of(context).canPop())
-            Positioned(
-              left: Space.gutter,
-              top: inset.top + 7,
-              child: RoundAction(
-                icon: Icons.arrow_back_rounded,
-                label: 'Back',
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-            ),
         ],
       ),
     );
@@ -155,14 +163,14 @@ class _SeasonDialScreenState extends ConsumerState<SeasonDialScreen>
   ].join(', ');
 
   List<Widget> _notNow(BuildContext context, List<Trek> avoid) => [
-    Padding(padding: Space.page, child: SectionTitle('Not in ${Format.month(_month)}')),
+    Padding(padding: Space.pageOf(context), child: SectionTitle('Not in ${Format.month(_month)}')),
     for (final trek in _all ? avoid : avoid.take(_few))
       Padding(
-        padding: Space.page,
+        padding: Space.pageOf(context),
         child: TrekLine(trek: trek, detail: avoidReason(trek, _month)),
       ),
     Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 0),
+      padding: Space.pageOf(context).copyWith(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

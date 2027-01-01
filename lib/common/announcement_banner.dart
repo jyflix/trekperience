@@ -12,6 +12,8 @@ import '../core/util/format.dart';
 import '../data/store/clock.dart';
 import '../data/store/notices.dart';
 import '../domain/domain.dart';
+import 'heights.dart';
+import 'paused_note.dart';
 
 /// Notices from the people who run the app, for whoever is signed in. Takes no
 /// room when there are none.
@@ -26,6 +28,7 @@ class Announcements extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        PausedNote(padding: padding),
         for (final a in all)
           Padding(key: ValueKey(a.id), padding: padding, child: AnnouncementCard(a)),
       ],
@@ -74,10 +77,19 @@ class _AnnouncementCardState extends ConsumerState<AnnouncementCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.title, style: Type.bodyStrong.copyWith(color: c.ink, height: 1.3)),
+                    Text.rich(
+                      TextSpan(
+                        text: a.title,
+                        children: [
+                          if (a.isSample)
+                            TextSpan(text: '  Sample notice', style: Type.caption.soft(context)),
+                        ],
+                      ),
+                      style: Type.bodyStrong.copyWith(color: c.ink, height: 1.3),
+                    ),
                     if (_open) ...[
                       const SizedBox(height: 5),
-                      Text(a.body, style: Type.small.ink(context)),
+                      HeightText(a.body, style: Type.small.ink(context)),
                       const SizedBox(height: 8),
                       Text(
                         '${a.level.label} from ${a.byName}, ${Format.ago(a.at, ref.watch(clockProvider)())}',

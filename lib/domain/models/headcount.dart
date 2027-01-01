@@ -9,6 +9,7 @@ class Headcount {
     required this.byId,
     required this.total,
     this.missing = const [],
+    this.missingIds = const [],
   });
 
   final String id;
@@ -24,6 +25,10 @@ class Headcount {
   /// The names of those who were not seen.
   final List<String> missing;
 
+  /// The same people by their ids, in the same order. Empty in a count from
+  /// before the app kept them.
+  final List<String> missingIds;
+
   int get here => total - missing.length;
 
   bool get everyoneHere => missing.isEmpty;
@@ -35,6 +40,7 @@ class Headcount {
     'byId': byId,
     'total': total,
     'missing': missing,
+    'missingIds': missingIds,
   };
 
   factory Headcount.fromJson(Json j) => Headcount(
@@ -44,5 +50,6 @@ class Headcount {
     byId: j.text('byId'),
     total: j.whole('total'),
     missing: j.texts('missing'),
+    missingIds: j.texts('missingIds'),
   );
 }

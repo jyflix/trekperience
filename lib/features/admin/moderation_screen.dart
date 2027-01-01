@@ -106,7 +106,11 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
             true: hidden.isEmpty ? 'Taken down' : 'Taken down, ${hidden.length}',
           },
           value: _down,
-          onChanged: (down) => setState(() => _down = down),
+          // Nobody is there to see the rest of them leave.
+          onChanged: (down) => setState(() {
+            _down = down;
+            _leaving.clear();
+          }),
         ),
         const SizedBox(height: 20),
         if (shown.isEmpty)

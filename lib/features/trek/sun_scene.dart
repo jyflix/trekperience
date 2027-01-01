@@ -5,11 +5,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
 import '../../core/scenery/diorama.dart';
 import '../../core/scenery/light.dart';
-import '../../core/scenery/noise.dart' show clamp01, smoothstep;
+import '../../core/scenery/noise.dart' show smoothstep;
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/type.dart';
 import 'sun_time.dart';
@@ -88,10 +89,11 @@ class _SunHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     final horizon = SceneCache.get(scene, size).horizon;
     final still = Motion.reduced(context);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.35);
     void release([_]) => time.release(home: home, still: still);
     return ListenableBuilder(
       listenable: time,
-      builder: (context, painted) {
+      builder: (context, _) {
         final bodies = SkyBodies.at(time.painted, scene.air, size, horizon);
         final grip = bodies.main;
         return Semantics(
@@ -120,7 +122,28 @@ class _SunHandle extends StatelessWidget {
             },
             child: Stack(
               children: [
-                painted!,
+                Positioned.fill(
+                  // When the sun hands over to the moon, the ring and the time
+                  // change hands too. They are never both gone.
+                  child: AnimatedSwitcher(
+                    duration: Motion.base,
+                    transitionBuilder: plainFade,
+                    layoutBuilder: (now, before) =>
+                        Stack(fit: StackFit.expand, children: [...before, ?now]),
+                    child: RepaintBoundary(
+                      key: ValueKey(bodies.sunRules),
+                      child: CustomPaint(
+                        painter: _HandlePainter(
+                          time: time,
+                          onSun: bodies.sunRules,
+                          air: scene.air,
+                          horizon: horizon,
+                          scaler: scaler,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 Positioned(
                   left: grip.at.dx - 36,
                   top: grip.at.dy - 36,
@@ -148,18 +171,6 @@ class _SunHandle extends StatelessWidget {
           ),
         );
       },
-      child: Positioned.fill(
-        child: RepaintBoundary(
-          child: CustomPaint(
-            painter: _HandlePainter(
-              time: time,
-              air: scene.air,
-              horizon: horizon,
-              scaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.35),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -194,37 +205,46 @@ class SkyBodies {
   final ({Offset at, double up}) moon;
 
   /// Whichever rules the sky.
-  ({Offset at, double up}) get main => sun.up >= moon.up ? sun : moon;
+  ({Offset at, double up}) get main => sunRules ? sun : moon;
+
+  bool get sunRules => sun.up >= moon.up;
 }
 
 class _HandlePainter extends CustomPainter {
   _HandlePainter({
     required this.time,
+    required this.onSun,
     required this.air,
     required this.horizon,
     required this.scaler,
   }) : super(repaint: Listenable.merge([time, time.touch]));
 
   final SunTime time;
+
+  /// Whether it holds the sun, or the moon.
+  final bool onSun;
   final Air air;
   final double horizon;
   final TextScaler scaler;
+
+  /// However little of the body is left, what it is held by can be seen and
+  /// read.
+  static const _least = .88;
 
   @override
   void paint(Canvas canvas, Size size) {
     final touch = Curves.easeOut.transform(time.touch.value);
     final bodies = SkyBodies.at(time.painted, air, size, horizon);
-    if (touch > 0) _path(canvas, size, touch, bodies);
+    final body = onSun ? bodies.sun : bodies.moon;
+    if (touch > 0) _path(canvas, size, touch, body.at);
     // During the opening the sun comes up by itself; the handle joins it when
     // it has arrived.
     if (time.opening) return;
-    for (final body in [bodies.sun, bodies.moon]) {
-      if (body.up > .02) _handle(canvas, size, body.at, body.up, touch);
-    }
+    _handle(canvas, size, body.at, body.up, touch);
   }
 
   void _handle(Canvas canvas, Size size, Offset at, double up, double touch) {
-    final radius = 27 + 7 * touch;
+    final radius = 27 + 7 * touch, held = math.max(_least, up);
     // Seen through the mountain when it is behind one, so that the ring always
     // holds something.
     canvas.drawCircle(at, 17, Paint()..color = const Color(0xFFFFF6DC).withValues(alpha: .38 * up));
@@ -233,13 +253,13 @@ class _HandlePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 1.6 + .6 * touch
-      ..color = Colors.white.withValues(alpha: up * (.75 + .25 * touch));
+      ..color = Colors.white.withValues(alpha: held * (.9 + .1 * touch));
     canvas.drawCircle(at, radius, pen);
     // Which way it goes. Not needed once it is moving.
     if (touch < 1) {
       pen
         ..strokeWidth = 2.2
-        ..color = Colors.white.withValues(alpha: up * (1 - touch) * .9);
+        ..color = Colors.white.withValues(alpha: held * (1 - touch) * .9);
       for (final side in [-1.0, 1.0]) {
         final tip = at.translate(side * (radius + 10), 0);
         canvas.drawPath(
@@ -251,11 +271,11 @@ class _HandlePainter extends CustomPainter {
         );
       }
     }
-    _plate(canvas, size, time.label, at.translate(0, radius + 9), up, strong: true);
+    _plate(canvas, size, time.label, at.translate(0, radius + 9), held, strong: true);
   }
 
   /// The sun's way across the sky, with the hours it rises and sets.
-  void _path(Canvas canvas, Size size, double touch, SkyBodies bodies) {
+  void _path(Canvas canvas, Size size, double touch, Offset held) {
     final way = Path();
     const steps = 48;
     final day = time.day;
@@ -268,20 +288,16 @@ class _HandlePainter extends CustomPainter {
     final dot = Paint()..color = Colors.white.withValues(alpha: .7 * touch);
     for (var d = 0.0; d <= metric.length; d += 11) {
       final at = metric.getTangentForOffset(d)!.position;
-      if ((at - bodies.main.at).distance > 38) canvas.drawCircle(at, 1.5, dot);
+      if ((at - held).distance > 38) canvas.drawCircle(at, 1.5, dot);
     }
     final ends = <(Tangent, DateTime)>[
       (metric.getTangentForOffset(0)!, day.times.sunrise),
       (metric.getTangentForOffset(metric.length)!, day.times.sunset),
     ];
     for (final (end, moment) in ends) {
-      // It makes way for the ring and the time of whatever is up, and comes
-      // back as that leaves.
-      var alpha = touch * .9;
-      for (final body in [bodies.sun, bodies.moon]) {
-        final away = (end.position - body.at).distance;
-        alpha *= 1 - clamp01(body.up * 3) * (1 - smoothstep(104, 128, away));
-      }
+      // It makes way for the ring and its time, and comes back as they leave.
+      final away = (end.position - held).distance;
+      final alpha = touch * .9 * smoothstep(104, 128, away);
       if (alpha <= .01) continue;
       _plate(
         canvas,
@@ -326,5 +342,9 @@ class _HandlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HandlePainter old) =>
-      old.time != time || old.air != air || old.horizon != horizon || old.scaler != scaler;
+      old.time != time ||
+      old.onSun != onSun ||
+      old.air != air ||
+      old.horizon != horizon ||
+      old.scaler != scaler;
 }

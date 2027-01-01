@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/routes.dart';
 import '../../domain/domain.dart';
 import '../../domain/json.dart';
 import '../catalog/treks_data.dart';
 import '../seed/seeder.dart';
 import 'audit.dart';
+import 'batches.dart';
 import 'guard.dart';
+import 'notices.dart';
 import 'persisted_notifier.dart';
 import 'personal_notifier.dart';
 import 'reviews.dart';
@@ -88,6 +91,32 @@ class TreksNotifier extends PersistedNotifier<List<Trek>> with SeededState {
     if (trek.status != from) return;
     put(trek.copyWith(status: to));
     peek(auditProvider.notifier).record('${paused ? 'Paused' : 'Resumed'} ${trek.name}');
+    _tellOrganisers(trek, paused);
+  }
+
+  /// Whoever has dates ahead on [trek] hears that it is off sale, or back on.
+  void _tellOrganisers(Trek trek, bool paused) {
+    final ahead = <String, int>{};
+    for (final batch in peek(batchesProvider)) {
+      if (batch.trekId != trek.id || batch.status != BatchStatus.open) continue;
+      if (now.daysUntil(batch.start) < 1) continue;
+      ahead.update(batch.organiserId, (count) => count + 1, ifAbsent: () => 1);
+    }
+    ahead.remove(me.id);
+    for (final MapEntry(key: organiserId, value: count) in ahead.entries) {
+      final (batches, keep) = count == 1
+          ? ('Your batch is', 'Your batch goes ahead unless you call it off.')
+          : ('Your $count batches are', 'Your $count batches go ahead unless you call them off.');
+      peek(noticesProvider.notifier).send(
+        to: organiserId,
+        kind: NoticeKind.batch,
+        title: paused ? '${trek.name} is paused' : '${trek.name} can be booked again',
+        body: paused
+            ? 'Nobody can book it until it is opened again. $keep'
+            : '$batches back on sale.',
+        route: Routes.batches,
+      );
+    }
   }
 
   // For the store's own use, unchecked.

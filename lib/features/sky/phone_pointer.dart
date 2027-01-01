@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../core/phone/earth_field.dart';
+import '../../core/phone/screen_turn.dart';
 import '../../domain/sky/pointing.dart';
 import '../../domain/sky/turn.dart';
 
@@ -18,10 +19,13 @@ class PhonePointer {
   final void Function() onLost;
 
   final _hand = SteadyHand();
+  final _turn = ScreenTurn();
   final _subs = <StreamSubscription<Object?>>[];
   Timer? _patience;
+  // Along the phone's own edges, until they are used.
   Way? _push;
   Way? _field;
+  int _quarters = 0;
   DateTime? _stepped;
   bool _spins = false, _answers = false;
   int _doubts = 0;
@@ -39,6 +43,7 @@ class PhonePointer {
     _hand.held = null;
     _push = _field = _stepped = null;
     _spins = _answers = false;
+    _turn.start();
     const often = SensorInterval.gameInterval;
     void fail(Object _) => _lose();
     _subs
@@ -80,6 +85,7 @@ class PhonePointer {
   void stop() {
     _patience?.cancel();
     _patience = null;
+    _turn.stop();
     for (final sub in _subs) {
       sub.cancel();
     }
@@ -95,13 +101,19 @@ class PhonePointer {
   void _step(DateTime at, Way? spin) {
     final push = _push, field = _field;
     if (push == null || field == null) return;
+    if (_turn.quarters != _quarters) {
+      _quarters = _turn.quarters;
+      // The page has turned, not the phone under it: nothing to sweep across.
+      _hand.held = null;
+    }
+    Way along(Way way) => _turn(way.x, way.y, way.z);
     final since = _stepped;
     _stepped = at;
     final seconds = since == null ? .02 : at.difference(since).inMicroseconds / 1e6;
     _hand.step(
       seconds.clamp(0.0, .2),
-      spin: spin,
-      measured: heldBy(push: push, field: field),
+      spin: spin == null ? null : along(spin),
+      measured: heldBy(push: along(push), field: along(field)),
     );
     if (_hand.held case final held?) onMove(held, steady: _doubts < 25);
   }

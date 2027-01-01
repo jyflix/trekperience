@@ -11,6 +11,7 @@ import '../../data/catalog/safety_data.dart';
 import '../../domain/domain.dart';
 import 'studio_check.dart';
 import 'studio_draft.dart';
+import 'studio_facts.dart';
 import 'studio_parts.dart';
 
 /// How hard, how high, who may go and what goes wrong.
@@ -88,9 +89,7 @@ class SafetyStep extends ConsumerWidget {
                 Entry(
                   key: const ValueKey('access note'),
                   label: 'What is the rule?',
-                  help:
-                      'Who decides, when it changes, and where to ask. Today goes with it as '
-                      'the day it was checked.',
+                  help: 'Who decides, when it changes, and where to ask.',
                   initial: draft.accessNote,
                   lines: 2,
                   onChanged: (v) => change((d) => d.copyWith(accessNote: v)),
@@ -130,6 +129,11 @@ class SafetyStep extends ConsumerWidget {
           help: 'Where the last bars are, and on which network.',
           initial: draft.signal,
           onChanged: (v) => change((d) => d.copyWith(signal: v)),
+        ),
+        Ask(
+          'Where do these facts come from?',
+          why: 'The admin asks for this first, and members can read it on the page of the trek.',
+          child: FactsAsked(draft: draft, change: change),
         ),
       ],
     );

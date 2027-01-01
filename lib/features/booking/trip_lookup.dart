@@ -5,6 +5,7 @@ import '../../data/store/bookings.dart';
 import '../../data/store/journal.dart';
 import '../../data/store/prepare.dart';
 import '../../data/store/treks.dart';
+import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 
 /// A booking with its batch and trek, whoever it belongs to. Null when one of
@@ -26,7 +27,8 @@ final logOfTripProvider = Provider.family<TrekLog?, String>((ref, bookingId) {
     if (!log.simulated &&
         log.trekId == trip.trek.id &&
         trip.batch.dayNumberOn(log.startedAt) != null) {
-      return log;
+      // Of a trek that was recorded in parts, the one that earned the stamp.
+      return ref.watch(passportProvider).expeditionOf(log.id)?.stampedBy ?? log;
     }
   }
   return null;
@@ -39,6 +41,19 @@ final packedProvider = Provider.family<({int done, int all}), String>((ref, trek
   final ids = {for (final item in list) item.id, for (final item in packing.custom) item.id};
   return (done: packing.packed.where(ids.contains).length, all: ids.length);
 });
+
+/// Whether the signed-in person leads this batch.
+final leadsProvider = Provider.family<bool, String>((ref, batchId) {
+  final me = ref.watch(currentUserProvider)?.id;
+  return me != null && ref.watch(batchByIdProvider(batchId))?.leaderId == me;
+});
+
+/// Whether the signed-in person would need a seat to go along. Not if they have
+/// one, or lead the batch.
+final needsSeatProvider = Provider.family<bool, String>(
+  (ref, batchId) =>
+      ref.watch(ownSeatProvider(batchId)) == null && !ref.watch(leadsProvider(batchId)),
+);
 
 /// The booking on [batchId] that already has a seat for the signed-in person.
 final ownSeatProvider = Provider.family<Booking?, String>((ref, batchId) {

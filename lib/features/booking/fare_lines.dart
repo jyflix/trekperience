@@ -45,9 +45,24 @@ List<FareLine> fareLines(Batch batch, {required int heads, required Extras extra
   ];
 }
 
-/// What was paid for a booking. Prices may have changed since, so it only goes
-/// into detail when today's prices still lead to the same bill.
-List<FareLine> receiptLines(Booking booking, Batch batch) {
+/// What was paid for a booking, seats that were given up since in lines of
+/// their own. They add up to [Booking.paidInr].
+List<FareLine> receiptLines(Booking booking, Batch batch) => [
+  ..._paidFor(booking, batch),
+  for (final seat in booking.former)
+    if (seat.fare case final fare?)
+      (
+        label: 'The seat of ${seat.person.name}',
+        detail:
+            'Given up on ${Format.day(seat.at)}. '
+            '${seat.refundInr == 0 ? 'Nothing' : Format.inr(seat.refundInr)} came back.',
+        amountInr: fare.total,
+      ),
+];
+
+/// Prices may have changed since, so it only goes into detail when today's
+/// still lead to the same bill.
+List<FareLine> _paidFor(Booking booking, Batch batch) {
   final fare = booking.fare;
   if (fareFor(batch, heads: booking.heads, extras: booking.extras) == fare) {
     return fareLines(batch, heads: booking.heads, extras: booking.extras);

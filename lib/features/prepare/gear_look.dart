@@ -148,7 +148,11 @@ class GearLook {
     ),
 
     // The bottom: sleep.
+    'sleeping-bag-5': GearLook(GearShape.roll, _teal, size: Size(106, 32), depth: 0),
     'sleeping-bag': GearLook(GearShape.roll, _orange, size: Size(116, 40), depth: 0),
+    'sleeping-bag-minus-10': GearLook(GearShape.roll, _orange, size: Size(120, 44), depth: 0),
+    'sleeping-bag-minus-20': GearLook(GearShape.roll, _red, size: Size(122, 46), depth: 0),
+    'sleeping-bag-arctic': GearLook(GearShape.roll, _red, size: Size(122, 46), depth: 0),
 
     // Clothes, and what stays packed until camp.
     'trousers': GearLook(GearShape.fold, _khaki, size: Size(42, 21), depth: 1),
@@ -200,6 +204,13 @@ class GearLook {
       _char,
       size: Size(30, 13),
       depth: 4.85,
+      soft: false,
+    ),
+    'sunglasses': GearLook(
+      GearShape.glasses,
+      _leather,
+      size: Size(30, 13),
+      depth: 4.86,
       soft: false,
     ),
     'sun-cap': GearLook(GearShape.cap, _khaki, size: Size(34, 19), depth: 4.9, soft: false),

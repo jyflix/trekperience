@@ -321,7 +321,7 @@ void main() {
       await letSettle(tester, 3);
       final pinned = read.read(roomProvider(batch.id)).where((message) => message.pinned);
       expect(pinned, hasLength(before + 1));
-      expect(pinned.where((message) => BriefingNote.isOne(message.text)), hasLength(1));
+      expect(pinned.where((message) => message.briefing != null), hasLength(1));
       expect(pinned.last.text, contains('We walk at 7:15 am.'));
     });
 

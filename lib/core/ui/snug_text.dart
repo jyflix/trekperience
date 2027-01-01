@@ -30,6 +30,9 @@ class SnugText extends StatefulWidget {
   State<SnugText> createState() => _SnugTextState();
 }
 
+/// Where a line may end: at a space, or at the unseen one of an address.
+final _ends = RegExp('[ \n\u200b]+');
+
 class _SnugTextState extends State<SnugText> {
   /// What was measured last, and what came of it. A header builds its words
   /// again on every frame of a scroll, and most of them have not changed.
@@ -74,7 +77,7 @@ class _SnugTextState extends State<SnugText> {
     final (text, style, lines, room, direction, scaler) = what;
     final size = style.fontSize ?? 16;
     // What is held together with a hard space does not wrap either.
-    final mustFit = lines == 1 ? [text] : text.split(RegExp(r'[ \n]+'));
+    final mustFit = lines == 1 ? [text] : text.split(_ends);
     double widest(TextStyle way) {
       var most = 0.0;
       for (final part in mustFit) {

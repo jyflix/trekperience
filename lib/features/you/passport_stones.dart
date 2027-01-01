@@ -28,7 +28,7 @@ class StoneRoadside extends ConsumerWidget {
     final feet = ref.feet;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      padding: Space.pageOf(context),
       child: CustomPaint(
         painter: _RoadPainter(context.palette.line),
         child: Row(

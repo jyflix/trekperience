@@ -130,6 +130,7 @@ class IndiaMap extends StatefulWidget {
     this.focus,
     this.onLook,
     this.interactive = true,
+    this.inPage = false,
     this.drawIn = true,
     this.padding = const EdgeInsets.all(14),
     this.semanticLabel,
@@ -159,6 +160,11 @@ class IndiaMap extends StatefulWidget {
   /// Whether fingers can pan and zoom. Taps work either way. In a page that
   /// scrolls, a map of the whole country leaves one finger to the page.
   final bool interactive;
+
+  /// Leaves one finger to the page closer by as well, so that a map in the
+  /// middle of a long page never holds up the scrolling. Two fingers move it,
+  /// and so does a mouse, which scrolls with its wheel.
+  final bool inPage;
   final bool drawIn;
   final EdgeInsets padding;
   final String? semanticLabel;
@@ -281,13 +287,19 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
     );
   }
 
+  /// Whether fingers on the map may move it.
+  bool _isHeld = false;
+
   void _scaleStart(ScaleStartDetails d) {
+    _isHeld = !widget.inPage || d.pointerCount > 1 || d.kind == PointerDeviceKind.mouse;
+    if (!_isHeld) return;
     _fly.stop();
     _grabbed = _toMap(d.localFocalPoint);
     _grabbedZoom = _camera.value.$2;
   }
 
   void _scaleUpdate(ScaleUpdateDetails d) {
+    if (!_isHeld) return;
     final z = (_grabbedZoom * d.scale).clamp(1.0, _maxZoom);
     _camera.value = _bounded(_grabbed - (d.localFocalPoint - _middle) / (_fit * z), z);
   }
@@ -428,11 +440,15 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
             ),
             if (widget.interactive) ...{
               _Grip: GestureRecognizerFactoryWithHandlers<_Grip>(
-                () => _Grip(() => _camera.value.$2 > 1.05),
+                () => _Grip(
+                  (kind) =>
+                      (!widget.inPage || kind == PointerDeviceKind.mouse) &&
+                      _camera.value.$2 > 1.05,
+                ),
                 (r) => r
                   ..onStart = _scaleStart
                   ..onUpdate = _scaleUpdate
-                  ..onEnd = (_) => _look(_camera.value),
+                  ..onEnd = (_) => _isHeld ? _look(_camera.value) : null,
               ),
             },
           },
@@ -449,7 +465,7 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
 class _Grip extends ScaleGestureRecognizer {
   _Grip(this.isClose);
 
-  final bool Function() isClose;
+  final bool Function(PointerDeviceKind kind) isClose;
   final _down = <int, Offset>{};
 
   @override
@@ -464,7 +480,7 @@ class _Grip extends ScaleGestureRecognizer {
     if (event is! PointerMoveEvent) return;
     final from = _down[event.pointer];
     final moved = from == null ? 0 : (event.position - from).distance;
-    if (pointerCount > 1 || isClose() && moved > kTouchSlop * .7) {
+    if (pointerCount > 1 || isClose(event.kind) && moved > kTouchSlop * .7) {
       resolve(GestureDisposition.accepted);
     }
   }

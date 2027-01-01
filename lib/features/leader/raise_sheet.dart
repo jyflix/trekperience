@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/fix_words.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -12,7 +15,9 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/util/format.dart';
 import '../../data/live/position_source.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/incidents.dart';
 import '../../domain/domain.dart';
 import 'batch_gaps.dart';
@@ -36,6 +41,20 @@ Future<void> raiseIncident(
   );
   if (raised != null && context.mounted) await context.push(Routes.incident(raised.id));
 }
+
+/// The same for [people] who were not there at the count made [at].
+Future<void> raiseLost(
+  BuildContext context, {
+  required Batch batch,
+  required List<Participant> people,
+  required DateTime at,
+}) => raiseIncident(
+  context,
+  batch: batch,
+  kind: IncidentKind.lost,
+  people: people,
+  note: 'Not at the headcount at ${Format.time(at)}.',
+);
 
 class _RaiseForm extends ConsumerStatefulWidget {
   const _RaiseForm({
@@ -62,8 +81,16 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
   late final _about = {for (final person in widget.people) person.id: person.name};
   late final _note = TextEditingController(text: widget.note);
 
-  Fix? _fix;
+  Fix? _found;
+  StreamSubscription<Fix>? _eye;
   bool _looking = true;
+
+  /// The best position so far, as long as it can pass for where they are. A form
+  /// may lie open for a long time.
+  Fix? get _fix {
+    final found = _found;
+    return found != null && found.isCurrentAt(ref.read(clockProvider)()) ? found : null;
+  }
 
   @override
   void initState() {
@@ -73,19 +100,22 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
 
   /// Nobody waits for the position: if it is late, the incident goes without.
   Future<void> _find() async {
-    final fix = await ref
-        .read(positionSourceProvider)
-        .current(ask: true)
-        .catchError((Object _) => null);
+    final gps = ref.read(positionSourceProvider);
+    final fix = await gps.current(ask: true).catchError((Object _) => null);
     if (!mounted) return;
     setState(() {
-      _fix = fix;
+      _found = fix;
       _looking = false;
     });
+    _eye = gps.look().listen(
+      (fix) => setState(() => _found = Fix.better(_found, fix, ref.read(clockProvider)())),
+      onError: (Object _) {},
+    );
   }
 
   @override
   void dispose() {
+    _eye?.cancel();
     _note.dispose();
     super.dispose();
   }
@@ -96,7 +126,7 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
   });
 
   void _raise(int? altitudeM) {
-    final text = _note.text.trim();
+    final text = _note.text.trim(), fix = _fix;
     final who = _about.isEmpty ? '' : nameList(_about.values.toList());
     final raised = attempt(
       context,
@@ -106,8 +136,10 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
             kind: _kind!,
             severity: _severity,
             batchId: widget.batch.id,
-            lat: _fix?.lat,
-            lng: _fix?.lng,
+            lat: fix?.lat,
+            lng: fix?.lng,
+            positionAt: fix?.at,
+            positionWithinM: fix?.accuracyM.ceil(),
             altitudeM: altitudeM,
             aboutIds: _about.keys,
             note: who.isEmpty
@@ -125,6 +157,7 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final now = ref.watch(clockProvider)();
     final group = ref.watch(groupProvider(widget.batch.id));
     // What the phone measures, and otherwise where the plan puts the group.
     final altitude = _fix?.altitudeM?.round() ?? ref.whereabouts(widget.batch)?.where.altitudeM;
@@ -208,7 +241,8 @@ class _RaiseFormState extends ConsumerState<_RaiseForm> {
               child: Text(
                 [
                   if (_fix case final fix?)
-                    'Position found, within ${fix.accuracyM.round()} m.'
+                    'Position ${fix.ago(now) == null ? 'found' : 'from ${fix.ago(now)}'}, '
+                        '${fix.within}.'
                   else if (_looking)
                     'Finding your position. You do not have to wait for it.'
                   else

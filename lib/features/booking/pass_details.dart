@@ -13,13 +13,18 @@ import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/expenses.dart';
 import '../../data/store/guard.dart';
+import '../../data/store/prepare.dart';
 import '../../data/store/room.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import '../../domain/wording.dart';
 import 'cancel_trip.dart';
 import 'fare_lines.dart';
+import 'moved_note.dart';
+import 'split_words.dart';
 import 'trip_lookup.dart';
 import 'trip_words.dart';
+import 'who_is_coming.dart';
 
 /// What belongs to a pass but does not fit on it. Lies under the ticket.
 class PassDetails extends ConsumerWidget {
@@ -35,6 +40,7 @@ class PassDetails extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        MovedNote(trip, padding: const EdgeInsets.only(top: 18)),
         if (ahead) ...[
           const SectionTitle('Before and on the day'),
           RowGroup(
@@ -53,13 +59,20 @@ class PassDetails extends ConsumerWidget {
                 detail: roomWords(ref, batch.id),
                 onTap: () => context.push(Routes.room(batch.id)),
               ),
-              TrailRow(
-                icon: Icons.backpack_outlined,
-                title: 'Packing',
-                detail: packedWords(ref, trek.id),
-                onTap: () => context.push(Routes.packing(trek.id)),
-              ),
-              TellHomeRow(trek, batch: batch),
+              if (trip.bookerGoes)
+                TrailRow(
+                  icon: Icons.backpack_outlined,
+                  title: 'Packing',
+                  detail: switch (ref.watch(preparedTripProvider(trek.id))) {
+                    // The ticks belong to the trip that comes first.
+                    final sooner? when sooner.booking.id != booking.id =>
+                      'A fresh list after your trip on ${Format.day(sooner.batch.start)}',
+                    _ => packedWords(ref, trek.id),
+                  },
+                  onTap: () => context.push(Routes.packing(trek.id)),
+                ),
+              if (canCancel(trip)) WhoIsComingRow(trip),
+              if (trip.bookerGoes) TellHomeRow(trek, batch: batch),
               const ReminderRow(),
             ],
           ),
@@ -77,20 +90,25 @@ class PassDetails extends ConsumerWidget {
             TrailRow(
               icon: Icons.receipt_long_outlined,
               title: booking.isCancelled
-                  ? '${Format.inr(booking.refundInr ?? 0)} came back'
-                  : 'You paid ${Format.inr(booking.fare.total)}',
-              detail: booking.isCancelled
-                  ? 'Of ${Format.inr(booking.fare.total)}, by ${payWayWords(booking.paidWith)}. Demo payment.'
-                  : 'By ${payWayWords(booking.paidWith)} on ${Format.date(booking.createdAt)}. Demo payment.',
+                  ? '${Format.inr(booking.returnedInr)} came back'
+                  : 'You paid ${Format.inr(booking.paidInr)}',
+              detail: [
+                if (booking.isCancelled)
+                  'Of ${Format.inr(booking.paidInr)}, by ${payWayWords(booking.paidWith)}.'
+                else ...[
+                  'By ${payWayWords(booking.paidWith)} on ${Format.date(booking.createdAt)}.',
+                  if (booking.returnedInr > 0)
+                    '${Format.inr(booking.returnedInr)} of it came back.',
+                ],
+                'Demo payment.',
+              ].join(' '),
               onTap: () => showTrailSheet<void>(
                 context,
                 title: 'What you paid for',
-                builder: (_) => FareList(receiptLines(booking, batch), total: booking.fare.total),
+                builder: (_) => FareList(receiptLines(booking, batch), total: booking.paidInr),
               ),
             ),
-            if (!booking.isCancelled &&
-                booking.heads > 1 &&
-                ref.watch(guardProvider).can(Permission.splitExpenses))
+            if (sharesBills(ref, booking))
               TrailRow(
                 icon: Icons.call_split_rounded,
                 title: 'Shared bills',
@@ -108,14 +126,22 @@ class PassDetails extends ConsumerWidget {
         ),
         if (booking.isCancelled) ...[
           const SizedBox(height: 14),
-          Text(
-            'Cancelled on ${Format.date(booking.cancelledAt ?? booking.createdAt)}.',
-            style: Type.small.soft(context),
-          ),
+          Text(_cancelledWords(ref, booking), style: Type.small.soft(context)),
         ],
       ],
     );
   }
+}
+
+/// "Cancelled on 9 Jan 2027.", and by whom and why if it was not them.
+String _cancelledWords(WidgetRef ref, Booking booking) {
+  final on = Format.date(booking.cancelledAt ?? booking.createdAt);
+  if (!booking.cancelledByOther) return 'Cancelled on $on.';
+  final by = ref.watch(userByIdProvider(booking.cancelledById!));
+  return [
+    '${by?.company ?? by?.name ?? 'The organiser'} cancelled this booking on $on.',
+    if (booking.cancelReason.isNotEmpty) asSentence(booking.cancelReason),
+  ].join(' ');
 }
 
 /// "12 of 38 in the rucksack"
@@ -137,14 +163,23 @@ String roomWords(WidgetRef ref, String batchId) {
   return '$author wrote ${Format.ago(last.at, ref.watch(clockProvider)())}';
 }
 
+/// Whether there is anybody to share bills with. Those of a booking that was
+/// cancelled stay until nobody wants to read them any more.
+bool sharesBills(WidgetRef ref, Booking booking) {
+  if (!ref.watch(guardProvider).can(Permission.splitExpenses)) return false;
+  final bills = ref.watch(expensesForProvider(booking.id));
+  return bills.isNotEmpty || (!booking.isCancelled && booking.heads > 1);
+}
+
 /// The state of the shared bills in a few words.
 String splitWords(WidgetRef ref, Booking booking) {
   final bills = ref.watch(expensesForProvider(booking.id));
   if (bills.isEmpty) return 'Nothing shared yet';
-  final people = [for (final person in booking.people) person.id];
+  final sharers = sharersOf(booking, bills);
+  final people = [for (final person in sharers) person.id];
   final open = settle(bills, people);
   if (open.isEmpty) return 'Everyone is even';
-  final me = booking.people.where((person) => person.isSelf).firstOrNull?.id;
+  final me = sharers.where((person) => person.isSelf).firstOrNull?.id;
   final due = balances(bills, people)[me] ?? 0;
   if (due > 0) return '${Format.inr(due)} to come back to you';
   if (due < 0) return 'You owe ${Format.inr(-due)}';

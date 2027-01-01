@@ -88,6 +88,7 @@ class BookPainter extends CustomPainter {
     required this.strike,
     required this.struck,
     required this.spine,
+    required this.openSpine,
     required this.page,
     required this.night,
   }) : super(repaint: Listenable.merge([pose, strike]));
@@ -100,8 +101,8 @@ class BookPainter extends CustomPainter {
   /// The stamp that is being struck.
   final PlacedStamp? struck;
 
-  /// Top of the spine.
-  final Offset spine;
+  /// Top of the spine, of the shut book and of the open one.
+  final Offset spine, openSpine;
   final Size page;
   final bool night;
 
@@ -113,7 +114,8 @@ class BookPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final now = pose.value;
     final shake = Strike.shakeAt(struck == null ? 0 : strike.value);
-    final centre = spine + page.center(Offset.zero) + shake.shift;
+    final top = Offset.lerp(spine, openSpine, now.turnOf(0))!;
+    final centre = top + page.center(Offset.zero) + shake.shift;
     canvas
       ..save()
       ..translate(centre.dx, centre.dy)
@@ -256,6 +258,7 @@ class BookPainter extends CustomPainter {
       old.leaves != leaves ||
       old.struck != struck ||
       old.spine != spine ||
+      old.openSpine != openSpine ||
       old.page != page ||
       old.night != night;
 }

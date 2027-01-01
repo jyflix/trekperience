@@ -72,9 +72,14 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen>
     );
     final trek = log == null ? null : ref.watch(trekByIdProvider(log.trekId));
     final me = ref.watch(currentUserProvider);
-    if (log == null || trek == null || me == null || !log.finished || log.simulated) {
+    final expedition = ref.watch(
+      passportProvider.select((passport) => passport.expeditionOf(widget.logId)),
+    );
+    if (log == null || trek == null || me == null || expedition == null || !expedition.isDone) {
       return _None(log: log, trek: trek);
     }
+    // One certificate for a trek, whichever of its days it is opened from.
+    final whole = expedition.asOne;
     final name = me.name.trim().isEmpty ? 'A trekker' : me.name.trim();
     return TrailPage(
       title: 'Certificate',
@@ -89,8 +94,8 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen>
           image: true,
           label:
               'Certificate. $name finished ${trek.name}, '
-              '${ref.altitude(log.maxAltitudeM)}, ${Format.km(log.distanceKm)} on foot, '
-              'starting on ${Format.date(log.startedAt)}.',
+              '${ref.altitude(whole.maxAltitudeM)}, ${Format.km(whole.distanceKm)} on foot, '
+              'starting on ${Format.date(whole.startedAt)}.',
           child: GestureDetector(
             // For whoever has seen it drawn before.
             onTap: () => _drawing.value = 1,
@@ -101,7 +106,8 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen>
                 child: RepaintBoundary(
                   key: _picture,
                   child: _Certificate(
-                    log: log,
+                    log: whole,
+                    struckOn: expedition.stampedBy!.startedAt,
                     trek: trek,
                     name: name,
                     feet: ref.feet,
@@ -120,6 +126,7 @@ class _CertificateScreenState extends ConsumerState<CertificateScreen>
 class _Certificate extends StatefulWidget {
   const _Certificate({
     required this.log,
+    required this.struckOn,
     required this.trek,
     required this.name,
     required this.feet,
@@ -127,6 +134,7 @@ class _Certificate extends StatefulWidget {
   });
 
   final TrekLog log;
+  final DateTime struckOn;
   final Trek trek;
   final String name;
   final bool feet;
@@ -139,13 +147,19 @@ class _Certificate extends StatefulWidget {
 class _CertificateState extends State<_Certificate> {
   late var _art = _make();
 
-  CertificateArt _make() =>
-      CertificateArt(log: widget.log, trek: widget.trek, name: widget.name, feet: widget.feet);
+  CertificateArt _make() => CertificateArt(
+    log: widget.log,
+    struckOn: widget.struckOn,
+    trek: widget.trek,
+    name: widget.name,
+    feet: widget.feet,
+  );
 
   @override
   void didUpdateWidget(_Certificate old) {
     super.didUpdateWidget(old);
     if (old.log == widget.log &&
+        old.struckOn == widget.struckOn &&
         old.trek == widget.trek &&
         old.name == widget.name &&
         old.feet == widget.feet) {
@@ -209,6 +223,9 @@ class _None extends StatelessWidget {
               'You played $name on the sofa. A certificate needs the real walk.',
             TrekLog(finished: false) =>
               'You turned back on $name. Your journal keeps what you walked.',
+            _ when trek != null =>
+              'This is a part of $name. The certificate comes once you have walked to '
+                  '${trek!.high.name}.',
             _ => 'The trek is no longer listed. Your journal keeps what you walked.',
           },
           action: 'Open the journal',

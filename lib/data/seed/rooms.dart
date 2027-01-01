@@ -49,7 +49,7 @@ List<RoomMessage> seedRooms(Moments when, SeedBatches batches) {
       onTrail,
       DemoAccounts.organiser,
       when.at(2, 18, 15),
-      'Both vehicles are confirmed. Stanzin has the drivers\' numbers.',
+      'Both vehicles are confirmed. Stanzin has the drivers’ numbers.',
       false,
     ),
     (

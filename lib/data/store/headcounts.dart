@@ -24,6 +24,21 @@ final batchHeadcountsProvider = Provider.family<List<Headcount>, String>(
   ],
 );
 
+/// Who the last headcount missed, and nobody has counted since. Whoever is no
+/// longer checked in is not waited for.
+final missingProvider = Provider.family<List<RosterEntry>, String>((ref, batchId) {
+  final last = ref.watch(batchHeadcountsProvider(batchId)).firstOrNull;
+  if (last == null || last.everyoneHere) return const [];
+  return [
+    for (final entry in ref.watch(rosterProvider(batchId)))
+      if (entry.checkedIn &&
+          (last.missingIds.isEmpty
+              ? last.missing.contains(entry.participant.name)
+              : last.missingIds.contains(entry.participant.id)))
+        entry,
+  ];
+});
+
 class HeadcountsNotifier extends PersistedList<Headcount> with SeededState {
   @override
   String storeKey() => 'headcounts';
@@ -55,16 +70,18 @@ class HeadcountsNotifier extends PersistedList<Headcount> with SeededState {
         'Nobody is checked in yet, so there is nobody to count.',
       );
     }
+    final missing = [
+      for (final person in group)
+        if (!here.contains(person.id)) person,
+    ];
     final count = Headcount(
       id: ids.next('hc'),
       batchId: batchId,
       at: now,
       byId: me.id,
       total: group.length,
-      missing: [
-        for (final person in group)
-          if (!here.contains(person.id)) person.name,
-      ],
+      missing: [for (final person in missing) person.name],
+      missingIds: [for (final person in missing) person.id],
     );
     state = [count, ...state];
     return count;

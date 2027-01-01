@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/account_switcher.dart';
+import '../../common/paused_note.dart';
 import '../../core/motion/ascend.dart';
-import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
@@ -18,6 +18,7 @@ import '../../data/store/notices.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import 'stone_face.dart';
 import 'you_desk.dart';
 import 'you_header.dart';
 import 'you_walks.dart';
@@ -35,7 +36,7 @@ class YouScreen extends ConsumerWidget {
       header: YouHeader(user: me),
       children: Ascend.all([
         _NameLine(me: me),
-        if (me.suspended) const _Paused(),
+        if (me.suspended) const PausedNote(),
         ...switch (me.role) {
           Role.explorer => const [RoadToReady()],
           Role.member => const [PassportSlip(), JournalStrip()],
@@ -64,6 +65,12 @@ class _NameLine extends StatelessWidget {
       spacing: 10,
       runSpacing: 10,
       children: [
+        // What the stone has no room for is written out below it.
+        if (StoneFace.isTight(me.name, StoneFace.roomOn(YouHeader.stoneWidth(context))))
+          SizedBox(
+            width: double.infinity,
+            child: Text(me.name, textAlign: TextAlign.center, style: Type.heading.ink(context)),
+          ),
         QuietButton(
           label: 'Edit profile',
           icon: Icons.edit_outlined,
@@ -77,45 +84,6 @@ class _NameLine extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Paused extends ConsumerWidget {
-  const _Paused();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.palette;
-    final why = ref
-        .watch(myNoticesProvider)
-        .where((notice) => notice.title == 'Your account is paused')
-        .firstOrNull;
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: Panel(
-        color: c.warnWash,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.pause_circle_outline_rounded, color: c.warn, size: 26),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Your account is paused', style: Type.heading.ink(context)),
-                  const SizedBox(height: 4),
-                  Text(
-                    why?.body ?? 'You can look around and send an SOS, nothing else for now.',
-                    style: Type.body.ink(context),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The places everybody has, each with the one thing worth knowing before

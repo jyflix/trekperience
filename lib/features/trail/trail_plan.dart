@@ -9,15 +9,24 @@ import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/treks.dart';
+import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 
 /// The trek someone chose by hand on the trail tab. Kept apart from the screen,
 /// so that it is still there after a look at another tab or a finished walk.
+///
+/// It is theirs alone, and it gives way on every new morning of their own trip:
+/// then the day ahead is what this tab is for.
 final chosenTrekProvider = NotifierProvider<ChosenTrek, String?>(ChosenTrek.new);
 
 class ChosenTrek extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    ref
+      ..watch(currentUserProvider.select((user) => user?.id))
+      ..watch(ownOfferProvider.select((own) => own?.dayNumber));
+    return null;
+  }
 
   void choose(String? trekId) => state = trekId;
 }
@@ -40,19 +49,30 @@ class TrailOffer {
   /// The mountain is still days away, so the sofa is the place to walk it.
   bool get isAhead => (daysToGo ?? 0) > 0;
 
+  /// Somebody has to say that they may go. Not on the day of their own batch:
+  /// whoever runs it has seen to that.
+  bool get needsLeave => trek.access == Access.restricted && (batch == null || isAhead);
+
   TrekDay? get today => dayNumber == null ? null : trek.itinerary.elementAtOrNull(dayNumber! - 1);
 
   /// Where today's stage begins, in km from the trailhead.
   double get startKm => startKmOf(trek, dayNumber ?? 1);
 }
 
-/// What could be walked today: the trek picked by hand, else the batch they are
-/// out with, else the trip they are waiting for. Null when there is none of it.
+/// What could be walked today: the trek picked by hand, else their own trip.
+/// Null when there is neither.
 final trailOfferProvider = Provider<TrailOffer?>((ref) {
+  final own = ref.watch(ownOfferProvider);
   final chosen = ref.watch(chosenTrekProvider);
-  if (chosen != null) {
+  // Their own trek picked by hand is still their trip, with its days.
+  if (chosen != null && chosen != own?.trek.id) {
     if (ref.watch(trekByIdProvider(chosen)) case final trek?) return TrailOffer(trek: trek);
   }
+  return own;
+});
+
+/// The batch they are out with, else the trip they are waiting for.
+final ownOfferProvider = Provider<TrailOffer?>((ref) {
   final today = ref.watch(todayProvider);
   TrailOffer of(Batch batch, Trek trek) {
     final away = today.daysUntil(batch.start);
@@ -167,6 +187,8 @@ Daylight daylightOf(LiveTrek live, Trek trek, DateTime now) {
     needed: trek.walkingTime(along, bed.km),
     towards: bed,
     turnBackBy: light.turnBackBy,
+    turnFor: light.turnFor,
+    outBy: light.outBy,
   );
 }
 
@@ -178,20 +200,29 @@ class DaylightWords {
     final sunset = Format.time(light.sun.sunset);
     final sunrise = Format.time(light.sun.sunrise);
     final name = light.towards == null ? null : placeName(light.towards!);
+    final closes = light.outBy == null
+        ? null
+        : 'Everybody has to be out by ${Format.time(light.outBy!)}.';
 
     if (light.turnBackBy case final turn?) {
       // The hour of a simulated walk races, so there it moves in half hours.
       final by = Format.time(roundedTime(turn, live.simulated ? 30 : 5));
       return light.spare.isNegative || light.isDark || !turn.isAfter(_hourOf(live, now))
-          ? DaylightWords(
-              'Time to turn round',
-              'To be back an hour before dark you had to turn by $by. Sunset is at $sunset.',
-              isLate: true,
-            )
-          : DaylightWords(
-              'Turn round by $by',
-              'Wherever you are. It gets you back an hour before sunset at $sunset.',
-            );
+          ? DaylightWords('Time to turn round', switch (light.turnFor) {
+              TurnFor.dark =>
+                'To be back an hour before dark you had to turn by $by. Sunset is at $sunset.',
+              TurnFor.closing => 'To be back in time you had to turn by $by. $closes',
+              TurnFor.ownHour => ['On this trek everybody turns by $by.', ?closes].join(' '),
+            }, isLate: true)
+          : DaylightWords('Turn round by $by', switch (light.turnFor) {
+              TurnFor.dark =>
+                'Wherever you are. It gets you back an hour before sunset at $sunset.',
+              TurnFor.closing => 'Wherever you are. $closes',
+              TurnFor.ownHour => [
+                'Wherever you are. It is the hour for this trek.',
+                ?closes,
+              ].join(' '),
+            });
     }
     if (_campHere(live, trek) case final camp?) {
       return DaylightWords(
@@ -210,6 +241,13 @@ class DaylightWords {
           : DaylightWords('$name before dark', 'Sunset is at $sunset.');
     }
     final arrive = Format.time(roundedTime(now.add(light.needed), 5));
+    if (closes != null) {
+      return DaylightWords(
+        '$name by about $arrive',
+        closes,
+        isLate: now.add(light.needed).isAfter(light.outBy!),
+      );
+    }
     if (light.spare.isNegative) {
       return DaylightWords(
         'Dark before $name',

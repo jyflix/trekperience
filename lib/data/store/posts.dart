@@ -195,7 +195,7 @@ class PostsNotifier extends PersistedList<Post> with SeededState {
       'Your post was taken down',
       why.isEmpty ? 'It did not fit the campfire rules.' : why,
     );
-    _audit('Took down', post);
+    _audit('Took down', post, why);
   }
 
   /// Puts a post back, or keeps one that was only reported. Either way the
@@ -281,8 +281,8 @@ class PostsNotifier extends PersistedList<Post> with SeededState {
     );
   }
 
-  void _audit(String what, Post post) {
+  void _audit(String what, Post post, [String why = '']) {
     final author = peek(userByIdProvider(post.authorId))?.name ?? 'someone';
-    peek(auditProvider.notifier).record('$what a post by $author');
+    peek(auditProvider.notifier).record('$what a post by $author${why.isEmpty ? '' : ': $why'}');
   }
 }

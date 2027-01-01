@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
@@ -13,13 +15,15 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/headcounts.dart';
-import '../../data/store/roster.dart';
 import '../../domain/domain.dart';
 import 'batch_gaps.dart';
 import 'batch_gate.dart';
 import 'every_minute.dart';
 import 'head_ring.dart';
 import 'headcount_middle.dart';
+import 'headcount_result.dart';
+import 'incident_moves.dart';
+import 'incident_words.dart';
 import 'leader_batches.dart';
 import 'leave.dart';
 import 'missing_person.dart';
@@ -66,6 +70,27 @@ class _CountingState extends ConsumerState<_Counting> {
   final _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    // Somebody is still missing from the last count: that is where it goes on.
+    if (ref.read(missingProvider(widget.batch.id)).isNotEmpty) _takeUp();
+  }
+
+  /// Shows the last count and goes on from there.
+  void _takeUp() {
+    final missing = {
+      for (final entry in ref.read(missingProvider(widget.batch.id))) entry.participant.id,
+    };
+    _noted = ref.read(batchHeadcountsProvider(widget.batch.id)).first;
+    _seen
+      ..clear()
+      ..addAll([
+        for (final entry in ref.read(groupProvider(widget.batch.id)))
+          if (!missing.contains(entry.participant.id)) entry.participant.id,
+      ]);
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
@@ -103,17 +128,20 @@ class _CountingState extends ConsumerState<_Counting> {
     _taps = 0;
   });
 
-  void _raise(List<Participant> missing) => raiseIncident(
-    context,
-    batch: widget.batch,
-    kind: IncidentKind.lost,
-    people: missing,
-    note: 'Not at the headcount at ${Format.time(_noted?.at ?? widget.now)}.',
-  );
+  void _raise(List<Participant> missing) =>
+      raiseLost(context, batch: widget.batch, people: missing, at: _noted?.at ?? widget.now);
+
+  /// Ends the search for somebody who is back.
+  void _callOff(Incident call) =>
+      moveOn(context, ref, call, IncidentStatus.resolved, picked: const {backWithTheGroup});
 
   @override
   Widget build(BuildContext context) {
     final batch = widget.batch, now = widget.now;
+    // Whoever is found may be noted from the call about them as well.
+    ref.listen(batchHeadcountsProvider(batch.id), (_, counts) {
+      if (_noted != null && counts.firstOrNull?.id != _noted!.id) setState(_takeUp);
+    });
     final entries = ref.watch(groupProvider(batch.id));
     final people = [for (final entry in entries) entry.participant];
     final ids = {for (final person in people) person.id};
@@ -128,6 +156,8 @@ class _CountingState extends ConsumerState<_Counting> {
     ];
     final absent = ref.watch(headsProvider(batch.id)) - people.length;
     final closed = !counting && missing.isEmpty;
+    final ended = counting ? null : ref.watch(endedSearchesProvider(batch.id)).firstOrNull;
+    final open = ref.watch(searchesProvider(batch.id)).firstOrNull?.call;
 
     return ScreenLight(
       child: Scaffold(
@@ -139,7 +169,7 @@ class _CountingState extends ConsumerState<_Counting> {
                 child: LayoutBuilder(
                   builder: (context, box) => ListView(
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 7, Space.gutter, 28),
+                    padding: Space.pageOf(context).copyWith(top: 7, bottom: 28),
                     children: [
                       _Top(said: _last(now)),
                       const SizedBox(height: 14),
@@ -154,11 +184,19 @@ class _CountingState extends ConsumerState<_Counting> {
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _Verdict(count: _noted!, missing: missing),
+                                  HeadcountResult(count: _noted!, missing: missing, now: now),
+                                  if (ended != null)
+                                    StillSearching(
+                                      ended.about,
+                                      onClose: closed ? null : () => _callOff(ended.call),
+                                    ),
                                   for (final entry in missing)
                                     MissingPerson(
                                       entry: entry,
                                       now: now,
+                                      bookerIsHere: entry.booking.people.any(
+                                        (person) => person.isSelf && seen.contains(person.id),
+                                      ),
                                       named: missing.length > 1,
                                       onFound: () => _found(entry.participant),
                                     ),
@@ -238,7 +276,7 @@ class _CountingState extends ConsumerState<_Counting> {
             BottomDock(
               child: counting
                   ? (byTaps ? _tapDock(people) : _nameDock(people, missing.length))
-                  : _notedDock([for (final entry in missing) entry.participant]),
+                  : _notedDock([for (final entry in missing) entry.participant], ended?.call, open),
             ),
           ],
         ),
@@ -291,8 +329,22 @@ class _CountingState extends ConsumerState<_Counting> {
     ),
   };
 
-  Widget _notedDock(List<Participant> missing) => missing.isEmpty
-      ? SunButton(label: 'Done', onPressed: () => leaveTool(context))
+  /// [ended] is a call that nobody has to answer any more, [open] one that is
+  /// out for somebody who is still missing.
+  Widget _notedDock(List<Participant> missing, Incident? ended, Incident? open) => missing.isEmpty
+      ? ended != null
+            ? SunButton(
+                label: 'Close the call',
+                icon: Icons.flag_rounded,
+                onPressed: () => _callOff(ended),
+              )
+            : SunButton(label: 'Done', onPressed: () => leaveTool(context))
+      : open != null
+      ? SunButton(
+          label: 'Open the call',
+          icon: Icons.emergency_rounded,
+          onPressed: () => context.push(Routes.incident(open.id)),
+        )
       : SunButton(
           label: 'Raise an incident',
           icon: Icons.emergency_rounded,
@@ -343,36 +395,5 @@ class _Top extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-/// What was noted, in the place of the switch.
-class _Verdict extends StatelessWidget {
-  const _Verdict({required this.count, required this.missing});
-
-  final Headcount count;
-  final List<RosterEntry> missing;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          missing.isEmpty
-              ? 'Everyone is here'
-              : '${nameList([for (final entry in missing) entry.participant.name.split(' ').first])}'
-                    ' ${missing.length == 1 ? 'is' : 'are'} missing',
-          style: Type.display.ink(context),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Noted at ${Format.time(count.at)}. The safety desk sees it on this phone: nothing is '
-          'sent in this demo.',
-          style: Type.small.soft(context),
-        ),
-      ],
-    ),
   );
 }

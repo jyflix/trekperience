@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../common/kept_words.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
@@ -10,6 +11,7 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/notices.dart';
+import '../../data/store/unsent.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'dak_road.dart';
@@ -29,15 +31,24 @@ class BroadcastScreen extends ConsumerStatefulWidget {
 
 class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
     with SingleTickerProviderStateMixin {
-  final _title = TextEditingController(), _body = TextEditingController();
+  // What is half-written waits for whoever goes to check something.
+  late final _unsent = ref.read(unsentProvider.notifier);
+  late final _title = KeptWords(_unsent, 'broadcast/title');
+  late final _body = KeptWords(_unsent, 'broadcast/body');
   final _road = GlobalKey();
   final _scroll = ScrollController();
   late final _run = AnimationController(vsync: this);
 
   bool _showing = false;
   bool _sending = false;
-  Set<Role> _audience = const {};
-  AdvisoryLevel _level = AdvisoryLevel.info;
+  late Set<Role> _audience = {
+    for (final role in Role.values)
+      if (_unsent.at(_audiencePlace).split(' ').contains(role.name)) role,
+  };
+  late AdvisoryLevel _level =
+      AdvisoryLevel.values.asNameMap()[_unsent.at(_levelPlace)] ?? AdvisoryLevel.info;
+
+  static const _audiencePlace = 'broadcast/audience', _levelPlace = 'broadcast/level';
 
   @override
   void initState() {
@@ -56,11 +67,21 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
     super.dispose();
   }
 
-  void _start(AdvisoryLevel level, String title, String body) => setState(() {
-    _level = level;
+  void _address({Set<Role>? to, AdvisoryLevel? level}) {
+    setState(() {
+      _audience = to ?? _audience;
+      _level = level ?? _level;
+    });
+    _unsent
+      ..keep(_audiencePlace, [for (final role in _audience) role.name].join(' '))
+      ..keep(_levelPlace, _level == AdvisoryLevel.info ? '' : _level.name);
+  }
+
+  void _start(AdvisoryLevel level, String title, String body) {
+    _address(level: level);
     _title.text = title;
     _body.text = body;
-  });
+  }
 
   /// The two sides are of different length, so each starts at the top.
   void _turnTo({required bool showing}) {
@@ -69,7 +90,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
   }
 
   void _useAgain(Announcement old) {
-    _audience = old.audience;
+    _address(to: old.audience);
     _start(old.level, old.title, old.body);
     _turnTo(showing: false);
   }
@@ -82,6 +103,11 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
           .publish(level: _level, title: _title.text, body: _body.text, audience: _audience),
     );
     if (sent == null) return;
+    // Gone from here at once, though they still stand on the page while the
+    // runner is out.
+    for (final place in [_title.place, _body.place, _audiencePlace, _levelPlace]) {
+      _unsent.keep(place, '');
+    }
     FocusScope.of(context).unfocus();
     setState(() => _sending = true);
     final still = Motion.reduced(context);
@@ -102,11 +128,8 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
     _title.clear();
     _body.clear();
     _run.value = 0;
-    setState(() {
-      _sending = false;
-      _audience = const {};
-      _level = AdvisoryLevel.info;
-    });
+    setState(() => _sending = false);
+    _address(to: const {}, level: AdvisoryLevel.info);
     _turnTo(showing: true);
     showToast(context, 'Sent to $people.', icon: Icons.check_rounded);
   }
@@ -170,7 +193,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
                       if (_audience.isNotEmpty)
                         QuietButton(
                           label: 'Everyone',
-                          onPressed: () => setState(() => _audience = const {}),
+                          onPressed: () => _address(to: const {}),
                         ),
                     ],
                   ),
@@ -182,7 +205,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
                   run: _run,
                   onRole: (role) {
                     Haptics.tick();
-                    setState(() => _audience = audienceAfter(_audience, role));
+                    _address(to: audienceAfter(_audience, role));
                   },
                 ),
                 const SizedBox(height: 20),
@@ -200,7 +223,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen>
                           AdvisoryLevel.alert => Icons.report_outlined,
                         },
                         picked: level == _level,
-                        onTap: () => setState(() => _level = level),
+                        onTap: () => _address(level: level),
                       ),
                   ],
                 ),

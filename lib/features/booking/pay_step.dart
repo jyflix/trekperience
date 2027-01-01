@@ -158,7 +158,12 @@ class _Agreement extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Point('to the refund steps above.'),
-        _Point('that $who and your leader see the names, ages and phone numbers you gave.'),
+        // Who sees the health notes is said once, in full, where they are asked
+        // for: whoSeesHealth.
+        _Point(
+          'that $who, your leader and the safety desk see the names, ages and phone numbers you '
+          'gave, and what your profile says about your health.',
+        ),
         const _Point('that the leader decides on the trail, and may turn the group around.'),
         if (trek.permits.isNotEmpty)
           _Point(

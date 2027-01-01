@@ -43,6 +43,9 @@ class _ScriptedGps implements PositionSource {
   Future<Fix?> current({bool ask = false}) async => null;
 
   @override
+  Stream<Fix> look() => const Stream.empty();
+
+  @override
   Future<void> openSettings(GpsTrouble trouble) async {}
 }
 
@@ -188,6 +191,29 @@ void main() {
       });
     });
 
+    test('left for the end keeps the line of the whole route', () {
+      _inWorld((w) {
+        w.control.start(_trek.id, simulated: true);
+        w.pass(const Duration(seconds: 6));
+        final played = w.live.km;
+        expect(played, lessThan(_trek.routeKm / 2));
+        final log = w.control.finish(complete: true);
+        expect(log.distanceKm, _trek.distanceKm);
+        expect(log.trace.last.km, closeTo(_trek.routeKm, .01));
+        expect(log.trace.last.altitudeM, _trek.waypoints.last.altitudeM);
+        final heights = [for (final point in log.trace) point.altitudeM];
+        expect(heights.reduce(math.max), closeTo(_trek.high.altitudeM, 30));
+        for (var i = 1; i < log.trace.length; i++) {
+          expect(log.trace[i].km, greaterThanOrEqualTo(log.trace[i - 1].km));
+          expect(log.trace[i].t, greaterThanOrEqualTo(log.trace[i - 1].t));
+        }
+        // Somebody who turns back keeps what they saw.
+        w.control.start(_trek.id, simulated: true);
+        w.pass(const Duration(seconds: 6));
+        expect(w.control.finish(complete: false).trace.last.km, closeTo(played, .2));
+      });
+    });
+
     test('stands still while paused and goes faster when told to', () {
       _inWorld((w) {
         w.control.start(_trek.id, simulated: true);
@@ -285,6 +311,32 @@ void main() {
       });
     });
 
+    test('keeps where on the route it began and when it ended', () {
+      _inWorld((w) {
+        w.control.start(_trek.id, startKm: 7);
+        w.async.flushMicrotasks();
+        w.walk(const Duration(minutes: 30));
+        final log = w.control.finish(complete: true);
+        expect(log.startKm, 7);
+        expect(log.trace.first.km, lessThan(.1));
+        expect(log.endedAt, w.now);
+      });
+    });
+
+    test('ended at once is no trek, whatever they say', () {
+      _inWorld((w) {
+        final before = w.container.read(passportProvider).totals;
+        final xp = w.container.read(currentUserProvider)!.xp;
+        w.control.start('hampta-pass');
+        w.async.flushMicrotasks();
+        w.pass(const Duration(seconds: 2));
+        w.control.finish(complete: true);
+        final after = w.container.read(passportProvider).totals;
+        expect((after.treks, after.nights), (before.treks, before.nights));
+        expect(w.container.read(currentUserProvider)!.xp, xp);
+      });
+    });
+
     test('a pause stops the clock and the GPS, and a drive in it is not walked', () {
       _inWorld((w) {
         w.control.start(_trek.id);
@@ -336,6 +388,57 @@ void main() {
         expect(w.live.speedKmh, 0);
         w.walk(const Duration(seconds: 8));
         expect(w.live.trouble, isNull);
+      });
+    });
+
+    test('knows that a rest is not a lost sky, with or without a height', () {
+      for (final height in [2000.0, null]) {
+        _inWorld((w) {
+          w.control.start(_trek.id);
+          w.async.flushMicrotasks();
+          for (var i = 0; i < 90; i++) {
+            w.pass(const Duration(seconds: 4));
+            // Two minutes of walking, then tea.
+            w.gps.say(_north(math.min(i, 30) * 4.4, w.now, height: height));
+            w.async.flushMicrotasks();
+          }
+          expect(w.live.trouble, isNull);
+          expect(w.live.fix!.at, w.now, reason: 'an SOS asks where they are now');
+          final km = w.live.km;
+          // Vague positions are as good as none.
+          for (var i = 0; i < 20; i++) {
+            w.pass(const Duration(seconds: 4));
+            w.gps.say(_north(3000, w.now, accuracy: 2000));
+            w.async.flushMicrotasks();
+          }
+          expect(w.live.trouble, GpsTrouble.weak);
+          expect(w.live.km, km);
+        });
+      }
+    });
+
+    test('keeps the climb so far when the sky gives its first height', () {
+      _inWorld((w) {
+        w.control.start(_trek.id);
+        w.async.flushMicrotasks();
+        var metres = 0.0;
+        void step(double? height) {
+          w.pass(const Duration(seconds: 4));
+          w.gps.say(_north(metres += 4.4, w.now, height: height));
+          w.async.flushMicrotasks();
+        }
+
+        for (var i = 0; i < 360; i++) {
+          step(null);
+        }
+        final climbed = w.live.ascentM;
+        expect(climbed, greaterThan(50));
+        step(2600);
+        expect(w.live.ascentM, climbed);
+        for (var i = 0; i < 100; i++) {
+          step(2600.0 + i);
+        }
+        expect(w.live.ascentM, closeTo(climbed + 95, 15));
       });
     });
 
@@ -459,6 +562,28 @@ void main() {
       expect(early.isAfter(DateTime(2027, 1, 9, 10)), isTrue);
       expect(early.hour, lessThan(17));
       expect(late.difference(DateTime(2027, 1, 9, 16, 30)), lessThan(const Duration(hours: 1)));
+    });
+
+    test('never lets anyone turn later than the trek’s own note says', () {
+      for (final (id, km, hour, latest, reason) in [
+        // "Turn back by 1 pm to clear the gate by 5 pm."
+        ('kumara-parvatha', 5.8, 12, 13.0, TurnFor.ownHour),
+        ('kumara-parvatha', 5.8, 13, 13.0, TurnFor.ownHour),
+        // "Turn back by noon."
+        ('saddle-peak', 8.0, 11, 12.0, TurnFor.ownHour),
+        // "Turn back in time to reach Mullodi by 5 pm."
+        ('kudremukh', 8.0, 13, 15.0, TurnFor.closing),
+        ('kalsubai', 2.0, 9, 17.0, TurnFor.dark),
+      ]) {
+        final trek = catalogTreks.firstWhere((trek) => trek.id == id);
+        for (final month in [1, 4, 10]) {
+          final now = DateTime(2027, month, 9, hour);
+          final light = Daylight.of(LiveTrek(phase: LivePhase.running, km: km), trek, now);
+          final by = light.turnBackBy!;
+          expect(by.hour + by.minute / 60, lessThanOrEqualTo(latest), reason: '$id in $month');
+          expect(light.turnFor, reason, reason: '$id in $month');
+        }
+      }
     });
 
     test('goes by the walk’s own hour when it is simulated', () {

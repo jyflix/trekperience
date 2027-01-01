@@ -13,11 +13,14 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/pick_day.dart';
+import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
+import '../../data/store/photo_errand.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import '../../domain/json.dart';
 import 'city_sheet.dart';
 import 'compose_card.dart';
 import 'compose_picture.dart';
@@ -64,6 +67,9 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   Draft get _draft => _begun!;
   bool _done = false;
 
+  /// Whether the day of the plan is one they chose.
+  bool _isDayChosen = false;
+
   /// Whether the photo belongs to a post now.
   bool _shared = false;
   late final PhotoSource _photos = ref.read(photoSourceProvider);
@@ -71,7 +77,22 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _begun ??= _begin(GoRouterState.of(context).uri.queryParameters);
+    _begun ??= _resume() ?? _begin(GoRouterState.of(context).uri.queryParameters);
+  }
+
+  /// Takes up what was being written when the phone ended the app behind the
+  /// camera, with the photo if there is one.
+  Draft? _resume() {
+    final PhotoErrand(:draft, :photo) =
+        ref.read(photoErrandProvider) ?? const PhotoErrand(userId: '');
+    if (draft == null) return null;
+    final errands = ref.read(photoErrandProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) => errands.done());
+    _words.text = draft.text('words');
+    _hour.value = SkyStrip.clampHour(draft.real('hour', 7));
+    final left = Draft.fromJson(draft, trekOf: (id) => ref.read(trekByIdProvider(id)));
+    _isDayChosen = true;
+    return photo == null ? left : left.copyWith(picture: Picture.photo, photo: photo);
   }
 
   /// Starts from what the link already knows: `/compose?kind=buddy&from=Pune`.
@@ -84,11 +105,23 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
       air: trek?.scene.air ?? Air.clear,
       plan: BuddyPlan(
         fromCity: known['from'] ?? ref.read(currentUserProvider)?.city ?? '',
-        date: nextSaturday(ref.read(todayProvider)),
+        date: _likelyDay(trek),
         seats: 2,
         mode: BuddyPlan.modes.first,
       ),
     );
+  }
+
+  /// When they would leave for [trek]: the day before the batch they have
+  /// booked starts, or else the next Saturday.
+  DateTime _likelyDay(Trek? trek) {
+    final today = ref.read(todayProvider);
+    for (final trip in ref.read(myTripsProvider)) {
+      if (trip.trek.id == trek?.id && trip.isAhead(today) && trip.daysToGo(today) > 0) {
+        return trip.batch.start.plusDays(-1);
+      }
+    }
+    return nextSaturday(today);
   }
 
   @override
@@ -130,6 +163,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
         trek: trek,
         air: trek.scene.air,
         picture: _draft.hasPhoto ? Picture.photo : Picture.painted,
+        plan: _isDayChosen ? null : _draft.plan.but(date: _likelyDay(trek)),
       ),
     );
     _to = SkyStrip.clampHour(trek.scene.hour);
@@ -165,7 +199,10 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   }
 
   Future<void> _addPhoto({required bool camera}) async {
+    final errands = ref.read(photoErrandProvider.notifier)
+      ..leave(draft: {..._draft.toJson(), 'words': _words.text, 'hour': _hour.value});
     final answer = await _photos.take(camera: camera);
+    errands.done();
     if (!mounted) return;
     switch (answer) {
       case PhotoPicked(:final path):
@@ -203,7 +240,9 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
       today: today,
       picked: _draft.plan.date,
     );
-    if (day != null && mounted) _change(_draft.copyWith(plan: _draft.plan.but(date: day)));
+    if (day == null || !mounted) return;
+    _isDayChosen = true;
+    _change(_draft.copyWith(plan: _draft.plan.but(date: day)));
   }
 
   /// Opens whatever is still missing, or shares the post.

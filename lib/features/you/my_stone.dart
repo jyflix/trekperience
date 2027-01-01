@@ -45,11 +45,11 @@ class MyStone extends StatelessWidget {
             ),
           ),
           child: SizedBox(
-            width: width * .84,
+            width: StoneFace.roomOn(width),
             height: width * .55,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: StoneFace(name: name, city: city),
+              child: StoneFace(name: name, city: city, room: StoneFace.roomOn(width)),
             ),
           ),
         ),

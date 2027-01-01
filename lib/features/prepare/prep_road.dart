@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/climb_plan.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/prepare.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
-import 'climb_plan.dart';
 import 'packing_plan.dart';
 import 'permit_check.dart';
 
@@ -60,7 +60,7 @@ class PrepState {
   bool get isShut => trek.access == Access.closed;
 
   bool isDone(PrepPart part) => switch (part) {
-    PrepPart.train => climb.isComplete,
+    PrepPart.train => climb.isReady,
     PrepPart.permits => permits.allSorted,
     PrepPart.pack => pack.ready,
     PrepPart.travel => isUnderWay,
@@ -106,10 +106,7 @@ final prepStateProvider = Provider.autoDispose<PrepState?>((ref) {
   final picked = ref.watch(pickedTrekProvider);
   final trip = picked == null
       ? ref.watch(nextTripProvider)
-      : ref
-            .watch(myTripsProvider)
-            .where((trip) => trip.trek.id == picked && trip.isAhead(today))
-            .firstOrNull;
+      : ref.watch(preparedTripProvider(picked));
   final trek = trip?.trek ?? (picked == null ? null : ref.watch(trekByIdProvider(picked)));
   if (trek == null) return null;
   return PrepState(

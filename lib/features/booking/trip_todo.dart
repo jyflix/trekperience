@@ -10,12 +10,12 @@ import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/expenses.dart';
-import '../../data/store/guard.dart';
 import '../../data/store/prepare.dart';
-import '../../domain/domain.dart';
 import 'cancel_trip.dart';
+import 'moved_note.dart';
 import 'pass_details.dart';
 import 'refund_slope.dart';
+import 'split_words.dart';
 import 'trip_lookup.dart';
 
 /// What is left to do for the next trip, each with how far it is.
@@ -31,10 +31,9 @@ class TripTodo extends ConsumerWidget {
     final permits = [for (final permit in trek.permits) permit.name];
     final sorted = ref.watch(permitsDoneProvider(trek.id));
     final ready = permits.where(sorted.contains).length;
-    final shares = booking.heads > 1 && ref.watch(guardProvider).can(Permission.splitExpenses);
+    final shares = sharesBills(ref, booking);
     final bills = ref.watch(expensesForProvider(booking.id));
-    final even =
-        bills.isNotEmpty && settle(bills, [for (final person in booking.people) person.id]).isEmpty;
+    final even = bills.isNotEmpty && openIn(booking, bills) == 0;
     final done = packed.done == packed.all && ready == permits.length && (even || bills.isEmpty);
     final today = ref.watch(todayProvider);
     final ahead = trip.daysToGo(today) > 0;
@@ -42,6 +41,7 @@ class TripTodo extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        MovedNote(trip, padding: const EdgeInsets.only(top: 22)),
         SectionTitle(
           !ahead
               ? 'With your group'
@@ -116,9 +116,12 @@ class TripTodo extends ConsumerWidget {
       start: trip.batch.start,
       today: today,
       totalInr: trip.booking.fare.total,
+      freeUntil: trip.booking.moved?.freeUntil,
     ).first;
     return now.percent == 0
         ? 'Too close to the start for a refund'
+        : now.percent == 100
+        ? 'Until ${Format.day(now.until!)} all ${Format.inr(now.amountInr)} comes back'
         : 'Today ${Format.inr(now.amountInr)} would come back';
   }
 }

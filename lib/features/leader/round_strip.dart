@@ -4,6 +4,7 @@ import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
+import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/milestone.dart';
 import '../../domain/domain.dart';
@@ -54,10 +55,8 @@ class _RoundStripState extends State<RoundStrip> {
   void _follow({bool jump = false}) {
     if (!mounted || !_scroll.hasClients) return;
     final position = _scroll.position;
-    final to = (20 + (widget.at + .5) * _step - position.viewportDimension / 2).clamp(
-      0.0,
-      position.maxScrollExtent,
-    );
+    final to = (Space.sideOf(context) + (widget.at + .5) * _step - position.viewportDimension / 2)
+        .clamp(0.0, position.maxScrollExtent);
     jump ? _scroll.jumpTo(to) : _scroll.glideTo(to);
   }
 
@@ -67,7 +66,7 @@ class _RoundStripState extends State<RoundStrip> {
     child: ListView.builder(
       controller: _scroll,
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: Space.pageOf(context),
       itemExtent: _step,
       itemCount: widget.people.length,
       itemBuilder: (context, i) {

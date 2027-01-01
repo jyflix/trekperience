@@ -41,6 +41,7 @@ import 'package:trekperience/features/organiser/studio_scene.dart';
 import 'package:trekperience/features/organiser/trek_studio_screen.dart';
 
 import '../support/app.dart';
+import '../support/reading.dart';
 
 const _meera = 'u-meera', _zoya = 'u-zoya', _member = 'u-ananya', _admin = 'u-kabir';
 const _stanzin = 'u-stanzin', _newcomer = 'u-ishaan';
@@ -101,7 +102,7 @@ Future<void> _show(WidgetTester tester, Widget screen) async {
 }
 
 /// Two days from Sankri over a top, with nothing missing.
-const _whole = StudioDraft(
+final _whole = StudioDraft(
   name: 'Test Ridge',
   state: 'Uttarakhand',
   region: TrekRegion.garhwal,
@@ -109,7 +110,7 @@ const _whole = StudioDraft(
   baseName: 'Sankri',
   baseAltitudeM: 1950,
   baseAt: (lat: 31.0783, lng: 78.1847),
-  days: [
+  days: const [
     StudioDay(key: 1, place: 'High Meadow', km: 6, hours: 4, altitudeM: 2900),
     StudioDay(
       key: 2,
@@ -120,8 +121,10 @@ const _whole = StudioDraft(
       top: StudioTop(name: 'The Top', altitudeM: 3600),
     ),
   ],
-  best: {4, 5},
+  best: const {4, 5},
   safetyNote: 'The stream rises after noon. Cross it before ten.',
+  sources: 'Walked it with two groups in October\nhttps://forest.example.in/test-ridge',
+  checkedOn: DateTime(2026, 10, 14),
   tagline: 'A short way to a long view',
   story: 'Through oak and over grass to a ridge from where you see it all.',
   priceInr: 6500,
@@ -174,6 +177,7 @@ void main() {
       await letSettle(tester);
       await _tap(tester, find.text('Call off').last);
       await tester.ensureVisible(find.byType(SlideToConfirm));
+      await tester.pump();
       await tester.drag(find.byType(SlideToConfirm), const Offset(400, 0));
       await letSettle(tester, 3);
 
@@ -242,6 +246,7 @@ void main() {
       await _tap(tester, find.byType(DeskTicket));
       await _tap(tester, find.text('Cancel it'));
       await tester.ensureVisible(find.byType(SlideToConfirm));
+      await tester.pump();
       await tester.drag(find.byType(SlideToConfirm), const Offset(400, 0));
       await letSettle(tester, 3);
       final after = app
@@ -303,7 +308,11 @@ void main() {
       expect(pushed.last, Routes.studio);
       final draft = app.read(studioDraftProvider);
       expect(draft.trekId, 'phulara-ridge');
-      expect(gapsIn(draft), isEmpty);
+      // It was sent in without them, and an admin asks for them first.
+      expect(
+        [for (final gap in gapsIn(draft)) gap.words],
+        ['Say where these facts come from.', 'Say on which day you checked them.'],
+      );
     });
 
     testWidgets('a trek they did not list says who can pause it', (tester) async {
@@ -348,7 +357,12 @@ void main() {
       final trek = app.read(trekByIdProvider(asked.trekId!))!;
       expect(trek.status, TrekStatus.live);
       expect(trek.organiserId, _meera);
-      expect(trek.checkedOn, '2027-01-09');
+      // What the organiser said, and not the day it was sent.
+      expect(trek.checkedOn, '2026-10-14');
+      expect(trek.sources, [
+        'Walked it with two groups in October',
+        'https://forest.example.in/test-ridge',
+      ]);
       expect((trek.high.name, trek.high.altitudeM), ('The Top', 3600));
       expect(trek.itinerary.last.fromM, 2900);
       expect(trek.itinerary.last.title, 'High Meadow to Sankri over The Top');
@@ -394,13 +408,30 @@ void main() {
       expect(at.lat, inInclusiveRange(17, 25));
       expect(at.lng, inInclusiveRange(80, 85));
 
-      // Close by, a finger moves the map and not the page, and the next tap
-      // lands on what is there now.
-      final now = tester.getRect(find.byType(IndiaMap));
-      await tester.drag(find.byType(IndiaMap), const Offset(0, 80));
+      // Close by too, one finger scrolls the page and leaves the map alone.
+      final onMap = find.byType(IndiaMap);
+      final now = tester.getRect(onMap);
+      await tester.drag(onMap, const Offset(0, -80));
       await letSettle(tester);
-      expect(tester.getRect(find.byType(IndiaMap)), now);
-      await tester.tapAt(now.center);
+      expect(tester.getRect(onMap).top, lessThan(now.top - 40));
+      final there = tester.getRect(onMap);
+      await tester.tapAt(there.center);
+      await letSettle(tester);
+      expect(app.read(studioDraftProvider).baseAt!.lat, closeTo(at.lat, .01));
+
+      // Two fingers move it, and the next tap lands on what is there now.
+      final one = await tester.startGesture(there.center - const Offset(30, 0), pointer: 21);
+      final two = await tester.startGesture(there.center + const Offset(30, 0), pointer: 22);
+      for (var i = 0; i < 8; i++) {
+        await one.moveBy(const Offset(0, 10));
+        await two.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await one.up();
+      await two.up();
+      await letSettle(tester);
+      expect(tester.getRect(onMap), there);
+      await tester.tapAt(there.center);
       await letSettle(tester);
       expect(app.read(studioDraftProvider).baseAt!.lat, greaterThan(at.lat + .2));
     });
@@ -433,7 +464,7 @@ void main() {
       );
       expect(
         words(_whole.copyWith(baseAltitudeM: () => 9100)),
-        contains('The trailhead cannot be at 9,100 m'),
+        contains(asWritten('The trailhead cannot be at 9,100 m')),
       );
       expect(words(_whole.copyWith(access: Access.permitOnly)), contains('needs a permit'));
       expect(words(const StudioDraft()), contains('Give the trek a name'));
@@ -478,7 +509,7 @@ void main() {
 
     test('a shipped trek survives the way through a draft', () {
       for (final trek in catalogTreks) {
-        final again = StudioDraft.of(trek).toTrek(today: testNow);
+        final again = StudioDraft.of(trek).toTrek();
         expect(again.days, trek.days, reason: trek.name);
         expect(again.high.altitudeM, trek.high.altitudeM, reason: trek.name);
         expect(again.distanceKm, closeTo(trek.distanceKm, .6), reason: trek.name);

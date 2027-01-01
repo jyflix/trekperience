@@ -15,8 +15,9 @@ enum BoardTone {
   /// Papers are asked for.
   ask(Color(0xFFFFC426), Color(0xFF1C1500)),
 
-  /// Nothing in the way.
-  free(Color(0xFF1F7A4C), Colors.white);
+  /// No barrier. Cream like the barrier and not green: that the road is open
+  /// says nothing about the mountain.
+  free(Color(0xFFF7F0DF), Color(0xFF1C2A33));
 
   const BoardTone(this.paint, this.ink);
 

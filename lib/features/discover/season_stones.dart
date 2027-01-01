@@ -73,9 +73,9 @@ class _SeasonStonesState extends ConsumerState<SeasonStones> {
         child: ListView.builder(
           controller: _scroll,
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(
-            left: Space.gutter,
-            right: Space.gutter - SeasonStones.gap,
+          padding: EdgeInsets.only(
+            left: Space.sideOf(context),
+            right: Space.sideOf(context) - SeasonStones.gap,
           ),
           itemCount: shown.length,
           findChildIndexCallback: (key) {

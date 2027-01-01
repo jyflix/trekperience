@@ -17,20 +17,28 @@ import '../../domain/domain.dart';
 typedef RefundStep = ({int percent, DateTime? until, int amountInr});
 
 /// [RefundPolicy] as dates for a trip that starts on [start]. What applies
-/// today comes first; what is over is left out.
+/// today comes first; what is over is left out. [freeUntil] is the last day to
+/// leave with everything when the organiser has changed the days.
 List<RefundStep> refundSteps({
   required DateTime start,
   required DateTime today,
   required int totalInr,
-}) => [
-  for (final band in RefundPolicy.bands)
-    if (today.daysUntil(start) >= band.minDays || band.minDays == 0)
-      (
-        percent: band.percent,
-        until: band.minDays == 0 ? null : start.plusDays(-band.minDays),
-        amountInr: totalInr * band.percent ~/ 100,
-      ),
-];
+  DateTime? freeUntil,
+}) {
+  final free = freeUntil != null && today.daysUntil(freeUntil) >= 0 ? freeUntil : null;
+  // The rule takes over on the day after that.
+  final from = free == null ? today : free.plusDays(1);
+  return [
+    if (free != null) (percent: 100, until: free, amountInr: totalInr),
+    for (final band in RefundPolicy.bands)
+      if (from.daysUntil(start) >= band.minDays || band.minDays == 0)
+        (
+          percent: band.percent,
+          until: band.minDays == 0 ? null : start.plusDays(-band.minDays),
+          amountInr: totalInr * band.percent ~/ 100,
+        ),
+  ];
+}
 
 /// The same in a sentence or two, for what is true today.
 String refundWords(List<RefundStep> steps) {

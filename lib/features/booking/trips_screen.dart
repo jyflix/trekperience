@@ -34,12 +34,18 @@ class TripsScreen extends ConsumerWidget {
     final next = ref.watch(nextTripProvider);
     final later = [
       for (final trip in trips)
-        if (trip.isAhead(today) && trip.booking.id != next?.booking.id) trip,
+        if (trip.bookerGoes && trip.isAhead(today) && trip.booking.id != next?.booking.id) trip,
     ];
-    final walked = [
+    final forOthers = [
+      for (final trip in trips)
+        if (!trip.bookerGoes && trip.isAhead(today)) trip,
+    ];
+    final past = [
       for (final trip in trips.reversed)
         if (!trip.booking.isCancelled && !trip.isAhead(today)) trip,
     ];
+    final walked = past.where((trip) => trip.booking.bookerWalked).toList();
+    final missed = past.where((trip) => !trip.booking.bookerWalked).toList();
     final cancelled = [
       for (final trip in trips.reversed)
         if (trip.booking.isCancelled) trip,
@@ -50,6 +56,14 @@ class TripsScreen extends ConsumerWidget {
       if (later.isNotEmpty) ...[
         const SectionTitle('After that'),
         ..._tickets([for (final trip in later) _later(context, trip, today)]),
+      ],
+      if (forOthers.isNotEmpty) ...[
+        const SectionTitle('Booked for others'),
+        ..._tickets([for (final trip in forOthers) _later(context, trip, today)]),
+      ],
+      if (missed.isNotEmpty) ...[
+        const SectionTitle('Past dates'),
+        ..._tickets([for (final trip in missed) _missed(context, trip)]),
       ],
       if (walked.isNotEmpty) ...[
         const SectionTitle('Walked'),
@@ -65,7 +79,7 @@ class TripsScreen extends ConsumerWidget {
       return TrailPage(
         title: 'My trips',
         children: [
-          _NothingAhead(hasPast: walked.isNotEmpty),
+          _NothingAhead(hasPast: past.isNotEmpty, forOthers: forOthers.isNotEmpty),
           ...rest,
         ],
       );
@@ -75,7 +89,8 @@ class TripsScreen extends ConsumerWidget {
         slivers: [
           TripsHeader(trip: next, today: today),
           SliverPadding(
-            padding: Space.page.copyWith(bottom: 40 + MediaQuery.paddingOf(context).bottom),
+            padding: Space.pageOf(context)
+                .copyWith(bottom: 40 + MediaQuery.paddingOf(context).bottom),
             sliver: SliverList.list(
               children: [
                 const SizedBox(height: 22),
@@ -129,20 +144,43 @@ class TripsScreen extends ConsumerWidget {
     when: '${trip.batch.dates}, ${trip.batch.weekdays}',
     news:
         '${Format.capital(whenWords(trip.daysToGo(today)))}, '
-        '${Format.plural(trip.booking.heads, 'person', 'people')}',
+        '${trip.bookerGoes ? Format.plural(trip.booking.heads, 'person', 'people') : 'for ${_firstNames(trip.booking)}'}',
     onTap: () => context.push(Routes.pass(trip.booking.id)),
   );
 
+  static String _firstNames(Booking booking) =>
+      namesOf([for (final person in booking.people) firstName(person.name)]);
+
+  /// Dates that have gone by without this person on the trail, as far as
+  /// anybody has written down.
+  static Widget _missed(BuildContext context, Trip trip) {
+    final Trip(:booking, :batch) = trip;
+    final there = booking.people.where((person) => booking.checkedInIds.contains(person.id));
+    return SmallTicket(
+      trip: trip,
+      state: there.isEmpty ? TicketState.whole : TicketState.used,
+      when: '${batch.dates} ${batch.end.year}',
+      news: booking.status != BookingStatus.completed
+          ? 'Waiting for the organiser to close it'
+          : booking.bookerGoes
+          ? 'You were not checked in'
+          : there.isEmpty
+          ? 'For ${_firstNames(booking)}, nobody checked in'
+          : '${namesOf([for (final person in there) firstName(person.name)])} went',
+      onTap: () => context.push(Routes.pass(booking.id)),
+    );
+  }
+
   static Widget _cancelled(BuildContext context, Trip trip) {
     final booking = trip.booking;
-    final refund = booking.refundInr ?? 0;
+    final refund = booking.returnedInr, paid = booking.paidInr;
     return SmallTicket(
       trip: trip,
       state: TicketState.cancelled,
       when: 'Was ${trip.batch.dates}',
       news: refund == 0
-          ? 'Nothing of ${Format.inr(booking.fare.total)} came back'
-          : '${Format.inr(refund)} of ${Format.inr(booking.fare.total)} came back',
+          ? 'Nothing of ${Format.inr(paid)} came back'
+          : '${Format.inr(refund)} of ${Format.inr(paid)} came back',
       onTap: () => context.push(Routes.pass(booking.id)),
     );
   }
@@ -192,9 +230,12 @@ class _Walked extends ConsumerWidget {
 
 /// No trip to look forward to: says so, and where the next one could come from.
 class _NothingAhead extends ConsumerWidget {
-  const _NothingAhead({required this.hasPast});
+  const _NothingAhead({required this.hasPast, required this.forOthers});
 
   final bool hasPast;
+
+  /// They have booked, but go nowhere themselves.
+  final bool forOthers;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -217,7 +258,11 @@ class _NothingAhead extends ConsumerWidget {
       );
     }
     return EmptyState(
-      title: hasPast ? 'Nothing booked' : 'No trips yet',
+      title: forOthers
+          ? 'Nothing booked for yourself'
+          : hasPast
+          ? 'Nothing booked'
+          : 'No trips yet',
       message: me.suspended
           ? 'Your account is paused, so you cannot book for now. You can still look around and '
                 'send an SOS.'

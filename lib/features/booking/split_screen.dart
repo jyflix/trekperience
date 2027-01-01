@@ -35,13 +35,14 @@ class SplitScreen extends ConsumerWidget {
     final trip = ref.watch(tripByIdProvider(bookingId));
     final me = ref.watch(currentUserProvider);
     if (trip == null || trip.booking.userId != me?.id) return _NoBills(trip: trip);
-    if (trip.booking.heads < 2) return _Alone(trip);
-
     final booking = trip.booking;
     final bills = ref.watch(expensesForProvider(bookingId));
+    final sharers = sharersOf(booking, bills);
+    if (sharers.length < 2) return _Alone(trip);
+
     final mayEdit = ref.watch(guardProvider).can(Permission.splitExpenses);
-    final names = Nicknames(booking.people);
-    final people = [for (final person in booking.people) person.id];
+    final names = Nicknames(sharers);
+    final people = [for (final person in sharers) person.id];
     final owed = balances(bills, people);
     final open = settle(bills, people);
     final last = bills.where((bill) => bill.isPayback).firstOrNull;

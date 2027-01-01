@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/fix_words.dart';
 import '../../common/outside.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
@@ -19,6 +20,7 @@ import '../../data/catalog/helplines_data.dart';
 import '../../data/catalog/safety_data.dart';
 import '../../data/seed/people.dart' show isSampleNumber;
 import '../../data/store/batches.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/roster.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
@@ -151,7 +153,11 @@ class IncidentPeople extends ConsumerWidget {
     final rows = <Widget>[
       if (closed == null && !onlyCaller)
         for (final entry in about) _AboutRow(entry, batchId: batchId!),
-      if (!standing.isCaller && caller != null && caller.phone.isNotEmpty) ...[
+      // A number shared for the days on the trail closes again with the rest.
+      if (!standing.isCaller &&
+          (closed == null || incident.isOpen || !standing.isLeader) &&
+          caller != null &&
+          caller.phone.isNotEmpty) ...[
         if (!about.any((entry) => entry.participant.phone == caller.phone))
           _call(
             caller.name,
@@ -227,6 +233,7 @@ class IncidentPlace extends ConsumerWidget {
     final day = batch?.dayNumberOn(incident.createdAt);
     final position = incident.coordinates, height = incident.altitudeM;
     final shown = height == null ? null : ref.altitude(height);
+    final now = ref.watch(clockProvider)();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -247,9 +254,17 @@ class IncidentPlace extends ConsumerWidget {
           runSpacing: 16,
           children: [
             Figure(value: shown ?? 'Not known', label: 'Height, about', size: 26),
-            Figure(value: position ?? 'Not known', label: 'Position when raised', size: 26),
+            Figure(value: position ?? 'Not known', label: 'Position', size: 26),
           ],
         ),
+        if (incident.positionAt case final at?) ...[
+          const SizedBox(height: 10),
+          Text(
+            'The phone was there ${positionWhen(at, now)}, '
+            '${positionWithin(incident.positionWithinM ?? 0)}.',
+            style: Type.body.soft(context),
+          ),
+        ],
         if (position == null) ...[
           const SizedBox(height: 10),
           Text(
@@ -297,7 +312,14 @@ String handOver(Incident incident, Trek? trek, String? height) => [
       '${incident.reporterName}',
   if (trek != null) '${trek.name}, ${trek.district} district, ${trek.state}',
   if (height != null) 'Height about $height',
-  'Position ${incident.coordinates ?? 'not known'}',
+  [
+    'Position ${incident.coordinates ?? 'not known'}',
+    if (incident.positionAt case final at?) ...[
+      positionWithin(incident.positionWithinM ?? 0),
+      // Read later than it is copied, so the hour and not how long ago.
+      'at ${Format.time(at)} on ${Format.day(at)}',
+    ],
+  ].join(', '),
   if (incident.note.isNotEmpty) incident.note,
 ].join('\n');
 
@@ -354,7 +376,7 @@ class IncidentHelplines extends StatelessWidget {
       children: [
         SectionTitle(
           trek == null ? 'Helplines' : 'Helplines in ${trek.state}',
-          action: 'All',
+          action: 'All helplines',
           onAction: () => context.push(Routes.helplines),
         ),
         RowGroup(

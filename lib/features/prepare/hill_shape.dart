@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import '../../core/scenery/noise.dart' show clamp01, lerp;
-import 'climb_plan.dart';
+import '../../data/climb_plan.dart';
 
 /// The hillside that training climbs, in its own units: a level terrace for
 /// every week, and a step up from it for every session. Up is negative.

@@ -12,7 +12,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
-import 'climb_plan.dart';
+import '../../data/climb_plan.dart';
 import 'hill_motion.dart';
 import 'hill_painter.dart';
 
@@ -78,6 +78,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrink, bool overlaps) {
     final t = clamp01(shrink / (maxExtent - minExtent));
+    final side = Space.sideOf(context);
     final light = Light.at(h.scene.hour, h.scene.air);
     final white = light.wantsWhiteText;
     final ink = white ? Colors.white : const Color(0xFF0E1D26);
@@ -168,8 +169,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 child: RidgeEdge(color: ground, open: 1 - t, seed: h.scene.seed),
               ),
               Positioned(
-                left: lerp(Space.gutter, Space.gutter + (canPop ? 58 : 0), t),
-                right: Space.gutter,
+                left: lerp(side, side + (canPop ? 58 : 0), t),
+                right: side,
                 top: lerp(top + (canPop ? 64 : 12), top + 10, t),
                 child: IgnorePointer(
                   child: Column(
@@ -223,7 +224,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               if (canPop)
                 Positioned(
                   top: top + 8,
-                  left: Space.gutter,
+                  left: side,
                   child: RoundAction(
                     icon: Icons.arrow_back_rounded,
                     label: 'Back',

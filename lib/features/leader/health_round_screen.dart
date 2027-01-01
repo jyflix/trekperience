@@ -60,6 +60,10 @@ class _RoundState extends ConsumerState<_Round> {
   PageController? _pages;
   int _at = 0;
 
+  /// The moment that says which round this is. It does not turn into the next
+  /// one in the middle of a check.
+  late DateTime _opened = widget.now;
+
   /// People being measured a second time in this round.
   final _again = <String>{};
   final _keys = <String, GlobalKey<CheckupPageState>>{};
@@ -74,6 +78,19 @@ class _RoundState extends ConsumerState<_Round> {
     ref.read(positionSourceProvider).current().then((fix) {
       if (mounted) setState(() => _found = fix?.altitudeM?.round());
     }, onError: (Object _) {});
+  }
+
+  @override
+  void didUpdateWidget(_Round old) {
+    super.didUpdateWidget(old);
+    final due = HealthRound.beginningAt(widget.now);
+    if (due != HealthRound.beginningAt(_opened) &&
+        widget.now.difference(due) > HealthRound.overtime) {
+      _opened = widget.now;
+      _again.clear();
+      // New pages, or the dials would go on showing the old numbers.
+      _keys.clear();
+    }
   }
 
   /// Opens at whoever was asked for, else at the first one left, else at the
@@ -130,7 +147,7 @@ class _RoundState extends ConsumerState<_Round> {
     );
     if (reading == null) return;
     Haptics.land();
-    ref.read(checkDraftsProvider.notifier).drop(round, one.person);
+    ref.read(checkDraftsProvider.notifier).drop(one.person.id);
     setState(() => _again.remove(one.person.id));
     if (reading.needsAttention) {
       // Nobody is waved on from a flag: its reasons come into view first.
@@ -158,7 +175,7 @@ class _RoundState extends ConsumerState<_Round> {
   @override
   Widget build(BuildContext context) {
     final batch = widget.batch, now = widget.now;
-    final round = ref.round(batch.id);
+    final round = ref.round(batch.id, at: _opened);
     final readings = ref.watch(batchHealthProvider(batch.id));
     final drafts = ref.watch(checkDraftsProvider);
     final here = ref.whereabouts(batch);
@@ -169,8 +186,7 @@ class _RoundState extends ConsumerState<_Round> {
     final pages = _pages ??= _open(people);
     final up = people.elementAtOrNull(_at);
 
-    CheckDraft draftOf(Checkup one) =>
-        drafts[CheckDrafts.key(round, one.person)] ?? const CheckDraft();
+    CheckDraft draftOf(Checkup one) => CheckDrafts.fresh(drafts[one.person.id], _opened);
 
     return ScreenLight(
       child: Scaffold(
@@ -216,7 +232,7 @@ class _RoundState extends ConsumerState<_Round> {
                       onPick: (metres) => setState(() => _picked = metres),
                     ),
                     onChanged: (edit) =>
-                        ref.read(checkDraftsProvider.notifier).change(round, one.person, edit),
+                        ref.read(checkDraftsProvider.notifier).change(one.person.id, _opened, edit),
                     onAgain: () => setState(() => _again.add(one.person.id)),
                     onRaise: () => raiseIncident(
                       context,
@@ -299,7 +315,7 @@ class _Top extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 7, Space.gutter, 7),
+    padding: Space.pageOf(context).copyWith(top: 7, bottom: 7),
     child: Row(
       children: [
         RoundAction(

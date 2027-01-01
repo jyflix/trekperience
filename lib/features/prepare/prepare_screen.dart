@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/heights.dart';
 import '../../common/reminder_row.dart';
 import '../../common/tell_home.dart';
 import '../../common/trek_picker.dart';
@@ -66,7 +67,10 @@ class _Road extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trek = state.trek, trip = state.trip;
-    final shut = trek.access == Access.closed || trek.access == Access.restricted;
+    final warned =
+        trek.access == Access.closed ||
+        trek.access == Access.restricted ||
+        avalancheAlert(trek, ref.watch(todayProvider).month);
     final words = PrepWords(state);
     void open(PrepPart part) => context.push(switch (part) {
       PrepPart.train => Routes.training,
@@ -123,7 +127,7 @@ class _Road extends ConsumerWidget {
                   ],
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 0),
+                  padding: Space.pageOf(context).copyWith(top: 4),
                   sliver: SliverList.list(
                     children: Ascend.all([
                       Semantics(
@@ -132,7 +136,7 @@ class _Road extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(words.lede, style: Type.body.soft(context)),
-                      if (shut) ...[
+                      if (warned) ...[
                         const SizedBox(height: 20),
                         AccessLine.of(trek),
                         const SizedBox(height: 10),
@@ -142,48 +146,52 @@ class _Road extends ConsumerWidget {
                     ]),
                   ),
                 ),
-                SliverToBoxAdapter(
-                  child: RoadWalk(
-                    key: ValueKey(trek.id),
-                    at: state.at,
-                    builder: (context, walked) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        part(PrepPart.train, Icons.directions_run_rounded, walked),
-                        part(PrepPart.permits, Icons.assignment_outlined, walked),
-                        part(PrepPart.pack, Icons.backpack_outlined, walked),
-                        part(
-                          PrepPart.travel,
-                          Icons.directions_bus_outlined,
-                          walked,
-                          more: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (trek.gettingThere.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(trek.gettingThere, style: Type.small.soft(context)),
+                SliverPadding(
+                  // The road runs in the margin.
+                  padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - Space.gutter),
+                  sliver: SliverToBoxAdapter(
+                    child: RoadWalk(
+                      key: ValueKey(trek.id),
+                      at: state.at,
+                      builder: (context, walked) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          part(PrepPart.train, Icons.directions_run_rounded, walked),
+                          part(PrepPart.permits, Icons.assignment_outlined, walked),
+                          part(PrepPart.pack, Icons.backpack_outlined, walked),
+                          part(
+                            PrepPart.travel,
+                            Icons.directions_bus_outlined,
+                            walked,
+                            more: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (trek.gettingThere.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  HeightText(trek.gettingThere, style: Type.small.soft(context)),
+                                ],
+                                const SizedBox(height: 8),
+                                if (trip == null)
+                                  TrailRow(
+                                    icon: Icons.calendar_month_outlined,
+                                    title: 'Pick a date',
+                                    detail: 'The road fills with days once there is one.',
+                                    onTap: () => context.push(Routes.trek(trek.id)),
+                                  )
+                                else ...[
+                                  TellHomeRow(trek, batch: trip.batch),
+                                  const ReminderRow(),
+                                ],
                               ],
-                              const SizedBox(height: 8),
-                              if (trip == null)
-                                TrailRow(
-                                  icon: Icons.calendar_month_outlined,
-                                  title: 'Pick a date',
-                                  detail: 'The road fills with days once there is one.',
-                                  onTap: () => context.push(Routes.trek(trek.id)),
-                                )
-                              else ...[
-                                TellHomeRow(trek, batch: trip.batch),
-                                const ReminderRow(),
-                              ],
-                            ],
+                            ),
                           ),
-                        ),
-                        RoadEnd(
-                          trek: trek,
-                          detail: words.arrival,
-                          onTap: () => context.push(Routes.trek(trek.id)),
-                        ),
-                      ],
+                          RoadEnd(
+                            trek: trek,
+                            detail: words.arrival,
+                            onTap: () => context.push(Routes.trek(trek.id)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

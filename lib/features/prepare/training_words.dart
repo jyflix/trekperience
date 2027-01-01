@@ -1,7 +1,7 @@
 import '../../core/util/format.dart';
 import '../../data/catalog/safety_data.dart';
+import '../../data/climb_plan.dart';
 import '../../domain/dates.dart';
-import 'climb_plan.dart';
 
 /// How the plan and the calendar get along, said honestly.
 class TrainingWords {
@@ -35,10 +35,13 @@ class TrainingWords {
       return '${Safety.trainingOverview} A week you miss is not lost: go on from where you '
           'stopped.';
     }
+    if (plan.isReady) {
+      return 'All that fits before you leave is done. Rest, and go and see $trek.';
+    }
     final now = plan.now;
     final spare = plan.spareDays ?? 0;
     final soft = '${_last.focus.toLowerCase()}, for the days before you leave';
-    if (left == 1) {
+    if (left <= 1 && plan.route.length == 1) {
       return 'This is the week to ${_last.focus.toLowerCase()}. ${_gone()}'
           'Do the easy sessions of week ${_last.number}, and leave it at that.';
     }

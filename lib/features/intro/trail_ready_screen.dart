@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/open_route.dart';
 import '../../common/units.dart';
+import '../../common/who_sees_health.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
@@ -18,6 +20,7 @@ import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/util/format.dart';
 import '../../data/store/guard.dart';
+import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'large_text.dart';
@@ -30,11 +33,15 @@ import 'ready_steps.dart';
 /// know someone before they walk together. Every finished step is a brush
 /// stroke on their own milestone.
 class TrailReadyScreen extends ConsumerStatefulWidget {
-  const TrailReadyScreen({this.step, super.key});
+  const TrailReadyScreen({this.step, this.trekId, super.key});
 
   /// Name of the [ReadyStep] to ask at once, for a button that already said
   /// which one it is.
   final String? step;
+
+  /// The trek somebody wants to book, and needs this for. At the end the page
+  /// leads there.
+  final String? trekId;
 
   @override
   ConsumerState<TrailReadyScreen> createState() => _TrailReadyScreenState();
@@ -42,13 +49,6 @@ class TrailReadyScreen extends ConsumerStatefulWidget {
 
 class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
   final _scroll = ScrollController();
-
-  /// What is half typed, for whoever is signed in. Null once it is saved.
-  ReadyDraft? _draft;
-
-  /// Drafts that have been saved. A sheet on its way out still holds on to its
-  /// text, so they are let go together with the page.
-  final _spent = <ReadyDraft>[];
 
   /// The strokes to show while a sheet hides the stone, so that the new one is
   /// painted when there is someone to see it.
@@ -60,6 +60,10 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
   @override
   void initState() {
     super.initState();
+    // Whoever has given every answer starts from those, not from a change they
+    // thought better of some time ago.
+    final me = ref.read(currentUserProvider);
+    if (me != null && ReadyStep.nextFor(me) == null) ref.read(readyDraftsProvider).clear();
     final step = ReadyStep.values.asNameMap()[widget.step];
     if (step != null) WidgetsBinding.instance.addPostFrameCallback((_) => _askOnArrival(step));
   }
@@ -86,9 +90,6 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
   @override
   void dispose() {
     _scroll.dispose();
-    for (final draft in [..._spent, ?_draft]) {
-      draft.dispose();
-    }
     super.dispose();
   }
 
@@ -97,15 +98,12 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
     // questions and not after them.
     final me = attempt(context, () => ref.read(guardProvider).requireActive());
     if (me == null || _arriving) return;
-    final draft = _draft ??= ReadyDraft(me);
+    final draft = ref.read(readyDraftsProvider).of(me);
     final before = ReadyStep.allDoneBy(me);
     setState(() => _held = before);
     final saved = await askReadyStep(context, step, draft);
     if (!mounted) return;
     if (!saved) return setState(() => _held = null);
-    // The next sheet starts from what is saved now.
-    _spent.add(draft);
-    _draft = null;
     final now = ref.read(currentUserProvider);
     final news = now != null && ReadyStep.allDoneBy(now).length > before.length;
     if (news) unawaited(_scroll.glideTo(0, duration: Motion.base, curve: Motion.ascend));
@@ -172,11 +170,7 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
             Icon(Icons.lock_outline_rounded, size: 19, color: context.palette.inkSoft),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                'You see your answers, and so does the leader of a batch you book. In this demo '
-                'they stay on this phone.',
-                style: Type.small.soft(context),
-              ),
+              child: Text('$whoSeesHealth $whereHealthIsKept', style: Type.small.soft(context)),
             ),
           ],
         ),
@@ -194,9 +188,16 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
         onPressed: _arriving ? null : _becomeMember,
       );
     }
-    return RolePolicy.can(me.role, Permission.bookTreks)
-        ? SunButton(label: 'Find a trek', onPressed: () => context.go(Routes.explore))
-        : SunButton(label: 'Go home', onPressed: () => context.go(Routes.home));
+    if (!RolePolicy.can(me.role, Permission.bookTreks)) {
+      return SunButton(label: 'Go home', onPressed: () => context.go(Routes.home));
+    }
+    return switch (ref.watch(trekByIdProvider(widget.trekId ?? ''))) {
+      null => SunButton(label: 'Find a trek', onPressed: () => context.go(Routes.explore)),
+      final trek => SunButton(
+        label: 'Book ${trek.name}',
+        onPressed: () => goOnToBooking(GoRouter.of(context), trek.id),
+      ),
+    };
   }
 }
 

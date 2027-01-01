@@ -47,12 +47,9 @@ class JournalScreen extends ConsumerWidget {
         if (walks.isEmpty) _Empty(role: guard.role, canAdd: canAdd),
         if (walks.any((walk) => !walk.log.simulated)) JournalSkyline(walks: walks),
         for (final year in years) ...[
+          Padding(padding: Space.pageOf(context), child: SectionTitle('$year')),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-            child: SectionTitle('$year'),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+            padding: Space.pageOf(context),
             child: RowGroup(
               children: [
                 for (final walk in walks)
@@ -63,7 +60,7 @@ class JournalScreen extends ConsumerWidget {
         ],
         if (canAdd && walks.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 26, Space.gutter, 0),
+            padding: Space.pageOf(context).copyWith(top: 26),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -93,6 +90,7 @@ class _WalkRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final log = walk.log, trek = walk.trek;
+    final stampedBy = ref.watch(passportProvider).expeditionOf(log.id)?.stampedBy;
     final facts = [
       Format.day(log.startedAt),
       Format.km(log.distanceKm),
@@ -102,10 +100,14 @@ class _WalkRow extends ConsumerWidget {
       leading: ExcludeSemantics(
         child: SizedBox.square(
           dimension: 54,
-          child: trek != null && log.finished && !log.simulated
+          child: trek != null && stampedBy?.id == log.id
               ? StampTile(trek: trek, date: log.startedAt)
               : Icon(
-                  log.simulated ? Icons.weekend_outlined : Icons.u_turn_left_rounded,
+                  log.simulated
+                      ? Icons.weekend_outlined
+                      : log.finished
+                      ? Icons.hiking_rounded
+                      : Icons.u_turn_left_rounded,
                   color: context.palette.inkSoft,
                 ),
         ),
@@ -114,6 +116,7 @@ class _WalkRow extends ConsumerWidget {
       detail: switch (log) {
         TrekLog(simulated: true) => '$facts\nPlayed on the sofa, so it does not count',
         TrekLog(finished: false) => '$facts\nTurned back',
+        _ when stampedBy?.id != log.id => '$facts\nA part of the trek',
         _ => facts,
       },
       onTap: () => context.push(Routes.journalEntry(log.id)),
@@ -152,7 +155,7 @@ class _Empty extends StatelessWidget {
       ),
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      padding: Space.pageOf(context),
       child: EmptyState(
         title: 'No hills yet',
         message: message,

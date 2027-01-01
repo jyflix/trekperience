@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// The few things the app asks of the phone itself. They are written by hand in
@@ -20,6 +21,18 @@ abstract final class Phone {
   /// Android 13 and later show the "recording your trek" notice only after
   /// asking. The walk is recorded whatever the answer.
   static Future<void> askToNotify() => _ask('askToNotify');
+
+  /// Whether this kind of phone has a page for what may run in the background.
+  /// An iPhone has none.
+  static bool get hasBatterySettings => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  /// Opens that page. Which apps it lets run, and what it is called there, is up
+  /// to whoever made the phone.
+  static Future<void> openBatterySettings() => _ask('batterySettings');
+
+  /// How many quarter turns to the left the phone has been given since its
+  /// natural way up, for a page that has turned along. 0 where nothing turns.
+  static Future<int> quarterTurns() async => await _ask<int>('quarterTurns') ?? 0;
 
   static Future<T?> _ask<T>(String method, [Object? value]) async {
     try {

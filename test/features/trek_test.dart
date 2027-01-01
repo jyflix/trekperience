@@ -182,7 +182,7 @@ void main() {
         await letSettle(tester, 1);
         expect(pushed.single, switch (label) {
           DockAction.signIn => Routes.signIn,
-          DockAction.getTrailReady => Routes.trailReady,
+          DockAction.getTrailReady => Routes.trailReadyFor(trek.id),
           _ => Routes.book(trek.id),
         });
       });

@@ -2,16 +2,19 @@ package com.trekperience.trekperience
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** Answers `lib/core/phone/phone.dart`: torch, screen and the tracking notice. */
+/** Answers `lib/core/phone/phone.dart`: torch, screen, tracking notice and battery. */
 class MainActivity : FlutterActivity() {
     private var askedToNotify: MethodChannel.Result? = null
 
@@ -30,6 +33,11 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "askToNotify" -> askToNotify(result)
+                    "batterySettings" -> {
+                        openBatterySettings()
+                        result.success(null)
+                    }
+                    "quarterTurns" -> result.success(quarterTurns())
                     else -> result.notImplemented()
                 }
             }
@@ -66,6 +74,33 @@ class MainActivity : FlutterActivity() {
             screenBrightness = level?.coerceIn(0.01f, 1f)
                 ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
+    }
+
+    /** The list of apps that may run unhindered, or else the app's own page. */
+    private fun openBatterySettings() {
+        val pages = listOf(
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", packageName, null),
+            ),
+        )
+        for (page in pages) {
+            try {
+                startActivity(page)
+                return
+            } catch (_: Exception) {
+                // Some phones leave a page out, or keep it to themselves.
+            }
+        }
+    }
+
+    /** 0 to 3, as in Surface.ROTATION_0 to ROTATION_270. */
+    private fun quarterTurns(): Int {
+        @Suppress("DEPRECATION")
+        val screen =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
+        return screen?.rotation ?: 0
     }
 
     private fun askToNotify(result: MethodChannel.Result) {

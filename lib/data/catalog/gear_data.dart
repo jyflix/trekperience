@@ -19,7 +19,7 @@ const List<GearItem> gearCatalog = [
     name: 'Daypack, 20 litres',
     category: GearCategory.wear,
     grams: 740,
-    why: 'For water, rain jacket and snacks while the big bag rides a mule.',
+    why: 'For water, rain jacket and snacks, also when a mule takes the big bag.',
     rentPerDayInr: 40,
   ),
   GearItem(
@@ -43,7 +43,7 @@ const List<GearItem> gearCatalog = [
     name: 'Thermal top and bottom',
     category: GearCategory.wear,
     grams: 430,
-    when: {GearWhen.high, GearWhen.snow},
+    when: {GearWhen.high, GearWhen.snow, GearWhen.coldNights},
     why: 'One dry set that you only ever sleep in.',
     essential: true,
   ),
@@ -52,6 +52,7 @@ const List<GearItem> gearCatalog = [
     name: 'Fleece jacket',
     category: GearCategory.wear,
     grams: 270,
+    unless: {GearWhen.coastal},
     why: 'Warm even when damp, and it breathes on a climb.',
   ),
   GearItem(
@@ -59,7 +60,7 @@ const List<GearItem> gearCatalog = [
     name: 'Padded or down jacket',
     category: GearCategory.wear,
     grams: 370,
-    when: {GearWhen.high, GearWhen.snow},
+    when: {GearWhen.high, GearWhen.snow, GearWhen.coldNights},
     why: 'Put it on as soon as you stop, before you feel cold.',
     rentPerDayInr: 80,
     essential: true,
@@ -71,7 +72,7 @@ const List<GearItem> gearCatalog = [
     grams: 570,
     why: 'Stops wind as well as rain. In the Sahyadri a poncho also works.',
     rentPerDayInr: 50,
-    essential: true,
+    essentialWhen: {GearWhen.high, GearWhen.snow, GearWhen.monsoon, GearWhen.showers},
   ),
   GearItem(
     id: 'over-trousers',
@@ -79,7 +80,7 @@ const List<GearItem> gearCatalog = [
     category: GearCategory.wear,
     grams: 450,
     when: {GearWhen.snow, GearWhen.monsoon},
-    why: 'Sitting on snow in trek trousers ends the same way every time.',
+    why: 'Wet trousers chill you, from snow as much as from rain.',
     rentPerDayInr: 40,
   ),
   GearItem(
@@ -87,14 +88,15 @@ const List<GearItem> gearCatalog = [
     name: 'Sun cap and neck gaiter',
     category: GearCategory.wear,
     grams: 90,
-    why: 'There is no shade above the trees. The gaiter also keeps dust out.',
+    why: 'There is no shade above the trees or on a beach. The gaiter also keeps dust out.',
+    essentialWhen: {GearWhen.coastal},
   ),
   GearItem(
     id: 'cap-gloves',
     name: 'Woollen cap, warm gloves and waterproof outer gloves',
     category: GearCategory.wear,
     grams: 200,
-    when: {GearWhen.high, GearWhen.snow},
+    when: {GearWhen.high, GearWhen.snow, GearWhen.coldNights},
     why: 'Wet gloves at dawn are worse than no gloves. Take both pairs.',
     essential: true,
   ),
@@ -103,8 +105,17 @@ const List<GearItem> gearCatalog = [
     name: 'Dark glasses, UV category 3 or 4',
     category: GearCategory.wear,
     grams: 40,
+    when: {GearWhen.snow, GearWhen.high},
     why: 'Snow throws UV back up. Snow blindness starts hours later, at night.',
     essential: true,
+  ),
+  GearItem(
+    id: 'sunglasses',
+    name: 'Sunglasses',
+    category: GearCategory.wear,
+    grams: 30,
+    unless: {GearWhen.snow, GearWhen.high},
+    why: 'For bare rock, beaches and long hours without shade.',
   ),
 
   // Feet
@@ -160,7 +171,7 @@ const List<GearItem> gearCatalog = [
     name: 'Leech socks',
     category: GearCategory.feet,
     grams: 190,
-    when: {GearWhen.monsoon},
+    when: {GearWhen.wetForest},
     why: 'Trousers go inside them. Check every hour all the same.',
   ),
   GearItem(
@@ -173,15 +184,64 @@ const List<GearItem> gearCatalog = [
   ),
 
   // Sleep
+  //
+  // Of the bags, a list has the lightest that is warm enough. `data/gear_for.dart`
+  // puts the nights in front of the reason.
+  GearItem(
+    id: 'sleeping-bag-5',
+    name: 'Light sleeping bag, comfort 5 °C',
+    category: GearCategory.sleep,
+    grams: 900,
+    when: {GearWhen.multiDay},
+    why: 'A warmer one would only be weight.',
+    rentPerDayInr: 60,
+    essential: true,
+    comfortC: 5,
+  ),
+  // Keeps the name it had when it was the only one: lists and bookings that
+  // are already saved mean this bag.
   GearItem(
     id: 'sleeping-bag',
-    name: 'Sleeping bag, comfort 0 °C',
+    name: 'Sleeping bag, comfort 0 °C',
     category: GearCategory.sleep,
     grams: 1400,
-    when: {GearWhen.multiDay, GearWhen.high},
+    when: {GearWhen.multiDay},
     why: 'Most organisers supply one. Ask for its comfort rating.',
     rentPerDayInr: 90,
     essential: true,
+    comfortC: 0,
+  ),
+  GearItem(
+    id: 'sleeping-bag-minus-10',
+    name: 'Warm sleeping bag, comfort −10 °C',
+    category: GearCategory.sleep,
+    grams: 1800,
+    when: {GearWhen.multiDay},
+    why: 'If your organiser supplies one, ask for its comfort rating.',
+    rentPerDayInr: 120,
+    essential: true,
+    comfortC: -10,
+  ),
+  GearItem(
+    id: 'sleeping-bag-minus-20',
+    name: 'Winter sleeping bag, comfort −20 °C',
+    category: GearCategory.sleep,
+    grams: 2200,
+    when: {GearWhen.multiDay},
+    why: 'If your organiser supplies one, ask for its comfort rating.',
+    rentPerDayInr: 160,
+    essential: true,
+    comfortC: -20,
+  ),
+  GearItem(
+    id: 'sleeping-bag-arctic',
+    name: 'Sleeping bag for below −20 °C',
+    category: GearCategory.sleep,
+    grams: 2600,
+    when: {GearWhen.multiDay},
+    why: 'No bag for rent here is warm enough. Ask your organiser what you will sleep in.',
+    essential: true,
+    comfortC: -40,
   ),
   GearItem(
     id: 'mat',
@@ -263,7 +323,7 @@ const List<GearItem> gearCatalog = [
     name: 'Headlamp with spare cells',
     category: GearCategory.safety,
     grams: 90,
-    why: 'Pass days start in the dark and you need both hands.',
+    why: 'Early starts and late finishes are dark, and you need both hands.',
     rentPerDayInr: 25,
     essential: true,
   ),
@@ -309,7 +369,7 @@ const List<GearItem> gearCatalog = [
     name: 'Sunscreen SPF 50 and lip balm',
     category: GearCategory.hygiene,
     grams: 90,
-    why: 'Thin air and snow both burn faster than a beach.',
+    why: 'Thin air and snow burn you even faster than a beach does.',
     essential: true,
   ),
   GearItem(
@@ -333,7 +393,7 @@ const List<GearItem> gearCatalog = [
     name: 'Insect repellent',
     category: GearCategory.hygiene,
     grams: 100,
-    when: {GearWhen.coastal, GearWhen.monsoon},
+    when: {GearWhen.coastal, GearWhen.wetForest},
     why: 'For mosquitoes at dusk. It does little against leeches.',
   ),
 
@@ -344,8 +404,8 @@ const List<GearItem> gearCatalog = [
     category: GearCategory.tech,
     grams: 250,
     why:
-        'Cold drains it. Keep it inside your jacket, and at night in your '
-        'sleeping bag.',
+        'Cold drains it. When it is freezing, keep it inside your jacket, and '
+        'at night in your sleeping bag.',
   ),
   GearItem(
     id: 'dry-bags',

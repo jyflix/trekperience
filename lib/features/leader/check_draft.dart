@@ -24,20 +24,29 @@ const howBad = ['None', 'Mild', 'Moderate', 'Severe'];
 
 /// What has been measured and asked so far of one person, before it is saved.
 class CheckDraft {
-  const CheckDraft({this.spo2, this.pulse, this.answers = const {}, this.note = ''});
+  const CheckDraft({this.spo2, this.pulse, this.answers = const {}, this.note = '', this.at});
 
   final int? spo2;
   final int? pulse;
   final Map<Symptom, int> answers;
   final String note;
 
-  CheckDraft copyWith({int? spo2, int? pulse, Map<Symptom, int>? answers, String? note}) =>
-      CheckDraft(
-        spo2: spo2 ?? this.spo2,
-        pulse: pulse ?? this.pulse,
-        answers: answers ?? this.answers,
-        note: note ?? this.note,
-      );
+  /// When it was last touched.
+  final DateTime? at;
+
+  CheckDraft copyWith({
+    int? spo2,
+    int? pulse,
+    Map<Symptom, int>? answers,
+    String? note,
+    DateTime? at,
+  }) => CheckDraft(
+    spo2: spo2 ?? this.spo2,
+    pulse: pulse ?? this.pulse,
+    answers: answers ?? this.answers,
+    note: note ?? this.note,
+    at: at ?? this.at,
+  );
 
   bool get isStarted => spo2 != null || pulse != null || answers.isNotEmpty || note.isNotEmpty;
 

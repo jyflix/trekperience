@@ -130,10 +130,9 @@ TrekLog _log(
 }) {
   final share = finished ? 1.0 : .6;
   final km = trek.routeKm * share;
-  final hours = trek.itinerary.fold(0.0, (sum, day) => sum + day.hours);
-  final onFoot = Duration(
-    minutes: ((hours > 0 ? hours : trek.distanceKm / 2.5) * 60 * share).round(),
-  );
+  final told = trek.hoursOnFoot;
+  final onFoot =
+      (told > Duration.zero ? told : Duration(minutes: (trek.distanceKm * 24).round())) * share;
   final heights = _heights(trek, km);
   return TrekLog(
     id: id,
@@ -149,6 +148,8 @@ TrekLog _log(
     spotted: spotted,
     viaLive: viaLive,
     finished: finished,
+    // One recording, switched on at the trailhead and off on the way home.
+    endedAt: viaLive ? startedAt.plusDays(trek.days - 1).add(const Duration(hours: 9)) : null,
   );
 }
 

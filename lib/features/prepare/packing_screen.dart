@@ -9,8 +9,6 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
-import '../../core/util/format.dart';
-import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/prepare.dart';
 import '../../data/store/treks.dart';
@@ -19,6 +17,7 @@ import 'flight_painter.dart';
 import 'gear_glyph.dart';
 import 'gear_look.dart';
 import 'packing_header.dart';
+import 'packing_intro.dart';
 import 'packing_own.dart';
 import 'packing_plan.dart';
 import 'packing_rows.dart';
@@ -179,12 +178,9 @@ class _PackingState extends ConsumerState<_Packing> with SingleTickerProviderSta
     ref.listen(packPlanProvider(_trekId), (_, plan) => _show(plan));
     final trek = widget.trek;
     final today = ref.watch(todayProvider);
-    final trip = ref.watch(
-      myTripsProvider.select(
-        (trips) => trips.where((t) => t.trek.id == trek.id && t.isAhead(today)).firstOrNull,
-      ),
-    );
-    final rented = trip?.booking.extras.gearIds ?? const <String>{};
+    final trip = ref.watch(preparedTripProvider(trek.id));
+    final extras = trip?.booking.extras ?? const Extras();
+    final rented = extras.gearIds;
     final month = trip?.batch.start.month ?? today.month;
 
     return Scaffold(
@@ -197,6 +193,7 @@ class _PackingState extends ConsumerState<_Packing> with SingleTickerProviderSta
                 trek: trek,
                 plan: plan,
                 motion: _motion,
+                carriedForYou: extras.offloading,
                 bagKey: _bag,
                 onDropped: (item, at) => _toggle(
                   plan,
@@ -205,14 +202,20 @@ class _PackingState extends ConsumerState<_Packing> with SingleTickerProviderSta
                 ),
               ),
               SliverPadding(
-                padding: Space.page.copyWith(
-                  top: 14,
-                  bottom: 40 + MediaQuery.paddingOf(context).bottom,
-                ),
+                padding: Space.pageOf(context)
+                    .copyWith(top: 14, bottom: 40 + MediaQuery.paddingOf(context).bottom),
                 sliver: SliverList.list(
                   children: Ascend.all([
-                    if (trek.region.isHimalayan) ...[WeightLine(plan), const SizedBox(height: 22)],
-                    _Intro(trek: trek, month: month, booked: trip != null),
+                    if (extras.offloading) ...[
+                      CarriedLine(plan),
+                      const SizedBox(height: 22),
+                    ] else if (trek.region.isHimalayan) ...[
+                      WeightLine(plan),
+                      const SizedBox(height: 22),
+                    ],
+                    PackingIntro(trek: trek, month: month, booked: trip != null),
+                    if (trip != null)
+                      if (thinBagIn(rented, trek, month) case final bag?) ThinBag(bag, trip: trip),
                     const SizedBox(height: 16),
                     Segments<bool>(
                       options: {
@@ -327,31 +330,4 @@ class _PackingState extends ConsumerState<_Packing> with SingleTickerProviderSta
       a == null || b == null ? landed() : _motion.sendHome(item.id, look, a, b, landed);
     },
   );
-}
-
-/// What the list was made for, and the two ways to use it.
-class _Intro extends StatelessWidget {
-  const _Intro({required this.trek, required this.month, required this.booked});
-
-  final Trek trek;
-  final int month;
-  final bool booked;
-
-  @override
-  Widget build(BuildContext context) {
-    final conditions = PackingList.conditionsFor(trek, month);
-    final expect = [
-      if (conditions.contains(GearWhen.snow)) 'snow',
-      if (conditions.contains(GearWhen.monsoon)) 'rain',
-      if (conditions.contains(GearWhen.high)) 'nights above 3,500 m',
-    ];
-    final made =
-        'For ${Format.month(month)}'
-        '${expect.isEmpty ? '' : ': ${expect.join(' and ')}'}.';
-    return Text(
-      '$made ${booked ? '' : 'Book a date and the list follows it. '}'
-      'Tap a thing to pack it, or hold it and carry it to the bag.',
-      style: Type.small.soft(context),
-    );
-  }
 }

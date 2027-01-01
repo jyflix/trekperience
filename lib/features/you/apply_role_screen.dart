@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/kept_words.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
@@ -11,6 +12,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../data/store/approvals.dart';
 import '../../data/store/guard.dart';
+import '../../data/store/unsent.dart';
 import '../../domain/domain.dart';
 import 'my_stone.dart';
 import 'paper_checks.dart';
@@ -28,13 +30,28 @@ class ApplyRoleScreen extends ConsumerStatefulWidget {
 
 class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
   final _scroll = ScrollController();
-  final _company = TextEditingController();
-  final _note = TextEditingController();
+  // What is filled in waits for whoever goes to look for a paper.
+  late final Unsent _unsent;
+  late final KeptWords _company, _note;
   final _companyPlace = GlobalKey();
-  final _held = <Role, Set<String>>{Role.leader: {}, Role.organiser: {}};
-  Role _role = Role.leader;
+  late final _held = {
+    for (final role in const [Role.leader, Role.organiser])
+      role: {
+        for (final paper in _unsent.at(_papersPlace(role)).split('\n'))
+          if (paper.isNotEmpty) paper,
+      },
+  };
+  late Role _role = _unsent.at(_rolePlace) == Role.organiser.name ? Role.organiser : Role.leader;
   bool _isWriting = false, _isJustSent = false;
   String? _companyFault;
+
+  @override
+  void initState() {
+    super.initState();
+    _unsent = ref.read(unsentProvider.notifier);
+    _company = KeptWords(_unsent, 'apply/company');
+    _note = KeptWords(_unsent, 'apply/note');
+  }
 
   @override
   void dispose() {
@@ -44,17 +61,42 @@ class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
     super.dispose();
   }
 
+  static const _rolePlace = 'apply/role';
+  static String _papersPlace(Role role) => 'apply/${role.name}/papers';
+
+  void _keepPapers(Role role) => _unsent.keep(_papersPlace(role), _held[role]!.join('\n'));
+
+  void _pickRole(Role role) {
+    setState(() => _role = role);
+    _unsent.keep(_rolePlace, role.name);
+  }
+
+  void _togglePaper(Role role, String paper) {
+    setState(() {
+      if (!_held[role]!.remove(paper)) _held[role]!.add(paper);
+    });
+    _keepPapers(role);
+  }
+
+  bool get _isBlank =>
+      _company.text.trim().isEmpty &&
+      _note.text.trim().isEmpty &&
+      _held.values.every((papers) => papers.isEmpty);
+
+  /// Opens the form. Starts from what was sent [again], unless something newer
+  /// is half-written.
   void _write({Approval? again, Role? role}) {
+    if (again != null && _isBlank) {
+      role = askedRole(again);
+      _company.text = again.company ?? '';
+      _note.text = again.note;
+      _held[role]!.addAll(again.documents);
+      _keepPapers(role);
+    }
+    if (role != null) _pickRole(role);
     setState(() {
       _isWriting = true;
       _isJustSent = false;
-      if (role != null) _role = role;
-      if (again != null) {
-        _role = askedRole(again);
-        _company.text = again.company ?? '';
-        _note.text = again.note;
-        _held[_role] = {...again.documents};
-      }
     });
     _toTop();
   }
@@ -88,6 +130,13 @@ class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
     if (sent == null) return;
     FocusScope.of(context).unfocus();
     Haptics.land();
+    _company.clear();
+    _note.clear();
+    for (final MapEntry(key: role, value: papers) in _held.entries) {
+      papers.clear();
+      _keepPapers(role);
+    }
+    _unsent.keep(_rolePlace, '');
     setState(() {
       _isWriting = false;
       _isJustSent = true;
@@ -170,7 +219,7 @@ class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
                     for (final option in const [Role.leader, Role.organiser]) option: option.label,
                   },
                   value: role,
-                  onChanged: (role) => setState(() => _role = role),
+                  onChanged: _pickRole,
                 ),
                 const SizedBox(height: 18),
               ],
@@ -198,11 +247,7 @@ class _ApplyRoleScreenState extends ConsumerState<ApplyRoleScreen> {
               PaperChecks(
                 papers: papersFor(role),
                 held: _held[role]!,
-                onToggle: (paper) => setState(
-                  () => _held[role]!.contains(paper)
-                      ? _held[role]!.remove(paper)
-                      : _held[role]!.add(paper),
-                ),
+                onToggle: (paper) => _togglePaper(role, paper),
               ),
               const SizedBox(height: 10),
               Text(

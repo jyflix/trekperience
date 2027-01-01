@@ -41,6 +41,8 @@ class StudioDraft {
     this.safetyNote = '',
     this.signal = '',
     this.water = '',
+    this.sources = '',
+    this.checkedOn,
     this.tagline = '',
     this.story = '',
     this.highlights = const ['', '', ''],
@@ -81,6 +83,8 @@ class StudioDraft {
     safetyNote: trek.safetyNote,
     signal: trek.signal,
     water: trek.water,
+    sources: trek.sources.join('\n'),
+    checkedOn: DateTime.tryParse(trek.checkedOn),
     tagline: trek.tagline,
     story: trek.story,
     highlights: [
@@ -112,6 +116,13 @@ class StudioDraft {
   final Access access;
   final String accessNote, safetyNote, signal, water;
   final List<Permit> permits;
+
+  /// Where the facts come from, one source to a line.
+  final String sources;
+
+  /// The day the organiser says they last checked the facts. Nobody else can
+  /// say so for them, so it stays null until they do.
+  final DateTime? checkedOn;
   final String tagline, story;
   final List<String> highlights;
 
@@ -204,7 +215,7 @@ class StudioDraft {
 
   /// The trek as it stands. What is missing is left blank or taken from what
   /// is there, which is fine for a preview; see `gapsIn` before sending it.
-  Trek toTrek({required DateTime today}) {
+  Trek toTrek() {
     final points = route, high = highest;
     final start = baseAt ?? (lat: 0.0, lng: 0.0);
     return Trek(
@@ -254,8 +265,8 @@ class StudioDraft {
       priceFromInr: priceInr ?? 0,
       scene: scene,
       status: TrekStatus.inReview,
-      // The organiser says so today, and the admin checks it.
-      checkedOn: today.toIso8601String().substring(0, 10),
+      sources: _list(sources, '\n'),
+      checkedOn: checkedOn?.toIso8601String().substring(0, 10) ?? '',
     );
   }
 
@@ -280,8 +291,8 @@ class StudioDraft {
     );
   }
 
-  static List<String> _list(String typed) => [
-    for (final part in typed.split(','))
+  static List<String> _list(String typed, [String between = ',']) => [
+    for (final part in typed.split(between))
       if (part.trim().isNotEmpty) part.trim(),
   ];
 
@@ -343,6 +354,8 @@ class StudioDraft {
     String? safetyNote,
     String? signal,
     String? water,
+    String? sources,
+    DateTime? Function()? checkedOn,
     String? tagline,
     String? story,
     List<String>? highlights,
@@ -378,6 +391,8 @@ class StudioDraft {
     safetyNote: safetyNote ?? this.safetyNote,
     signal: signal ?? this.signal,
     water: water ?? this.water,
+    sources: sources ?? this.sources,
+    checkedOn: checkedOn == null ? this.checkedOn : checkedOn(),
     tagline: tagline ?? this.tagline,
     story: story ?? this.story,
     highlights: highlights ?? this.highlights,

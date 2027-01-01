@@ -27,11 +27,27 @@ class RouteCamera extends ChangeNotifier {
   /// How quickly it closes in, per second.
   double _pull = 6;
 
+  /// How far the land goes, and the window it is seen through. The eye never
+  /// goes so far that it would see past the end of the land.
+  Rect? land;
+  Size view = Size.zero;
+
   /// The point of the paper in the middle of the view.
-  Offset get centre => _centre;
+  Offset get centre => _onLand(_centre, _zoom);
   double get zoom => _zoom;
 
   static const closest = 2.4;
+
+  Offset _onLand(Offset centre, double zoom) {
+    final land = this.land;
+    if (land == null) return centre;
+    double held(double at, double from, double to, double half) =>
+        to - from <= half * 2 ? (from + to) / 2 : at.clamp(from + half, to - half);
+    return Offset(
+      held(centre.dx, land.left, land.right, view.width / 2 / zoom),
+      held(centre.dy, land.top, land.bottom, view.height / 2 / zoom),
+    );
+  }
 
   void jump(Offset centre, double zoom) {
     _centre = _toCentre = centre;
@@ -57,19 +73,12 @@ class RouteCamera extends ChangeNotifier {
     required Offset by,
     required double scale,
     required Offset focal,
-    required Rect within,
     required double furthest,
   }) {
     _ticker.stop();
     final zoom = (_zoom * scale).clamp(furthest, closest);
-    final centre = _centre - by / _zoom + focal * (1 / _zoom - 1 / zoom);
-    jump(
-      Offset(
-        centre.dx.clamp(within.left, within.right),
-        centre.dy.clamp(within.top, within.bottom),
-      ),
-      zoom,
-    );
+    final to = centre - by / _zoom + focal * (1 / _zoom - 1 / zoom);
+    jump(_onLand(to, zoom), zoom);
   }
 
   void _onTick(Duration elapsed) {
@@ -88,7 +97,7 @@ class RouteCamera extends ChangeNotifier {
     notifyListeners();
   }
 
-  Offset toScreen(Offset paper, Size view) => (paper - _centre) * _zoom + view.center(Offset.zero);
+  Offset toScreen(Offset paper, Size view) => (paper - centre) * _zoom + view.center(Offset.zero);
 
   @override
   void dispose() {

@@ -1,15 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/core/ui/layout.dart';
 import 'package:trekperience/data/catalog/lessons_data.dart';
 import 'package:trekperience/data/catalog/training_data.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
+import 'package:trekperience/data/climb_plan.dart';
+import 'package:trekperience/data/store/batches.dart';
+import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/prepare.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
-import 'package:trekperience/features/prepare/climb_plan.dart';
 import 'package:trekperience/features/prepare/learn_screen.dart';
 import 'package:trekperience/features/prepare/lesson_art.dart';
 import 'package:trekperience/features/prepare/lesson_quiz.dart';
@@ -17,6 +21,7 @@ import 'package:trekperience/features/prepare/lesson_screen.dart';
 import 'package:trekperience/features/prepare/packing_plan.dart';
 import 'package:trekperience/features/prepare/packing_screen.dart';
 import 'package:trekperience/features/prepare/permit_check.dart';
+import 'package:trekperience/features/prepare/permit_rows.dart';
 import 'package:trekperience/features/prepare/permits_screen.dart';
 import 'package:trekperience/features/prepare/prep_road.dart';
 import 'package:trekperience/features/prepare/prepare_screen.dart';
@@ -91,6 +96,24 @@ void main() {
       final plan = ClimbPlan(const {}, daysToGo: 5);
       expect(numbersOf(plan.route), [8]);
       expect(plan.daysOf(ClimbPlan.last), (from: 0, to: 4));
+    });
+
+    test('weeks are counted whole, as the booking counts them', () {
+      expect(ClimbPlan(const {}, daysToGo: 29).weeksLeft, 4);
+      expect(ClimbPlan(const {}, daysToGo: 35).weeksLeft, 5);
+      expect(ClimbPlan(const {}, daysToGo: 6).weeksLeft, 0);
+      // A day is no week to train in, but the better part of one is.
+      expect(numbersOf(ClimbPlan(const {}, daysToGo: 29).route), [1, 2, 3, 8]);
+      expect(numbersOf(ClimbPlan(const {}, daysToGo: 33).route), [1, 2, 3, 4, 8]);
+    });
+
+    test('whoever has done all that fits is ready, without the whole plan', () {
+      final plan = ClimbPlan(weeksDone([8]), daysToGo: 6);
+      expect(plan.isReady, isTrue);
+      expect(plan.isComplete, isFalse);
+      // With more time there is more to do.
+      expect(ClimbPlan(weeksDone([8]), daysToGo: 21).isReady, isFalse);
+      expect(ClimbPlan(weeksDone([1, 2, 8])).isReady, isFalse);
     });
 
     test('everything done stands on the summit', () {
@@ -220,6 +243,66 @@ void main() {
     });
   });
 
+  group('Packing for a booked trip', () {
+    /// Ananya gives up her Brahmatal and books it again on the next batch.
+    Future<(ProviderContainer, Trip)> withExtras(WidgetTester tester, Extras extras) async {
+      final container = await pumpScreen(tester, const PackingScreen(trekId: 'brahmatal'));
+      final desk = container.read(bookingsProvider.notifier);
+      desk.cancel(container.read(nextTripProvider)!.booking.id);
+      final me = container.read(currentUserProvider)!;
+      desk.book(
+        batchId: container
+            .read(openBatchesForProvider('brahmatal'))
+            .firstWhere((batch) => container.read(seatsLeftProvider(batch.id)) > 0)
+            .id,
+        people: [Participant(name: me.name, age: 29, phone: me.phone, isSelf: true)],
+        extras: extras,
+      );
+      await letSettle(tester);
+      return (container, container.read(preparedTripProvider('brahmatal'))!);
+    }
+
+    testWidgets('it speaks of heights, since nobody sleeps that high', (tester) async {
+      await pumpScreen(tester, const PackingScreen(trekId: 'brahmatal'));
+      await reach(tester, find.textContaining('heights above 3,500 m'));
+      expect(find.textContaining('nights above'), findsNothing);
+    });
+
+    testWidgets('a rucksack somebody else carries is not on your back', (tester) async {
+      await withExtras(tester, const Extras(offloading: true));
+      expect(find.text('on your back'), findsNothing);
+      await reach(tester, find.textContaining('big bag is carried for you'));
+      expect(find.textContaining('Keep in your daypack'), findsOneWidget);
+      expect(find.textContaining('10 kg'), findsNothing);
+    });
+
+    testWidgets('a rented bag that is too thin for the nights is pointed out', (tester) async {
+      final (_, trip) = await withExtras(tester, const Extras(gearIds: {'sleeping-bag'}));
+      await reach(tester, find.text('The sleeping bag you rented is too thin'));
+      await tester.tap(find.text('The sleeping bag you rented is too thin'));
+      await letSettle(tester);
+      expect(pushed.single, Routes.room(trip.batch.id));
+    });
+
+    testWidgets('one that is warm enough goes without a word', (tester) async {
+      await withExtras(tester, const Extras(gearIds: {'sleeping-bag-minus-20'}));
+      expect(find.text('The sleeping bag you rented is too thin'), findsNothing);
+    });
+  });
+
+  testWidgets('a source is named in words, and never by the numbers of its site', (tester) async {
+    for (final (url, page) in [
+      ('https://indiahikes.com/documented-trek/triund-trek', 'Triund trek'),
+      ('https://www.amarujala.com/shimla/closed-news-c-2-hps26122404204', null),
+      ('https://en.wikipedia.org/wiki/Kalsubai', null),
+    ]) {
+      await pumpScreen(tester, Scaffold(body: Center(child: SourceRow(url))));
+      final row = tester.widget<TrailRow>(find.byType(TrailRow));
+      expect(row.title, isNot(contains('/')));
+      expect(row.detail, page);
+    }
+  });
+
   group('Permits', () {
     PermitCheck check(String id, [Set<String> done = const {}]) =>
         PermitCheck(trekOf(id), done, month: 1);
@@ -265,6 +348,26 @@ void main() {
       await tester.tap(find.byType(SunButton));
       await letSettle(tester);
       expect(pushed.single, Routes.packing('brahmatal'));
+    });
+
+    testWidgets('with all that fits done, everything is ready', (tester) async {
+      final container = await pumpScreen(tester, const PrepareScreen());
+      final bag = container.read(packingProvider('brahmatal').notifier);
+      for (final item in container.read(packPlanProvider('brahmatal')).left) {
+        bag.toggle(item.id);
+      }
+      for (final ask in PermitCheck(trekOf('brahmatal'), const {}, month: 1).everyone) {
+        container.read(permitsDoneProvider('brahmatal').notifier).toggle(ask.name);
+      }
+      for (final session in ClimbPlan.last.sessions) {
+        container.read(trainingProvider.notifier).toggle(session.id);
+      }
+      await letSettle(tester);
+      expect(find.textContaining('Everything is ready.'), findsOneWidget);
+      expect(find.textContaining('0 sessions left'), findsNothing);
+      expect(find.textContaining('All that fits before you leave is done'), findsOneWidget);
+      await press(tester, 'Show the boarding pass');
+      expect(pushed.single, Routes.pass(container.read(nextTripProvider)!.booking.id));
     });
 
     testWidgets('without a trip there is a trek to pick', (tester) async {

@@ -36,6 +36,17 @@ void main() {
     expect(picked.existsSync(), isTrue);
   });
 
+  test('the same picture picked twice is kept twice', () async {
+    final picked = File('${phoneFolder.path}/scaled_IMG_0001.jpg')..writeAsStringSync('dawn');
+    final first = await PhotoShelf.campfire.keep(XFile(picked.path));
+    picked.writeAsStringSync('dusk');
+    final second = await PhotoShelf.campfire.keep(XFile(picked.path));
+    expect(second, isNot(first));
+    expect(second, endsWith('.jpg'));
+    await File(second).delete();
+    expect(File(first).readAsStringSync(), 'dawn');
+  });
+
   test('a phone that will not say where its folders are starts over all the same', () async {
     PathProviderPlatform.instance = _Folders(null);
     final phone = Phone()..as(DemoAccounts.member);

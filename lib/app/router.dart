@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/motion/pages.dart';
+import '../data/live/live_trek.dart';
 import '../data/store/guard.dart';
 import '../data/store/session.dart';
 import '../data/store/users.dart';
@@ -99,13 +100,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     String path,
     Widget Function(GoRouterState state) build, {
     Permission? needs,
+    bool Function()? unless,
     bool fog = false,
   }) => GoRoute(
     path: path,
     parentNavigatorKey: root,
     redirect: needs == null
         ? null
-        : (_, _) => ref.read(guardProvider).can(needs) ? null : Routes.home,
+        : (_, _) =>
+              ref.read(guardProvider).can(needs) || (unless?.call() ?? false) ? null : Routes.home,
     pageBuilder: (context, state) {
       final child = build(state), key = _keyOf(state);
       return fog
@@ -161,8 +164,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.welcomeAgain, (_) => const OnboardingScreen(), fog: true),
       page(Routes.signIn, (_) => const SignInScreen(), fog: true),
       page(Routes.match, (_) => const MatchQuizScreen()),
-      page(Routes.trailReady, (s) => TrailReadyScreen(step: s.uri.queryParameters['step'])),
-      page(Routes.roleArrival, (_) => const RoleArrivalScreen(), fog: true),
+      page(
+        Routes.trailReady,
+        (s) => TrailReadyScreen(
+          step: s.uri.queryParameters['step'],
+          trekId: s.uri.queryParameters['trek'],
+        ),
+      ),
+      page(
+        Routes.roleArrival,
+        (s) => RoleArrivalScreen(trekId: s.uri.queryParameters['trek']),
+        fog: true,
+      ),
 
       StatefulShellRoute(
         parentNavigatorKey: root,
@@ -188,6 +201,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                           'visit$path',
                           (_) => tabRoot(path),
                           needs: path == Routes.trail ? Permission.trackTreks : null,
+                          // A walk outlasts the role it was begun in.
+                          unless: () => ref.read(myLiveTrekProvider).isOn,
                         ),
                   ],
                 ),

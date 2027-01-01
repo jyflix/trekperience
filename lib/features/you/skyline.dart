@@ -14,6 +14,7 @@ class SkylineHill {
     required this.left,
     required this.right,
     required this.to,
+    this.gain = const (treks: 0, km: 0, ascentM: 0),
   });
 
   final TrekLog log;
@@ -25,6 +26,10 @@ class SkylineHill {
 
   /// Where its foothills do.
   final double from, to;
+
+  /// What this walk added to everything before it, as the passport counts it: a
+  /// day of a trek that is there as a whole already adds nothing.
+  final ({int treks, double km, double ascentM}) gain;
 
   double get middle => (left + right) / 2;
 
@@ -69,9 +74,23 @@ class Skyline {
     final all = [...real, if (planned != null) _asPlanned(planned.trek, planned.start)];
     final topM = all.fold(1500, (top, walk) => math.max(top, walk.log.maxAltitudeM)).toDouble();
 
+    ({int treks, double km, double ascentM}) upTo(int count) {
+      final treks = {for (final walk in real) walk.log.trekId: walk.trek};
+      final expeditions = Expedition.of([
+        for (final walk in real.take(count)) walk.log,
+      ], (trekId) => treks[trekId]);
+      return (
+        treks: expeditions.where((expedition) => expedition.isDone).length,
+        km: expeditions.fold(0, (sum, expedition) => sum + expedition.km),
+        ascentM: expeditions.fold(0, (sum, expedition) => sum + expedition.ascentM),
+      );
+    }
+
     final hills = <SkylineHill>[];
     var x = 0.0;
-    for (final walk in all) {
+    var behind = upTo(0);
+    for (final (i, walk) in all.indexed) {
+      final now = upTo(i + 1);
       final line = WalkLine.of(walk.log, walk.trek);
       // The higher it starts and ends, the longer the way from and to the
       // plains, or the land would fall off a cliff.
@@ -89,8 +108,14 @@ class Skyline {
           left: x + before,
           right: x + before + width,
           to: x + before + width + after,
+          gain: (
+            treks: now.treks - behind.treks,
+            km: now.km - behind.km,
+            ascentM: now.ascentM - behind.ascentM,
+          ),
         ),
       );
+      behind = now;
       // Foothills run into each other.
       x += before + width + after - 44 * stretch;
     }
@@ -150,9 +175,9 @@ class Skyline {
       if (share > 0 && share < 1) onHill = true;
       // Standing at the last camp is having walked it, whatever rounding says.
       final isDone = share > .999;
-      if (isDone && hill.log.finished) treks++;
-      km += hill.log.distanceKm * (isDone ? 1 : share);
-      ascent += hill.log.ascentM * (isDone ? 1 : hill.line.climbedShare(share));
+      if (isDone) treks += hill.gain.treks;
+      km += hill.gain.km * (isDone ? 1 : share);
+      ascent += hill.gain.ascentM * (isDone ? 1 : hill.line.climbedShare(share));
     }
     return (treks: treks, km: km, ascentM: ascent, index: index, onHill: onHill);
   }

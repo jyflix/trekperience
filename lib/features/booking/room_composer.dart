@@ -1,15 +1,20 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/kept_words.dart';
 import '../../core/motion/grow.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../data/store/unsent.dart';
 
 /// Where a message is written, with a few that are ready to go.
-class RoomComposer extends StatefulWidget {
-  const RoomComposer({required this.ready, required this.onSend, super.key});
+class RoomComposer extends ConsumerStatefulWidget {
+  const RoomComposer({required this.batchId, required this.ready, required this.onSend, super.key});
+
+  final String batchId;
 
   /// Lines to choose from while nothing is typed.
   final List<String> ready;
@@ -18,11 +23,12 @@ class RoomComposer extends StatefulWidget {
   final bool Function(String text) onSend;
 
   @override
-  State<RoomComposer> createState() => _RoomComposerState();
+  ConsumerState<RoomComposer> createState() => _RoomComposerState();
 }
 
-class _RoomComposerState extends State<RoomComposer> {
-  final _text = TextEditingController();
+class _RoomComposerState extends ConsumerState<RoomComposer> {
+  /// Still there after a look at the pass or the packing list.
+  late final _text = KeptWords(ref.read(unsentProvider.notifier), 'room/${widget.batchId}');
 
   bool get _blank => _text.text.trim().isEmpty;
 
@@ -56,7 +62,7 @@ class _RoomComposerState extends State<RoomComposer> {
             child: _blank && widget.ready.isNotEmpty
                 ? SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 10, Space.gutter, 0),
+                    padding: Space.pageOf(context).copyWith(top: 10),
                     child: Row(
                       spacing: 8,
                       children: [
@@ -68,7 +74,7 @@ class _RoomComposerState extends State<RoomComposer> {
                 : const SizedBox(width: double.infinity),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 10, 14, 0),
+            padding: EdgeInsets.fromLTRB(Space.sideOf(context), 10, Space.sideOf(context) - 6, 0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

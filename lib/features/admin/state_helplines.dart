@@ -141,10 +141,16 @@ class _LineRow extends StatelessWidget {
     );
     final buttons = [
       for (final number in line.numbers)
-        QuietButton(
-          label: number,
-          icon: Icons.call_outlined,
-          onPressed: () => Outside.call(context, number),
+        Semantics(
+          label: 'Call ${line.name} on $number',
+          button: true,
+          excludeSemantics: true,
+          onTap: () => Outside.call(context, number),
+          child: QuietButton(
+            label: number,
+            icon: Icons.call_outlined,
+            onPressed: () => Outside.call(context, number),
+          ),
         ),
     ];
     // The short ones everybody dials fit beside their name.

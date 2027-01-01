@@ -21,13 +21,12 @@ class HealthRound {
     required Iterable<Participant> group,
     required List<HealthReading> readings,
   }) {
-    final (from, name) = switch (now.hour) {
-      // Past midnight it is still last evening's round.
-      < dawn => (DateTime(now.year, now.month, now.day - 1, evening), 'Evening round'),
-      < 11 => (DateTime(now.year, now.month, now.day, dawn), 'Morning round'),
-      < evening => (DateTime(now.year, now.month, now.day, dawn), 'Midday round'),
-      _ => (DateTime(now.year, now.month, now.day, evening), 'Evening round'),
-    };
+    final from = beginningAt(now);
+    final name = from.hour == evening
+        ? 'Evening round'
+        : now.hour < 11
+        ? 'Morning round'
+        : 'Midday round';
     final people = <Checkup>[
       for (final person in group)
         (
@@ -47,6 +46,18 @@ class HealthRound {
   }
 
   static const dawn = 4, evening = 16;
+
+  /// How long a round that was begun can still be finished once the next one is
+  /// due.
+  static const overtime = Duration(hours: 2);
+
+  /// When the round that is due at [now] began. Past midnight it is still last
+  /// evening's.
+  static DateTime beginningAt(DateTime now) => switch (now.hour) {
+    < dawn => DateTime(now.year, now.month, now.day - 1, evening),
+    < evening => DateTime(now.year, now.month, now.day, dawn),
+    _ => DateTime(now.year, now.month, now.day, evening),
+  };
 
   final String name;
   final DateTime from;

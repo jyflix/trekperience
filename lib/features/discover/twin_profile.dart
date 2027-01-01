@@ -209,8 +209,14 @@ class _TwinPainter extends CustomPainter {
         canvas
           ..drawCircle(top, 5, Paint()..color = c.ground.withValues(alpha: shown))
           ..drawCircle(top, 3.5, Paint()..color = tone.withValues(alpha: shown));
+        final at = Offset(x(top, other, label, first: first), top.dy - label.height - 8);
+        // The other hill's line may run through here. It stops short of the
+        // number, as a road does on a map.
+        _text(label.plainText, c.ground, shown, halo: true)
+          ..paint(canvas, at)
+          ..dispose();
         label
-          ..paint(canvas, Offset(x(top, other, label, first: first), top.dy - label.height - 8))
+          ..paint(canvas, at)
           ..dispose();
       }
     }
@@ -257,17 +263,34 @@ class _TwinPainter extends CustomPainter {
   static Offset _top(List<Offset> spots) =>
       spots.reduce((best, spot) => spot.dy < best.dy ? spot : best);
 
-  TextPainter _text(String text, Color color, double alpha, {bool strong = true}) => TextPainter(
-    text: TextSpan(
-      text: text,
-      style: (strong ? Type.smallStrong : Type.caption).copyWith(
-        color: color.withValues(alpha: alpha),
+  /// The [halo] is the same text written with a broad pen.
+  TextPainter _text(
+    String text,
+    Color color,
+    double alpha, {
+    bool strong = true,
+    bool halo = false,
+  }) {
+    final style = strong ? Type.smallStrong : Type.caption;
+    final ink = color.withValues(alpha: alpha);
+    return TextPainter(
+      text: TextSpan(
+        text: text,
+        style: halo
+            ? style.copyWith(
+                foreground: Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 7
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = ink,
+              )
+            : style.copyWith(color: ink),
       ),
-    ),
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-    maxLines: 1,
-  )..layout();
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+  }
 
   @override
   bool shouldRepaint(_TwinPainter old) =>

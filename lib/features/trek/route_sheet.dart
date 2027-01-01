@@ -11,20 +11,25 @@ import '../../core/theme/type.dart';
 import '../../core/util/format.dart';
 import 'route_land.dart';
 
+/// A picture, and where on the paper it lies.
+typedef SheetPart = ({ui.Image image, Rect at});
+
 /// The paper of the route map: the lie of the land in one picture, the lines
 /// of equal height in another, so that those can be taken away.
 ///
-/// Painted once. The camera then only moves two pictures about.
+/// Painted once, sharp along the trail and coarse for the rest, which is only
+/// seen from afar. The camera then only moves the pictures about.
 class RouteSheet {
   RouteSheet._(this.land, this.relief, this.lines, this.interval);
 
   factory RouteSheet.paint(RouteLand land, {required bool night, required bool feet}) {
-    final bounds = land.sketch.bounds;
+    final near = land.sketch.bounds, far = land.bounds;
     // Sharp on any phone, and never larger than a phone can hold.
-    final scale = math.min(2.4, 3000 / math.max(bounds.width, bounds.height));
+    final sharp = math.min(2.4, 3000 / near.longestSide);
+    final coarse = math.min(1.0, 1700 / far.longestSide);
     final interval = intervalFor(land.high - land.low, feet: feet);
 
-    ui.Image picture(double scale, void Function(Canvas canvas) paint) {
+    SheetPart picture(Rect bounds, double scale, void Function(Canvas canvas) paint) {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)
         ..scale(scale)
@@ -36,21 +41,27 @@ class RouteSheet {
         (bounds.height * scale).ceil(),
       );
       picture.dispose();
-      return image;
+      return (image: image, at: bounds);
     }
 
     final painter = _SheetPainter(land, night: night, feet: feet, interval: interval);
     return RouteSheet._(
       land,
-      picture(math.min(1.6, scale), painter.relief),
-      picture(scale, painter.lines),
+      [
+        picture(far, coarse, (canvas) => painter.relief(canvas, isNear: false)),
+        picture(near, math.min(1.6, sharp), (canvas) => painter.relief(canvas, isNear: true)),
+      ],
+      [
+        picture(far, coarse, (canvas) => painter.lines(canvas, isNear: false)),
+        picture(near, sharp, (canvas) => painter.lines(canvas, isNear: true)),
+      ],
       interval,
     );
   }
 
   final RouteLand land;
-  final ui.Image relief;
-  final ui.Image lines;
+  final List<SheetPart> relief;
+  final List<SheetPart> lines;
 
   /// Metres between two lines.
   final double interval;
@@ -69,8 +80,9 @@ class RouteSheet {
       night ? const Color(0xFF14212B) : const Color(0xFFF5F0E3);
 
   void dispose() {
-    relief.dispose();
-    lines.dispose();
+    for (final part in [...relief, ...lines]) {
+      part.image.dispose();
+    }
   }
 }
 
@@ -86,12 +98,13 @@ class _SheetPainter {
 
   SceneSpec get scene => land.trek.scene;
 
-  void relief(Canvas canvas) {
-    canvas.drawVertices(_ground(), BlendMode.dst, Paint());
-    _plants(canvas);
+  /// The sharp part goes over the coarse one and fades into it at its edges.
+  void relief(Canvas canvas, {required bool isNear}) {
+    canvas.drawVertices(_ground(isNear: isNear), BlendMode.dst, Paint());
+    _plants(canvas, isNear: isNear);
   }
 
-  ui.Vertices _ground() {
+  ui.Vertices _ground({required bool isNear}) {
     final cols = land.cols, rows = land.rows;
     final at = Float32List(cols * rows * 2);
     final colors = Int32List(cols * rows);
@@ -101,7 +114,8 @@ class _SheetPainter {
         final p = land.point(c, r);
         at[i * 2] = p.dx;
         at[i * 2 + 1] = p.dy;
-        colors[i] = _colourAt(c, r).toARGB32();
+        final there = isNear ? _nearness(p) : 1.0;
+        if (there > 0) colors[i] = _colourAt(c, r).withValues(alpha: there).toARGB32();
       }
     }
     final order = Uint16List((cols - 1) * (rows - 1) * 6);
@@ -125,19 +139,6 @@ class _SheetPainter {
     final cols = land.cols, rows = land.rows;
     double h(int c, int r) => land.heights[r.clamp(0, rows - 1) * cols + c.clamp(0, cols - 1)];
     final here = h(c, r);
-    final drawn = _drawn(land.point(c, r));
-    if (drawn < 1) return Color.lerp(_paper, _inked(c, r, here, h), drawn)!;
-    return _inked(c, r, here, h);
-  }
-
-  /// How far the drawing has got here: it runs out before the paper does.
-  double _drawn(Offset p) {
-    final b = land.sketch.bounds;
-    final edge = [p.dx - b.left, b.right - p.dx, p.dy - b.top, b.bottom - p.dy].reduce(math.min);
-    return smoothstep(6, 96, edge);
-  }
-
-  Color _inked(int c, int r, double here, double Function(int c, int r) h) {
     if (land.sea != 0 && here < 0) {
       final deep = clamp01(-here / 60);
       return Color.lerp(
@@ -166,7 +167,14 @@ class _SheetPainter {
     )!;
   }
 
-  void _plants(Canvas canvas) {
+  /// 1 along the trail, 0 where only the coarse picture is.
+  double _nearness(Offset p) {
+    final b = land.sketch.bounds;
+    final edge = [p.dx - b.left, b.right - p.dx, p.dy - b.top, b.bottom - p.dy].reduce(math.min);
+    return smoothstep(6, 96, edge);
+  }
+
+  void _plants(Canvas canvas, {required bool isNear}) {
     final flora = scene.flora;
     if (flora == Flora.none) return;
     final noise = Noise(scene.seed + 11);
@@ -177,7 +185,7 @@ class _SheetPainter {
     };
     final fill = Paint()..color = Color.lerp(_paper, light.flat(green), night ? .8 : .62)!;
     final bloom = Paint()..color = Color.lerp(_paper, light.flat(Matter.buransh), .75)!;
-    final bounds = land.sketch.bounds;
+    final bounds = land.bounds;
     for (var y = bounds.top + 12; y < bounds.bottom; y += 27) {
       for (var x = bounds.left + 8; x < bounds.right; x += 27) {
         final p = Offset(x + noise.range(-9, 9), y + noise.range(-8, 8));
@@ -188,7 +196,8 @@ class _SheetPainter {
         // No forest stands above about 3,600 m in the Himalaya, and none in
         // the water or on the path.
         if (h < 2 || h > 3600 || u > .72 || grove < .46 || land.awayAt(p) < 20) continue;
-        if (_drawn(p) < .55) continue;
+        // Each tree stands in one of the two pictures.
+        if (_nearness(p) < .55 == isNear) continue;
         if (land.lakes.any((lake) => (lake.at - p).distance < lake.radius + 10)) continue;
         if (flora == Flora.conifer) {
           for (final (drop, half) in const [(0.0, 3.4), (3.6, 4.6), (7.4, 5.6)]) {
@@ -217,11 +226,19 @@ class _SheetPainter {
     }
   }
 
-  void lines(Canvas canvas) {
-    final b = land.sketch.bounds;
-    canvas.saveLayer(b, Paint());
+  void lines(Canvas canvas, {required bool isNear}) {
+    canvas.saveLayer(null, Paint());
     _contours(canvas);
-    // The lines fade out with the land under them.
+    // Where the sharp lines are, there are no coarse ones under them.
+    if (!isNear) canvas.saveLayer(null, Paint()..blendMode = BlendMode.dstOut);
+    _fadeAtEdges(canvas, fill: !isNear);
+    if (!isNear) canvas.restore();
+    canvas.restore();
+  }
+
+  void _fadeAtEdges(Canvas canvas, {required bool fill}) {
+    final b = land.sketch.bounds;
+    if (fill) canvas.drawRect(b, Paint());
     for (final (from, to) in [
       (b.topLeft, b.topLeft.translate(96, 0)),
       (b.topRight, b.topRight.translate(-96, 0)),
@@ -235,8 +252,12 @@ class _SheetPainter {
           ..shader = ui.Gradient.linear(from, to, const [Color(0x00000000), Color(0xFF000000)]),
       );
     }
-    canvas.restore();
   }
+
+  late final _contourLines = [
+    for (final contour in land.contours(interval))
+      (contour, smooth(contour.line, closed: contour.closed)),
+  ];
 
   void _contours(Canvas canvas) {
     final ink = night ? const Color(0xFFC9AE86) : const Color(0xFF7A5630);
@@ -245,12 +266,12 @@ class _SheetPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final written = <Rect>[];
-    for (final contour in land.contours(interval)) {
+    for (final (contour, line) in _contourLines) {
       final isShore = contour.height < 1;
       final step = (contour.height / interval).round();
       final isMain = step % 5 == 0;
       canvas.drawPath(
-        smooth(contour.line, closed: contour.closed),
+        line,
         pen
           ..strokeWidth = isShore
               ? 1.6
@@ -281,7 +302,7 @@ class _SheetPainter {
       final bend = ((a + b) / 2 - mid).distance;
       final box = Rect.fromCenter(center: mid, width: label.width + 70, height: 70);
       if (bend > 2.6 || land.awayAt(mid) < 30 || written.any(box.overlaps)) continue;
-      if (!land.sketch.bounds.deflate(80).contains(mid)) continue;
+      if (!land.bounds.deflate(20).contains(mid)) continue;
       written.add(box);
       wrote++;
       var turn = (b - a).direction;
@@ -299,8 +320,8 @@ class _SheetPainter {
             ..color = Color.lerp(
               _paper,
               _colourAt(
-                ((mid.dx - land.sketch.bounds.left) / RouteLand.cell).round(),
-                ((mid.dy - land.sketch.bounds.top) / RouteLand.cell).round(),
+                ((mid.dx - land.bounds.left) / land.cell).round(),
+                ((mid.dy - land.bounds.top) / land.cell).round(),
               ),
               .7,
             )!.withValues(alpha: .9),

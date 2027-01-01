@@ -146,7 +146,7 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
         ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 8, Space.gutter, 16),
+            padding: Space.pageOf(context).copyWith(top: 8, bottom: 16),
             child: Column(
               children: [
                 const Align(alignment: Alignment.centerRight, child: SosButton()),

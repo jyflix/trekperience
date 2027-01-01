@@ -27,7 +27,7 @@ class Protocol {
   final List<ProtocolPart> parts;
 
   static final altitude = Protocol(
-    title: 'Altitude',
+    title: 'Altitude sickness',
     icon: Icons.landscape_outlined,
     gist: 'When to go down, and how fast',
     parts: [

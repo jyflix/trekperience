@@ -96,7 +96,11 @@ class _MadeUp extends StatelessWidget {
       SectionTitle('What is made up'),
       _Say(
         'This is a demo without a server. The people and trekking companies in it are samples, '
-        'and so are their trips, posts, reviews and emergencies. Their phone numbers do not ring.',
+        'and so are their trips, posts and emergencies. Their phone numbers do not ring.',
+      ),
+      _Say(
+        'The first trail reports, reviews, star ratings and notices are samples too, and marked '
+        'as such. None of them says what a trail is like today.',
       ),
       _Say(
         'Sign-in codes and payments are pretend. No money moves. An SOS reaches nobody outside '

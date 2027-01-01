@@ -1,6 +1,6 @@
 import '../../core/util/format.dart';
+import '../../data/climb_plan.dart';
 import '../../domain/domain.dart';
-import 'climb_plan.dart';
 import 'prep_road.dart';
 
 typedef PartWords = ({String title, String days, String state});
@@ -51,6 +51,8 @@ class PrepWords {
       days: _dated(0, 'From eight weeks before'),
       state: s.climb.isComplete
           ? 'All ${ClimbPlan.steps} sessions done'
+          : s.climb.isReady
+          ? 'All that fits before you leave is done'
           : s.climb.climbed == 0
           ? 'Not started. Week 1 is an easy one.'
           : '${s.climb.climbed} of ${ClimbPlan.steps} sessions done. '

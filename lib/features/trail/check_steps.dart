@@ -24,11 +24,15 @@ class SignsStep extends StatelessWidget {
       const SizedBox(height: 6),
       Text('In yourself, or in the person you are checking.', style: Type.body.soft(context)),
       const SizedBox(height: 16),
-      for (final (:sign, :of) in firstSigns) ...[
-        BigAnswer(label: sign, icon: Icons.priority_high_rounded, onTap: () => onSign(of)),
+      for (final (:where, :flag) in dangerSigns) ...[
+        Semantics(header: true, child: Text(where, style: Type.heading.ink(context))),
         const SizedBox(height: 8),
+        for (final sign in flag.signs) ...[
+          BigAnswer(label: sign, isLow: true, onTap: () => onSign(flag)),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 12),
       ],
-      const SizedBox(height: 6),
       // At the end of the list and not in a dock, so that nobody says "none"
       // to a sign they have not scrolled to.
       SunButton(label: 'None of these', onPressed: onNone),
@@ -111,6 +115,7 @@ class BigAnswer extends StatelessWidget {
     this.icon,
     this.level,
     this.picked,
+    this.isLow = false,
     super.key,
   });
 
@@ -121,6 +126,9 @@ class BigAnswer extends StatelessWidget {
   /// 0 to 3, drawn as a climb.
   final int? level;
   final bool? picked;
+
+  /// One of a long list, so a little lower and in a quieter voice.
+  final bool isLow;
 
   @override
   Widget build(BuildContext context) {
@@ -135,23 +143,26 @@ class BigAnswer extends StatelessWidget {
       focusRadius: Corners.cardAll,
       child: AnimatedContainer(
         duration: Motion.quick,
-        constraints: const BoxConstraints(minHeight: 68),
-        padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
+        constraints: BoxConstraints(minHeight: isLow ? 54 : 68),
+        padding: EdgeInsets.fromLTRB(18, isLow ? 9 : 12, 16, isLow ? 9 : 12),
         decoration: BoxDecoration(
           color: isPicked ? c.sun : c.surface,
           borderRadius: Corners.cardAll,
         ),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: Type.heading.tint(ink))),
-            const SizedBox(width: 14),
+            Expanded(child: Text(label, style: (isLow ? Type.bodyStrong : Type.heading).tint(ink))),
+            if (!isLow) const SizedBox(width: 14),
             if (level case final level?)
               CustomPaint(
                 size: const Size(34, 26),
                 painter: _ClimbPainter(level, ink, ink.withValues(alpha: .2)),
               )
-            else
-              Icon(icon, size: 26, color: ink),
+            else if (icon case final icon?)
+              Icon(icon, size: 26, color: ink)
+            // In large letters the long words need all of the row.
+            else if (MediaQuery.textScalerOf(context).scale(1) < 1.3)
+              Icon(Icons.chevron_right_rounded, size: 22, color: c.inkSoft),
           ],
         ),
       ),

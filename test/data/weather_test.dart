@@ -225,7 +225,10 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           jsonStoreProvider.overrideWithValue(store),
-          clockProvider.overrideWithValue(() => now),
+          clockProvider.overrideWith(
+            (ref) =>
+                () => now,
+          ),
           httpClientProvider.overrideWithValue(
             MockClient((_) {
               calls++;
@@ -295,6 +298,28 @@ void main() {
       await comeBackAfter(const Duration(minutes: 5));
       expect(calls, 1);
       await comeBackAfter(const Duration(minutes: 40));
+      expect(calls, 2);
+    });
+
+    test('asks again when the app comes back to the front after a while', () async {
+      // The page was open all along: home never leaves the screen.
+      final container = open(good);
+      final weather = weatherProvider(_trek.id);
+      container.listen(weather, (_, _) {});
+      await container.read(weather.future);
+
+      Future<void> wakeAfter(Duration away) async {
+        now = now.add(away);
+        container.invalidate(clockProvider);
+        await pumpEventQueue();
+        await container.read(weather.future);
+      }
+
+      await wakeAfter(const Duration(minutes: 5));
+      expect(calls, 1);
+      await wakeAfter(const Duration(hours: 24));
+      expect(calls, 2);
+      await wakeAfter(const Duration(minutes: 5));
       expect(calls, 2);
     });
 

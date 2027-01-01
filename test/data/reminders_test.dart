@@ -56,6 +56,20 @@ void main() {
     expect(evening.route, Routes.pass(booking.id));
   });
 
+  test('whoever booked only for friends is not told to pack', () async {
+    final batch = phone.openBatch(inDays: 20);
+    phone.join('Asha');
+    phone
+        .read(bookingsProvider.notifier)
+        .book(
+          batchId: batch.id,
+          people: const [Participant(name: 'Norbu Dolma', age: 30)],
+        );
+    await turn(true);
+    final [evening] = phone.read(remindersProvider);
+    expect(evening.body, startsWith('The people you booked for have to be at'));
+  });
+
   test('what is past is not said again, and a cancelled trip says nothing', () async {
     final batch = phone.openBatch(inDays: 3);
     phone.join('Asha');

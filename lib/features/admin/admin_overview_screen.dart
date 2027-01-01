@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/announcement_banner.dart';
+import '../../common/help_button.dart';
 import '../../common/role_scene.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/ui/controls.dart';
@@ -41,6 +42,7 @@ class AdminOverviewScreen extends ConsumerWidget {
         title: title,
         detail: detail,
         actions: [
+          const HelpButton(),
           RoundAction(
             icon: Icons.notifications_none_rounded,
             label: 'Notifications',

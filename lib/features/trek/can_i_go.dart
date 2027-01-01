@@ -34,7 +34,7 @@ class CanIGo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserProvider);
     return Padding(
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

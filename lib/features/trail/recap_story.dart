@@ -1,5 +1,7 @@
+import '../../data/live/simulated_walk.dart';
 import '../../domain/domain.dart';
 import 'climb_line.dart';
+import 'trail_plan.dart' show placeName;
 
 /// The moments of a recap, in the order they are told.
 enum Moment {
@@ -40,6 +42,7 @@ class RecapStory {
     required this.others,
     required this.above,
     required this.earned,
+    required this.expedition,
   });
 
   factory RecapStory.of({
@@ -82,6 +85,7 @@ class RecapStory {
           for (final milestone in passport.milestones)
             if (milestone.unlockedAt == log.startedAt) milestone,
       ],
+      expedition: passport.expeditionOf(log.id),
     );
   }
 
@@ -103,9 +107,25 @@ class RecapStory {
   /// Milestones this walk brought.
   final List<Milestone> earned;
 
+  /// The trek that this walk is all of, or one day of. Null for a simulated
+  /// walk.
+  final Expedition? expedition;
+
+  /// When they earned the stamp of this trek. Null as long as they have not
+  /// stood at the top, and after a walk on the sofa.
+  DateTime? get stampedOn => expedition?.stampedBy?.startedAt;
+
   String get name => trek?.name ?? 'A trek that is gone';
 
-  double get startHour => log.startedAt.hour + log.startedAt.minute / 60;
+  /// The hour of the day they set out. A simulated walk always sets out in the
+  /// morning, whenever it was switched on.
+  double get startHour =>
+      log.simulated ? SimulatedWalk.setsOutAt : log.startedAt.hour + log.startedAt.minute / 60;
+
+  /// Where they set out, when it was not at the trailhead.
+  String? get startPlace => log.startKm < .3 ? null : _nameOf(_way?.placeAt(0));
+
+  static String? _nameOf(Waypoint? place) => place == null ? null : placeName(place);
 
   late final List<Moment> moments = [
     Moment.start,
@@ -116,15 +136,15 @@ class RecapStory {
     Moment.card,
   ];
 
-  /// The last place passed [km] after the line begins, for the light to name as it goes by.
+  late final WalkedWay? _way = trek == null ? null : WalkedWay(log, trek!);
+
+  /// The last place passed [km] after the line begins, for the light to name as
+  /// it goes by.
   String? placeAt(double km) {
     final trek = this.trek;
     if (trek == null) return null;
-    final from = log.trace.length > 1 ? log.trace.first.km : 0.0;
-    String? name;
-    for (final place in trek.waypoints) {
-      if (place.km <= from + km + .02) name = place.name;
-    }
-    return name;
+    if (log.trace.length > 1) return _nameOf(_way?.placeAt(log.trace.first.km + km));
+    // The line is that of the route then.
+    return _nameOf(trek.waypoints.where((place) => place.km <= km + .02).lastOrNull);
   }
 }

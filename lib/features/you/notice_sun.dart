@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
-import '../../core/scenery/noise.dart' show lerp;
+import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/theme/palette.dart';
 
-/// Marks a notice as new: a small sun over a ridge. Once it has been read the
-/// sun goes down behind it.
+/// Marks a notice as new: a small sun. Once it has been read the sun goes
+/// down.
 class NoticeSun extends StatefulWidget {
   const NoticeSun({required this.up, this.wait = Duration.zero, super.key});
 
@@ -14,7 +14,8 @@ class NoticeSun extends StatefulWidget {
   /// Before it starts to set. Lets a whole list go down one after another.
   final Duration wait;
 
-  static const double size = 44;
+  static const double disc = 12;
+  static const double size = disc + 5;
 
   @override
   State<NoticeSun> createState() => _NoticeSunState();
@@ -69,34 +70,23 @@ class _SunPainter extends CustomPainter {
   final Animation<double> down;
   final Palette c;
 
-  // The ridge in a box of one by one.
-  static const _ridge = [
-    Offset(0, .74), Offset(.18, .62), Offset(.30, .69), Offset(.54, .47), //
-    Offset(.68, .60), Offset(.78, .55), Offset(1, .72),
-  ];
-
   @override
   void paint(Canvas canvas, Size size) {
     final t = down.value;
-    final box = Offset.zero & size;
+    if (t == 1) return;
+    final middle = size.center(Offset.zero);
+    const sun = NoticeSun.disc / 2;
     canvas
+      // A gap of the page around it, which closes once the sun has gone.
+      ..drawCircle(middle, size.width / 2 * (1 - clamp01(t * 4 - 3)), Paint()..color = c.ground)
       ..save()
-      ..clipPath(Path()..addOval(box))
-      ..drawRect(box, Paint()..color = Color.lerp(c.sunWash, c.sunken, t)!)
+      // The horizon it goes down behind.
+      ..clipRect(Rect.fromLTRB(0, 0, size.width, middle.dy + sun))
       ..drawCircle(
-        Offset(size.width * lerp(.40, .46, t), size.height * lerp(.36, .84, t)),
-        size.width * .20,
+        middle.translate(0, NoticeSun.disc * t),
+        sun,
         Paint()..color = Color.lerp(c.sun, c.warn, t * .8)!,
-      );
-    final hill = Path()..moveTo(0, size.height);
-    for (final point in _ridge) {
-      hill.lineTo(point.dx * size.width, point.dy * size.height);
-    }
-    hill
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas
-      ..drawPath(hill, Paint()..color = Color.lerp(c.ink, c.inkFaint, t)!)
+      )
       ..restore();
   }
 

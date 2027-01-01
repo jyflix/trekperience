@@ -261,10 +261,13 @@ Answer answerFor(
     final pick = shutA ? Side.b : Side.a;
     final open = of(pick), shut = of(pick.other);
     final score = ready(pick);
+    final slides = avalancheAlert(open, month);
     return Answer(
-      'Plan on ${open.name} for now',
+      // Nobody is told to plan on a place with avalanche danger.
+      slides ? 'Only ${open.name} is open' : 'Plan on ${open.name} for now',
       [
         '${shut.name} is ${_shut(shut)}.',
+        if (slides) '${open.name} has avalanche danger this month, so read its note below first.',
         if (!open.isInSeason(month)) '${open.name} is best ${_when(open)}.',
         if (score != null && !score.isReady)
           'You score ${score.score} of 100 for it, so train for about '
@@ -361,15 +364,6 @@ String sharedSeason(Trek a, Trek b) {
   return both.isEmpty
       ? 'No month is the best for both.'
       : 'Both are at their best in ${_months(both)}.';
-}
-
-/// The first two sentences of a long [note], and what comes after them. The
-/// notes put what decides first.
-(String lead, String rest) leadOf(String note) {
-  final parts = note.split(RegExp(r'(?<=[.])\s+(?=[A-Z0-9])'));
-  // A first sentence of a few words only makes sense with the next.
-  final take = parts.first.length < 60 ? 2 : 1;
-  return (parts.take(take).join(' '), parts.skip(take).join(' '));
 }
 
 /// Treks most like [trek], the closest first: about as high, as long and as

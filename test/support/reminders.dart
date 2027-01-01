@@ -6,6 +6,7 @@ import 'package:trekperience/data/reminders/reminders.dart';
 class PaperBoard implements ReminderBoard {
   /// What the phone answers when it is asked for permission.
   bool allowed = true;
+  int settingsOpened = 0;
   List<Reminder> up = const [];
   ValueChanged<String>? _onTap;
 
@@ -16,6 +17,12 @@ class PaperBoard implements ReminderBoard {
 
   @override
   Future<bool> ask() async => allowed;
+
+  @override
+  Future<bool> mayShow() async => allowed;
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
 
   @override
   Future<void> put(List<Reminder> reminders) async => up = reminders;

@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/routes.dart';
 import '../../domain/domain.dart';
 import 'audit.dart';
+import 'notices.dart';
 import 'persisted_notifier.dart';
 
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
@@ -70,5 +72,18 @@ class FlagsNotifier extends PersistedNotifier<AppFlags> {
       };
       peek(auditProvider.notifier).record('Turned $name ${flag.isOn(flags) ? 'on' : 'off'}');
     }
+    if (flipped.contains(Flag.booking)) _tellOrganisers(flags.bookingOpen);
   }
+
+  /// They live off their seats, so they hear at once when none can be sold.
+  void _tellOrganisers(bool open) => peek(noticesProvider.notifier).send(
+    roles: const {Role.organiser},
+    kind: NoticeKind.batch,
+    title: open ? 'Booking is open again' : 'Booking is closed for everyone',
+    body: open
+        ? 'People can take seats on your batches again.'
+        : 'Nobody can take a seat until an admin opens it again. Batches with people on them go '
+              'ahead unless you call them off.',
+    route: Routes.batches,
+  );
 }

@@ -82,7 +82,7 @@ class AssignDock extends StatelessWidget {
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .3),
               child: Grow(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 0),
+                  padding: Space.pageOf(context).copyWith(top: 14),
                   child: _words(context),
                 ),
               ),
@@ -92,7 +92,7 @@ class AssignDock extends StatelessWidget {
               maxScaleFactor: 1.25,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: Space.gutter - 10),
+                padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - 10),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [for (final leader in leaders) _seat(leader)],

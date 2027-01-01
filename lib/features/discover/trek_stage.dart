@@ -139,15 +139,18 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
     final at = widget.treks.indexWhere((trek) => trek.id == _picked);
     final stage = _stage.currentContext?.findRenderObject();
     if (at < 0 || stage is! RenderBox || !_scroll.hasClients) return;
-    final place = Roadside(
-      width: stage.size.width,
-      signHeight: Signpost.heightFor(context, widget.arms.length),
-    ).stone(at);
+    final place = _roadside(stage.size.width).stone(at);
     final view = _scroll.position;
     final seen = view.viewportDimension - MediaQuery.paddingOf(context).bottom;
     final target = _headingExtent + place.center.dy - seen / 2;
     _scroll.jumpTo(target.clamp(0.0, view.maxScrollExtent));
   }
+
+  Roadside _roadside(double width) => Roadside(
+    width: width,
+    signHeight: Signpost.heightFor(context, widget.arms.length),
+    letters: MediaQuery.textScalerOf(context).scale(19) / 19,
+  );
 
   void _pick(String? id) => setState(() {
     if (id == null && _picked == null) _homeAgain = !_homeAgain;
@@ -222,20 +225,26 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
   /// stone in sight again with each frame of a scroll.
   Widget _stones(BuildContext context, Fold fold, {required double width, required double bar}) {
     final treks = widget.treks;
-    final sign = Signpost.heightFor(context, widget.arms.length);
-    final road = Roadside(width: width, signHeight: sign);
+    final road = _roadside(width);
     final still = Motion.reduced(context);
     Widget fading(Widget child) => FadeTransition(opacity: _road, child: child);
     return CustomScrollView(
       controller: _scroll,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
-        SliverToBoxAdapter(child: fading(widget.heading)),
+        SliverToBoxAdapter(
+          child: fading(
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: road.side),
+              child: widget.heading,
+            ),
+          ),
+        ),
         if (widget.wayOut case final way?)
           SliverToBoxAdapter(
             child: fading(
               Padding(
-                padding: Space.page,
+                padding: Space.pageOf(context),
                 child: EmptyState(
                   title: way.title,
                   message: way.message,
@@ -247,10 +256,15 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
           )
         else
           DecoratedSliver(
-            decoration: RoadDecoration(signHeight: sign, palette: context.palette, fade: _road),
+            decoration: RoadDecoration(
+              signHeight: road.signHeight,
+              letters: road.letters,
+              palette: context.palette,
+              fade: _road,
+            ),
             sliver: SliverGrid(
               key: _grid,
-              gridDelegate: RoadsideDelegate(sign),
+              gridDelegate: RoadsideDelegate(signHeight: road.signHeight, letters: road.letters),
               delegate: SliverChildBuilderDelegate(
                 childCount: treks.length + 1,
                 findChildIndexCallback: (key) {
@@ -379,7 +393,7 @@ class _TrekStageState extends ConsumerState<TrekStage> with SingleTickerProvider
   }
 
   Widget _wayOutCard(WayOut way) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 62),
+    padding: Space.pageOf(context).copyWith(bottom: 62),
     child: Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

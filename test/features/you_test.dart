@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,8 @@ import 'package:trekperience/core/ui/mobile_entry.dart';
 import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/journal.dart';
+import 'package:trekperience/data/store/json_store.dart';
+import 'package:trekperience/data/store/photo_errand.dart';
 import 'package:trekperience/data/store/reviews.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/users.dart';
@@ -22,11 +25,12 @@ import 'package:trekperience/features/you/profile_draft.dart';
 import 'package:trekperience/features/you/role_offer.dart';
 import 'package:trekperience/features/you/seen_stamps.dart';
 import 'package:trekperience/features/you/spotted_chips.dart';
+import 'package:trekperience/features/you/stone_face.dart';
 import 'package:trekperience/features/you/take_out.dart';
 import 'package:trekperience/features/you/turned_back.dart';
 import 'package:trekperience/features/you/you_screen.dart';
 
-import '../support/app.dart';
+import '../support/whole_app.dart';
 
 const _live = 'lg-ananya-1', _turnedBack = 'lg-ananya-4';
 
@@ -67,6 +71,35 @@ class _TwoPhotos extends PhotoAlbum {
 
 void main() {
   setUpAll(loadFonts);
+
+  testWidgets('a long name keeps its size on the stone and is written out below', (tester) async {
+    const long = 'Venkatanarasimharajuvaripeta Subramaniam';
+    final store = await pumpScreen(
+      tester,
+      const YouScreen(),
+      size: const Size(320, 640),
+      textScale: 1.6,
+    );
+    // Only in the bar that the header folds into.
+    expect(find.text(me(store).name), findsOneWidget);
+    store.read(usersProvider.notifier).updateMe((me) => me.copyWith(name: long));
+    await letSettle(tester);
+    expect(find.text(long), findsNWidgets(2));
+    for (final word in [...long.split(' '), me(store).city]) {
+      final line = find.descendant(of: find.byType(StoneFace), matching: find.text(word));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: line, matching: find.byType(RichText)),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse, reason: word);
+      // What a FittedBox around it makes of the size counts as well.
+      final shrunk = paragraph.getTransformTo(tester.renderObject(find.byType(MaterialApp)));
+      expect(
+        paragraph.text.style!.fontSize! * shrunk.getMaxScaleOnAxis(),
+        greaterThanOrEqualTo(10.5),
+        reason: word,
+      );
+    }
+  });
 
   group('passport', () {
     testWidgets('strikes a new stamp once', (tester) async {
@@ -116,6 +149,27 @@ void main() {
       );
       await reachAndTap(tester, find.text('Add photos'));
       expect(logOf(store, 'lg-ananya-2').photos, hasLength(2));
+    });
+
+    testWidgets('photos still come when the phone ended the app behind the gallery', (
+      tester,
+    ) async {
+      final app = await WholeApp.start(tester, as: 'u-ananya');
+      app.container.read(photoErrandProvider.notifier).leave(logId: 'lg-ananya-2');
+      await tester.pump();
+      final storage = app.container.read(jsonStoreProvider);
+      await tester.pumpWidget(const SizedBox());
+      final next = await WholeApp.start(
+        tester,
+        storage: storage,
+        overrides: [
+          lostPhotosProvider.overrideWithValue((shelf) async => ['/${shelf.name}/noon.jpg']),
+        ],
+      );
+      await letSettle(tester, 4);
+      expect(next.at, Routes.journalEntry('lg-ananya-2'));
+      expect(logOf(next.container, 'lg-ananya-2').photos, ['/journal/noon.jpg']);
+      expect(next.container.read(photoErrandProvider), isNull);
     });
 
     testWidgets('a deleted entry comes back whole, without paying twice', (tester) async {
@@ -292,6 +346,27 @@ void main() {
       await tester.tap(find.text('Open your roster'));
       await letSettle(tester);
       expect(pushed, [Routes.roster]);
+    });
+
+    testWidgets('a half-filled one waits for whoever goes to look for a paper', (tester) async {
+      final app = await WholeApp.start(tester, as: 'u-ananya');
+      Future<void> open() async {
+        app.router.push(Routes.apply).ignore();
+        await letSettle(tester);
+      }
+
+      await app.go(Routes.you);
+      await open();
+      await tester.tap(find.text('Organiser'));
+      await letSettle(tester);
+      await tester.enterText(fieldOf('The name you trade under'), 'Nubra Trails');
+      await tester.enterText(fieldOf('A note for whoever decides'), 'Since 2019');
+      await tester.binding.handlePopRoute();
+      await letSettle(tester);
+      expect(find.byType(ApplyRoleScreen), findsNothing);
+      await open();
+      expect(find.text('Nubra Trails'), findsOneWidget);
+      expect(find.text('Since 2019'), findsOneWidget);
     });
 
     testWidgets('an organiser needs a company name', (tester) async {

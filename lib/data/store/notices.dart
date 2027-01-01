@@ -59,7 +59,7 @@ class NoticesNotifier extends PersistedList<Notice> with SeededState {
   }
 
   /// For the store's own use. Goes to one person ([to]) or to everyone who
-  /// holds one of [roles].
+  /// holds one of [roles]. Those in [readBy] know already.
   void send({
     String? to,
     Set<Role>? roles,
@@ -67,6 +67,7 @@ class NoticesNotifier extends PersistedList<Notice> with SeededState {
     required String title,
     required String body,
     String? route,
+    Set<String> readBy = const {},
   }) => state = [
     Notice(
       id: ids.next('nt'),
@@ -77,6 +78,7 @@ class NoticesNotifier extends PersistedList<Notice> with SeededState {
       body: body,
       at: now,
       route: route,
+      readBy: readBy,
     ),
     ...state.take(_keep - 1),
   ];
@@ -135,7 +137,7 @@ class AnnouncementsNotifier extends PersistedList<Announcement> with SeededState
       body: item.body,
       route: Routes.home,
     );
-    peek(auditProvider.notifier).record('Published "${item.title}"');
+    peek(auditProvider.notifier).record('Published “${item.title}”');
     return item;
   }
 
@@ -143,7 +145,7 @@ class AnnouncementsNotifier extends PersistedList<Announcement> with SeededState
     guard.require(Permission.broadcast);
     final item = state.where((item) => item.id == id && item.active);
     if (item.isEmpty) return;
-    peek(auditProvider.notifier).record('Withdrew "${item.first.title}"');
+    peek(auditProvider.notifier).record('Withdrew “${item.first.title}”');
     state = [for (final item in state) item.id == id ? item.copyWith(active: false) : item];
   }
 }

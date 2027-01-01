@@ -31,14 +31,11 @@ class RouteSketch {
     _place();
     _draw();
     final box = _around(points);
-    final top = box.top - 210, bottom = box.bottom + 190;
-    // A long walk needs land beside it too, or from afar it is only a strip.
-    final half = math.max(300, (bottom - top) * .27);
     bounds = Rect.fromLTRB(
-      math.min(box.left - 190, box.center.dx - half),
-      top,
-      math.max(box.right + 190, box.center.dx + half),
-      bottom,
+      math.min(box.left - 190, box.center.dx - 300),
+      box.top - 210,
+      math.max(box.right + 190, box.center.dx + 300),
+      box.bottom + 190,
     );
   }
 
@@ -62,7 +59,7 @@ class RouteSketch {
   /// Ground heights that go with [strokes].
   final heights = <List<double>>[];
 
-  /// The sheet of paper.
+  /// The trail, and as much beside it as a walker sees.
   late final Rect bounds;
 
   static const _stepPx = 5.0;

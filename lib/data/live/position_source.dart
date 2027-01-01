@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../core/phone/phone.dart';
+import '../store/clock.dart';
 
 /// One reading of where the phone is.
 class Fix {
@@ -25,6 +26,28 @@ class Fix {
 
   /// Above sea level, when the phone knows it.
   final double? altitudeM;
+
+  /// Past this age a position is where the phone was, and no longer where it
+  /// is. On foot that is some two kilometres.
+  static const goesStaleAfter = Duration(minutes: 30);
+
+  Duration ageAt(DateTime now) => now.isAfter(at) ? now.difference(at) : Duration.zero;
+
+  /// Whether it may still pass for where somebody is. However young, say how
+  /// old it is.
+  bool isCurrentAt(DateTime now) => ageAt(now) <= goesStaleAfter;
+
+  /// How far from here the phone may be by [now], in metres: as vague as it was
+  /// then, and as far as somebody walks since.
+  double doubtAt(DateTime now) =>
+      // A phone that does not say how vague it is says nought.
+      (accuracyM > 0 ? accuracyM : 100) + ageAt(now).inSeconds * 1.4;
+
+  /// The one of the two that says more about where the phone is at [now].
+  static Fix? better(Fix? a, Fix? b, DateTime now) {
+    if (a == null || b == null) return a ?? b;
+    return b.doubtAt(now) < a.doubtAt(now) ? b : a;
+  }
 }
 
 /// Why there is no usable position.
@@ -37,6 +60,10 @@ enum GpsTrouble {
 
   /// The app may not ask any more. Only the phone's settings can change it.
   blocked,
+
+  /// Allowed, but only to within a kilometre or more: "Approximate" on Android,
+  /// "Precise" switched off on an iPhone. No walk can be drawn from that.
+  rough,
 
   /// Allowed and switched on, but the sky is not clear enough.
   weak,
@@ -51,17 +78,27 @@ abstract interface class PositionSource {
   /// [title] and [text] stand in the notification that keeps it alive.
   Stream<Fix> watch({required String title, required String text});
 
-  /// One position, quickly, or null. Asks for permission only when [ask].
+  /// One position, quickly, or null. Never one that [Fix.isCurrentAt] would
+  /// not let pass. Asks for permission only when [ask].
   Future<Fix?> current({bool ask = false});
+
+  /// Positions for as long as somebody listens, while the app is in front. The
+  /// first can be the last one the phone remembers, however old: look at its
+  /// age. Never asks for permission, and stays silent without it.
+  Stream<Fix> look();
 
   /// Opens the phone's own settings where [trouble] can be solved.
   Future<void> openSettings(GpsTrouble trouble);
 }
 
-final positionSourceProvider = Provider<PositionSource>((ref) => const GeolocatorSource());
+final positionSourceProvider = Provider<PositionSource>(
+  (ref) => GeolocatorSource(ref.watch(clockProvider)),
+);
 
 class GeolocatorSource implements PositionSource {
-  const GeolocatorSource();
+  const GeolocatorSource(this._clock);
+
+  final DateTime Function() _clock;
 
   @override
   Future<GpsTrouble?> prepare() async {
@@ -70,29 +107,42 @@ class GeolocatorSource implements PositionSource {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    // Only now: Android drops a question that is asked during another one.
-    if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
-      await Phone.askToNotify();
+    switch (permission) {
+      case LocationPermission.deniedForever:
+        return GpsTrouble.blocked;
+      case LocationPermission.denied || LocationPermission.unableToDetermine:
+        return GpsTrouble.denied;
+      case LocationPermission.always || LocationPermission.whileInUse:
+        break;
     }
-    return switch (permission) {
-      LocationPermission.always || LocationPermission.whileInUse => null,
-      LocationPermission.deniedForever => GpsTrouble.blocked,
-      LocationPermission.denied || LocationPermission.unableToDetermine => GpsTrouble.denied,
-    };
+    if (await _isRough()) {
+      // Android offers the exact position when it is asked again. An iPhone
+      // does not ask twice, and then only its settings help.
+      await Geolocator.requestPermission();
+      if (await _isRough()) return GpsTrouble.rough;
+    }
+    // Only now: Android drops a question that is asked during another one.
+    await Phone.askToNotify();
+    return null;
   }
 
+  static Future<bool> _isRough() async {
+    try {
+      return await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced;
+    } catch (_) {
+      // A browser cannot say, and has no such switch.
+      return false;
+    }
+  }
+
+  /// Every position the phone has, also while it stands still: with a distance
+  /// to cover first, a rest for tea would look like a lost sky. [TrackFilter]
+  /// leaves out what is not walking.
   @override
   Stream<Fix> watch({required String title, required String text}) => Geolocator.getPositionStream(
     locationSettings: switch (defaultTargetPlatform) {
-      _ when kIsWeb => const LocationSettings(accuracy: LocationAccuracy.best),
-      TargetPlatform.android => AndroidSettings(
-        accuracy: LocationAccuracy.best,
-        distanceFilter: 4,
-        intervalDuration: const Duration(seconds: 4),
-        // Plain GPS heights are measured from an ellipsoid that lies tens of
-        // metres above the sea across India. This gives height above the sea.
-        useMSLAltitude: true,
-        foregroundNotificationConfig: ForegroundNotificationConfig(
+      TargetPlatform.android when !kIsWeb => _android(
+        ForegroundNotificationConfig(
           notificationTitle: title,
           notificationText: text,
           notificationChannelName: 'Trek tracking',
@@ -101,42 +151,73 @@ class GeolocatorSource implements PositionSource {
           setOngoing: true,
         ),
       ),
-      TargetPlatform.iOS => AppleSettings(
+      TargetPlatform.iOS when !kIsWeb => AppleSettings(
         accuracy: LocationAccuracy.best,
-        distanceFilter: 4,
         activityType: ActivityType.fitness,
         showBackgroundLocationIndicator: true,
       ),
-      _ => const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 4),
+      _ => const LocationSettings(accuracy: LocationAccuracy.best),
     },
   ).map(_fix);
 
+  static AndroidSettings _android([ForegroundNotificationConfig? notice, Duration? limit]) =>
+      AndroidSettings(
+        accuracy: LocationAccuracy.best,
+        intervalDuration: const Duration(seconds: 4),
+        // Plain GPS heights are measured from an ellipsoid that lies tens of
+        // metres away from the sea across India. This gives height above it.
+        useMSLAltitude: true,
+        foregroundNotificationConfig: notice,
+        timeLimit: limit,
+      );
+
+  static LocationSettings _plain([Duration? limit]) =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? _android(null, limit)
+      : LocationSettings(accuracy: LocationAccuracy.best, timeLimit: limit);
+
+  @override
+  Stream<Fix> look() async* {
+    if (!await Geolocator.isLocationServiceEnabled() ||
+        !_isAllowed(await Geolocator.checkPermission())) {
+      return;
+    }
+    if (await _lastKnown() case final last?) yield last;
+    yield* Geolocator.getPositionStream(locationSettings: _plain()).map(_fix);
+  }
+
+  static bool _isAllowed(LocationPermission permission) =>
+      permission == LocationPermission.always || permission == LocationPermission.whileInUse;
+
+  static Future<Fix?> _lastKnown() async {
+    try {
+      final last = await Geolocator.getLastKnownPosition();
+      return last == null ? null : _fix(last);
+    } catch (_) {
+      // Browsers remember nothing.
+      return null;
+    }
+  }
+
   @override
   Future<Fix?> current({bool ask = false}) async {
+    Fix? found;
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied && ask) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) {
-        return null;
-      }
-      return _fix(
-        await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(timeLimit: Duration(seconds: 12)),
-        ),
+      if (!_isAllowed(permission)) return null;
+      found = _fix(
+        await Geolocator.getCurrentPosition(locationSettings: _plain(const Duration(seconds: 12))),
       );
     } catch (_) {
       // No sky, no Play services, a web page without https: all the same to
-      // whoever asked. An old position beats none.
-      try {
-        final last = await Geolocator.getLastKnownPosition();
-        return last == null ? null : _fix(last);
-      } catch (_) {
-        return null;
-      }
+      // whoever asked.
+      found = await _lastKnown();
     }
+    return found != null && found.isCurrentAt(_clock()) ? found : null;
   }
 
   @override
@@ -150,7 +231,8 @@ class GeolocatorSource implements PositionSource {
     lat: position.latitude,
     lng: position.longitude,
     accuracyM: position.accuracy,
-    at: position.timestamp,
+    // The phone hands it over in Greenwich time, and it is read out in India.
+    at: position.timestamp.toLocal(),
     altitudeM: position.hasAltitude ? position.altitude : null,
   );
 }

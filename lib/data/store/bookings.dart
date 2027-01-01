@@ -1,21 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/routes.dart';
 import '../../domain/domain.dart';
 import '../../domain/json.dart';
 import '../../domain/wording.dart';
 import '../fares.dart';
 import '../seed/seeder.dart';
 import 'batches.dart';
-import 'clock.dart';
+import 'booking_news.dart';
+import 'check_in_result.dart';
 import 'guard.dart';
 import 'journal.dart';
-import 'notices.dart';
 import 'persisted_notifier.dart';
+import 'seat_rules.dart';
 import 'settings.dart';
 import 'treks.dart';
+import 'trips.dart';
 import 'users.dart';
 import 'world.dart';
+
+export 'check_in_result.dart';
+export 'seat_rules.dart';
+export 'trips.dart';
 
 /// Everyone's bookings, newest first. Screens for trekkers want
 /// [myTripsProvider].
@@ -45,89 +50,6 @@ final headsProvider = Provider.family<int, String>((ref, batchId) {
   return heads;
 });
 
-/// A booking together with what was booked.
-class Trip {
-  const Trip({required this.booking, required this.batch, required this.trek});
-
-  final Booking booking;
-  final Batch batch;
-  final Trek trek;
-
-  /// Still to come, or happening now.
-  bool isAhead(DateTime now) =>
-      !booking.isCancelled &&
-      booking.status != BookingStatus.completed &&
-      now.daysUntil(batch.end) >= 0;
-
-  /// 0 on the day it starts, negative after that.
-  int daysToGo(DateTime now) => now.daysUntil(batch.start);
-}
-
-/// The signed-in person's bookings, soonest departure first.
-final myTripsProvider = Provider<List<Trip>>((ref) {
-  final me = ref.watch(currentUserProvider);
-  if (me == null) return const [];
-  return [
-    for (final booking in ref.watch(bookingsProvider))
-      if (booking.userId == me.id)
-        if ((
-              ref.watch(batchByIdProvider(booking.batchId)),
-              ref.watch(trekByIdProvider(booking.trekId)),
-            )
-            case (final batch?, final trek?))
-          Trip(booking: booking, batch: batch, trek: trek),
-  ]..sort((a, b) => a.batch.start.compareTo(b.batch.start));
-});
-
-final myBookingsProvider = Provider<List<Booking>>(
-  (ref) => [for (final trip in ref.watch(myTripsProvider)) trip.booking],
-);
-
-/// The trip to count down to: the one being walked now, else the next one.
-final nextTripProvider = Provider<Trip?>((ref) {
-  final today = ref.watch(todayProvider);
-  for (final trip in ref.watch(myTripsProvider)) {
-    if (trip.isAhead(today)) return trip;
-  }
-  return null;
-});
-
-/// What happened when a leader scanned a boarding pass.
-sealed class CheckInResult {
-  const CheckInResult();
-}
-
-/// Everyone on the booking is now checked in.
-class CheckInOk extends CheckInResult {
-  const CheckInOk(this.booking);
-
-  final Booking booking;
-}
-
-class CheckInAlreadyIn extends CheckInResult {
-  const CheckInAlreadyIn(this.booking);
-
-  final Booking booking;
-}
-
-/// A real pass, but for a batch this leader is not running.
-class CheckInWrongBatch extends CheckInResult {
-  const CheckInWrongBatch(this.batch);
-
-  final Batch? batch;
-}
-
-/// No such booking on this phone.
-class CheckInUnknown extends CheckInResult {
-  const CheckInUnknown();
-}
-
-class CheckInCancelled extends CheckInResult {
-  const CheckInCancelled(this.booking);
-
-  final Booking booking;
-}
-
 class BookingsNotifier extends PersistedList<Booking> with SeededState {
   @override
   String storeKey() => 'bookings';
@@ -145,11 +67,15 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
   ///
   /// Counting the seats and taking them happen in one go with nothing awaited
   /// in between, so two people can never get the last one.
+  ///
+  /// The same name and age twice on one batch is most likely the same person,
+  /// so that needs [sureOfNames].
   Booking book({
     required String batchId,
     required List<Participant> people,
     Extras extras = const Extras(),
     String paidWith = 'UPI',
+    bool sureOfNames = false,
   }) {
     guard.require(Permission.bookTreks);
     final me = this.me;
@@ -167,14 +93,23 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
         now.daysUntil(batch.start) < 1) {
       throw const StoreRefusal(Refusal.tooLate, 'This batch is not open for booking any more.');
     }
-    if (people.isEmpty || people.any((person) => person.name.trim().isEmpty)) {
-      throw const StoreRefusal(Refusal.invalid, 'Every seat needs a name.');
+    if (!peek(isLookedAfterProvider(batchId))) {
+      throw const StoreRefusal(Refusal.tooLate, 'Its organiser is not selling seats right now.');
     }
-    if (people.any((person) => person.isSelf) && _isOn(batchId, me.id)) {
-      throw const StoreRefusal(
-        Refusal.clash,
-        'You already have a seat on this batch. Add only your friends.',
-      );
+    checkPeople(people);
+    if (people.any((person) => person.isSelf)) {
+      if (batch.leaderId == me.id) {
+        throw const StoreRefusal(
+          Refusal.clash,
+          'You lead this batch, so you need no seat. Add only your friends.',
+        );
+      }
+      if (_isOn(batchId, me.id)) {
+        throw const StoreRefusal(
+          Refusal.clash,
+          'You already have a seat on this batch. Add only your friends.',
+        );
+      }
     }
     final left = peek(seatsLeftProvider(batchId));
     if (people.length > left) {
@@ -185,6 +120,7 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
             : 'Only ${counted(left, 'seat is', 'seats are')} left.',
       );
     }
+    if (!sureOfNames) checkNames(people, peek(myPeopleOnProvider(batchId)));
 
     final id = ids.next('bk');
     final booking = Booking(
@@ -205,36 +141,21 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
     state = [booking, ...state];
     peek(usersProvider.notifier).award(me.id, Xp.booking);
 
-    final what = '${trek!.name}, ${shortDate(batch.start)}';
-    final seats = counted(booking.heads, 'seat');
-    _tell(
-      me.id,
-      'You are going to ${trek.name}',
-      '$seats for ${shortDate(batch.start)}. Your pass is ${booking.code}.',
-      Routes.pass(id),
-    );
-    _tell(
-      batch.organiserId,
-      '$seats booked on $what',
-      '${me.name} paid ${rupees(booking.fare.total)} by $paidWith.',
-      Routes.editBatch(batchId),
-    );
-    if (batch.leaderId case final leaderId?) {
-      _tell(
-        leaderId,
-        '${me.firstName} is joining $what',
-        '$seats added to your roster.',
-        Routes.roster,
-      );
-    }
+    BookingNews(this, batch).booked(booking);
     return booking;
   }
 
   /// Gives up a booking and returns the refund. Trekkers cancel their own and
-  /// get what [RefundPolicy] says; an organiser cancelling for them pays
-  /// everything back.
-  int cancel(String bookingId) {
-    final me = guard.requireActive();
+  /// get what [RefundPolicy] says, which is everything for some days after the
+  /// organiser moved the trip; an organiser cancelling for them pays everything
+  /// back.
+  ///
+  /// A paused account may still give up its own: the money is theirs, and it
+  /// harms nobody.
+  ///
+  /// [reason] is what an organiser tells the people who booked.
+  int cancel(String bookingId, {String reason = ''}) {
+    final me = guard.requireUser();
     final booking = _find(bookingId);
     final batch = _batch(booking.batchId);
     final isMine = booking.userId == me.id;
@@ -250,47 +171,67 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
             : 'The trek has started, so this cannot be cancelled.',
       );
     }
-    final refund = RefundPolicy.refundFor(
-      booking.fare.total,
-      batch.start,
-      now,
-      cancelledByOrganiser: !isMine,
-    );
-    _put(_cancelled(booking, refund));
+    final refund = _refundOf(booking.fare, batch, byOrganiser: !isMine, moved: booking.moved);
+    final gone = _put(_cancelled(booking, refund, reason: reason));
     // Otherwise booking and cancelling in turn would be the quickest way up
     // the levels.
     if (isMine) peek(usersProvider.notifier).award(me.id, -Xp.booking);
-
-    final what =
-        '${peek(trekByIdProvider(batch.trekId))?.name ?? 'Trek'}, '
-        '${shortDate(batch.start)}';
-    final seats = counted(booking.heads, 'seat');
-    _tell(
-      booking.userId,
-      'Booking cancelled: $what',
-      refund == 0
-          ? 'It was too close to the start for a refund.'
-          : '${rupees(refund)} is on its way back to your '
-                '${booking.paidWith}.',
-      Routes.pass(booking.id),
-    );
-    if (isMine) {
-      _tell(
-        batch.organiserId,
-        '$seats freed on $what',
-        '${me.name} cancelled and gets ${rupees(refund)} back.',
-        Routes.editBatch(batch.id),
-      );
-    }
-    if (batch.leaderId case final leaderId?) {
-      _tell(
-        leaderId,
-        '${booking.leadName} is not coming on $what',
-        '$seats taken off your roster.',
-        Routes.roster,
-      );
-    }
+    BookingNews(this, batch).cancelled(gone);
     return refund;
+  }
+
+  /// Gives up the seat of one person and returns the refund: [RefundPolicy] on
+  /// their share of the fare. The others keep their seats, the extras and the
+  /// price they paid. Whoever is last on a booking cancels all of it.
+  int giveUpSeat(String bookingId, String participantId) {
+    guard.requireUser();
+    final (booking, batch) = _stillOpen(bookingId);
+    final person = _seatOn(booking, participantId);
+    if (booking.heads == 1) return cancel(bookingId);
+
+    final staying = [
+      for (final other in booking.people)
+        if (other.id != person.id) other,
+    ];
+    checkPeople(staying);
+    final share = booking.fare.shareOf(booking.heads);
+    final refund = _refundOf(share, batch, moved: booking.moved);
+    final seat = FormerSeat(person: person.nameOnly, at: now, fare: share, refundInr: refund);
+    final after = booking.copyWith(
+      people: staying,
+      fare: booking.fare - share,
+      former: [...booking.former, seat],
+    );
+    // The leader may have ticked everyone else already.
+    _put(after.everyoneIn ? after.copyWith(status: BookingStatus.checkedIn) : after);
+    BookingNews(this, batch).seatGivenUp(after, seat);
+    return refund;
+  }
+
+  /// Puts [next] on the seat of somebody who cannot come. Nothing is paid and
+  /// nothing comes back; the pass keeps its code.
+  void replacePerson(
+    String bookingId,
+    String participantId,
+    Participant next, {
+    bool sureOfNames = false,
+  }) {
+    guard.requireActive();
+    final (booking, batch) = _stillOpen(bookingId);
+    final person = _seatOn(booking, participantId);
+    final comer = next.copyWith(
+      // A number nobody on this booking has had: bills may still name whoever
+      // had the seat before.
+      id: '${booking.id}-${booking.people.length + booking.former.length + 1}',
+      name: next.name.trim(),
+      isSelf: false,
+    );
+    final people = [for (final other in booking.people) other.id == person.id ? comer : other];
+    checkPeople(people);
+    if (!sureOfNames) checkNames([comer], peek(myPeopleOnProvider(batch.id)));
+    final seat = FormerSeat(person: person.nameOnly, at: now, takenBy: comer.name);
+    final after = _put(booking.copyWith(people: people, former: [...booking.former, seat]));
+    BookingNews(this, batch).personReplaced(after, seat);
   }
 
   /// Ticks one person off at the trailhead. Only the batch's own leader can.
@@ -333,21 +274,33 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
 
   /// Cancels every booking on a batch its organiser called off.
   void refundAll(Batch batch, String reason) {
-    final trek = peek(trekByIdProvider(batch.trekId))?.name ?? 'Your trek';
     for (final booking in peek(batchBookingsProvider(batch.id))) {
       if (booking.isCancelled) continue;
-      final refund = RefundPolicy.refundFor(
-        booking.fare.total,
-        batch.start,
-        now,
-        cancelledByOrganiser: true,
-      );
-      _put(_cancelled(booking, refund));
-      _tell(
-        booking.userId,
-        '$trek on ${shortDate(batch.start)} is called off',
-        [if (reason.isNotEmpty) reason, 'You get all ${rupees(refund)} back.'].join(' '),
-        Routes.pass(booking.id),
+      final refund = _refundOf(booking.fare, batch, byOrganiser: true);
+      BookingNews(this, batch).calledOff(_put(_cancelled(booking, refund, reason: reason)));
+    }
+  }
+
+  /// Notes on every booking that its organiser has changed the days from what
+  /// they were [before]. Whoever booked may leave with everything for a while.
+  void moveAll(Batch before, Batch after, String reason) {
+    final moved = TripMove(
+      start: before.start,
+      days: before.days,
+      reason: reason.trim(),
+      freeUntil: RefundPolicy.freeUntil(after.start, now),
+    );
+    for (final booking in peek(batchBookingsProvider(after.id))) {
+      if (booking.isCancelled) continue;
+      _put(
+        before.start.isSameDay(after.start)
+            ? booking.copyWith(moved: moved)
+            // Nobody has turned up yet for a day that is still to come.
+            : booking.copyWith(
+                moved: moved,
+                status: BookingStatus.confirmed,
+                checkedInIds: const {},
+              ),
       );
     }
   }
@@ -390,6 +343,44 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
         booking.people.any((person) => person.isSelf),
   );
 
+  /// One of your own bookings that can still be changed, with its batch.
+  (Booking, Batch) _stillOpen(String bookingId) {
+    final booking = _find(bookingId);
+    if (booking.userId != me.id) throw _notYours;
+    final batch = _batch(booking.batchId);
+    if (booking.status != BookingStatus.confirmed || batch.status != BatchStatus.open) {
+      throw StoreRefusal(
+        Refusal.tooLate,
+        booking.isCancelled
+            ? 'This booking is cancelled.'
+            : 'The trek has started, so the names stay as they are.',
+      );
+    }
+    return (booking, batch);
+  }
+
+  /// Somebody on [booking] who has not reported to the leader yet.
+  Participant _seatOn(Booking booking, String participantId) {
+    final person = booking.people.where((person) => person.id == participantId).firstOrNull;
+    if (person == null) {
+      throw const StoreRefusal(Refusal.notFound, 'That person is not on this booking.');
+    }
+    if (booking.checkedInIds.contains(person.id)) {
+      throw StoreRefusal(Refusal.tooLate, 'The leader has already checked ${person.name} in.');
+    }
+    return person;
+  }
+
+  /// What comes back of [paid] when its seats are given up today.
+  int _refundOf(Fare paid, Batch batch, {bool byOrganiser = false, TripMove? moved}) =>
+      RefundPolicy.refundFor(
+        paid.total,
+        batch.start,
+        now,
+        cancelledByOrganiser: byOrganiser,
+        freeUntil: moved?.freeUntil,
+      );
+
   Booking _onMyRoster(String bookingId) {
     guard.require(Permission.checkInTrekkers);
     final booking = _find(bookingId);
@@ -408,24 +399,21 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
     );
     _put(after);
     if (after.everyoneIn && !booking.everyoneIn) {
-      _tell(
-        booking.userId,
-        'You are checked in',
-        '${me.firstName} has everyone on ${booking.code} on the roster. '
-            'Have a good walk.',
-        Routes.pass(booking.id),
-      );
+      BookingNews(this, _batch(booking.batchId)).allIn(after);
     }
     return after;
   }
 
-  Booking _cancelled(Booking booking, int refund) =>
-      booking.copyWith(status: BookingStatus.cancelled, cancelledAt: now, refundInr: refund);
+  Booking _cancelled(Booking booking, int refund, {String reason = ''}) => booking.copyWith(
+    status: BookingStatus.cancelled,
+    cancelledAt: now,
+    cancelledById: me.id,
+    cancelReason: reason.trim(),
+    refundInr: refund,
+  );
 
-  void _put(Booking booking) =>
-      state = [for (final other in state) other.id == booking.id ? booking : other];
-
-  void _tell(String userId, String title, String body, String route) =>
-      peek(noticesProvider.notifier)
-          .send(to: userId, kind: NoticeKind.booking, title: title, body: body, route: route);
+  Booking _put(Booking booking) {
+    state = [for (final other in state) other.id == booking.id ? booking : other];
+    return booking;
+  }
 }

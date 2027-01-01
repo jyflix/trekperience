@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
@@ -30,13 +32,7 @@ class _AccessCardState extends State<AccessCard> {
   @override
   Widget build(BuildContext context) {
     final trek = widget.trek;
-    final (tone, icon) = switch (trek.access) {
-      Access.closed => (Tone.danger, Icons.block_rounded),
-      Access.restricted => (Tone.warn, Icons.warning_amber_rounded),
-      Access.permitOnly => (Tone.info, Icons.badge_outlined),
-      Access.seasonal => (Tone.info, Icons.event_outlined),
-      Access.open => (Tone.plain, Icons.info_outline_rounded),
-    };
+    final (:tone, :icon, :words) = accessLook(trek);
     final c = context.palette;
     final (wash, ink) = tone.of(c);
     final checked = DateTime.tryParse(trek.checkedOn);
@@ -62,15 +58,12 @@ class _AccessCardState extends State<AccessCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      trek.access.label,
-                      style: Type.bodyStrong.copyWith(color: c.ink, height: 1.3),
-                    ),
+                    Text(words, style: Type.bodyStrong.copyWith(color: c.ink, height: 1.3)),
                     if (checked != null)
                       Text('Checked on ${Format.date(checked)}', style: Type.small.soft(context)),
                     if (_open && hasNote) ...[
                       const SizedBox(height: 8),
-                      Text(trek.accessNote, style: Type.small.ink(context)),
+                      HeightText(trek.accessNote, style: Type.small.ink(context)),
                     ],
                   ],
                 ),

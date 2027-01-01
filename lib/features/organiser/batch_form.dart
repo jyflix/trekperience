@@ -186,8 +186,11 @@ class _BatchFormState extends ConsumerState<BatchForm> {
     );
   }
 
-  Widget _inset(BatchField? field, Widget child) =>
-      Padding(key: field == null ? null : widget.parts[field], padding: Space.page, child: child);
+  Widget _inset(BatchField? field, Widget child) => Padding(
+    key: field == null ? null : widget.parts[field],
+    padding: Space.pageOf(context),
+    child: child,
+  );
 
   List<Widget> _when(BatchDraft draft) {
     final trek = draft.trek;
@@ -377,7 +380,8 @@ class _BatchFormState extends ConsumerState<BatchForm> {
             const SizedBox(height: 10),
             Text(
               '${Format.plural(booked, 'person has', 'people have')} booked. They hear at once '
-              'when the date, the time or the place changes.',
+              'when the days, the time or the place change. When the days do, they may cancel '
+              'for ${RefundPolicy.daysAfterMove} days and get everything back.',
               style: Type.small.soft(context),
             ),
           ],

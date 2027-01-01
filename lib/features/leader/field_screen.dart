@@ -3,10 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/reach_tiles.dart';
 import '../../core/motion/ascend.dart';
-import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
-import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
@@ -50,14 +49,8 @@ class FieldScreen extends StatelessWidget {
             const SizedBox(height: 12),
             _Raise(batch: batch, now: now),
           ],
-          TrailRow(
-            icon: Icons.call_outlined,
-            title: 'Helplines',
-            detail: 'Who answers, state by state',
-            onTap: () => context.push(Routes.helplines),
-          ),
           const SectionTitle('In your pocket', padding: EdgeInsets.only(top: 20, bottom: 12)),
-          _Pocket(trekId: trek?.id),
+          ReachTiles(trekId: trek?.id, over: trek?.name),
           const SectionTitle('When it goes wrong', padding: EdgeInsets.only(top: 28, bottom: 2)),
           Text('On this phone, so it opens without a signal.', style: Type.small.soft(context)),
           const SizedBox(height: 12),
@@ -89,7 +82,7 @@ class _GroupTools extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final moment = ref.moment(batch);
     final round = moment.round, all = ref.watch(headsProvider(batch.id));
-    final here = round.people.length;
+    final here = round.people.length, missing = moment.missing;
     final counted = ref.watch(batchHeadcountsProvider(batch.id)).firstOrNull;
     final tomorrow = (batch.dayNumberOn(now) ?? batch.days) + 1;
     final told = briefingFor(tomorrow, now.dateOnly.plusDays(1), ref.watch(roomProvider(batch.id)));
@@ -120,12 +113,15 @@ class _GroupTools extends ConsumerWidget {
         title: 'Headcount',
         state: counted == null
             ? 'Not counted yet'
-            : counted.everyoneHere
-            ? 'All ${counted.total} in${counted.at.isSameDay(now) ? '' : ','} ${_at(counted.at)}'
-            : '${nameList([for (final name in counted.missing) name.split(' ').first])} missing '
+            : missing.isEmpty
+            ? 'All ${counted.here} in${counted.at.isSameDay(now) ? '' : ','} ${_at(counted.at)}'
+            : '${nameList([for (final one in missing) one.name.split(' ').first])} missing '
                   '${_at(counted.at)}',
-        isDue: due == StepKind.headcount,
-        sign: RingSign(total: counted?.total ?? here, missing: counted?.missing.length ?? here),
+        isDue: due == StepKind.headcount || due == StepKind.find,
+        sign: RingSign(
+          total: counted == null ? here : counted.here + missing.length,
+          missing: counted == null ? here : missing.length,
+        ),
         onTap: () => context.push(Routes.headcount(batch.id)),
       ),
       FieldTile(
@@ -256,57 +252,4 @@ class _NoBatch extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// Tools that need nobody else.
-class _Pocket extends StatelessWidget {
-  const _Pocket({required this.trekId});
-
-  final String? trekId;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final across = box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 290 ? 2 : 4;
-      const gap = 10.0;
-      final width = (box.maxWidth - gap * (across - 1)) / across;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final (icon, name, route) in [
-            (Icons.flashlight_on_outlined, 'Lantern', Routes.lantern),
-            (Icons.explore_outlined, 'Compass', Routes.compass),
-            (Icons.landscape_outlined, 'Altitude', Routes.altitudeCheck),
-            (Icons.nights_stay_outlined, 'Night sky', Routes.sky(trekId)),
-          ])
-            SizedBox(
-              width: width,
-              child: Pressable(
-                onTap: () => context.push(route),
-                depth: .05,
-                label: name == 'Altitude' ? 'Altitude check' : name,
-                focusRadius: Corners.cardAll,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 88),
-                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: context.palette.sunken,
-                    borderRadius: Corners.cardAll,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon, size: 30, color: context.palette.ink),
-                      const SizedBox(height: 8),
-                      Text(name, textAlign: TextAlign.center, style: Type.smallStrong.ink(context)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-    },
-  );
 }

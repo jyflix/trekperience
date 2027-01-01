@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,15 +31,17 @@ import 'package:trekperience/features/admin/marked_text.dart';
 import 'package:trekperience/features/admin/moderation_screen.dart';
 import 'package:trekperience/features/admin/people_filter.dart';
 import 'package:trekperience/features/admin/people_screen.dart';
+import 'package:trekperience/features/admin/person_record.dart';
 import 'package:trekperience/features/admin/person_screen.dart';
 import 'package:trekperience/features/admin/record_filter.dart';
+import 'package:trekperience/features/admin/reported_post.dart';
 import 'package:trekperience/features/admin/role_words.dart';
 import 'package:trekperience/features/admin/running_time.dart';
 import 'package:trekperience/features/admin/safety_desk_screen.dart';
 import 'package:trekperience/features/admin/starting_points.dart';
 import 'package:trekperience/features/admin/trek_switches.dart';
 
-import '../support/app.dart';
+import '../support/whole_app.dart';
 
 const _admin = 'u-kabir', _member = 'u-ananya', _explorer = 'u-ishaan';
 
@@ -61,7 +64,8 @@ Finder _button(String label) => find.byWidgetPredicate(
 );
 
 Future<void> _tap(WidgetTester tester, Finder what, [int seconds = 2]) async {
-  await tester.ensureVisible(what);
+  // In the middle, clear of the title that stays at the top.
+  await Scrollable.ensureVisible(tester.element(what), alignment: .5);
   await tester.pump();
   await tester.tap(what);
   await letSettle(tester, seconds);
@@ -137,6 +141,29 @@ void main() {
       expect(tester.widget<SunButton>(_button('Approve')).onPressed, isNotNull);
     });
 
+    testWidgets('the answers stay whole words on every phone', (tester) async {
+      for (final (width, scale) in [(360.0, 1.0), (320.0, 1.0), (390.0, 1.2), (320.0, 1.6)]) {
+        await pumpScreen(
+          tester,
+          const ApprovalsScreen(),
+          as: _admin,
+          tab: Routes.approvals,
+          size: Size(width, 640),
+          textScale: scale,
+        );
+        for (final word in ['Approve', 'Refuse']) {
+          final text = tester.renderObject<RenderParagraph>(
+            find.descendant(of: _button(word), matching: find.text(word)),
+          );
+          expect(
+            text.size.width,
+            greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
+            reason: '$word at $width, $scale',
+          );
+        }
+      }
+    });
+
     testWidgets('a hard one can wait under the others', (tester) async {
       final app = await pumpScreen(
         tester,
@@ -202,6 +229,27 @@ void main() {
       expect(app.read(guardProvider).can(Permission.raiseSos), isTrue);
     });
 
+    testWidgets('suspending says what it means for everybody else', (tester) async {
+      Future<ProviderContainer> ask(String userId) async {
+        final app = await pumpScreen(tester, PersonScreen(userId: userId), as: _admin);
+        await _tap(tester, _button('Suspend'));
+        return app;
+      }
+
+      final app = await ask('u-rohan');
+      final selling = app.read(personRecordProvider('u-rohan')).selling;
+      expect(
+        find.textContaining('${selling.length} batches of theirs would stop selling'),
+        findsOne,
+      );
+      await ask('u-arjun');
+      expect(find.textContaining('would need another leader'), findsOne);
+      await ask(_member);
+      expect(find.textContaining('stay booked. They can cancel'), findsOne);
+      await ask('u-lucky');
+      expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    });
+
     testWidgets('a new role is painted on, and holds on their phone', (tester) async {
       final app = await pumpScreen(tester, const PersonScreen(userId: _member), as: _admin);
       await _tap(tester, _button('Change role'));
@@ -223,7 +271,8 @@ void main() {
       await pumpScreen(tester, const PeopleScreen(), as: _admin, tab: Routes.people);
       await tester.enterText(find.byType(TextField), 'stanzin');
       await letSettle(tester);
-      expect(find.text('1 of 40 people'), findsOneWidget);
+      // The title, and the small one that stays when it is scrolled away.
+      expect(find.text('1 of 40 people'), findsWidgets);
       await tester.tap(find.text('Stanzin Dolma'));
       await letSettle(tester);
       expect(pushed, [Routes.person('u-stanzin')]);
@@ -281,11 +330,20 @@ void main() {
       expect([for (final incident in order) incident.id], ['old', 'new', 'drill', 'seen']);
     });
 
-    test('time runs in seconds, then in hours, then in days', () {
-      expect(runningTime(const Duration(minutes: 26, seconds: 4)), '26:04');
+    testWidgets('a number to call says whose it is', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpScreen(tester, const SafetyDeskScreen(), as: _admin, size: const Size(390, 5000));
+      expect(find.bySemanticsLabel(RegExp(r'^Call .+ on 112$')), findsOneWidget);
+      expect(find.bySemanticsLabel('112'), findsNothing);
+      semantics.dispose();
+    });
+
+    test('time runs in minutes, then in hours, then in days, and never looks like a clock', () {
+      expect(runningTime(const Duration(minutes: 26, seconds: 4)), '26 min');
+      expect(runningTime(const Duration(seconds: 45)), 'under 1 min');
       expect(runningTime(const Duration(hours: 3, minutes: 12)), '3 h 12 min');
       expect(runningTime(const Duration(days: 2, hours: 5)), '2 days');
-      expect(runningTime(const Duration(seconds: -5)), '00:00');
+      expect(runningTime(const Duration(seconds: -5)), 'under 1 min');
     });
   });
 
@@ -321,6 +379,23 @@ void main() {
       expect(inFeed(), isTrue);
     });
 
+    testWidgets('one that is leaving does not get stuck when the list changes', (tester) async {
+      final app = await pumpScreen(tester, const ModerationScreen(), as: _admin);
+      final posts = app.read(reportedPostsProvider);
+      final down = app.read(hiddenPostsProvider).length;
+      await _tap(tester, _button('Take it down').first);
+      await _tap(tester, find.text('Selling something, or a scam'));
+      await tester.tap(_button('Take it down').last);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 3000));
+      await tester.pump();
+      await _tap(tester, find.text('Taken down, ${down + 1}'));
+      expect(find.byType(ReportedPost), findsNWidgets(down + 1));
+      await _tap(tester, find.text('Reported, ${posts.length - 1}'));
+      expect(find.byType(ReportedPost), findsNWidgets(posts.length - 1));
+    });
+
     testWidgets('keeping the last one clears the page', (tester) async {
       final app = await pumpScreen(tester, const ModerationScreen(), as: _admin);
       while (app.read(reportedPostsProvider).isNotEmpty) {
@@ -345,7 +420,7 @@ void main() {
 
       // It now stands among the ones that are up.
       expect(find.text('To members, just now'), findsOneWidget);
-      expect(app.lastLine, 'Published "Snow on Kedarkantha"');
+      expect(app.lastLine, 'Published “Snow on Kedarkantha”');
       bool sees() =>
           app.read(activeAnnouncementsProvider).any((a) => a.title == 'Snow on Kedarkantha');
       app.handTo(_member);
@@ -383,7 +458,46 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1400));
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 4));
-      expect(app.lastLine, 'Published "In an emergency"');
+      expect(app.lastLine, 'Published “In an emergency”');
+    });
+
+    testWidgets('a half-written one waits for whoever goes to check something', (tester) async {
+      final app = await WholeApp.start(tester, as: _admin);
+      Future<void> open() async {
+        app.router.push(Routes.broadcast).ignore();
+        await letSettle(tester);
+      }
+
+      await app.go(Routes.home);
+      await open();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Members')));
+      await tester.pump();
+      await _tap(tester, find.text('Alert'));
+      await tester.enterText(find.byType(TextFormField).first, 'Snow on Kedarkantha');
+      await tester.enterText(find.byType(TextFormField).last, 'Bring micro');
+      await tester.binding.handlePopRoute();
+      await letSettle(tester);
+      expect(find.byType(BroadcastScreen), findsNothing);
+
+      await open();
+      expect(find.text('To members'), findsOneWidget);
+      expect(tester.widget<PickChip>(find.widgetWithText(PickChip, 'Alert')).picked, isTrue);
+      List<String> typed() => [
+        for (final field in tester.widgetList<TextFormField>(find.byType(TextFormField)))
+          field.controller!.text,
+      ];
+      expect(typed(), ['Snow on Kedarkantha', 'Bring micro']);
+
+      // Once it is on its way there is nothing left to come back to.
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is SunButton && w.label.startsWith('Send to')),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.binding.handlePopRoute();
+      await letSettle(tester);
+      await open();
+      expect(typed(), ['', '']);
+      expect(find.text('To everyone'), findsOneWidget);
     });
 
     testWidgets('old words can be used again', (tester) async {
@@ -660,7 +774,7 @@ void main() {
       final app = await pumpScreen(tester, const BroadcastScreen(), as: _admin, still: true);
       await _tap(tester, find.text('In an emergency'));
       await _tap(tester, _button('Send to 40 people'));
-      expect(app.lastLine, 'Published "In an emergency"');
+      expect(app.lastLine, 'Published “In an emergency”');
       expect(find.text('To everyone, just now'), findsOneWidget);
     });
   });

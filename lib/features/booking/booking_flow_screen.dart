@@ -127,6 +127,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             people: ref.read(draftPeopleProvider(_trekId)),
             extras: draft.extras,
             paidWith: draft.paidWith,
+            sureOfNames: draft.sureOfNames,
           );
       setState(() => _bookingId = booking.id);
       ref.read(bookingDraftProvider(_trekId).notifier).clear();
@@ -236,7 +237,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     required List<FareLine> lines,
   }) {
     final left = batch == null ? 0 : ref.watch(seatsLeftProvider(batch.id));
-    final gap = gapIn(people, seatsLeft: left);
+    final gap = ref.watch(draftGapProvider(_trekId));
     final me = people.where((person) => person.isSelf).firstOrNull;
     final (label, onNext) = switch (_step) {
       0 => left == 0 ? ('Pick a date', null) : ('Choose people', () => _goTo(1)),
@@ -246,6 +247,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         PeopleGap.myAge => ('Add your age', () => editMe(context, ref, _trekId, me!)),
         PeopleGap.adult => ('Add an adult', () => addSomeone(context, ref, _trekId)),
         PeopleGap.seats => ('Choose extras', null),
+        PeopleGap.twice => (
+          'It is somebody else',
+          () => ref.read(bookingDraftProvider(_trekId).notifier).trustNames(),
+        ),
         null => ('Choose extras', () => _goTo(2)),
       },
       _ => ('Look it over', () => _goTo(3)),

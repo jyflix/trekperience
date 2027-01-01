@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/outside.dart';
+import '../../common/samples.dart';
 import '../../core/theme/palette.dart';
+import '../../core/theme/type.dart';
 import '../../data/store/bookings.dart';
 import 'pass_ticket.dart';
 import 'ticket_back.dart';
@@ -30,17 +32,28 @@ class PassPicture extends StatelessWidget {
         width: width,
         child: Padding(
           padding: const EdgeInsets.all(_margin),
-          child: SameHeight(
-            gap: _margin,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TicketFront(
-                trip: trip,
-                light: _noLight,
-                stub: PassTicket.stub,
-                sceneHeight: 190,
-                alive: false,
+              SameHeight(
+                gap: _margin,
+                children: [
+                  TicketFront(
+                    trip: trip,
+                    light: _noLight,
+                    stub: PassTicket.stub,
+                    sceneHeight: 190,
+                    alive: false,
+                  ),
+                  TicketBack(trip: trip, light: _noLight, stub: PassTicket.stub),
+                ],
               ),
-              TicketBack(trip: trip, light: _noLight, stub: PassTicket.stub),
+              const SizedBox(height: 18),
+              Text(
+                sampleTripNote,
+                textAlign: TextAlign.center,
+                style: Type.smallStrong.ink(context),
+              ),
             ],
           ),
         ),
@@ -76,7 +89,7 @@ Future<void> sharePass(BuildContext context, Trip trip) async {
       name: 'Pass ${trip.booking.code}',
       text:
           '${trip.trek.name}, ${trip.batch.dates}. Report at ${trip.batch.meetingPoint}, '
-          '${trip.batch.reportTime}. Code ${trip.booking.code}.',
+          '${trip.batch.reportTime}. Code ${trip.booking.code}.\n\n$sampleTripNote',
     );
   }
   entry

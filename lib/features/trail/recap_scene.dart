@@ -33,7 +33,7 @@ class MomentWords extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(Space.gutter, recapTop(context), Space.gutter, 0),
+    padding: Space.pageOf(context).copyWith(top: recapTop(context)),
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.25,
       child: Semantics(
@@ -66,6 +66,7 @@ class SceneMoment extends StatelessWidget {
     required this.passes,
     required this.trekker,
     required this.words,
+    this.lower = .2,
     super.key,
   });
 
@@ -80,6 +81,10 @@ class SceneMoment extends StatelessWidget {
   final (double, double) trekker;
   final List<Widget> Function(Color ink) words;
 
+  /// How much more sky there is than a scene usually has, as a share of the
+  /// page, so that the summit stands below the last line.
+  final double lower;
+
   /// Ink that can be read on the sky of [story]'s trek at [hour].
   static Color inkAt(RecapStory story, double hour) =>
       Light.at(hour, (story.trek?.scene ?? EmptyState.quiet).air).wantsWhiteText
@@ -90,6 +95,8 @@ class SceneMoment extends StatelessWidget {
   Widget build(BuildContext context) {
     final still = Motion.reduced(context);
     final scene = story.trek?.scene ?? EmptyState.quiet;
+    final ink = inkAt(story, hour);
+    final sky = Light.at(hour, scene.air).skyTop;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -97,30 +104,73 @@ class SceneMoment extends StatelessWidget {
           animation: play,
           builder: (context, _) {
             final t = still ? 1.0 : play.value;
-            return Transform.scale(
-              // A slow step closer.
-              scale: lerp(1.06, 1, t),
-              child: Diorama(
-                scene: scene,
-                hour: (hour + passes * t) % 24,
-                alive: !still,
-                trekker: lerp(trekker.$1, trekker.$2, t),
-                moonPhase: moonPhaseAt(story.log.startedAt),
+            final now = (hour + passes * t) % 24;
+            return ColoredBox(
+              // The sky goes on above the scene.
+              color: Light.at(now, scene.air).skyTop,
+              child: FractionallySizedBox(
+                alignment: Alignment.bottomCenter,
+                heightFactor: 1 - lower,
+                child: Transform.scale(
+                  // A slow step closer.
+                  scale: lerp(1.06, 1, t),
+                  child: Diorama(
+                    scene: scene,
+                    hour: now,
+                    alive: !still,
+                    trekker: lerp(trekker.$1, trekker.$2, t),
+                    moonPhase: moonPhaseAt(story.log.startedAt),
+                  ),
+                ),
               ),
             );
           },
         ),
         Align(
           alignment: Alignment.topLeft,
-          child: MomentWords(
-            ink: inkAt(story, hour),
-            hasShadow: true,
-            children: words(inkAt(story, hour)),
+          child: CustomPaint(
+            painter: _QuietSky(
+              Color.lerp(sky, ink == Colors.white ? const Color(0xFF071C2E) : Colors.white, .5)!,
+            ),
+            child: MomentWords(ink: ink, hasShadow: true, children: words(ink)),
           ),
         ),
       ],
     );
   }
+}
+
+/// The sky behind the words, in its own colour but deeper, or paler under dark
+/// ink. Without it a cloud passing behind a line takes half its letters along.
+class _QuietSky extends CustomPainter {
+  const _QuietSky(this.color);
+
+  final Color color;
+
+  /// What it takes to fade out again below the last line.
+  static const _fade = 130.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The words are as wide as they need to be; the sky is not.
+    final sky = Rect.fromLTRB(-200, -40, 3000, size.height + _fade);
+    final words = (size.height + 40) / sky.height;
+    canvas.drawRect(
+      sky,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0, words, lerp(words, 1, .5), 1],
+          colors: [
+            for (final share in const [.6, .56, .24, 0.0]) color.withValues(alpha: share),
+          ],
+        ).createShader(sky),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_QuietSky old) => old.color != color;
 }
 
 /// Setting out.
@@ -147,14 +197,22 @@ class StartMoment extends ConsumerWidget {
           style: Type.bodyStrong,
         ),
         const SizedBox(height: 4),
-        Semantics(header: true, child: SnugText(story.name, style: Type.hero.tint(ink), lines: 2)),
+        Semantics(header: true, child: SnugText(story.name, style: Type.hero.tint(ink), lines: 3)),
         if (story.trek case final trek?)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(trek.devanagari, style: Type.hindi(21).tint(ink)),
           ),
-        const SizedBox(height: 14),
-        Text('You set out at ${Format.time(log.startedAt)}.', style: Type.title.vary(weight: 560)),
+        // A walk on the sofa began when somebody tapped a button, which is not
+        // the hour it shows.
+        if (!log.simulated) ...[
+          const SizedBox(height: 14),
+          Text(
+            'You set out ${story.startPlace == null ? '' : 'from ${story.startPlace} '}at '
+            '${Format.time(log.startedAt)}.',
+            style: Type.title.vary(weight: 560),
+          ),
+        ],
       ],
     );
   }
@@ -180,6 +238,7 @@ class SpottedMoment extends StatelessWidget {
       hour: 7.2,
       passes: .5,
       trekker: (.4, .5),
+      lower: .28,
       words: (ink) => [
         Text(
           story.log.simulated ? 'Ticked off on the way' : 'And on the way you saw',

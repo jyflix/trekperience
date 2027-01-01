@@ -8,6 +8,7 @@ import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../domain/models/trek.dart';
 import 'access_panel.dart';
@@ -132,7 +133,7 @@ class _Words extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(names(plan, stretch), style: Type.heading.ink(context)),
+        SnugText(names(plan, stretch), lines: null, style: Type.heading.ink(context)),
         const SizedBox(height: 9),
         Wrap(
           spacing: 14,

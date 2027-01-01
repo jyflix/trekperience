@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/access_look.dart';
+import '../../common/access_note.dart' show checkedDay;
 import '../../common/attempt.dart';
 import '../../common/outside.dart';
+import '../../common/samples.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/glide.dart';
 import '../../core/theme/palette.dart';
@@ -25,6 +28,7 @@ import 'call_off.dart';
 import 'departures.dart';
 import 'desk_filter.dart';
 import 'seat_stone.dart';
+import 'stop_note.dart';
 
 /// Runs something on the page below after this one has got out of the way.
 typedef Leave = void Function(void Function(BuildContext page) next);
@@ -63,9 +67,13 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
     if (moved) showToast(page, done, icon: Icons.check_rounded);
   });
 
+  /// What keeps people from booking it, when something does.
+  SalesStop? _stop;
+
   @override
   Widget build(BuildContext context) {
     final d = ref.watch(departureProvider(widget.batchId));
+    _stop = d == null || d.trek.isClosed ? null : ref.watch(salesStopProvider(d.trek.id));
     if (d == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
@@ -81,7 +89,14 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Head(d, now: now),
-        if (d.isAhead) ...[const SizedBox(height: 18), AccessCard(d.trek, open: d.trek.isClosed)],
+        if (d.isAhead) ...[
+          if (_stop case final stop?) ...[
+            const SizedBox(height: 18),
+            StopNote(title: stop.title(d.trek), detail: stop.detail),
+          ],
+          const SizedBox(height: 18),
+          AccessCard(d.trek, open: d.trek.isClosed),
+        ],
         const SizedBox(height: 10),
         ..._lines([
           _People(d, leave: widget.leave),
@@ -137,7 +152,7 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
               ),
             )
           : SunButton(
-              label: 'Open the group chat',
+              label: 'Open the batch room',
               onPressed: () => widget.leave((page) => page.push(Routes.room(id))),
             );
     }
@@ -159,10 +174,10 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
         }),
       );
     }
-    return d.left > 0
+    return d.left > 0 && _stop == null
         ? SunButton(label: 'Share the date', onPressed: () => _share(d))
         : SunButton(
-            label: 'Open the group chat',
+            label: 'Open the batch room',
             onPressed: () => widget.leave((page) => page.push(Routes.room(id))),
           );
   }
@@ -170,6 +185,8 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
   Widget _others(Departure d, DateTime now) {
     final id = d.batch.id;
     final canEdit = d.isAhead && !d.trek.isClosed;
+    final started = now.daysUntil(d.batch.start) <= 0;
+    final sells = d.left > 0 && _stop == null;
     return Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -180,13 +197,14 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
             icon: Icons.edit_outlined,
             onPressed: () => widget.leave((page) => page.push(Routes.editBatch(id))),
           ),
-        if (d.isAhead && (d.left > 0 || d.trek.isClosed))
+        // Unless the large button goes there already.
+        if (d.isAhead && (d.trek.isClosed || started || d.needsLeader || sells))
           QuietButton(
-            label: 'Chat',
+            label: 'Batch room',
             icon: Icons.forum_outlined,
             onPressed: () => widget.leave((page) => page.push(Routes.room(id))),
           ),
-        if (canEdit && d.needsLeader && d.left > 0)
+        if (canEdit && d.needsLeader && sells)
           QuietButton(label: 'Share', icon: Icons.ios_share_rounded, onPressed: () => _share(d)),
         if (canEdit)
           QuietButton(
@@ -208,10 +226,20 @@ class _BatchDetailState extends ConsumerState<BatchDetail> {
       '${Format.days(d.batch.days)}, ${Format.inr(fare)} a person with GST\n'
       '${Format.plural(d.left, 'seat')} left. Meet at ${d.batch.meetingPoint}, '
       '${d.batch.reportTime}.\n'
-      'Book it in Trekperience.',
+      '${_accessInWords(d.trek)}'
+      'Book it in Trekperience.\n\n'
+      '$sampleTripNote',
       subject: '${d.trek.name}, ${Format.range(d.batch.start, d.batch.end)}',
     );
   }
+
+  /// "Permit needed, checked on 1 Jan 2027." Whoever reads it far away has to
+  /// know that too.
+  static String _accessInWords(Trek trek) => [
+    accessLook(trek).words,
+    if (trek.checkedOn.isNotEmpty) ', checked on ${checkedDay(trek)}',
+    '.\n',
+  ].join();
 
   static List<Widget> _lines(List<Widget> rows, BuildContext context) => [
     for (final (i, row) in rows.indexed) ...[
@@ -390,7 +418,7 @@ class _Earned extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bookings = ref.watch(batchBookingsProvider(d.batch.id));
     final earned = bookings.fold(0, (sum, booking) => sum + takingsOf(booking));
-    final back = bookings.fold(0, (sum, booking) => sum + (booking.refundInr ?? 0));
+    final back = bookings.fold(0, (sum, booking) => sum + booking.returnedInr);
     return TrailRow(
       icon: Icons.account_balance_outlined,
       title: '${Format.inr(earned)} earned in the app',

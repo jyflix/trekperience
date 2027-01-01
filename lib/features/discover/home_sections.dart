@@ -62,7 +62,7 @@ class InSeasonRail extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: SectionTitle(
             'At their best in ${Format.month(month)}',
             action: 'See all',
@@ -123,7 +123,11 @@ class _ReportRow extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
     final (icon, tone) = conditionLook(report.condition);
     final (wash, ink) = tone.of(c);
-    final who = report.verified ? 'checked by a leader' : 'not yet checked by a leader';
+    final who = switch (report) {
+      TrailReport(isSample: true) => 'sample report',
+      TrailReport(verified: true) => 'checked by a leader',
+      _ => 'not yet checked by a leader',
+    };
     return Pressable(
       onTap: () => context.push(Routes.trek(trek.id)),
       depth: .012,
@@ -274,7 +278,7 @@ class CampfireStory extends ConsumerWidget {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(Space.gutter, 12, Space.gutter, 0),
+              padding: Space.pageOf(context).copyWith(top: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

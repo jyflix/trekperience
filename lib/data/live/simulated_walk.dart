@@ -66,7 +66,10 @@ class SimulatedWalk {
   }
 
   static const _shortest = 40.0, _longest = 90.0, _night = 2.4;
-  static const _dawn = 6.3, _dusk = 17.6;
+  static const _dawn = setsOutAt, _dusk = 17.6;
+
+  /// The hour of the day it begins.
+  static const setsOutAt = 6.3;
 
   final Trek trek;
   final _legs = <_Leg>[];

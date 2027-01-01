@@ -21,6 +21,7 @@ import 'word_cache.dart';
 class RoutePainter extends CustomPainter {
   RoutePainter({
     required this.sketch,
+    required this.name,
     required this.sheet,
     required this.ink,
     required this.stones,
@@ -32,9 +33,13 @@ class RoutePainter extends CustomPainter {
     required this.sun,
     required this.scaler,
     required this.words,
+    this.keepFree,
   }) : super(repaint: Listenable.merge([camera, km, drawn, ...layers.values]));
 
   final RouteSketch sketch;
+
+  /// What the country is called, in its own letters.
+  final String name;
 
   /// The land, once it has been painted.
   final RouteSheet? sheet;
@@ -52,6 +57,9 @@ class RoutePainter extends CustomPainter {
   final Color sun;
   final TextScaler scaler;
   final WordCache words;
+
+  /// Where a button lies over the map, so that no name runs under it.
+  final Rect? keepFree;
 
   /// How large a stone is from this height.
   static double stoneScale(double zoom) => (.45 + zoom * .62).clamp(.6, 1.12);
@@ -100,16 +108,18 @@ class RoutePainter extends CustomPainter {
     _places(canvas, size, walked);
   }
 
-  void _sheet(Canvas canvas, ui.Image image, double alpha) {
+  void _sheet(Canvas canvas, List<SheetPart> parts, double alpha) {
     if (alpha <= 0) return;
-    canvas.drawImageRect(
-      image,
-      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
-      sketch.bounds,
-      Paint()
-        ..filterQuality = FilterQuality.medium
-        ..color = Colors.black.withValues(alpha: alpha),
-    );
+    for (final (:image, :at) in parts) {
+      canvas.drawImageRect(
+        image,
+        Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+        at,
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..color = Colors.black.withValues(alpha: alpha),
+      );
+    }
   }
 
   void _water(Canvas canvas, RouteLand land, double alpha) {
@@ -218,6 +228,7 @@ class RoutePainter extends CustomPainter {
       );
     }
     taken.add(Rect.fromCenter(center: foot.translate(0, -18), width: 24, height: 36));
+    if (keepFree case final button?) taken.add(button);
 
     for (final (i, (stone, at, up)) in shown.indexed) {
       if (zoom < .55 && !stone.isKey && !stone.isNight) continue;
@@ -227,6 +238,7 @@ class RoutePainter extends CustomPainter {
       _stone(canvas, stone, at, scale * up, walked);
     }
     _marks(canvas, size, taken, zoom);
+    _title(canvas, size, taken, zoom);
     if (drawn.value >= 1) _walker(canvas, foot, walked);
   }
 
@@ -375,6 +387,35 @@ class RoutePainter extends CustomPainter {
     }
   }
 
+  /// The name of the country, large and pale over the emptiest corner, once it
+  /// is seen from high enough.
+  void _title(Canvas canvas, Size size, List<Rect> taken, double zoom) {
+    final alpha = clamp01(2.4 - zoom * 4) * smoothstep(.5, 1, drawn.value);
+    if (name.isEmpty || alpha <= 0) return;
+    final text = words.of(
+      name,
+      Type.hindi(30).tint(_ink.withValues(alpha: night ? .34 : .36)),
+      width: size.width * .4,
+    );
+    const edge = Space.gutter;
+    final head = coveredAbove + 10.0;
+    final foot = size.height - coveredBelow(size.height) - 4 - text.height;
+    final right = size.width - edge - text.width;
+    for (final at in [
+      Offset(edge, foot),
+      Offset(right, head),
+      Offset(edge, head),
+      Offset(right, foot),
+    ]) {
+      final box = (at & text.size).inflate(8);
+      if (foot < head || taken.any(box.overlaps)) continue;
+      canvas.saveLayer(box, Paint()..color = Colors.black.withValues(alpha: alpha));
+      text.paint(canvas, at);
+      canvas.restore();
+      return;
+    }
+  }
+
   void _walker(Canvas canvas, Offset foot, double walked) {
     final reach = sketch.plan.km * .012;
     final ahead = sketch.at(walked + reach) - sketch.at(walked - reach);
@@ -399,5 +440,6 @@ class RoutePainter extends CustomPainter {
       old.stones != stones ||
       old.night != night ||
       old.sun != sun ||
-      old.scaler != scaler;
+      old.scaler != scaler ||
+      old.keepFree != keepFree;
 }

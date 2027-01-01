@@ -4,46 +4,119 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../domain/json.dart';
-import '../catalog/gear_data.dart';
 import '../catalog/lessons_data.dart';
+import '../gear_for.dart';
 import 'bookings.dart';
 import 'clock.dart';
+import 'persisted_notifier.dart';
 import 'personal_notifier.dart';
 import 'treks.dart';
 import 'users.dart';
 import 'world.dart';
+
+/// The trip that the lists of a trek are for: the signed-in person's next one
+/// there, or the one they are on. Null while they have no date.
+final preparedTripProvider = Provider.family<Trip?, String>((ref, trekId) {
+  final today = ref.watch(todayProvider);
+  for (final trip in ref.watch(myTripsProvider)) {
+    if (trip.trek.id == trekId && trip.bookerGoes && trip.isAhead(today)) return trip;
+  }
+  return null;
+});
 
 /// What to bring on a trek, for the month the signed-in person is going in, or
 /// this month when they have no date yet.
 final packingListProvider = Provider.family<List<GearItem>, String>((ref, trekId) {
   final trek = ref.watch(trekByIdProvider(trekId));
   if (trek == null) return const [];
-  final today = ref.watch(todayProvider);
-  final month = [
-    for (final trip in ref.watch(myTripsProvider))
-      if (trip.trek.id == trekId && trip.isAhead(today)) trip.batch.start.month,
-    today.month,
-  ].first;
-  return PackingList.forTrek(trek, month, gearCatalog);
+  final trip = ref.watch(preparedTripProvider(trekId));
+  return gearFor(trek, trip?.batch.start.month ?? ref.watch(todayProvider).month);
 });
 
-/// The signed-in person's progress packing for a trek.
+/// What the ticks for a trek are for at the moment, and before that for what,
+/// newest first and a space apart.
+///
+/// A booking stands for itself. What is ticked while there is no date belongs
+/// to the time after the last trip, `bk-1.after`, or after none, which is ''.
+final _tickedForProvider = Provider.family<String, String>((ref, trekId) {
+  final goes = [
+    for (final trip in ref.watch(myTripsProvider))
+      if (trip.trek.id == trekId && trip.bookerGoes) trip.booking,
+  ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  final next = ref.watch(preparedTripProvider(trekId))?.booking.id;
+  final all = [
+    '',
+    for (final booking in goes) ...[booking.id, '${booking.id}.after'],
+  ];
+  return all.take(next == null ? all.length : all.indexOf(next) + 1).toList().reversed.join(' ');
+});
+
+/// Ticks for one trip to a trek.
+///
+/// Who goes there again packs again, and needs another permit. So each booking
+/// has ticks of its own. What was ticked before there was a date goes along
+/// with the booking that is made next, and with no other.
+mixin _PerTrip<T> on PersonalNotifier<T> {
+  String get trekId;
+
+  /// `packing` or `permits`.
+  String get list;
+
+  late List<String> _for;
+
+  @override
+  String get topic {
+    _for = ref.watch(_tickedForProvider(trekId)).split(' ');
+    return _topicOf(_for.first);
+  }
+
+  String _topicOf(String what) => what.isEmpty ? '$list.$trekId' : '$list.$trekId.$what';
+
+  /// What was saved for something earlier, or null.
+  T? _savedFor(String what) {
+    try {
+      final saved = ref.read(storeWriterProvider).read('${_topicOf(what)}.$owner');
+      return saved == null ? null : decode(saved);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool get _hasDate => _for.first.isNotEmpty && !_for.first.endsWith('.after');
+
+  /// What was ticked between the last booking and this one.
+  T? _fromBefore() => _hasDate ? _savedFor(_for[1]) : null;
+}
+
+/// The signed-in person's progress packing for a trek, for the trip they have
+/// booked there.
 final packingProvider = NotifierProvider.family<PackingNotifier, Packing, String>(
   PackingNotifier.new,
 );
 
 /// Ticking off your own socks needs nobody's permission, so unlike the rest of
 /// the store this asks for none. It works before signing in too.
-class PackingNotifier extends PersonalNotifier<Packing> {
+class PackingNotifier extends PersonalNotifier<Packing> with _PerTrip<Packing> {
   PackingNotifier(this.trekId);
 
+  @override
   final String trekId;
 
   @override
-  String get topic => 'packing.$trekId';
+  String get list => 'packing';
 
+  /// The demo has a list for a first trip, and people's own things stay on
+  /// every list after the one they were put on.
   @override
-  Packing seed() => peek(seedWorldProvider).packing[(owner, trekId)] ?? const Packing();
+  Packing seed() {
+    final demo = peek(seedWorldProvider).packing[(owner, trekId)] ?? const Packing();
+    if (_for.first.isEmpty) return demo;
+    if (_fromBefore() ?? (_hasDate && _for[1].isEmpty ? demo : null) case final before?) {
+      return before;
+    }
+    final last = _for.skip(1).map(_savedFor).nonNulls.firstOrNull ?? demo;
+    return Packing(custom: last.custom);
+  }
 
   @override
   Packing decode(Object json) => Packing.fromJson(json as Json);
@@ -84,16 +157,28 @@ final permitsDoneProvider = NotifierProvider.family<PermitsDoneNotifier, Set<Str
   PermitsDoneNotifier.new,
 );
 
-class PermitsDoneNotifier extends PersonalIds {
+class PermitsDoneNotifier extends PersonalIds with _PerTrip<Set<String>> {
   PermitsDoneNotifier(this.trekId);
 
+  @override
   final String trekId;
 
   @override
-  String get topic => 'permits.$trekId';
+  String get list => 'permits';
+
+  /// A permit is good for the days it was made out for. When the organiser
+  /// moves the trip, they are all to be sorted out once more.
+  String? _newStart;
 
   @override
-  Set<String> seed() => const {};
+  String get topic {
+    final trip = ref.watch(preparedTripProvider(trekId));
+    _newStart = trip == null || trip.booking.moved == null ? null : writeDate(trip.batch.start);
+    return _newStart == null ? super.topic : '${super.topic}.$_newStart';
+  }
+
+  @override
+  Set<String> seed() => _newStart == null ? _fromBefore() ?? const {} : const {};
 
   void toggle(String permit) => flip(permit);
 }

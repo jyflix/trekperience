@@ -20,8 +20,8 @@ typedef Deed = ({DateTime at, IconData icon, String text, String? route});
 /// What one person has done in the app, for the admin who has to decide
 /// something about them.
 ///
-/// Health notes, readings and emergency contacts are left out on purpose: they
-/// are for the leader who walks with them, and no decision here rests on them.
+/// Health notes, readings and emergency contacts are left out on purpose: no
+/// decision here rests on them.
 class PersonRecord {
   const PersonRecord({
     required this.walked,
@@ -109,7 +109,7 @@ final personRecordProvider = Provider.family<PersonRecord, String>((ref, userId)
     final trek = trekOf(booking.trekId);
     if (batch == null || trek == null) continue;
     trips.add(Trip(booking: booking, batch: batch, trek: trek));
-    final who = booking.heads == 1 ? '' : ' for ${booking.heads}';
+    final who = booking.headsBooked == 1 ? '' : ' for ${booking.headsBooked}';
     deeds.add((
       at: booking.createdAt,
       icon: Icons.confirmation_number_outlined,
@@ -117,10 +117,16 @@ final personRecordProvider = Provider.family<PersonRecord, String>((ref, userId)
       route: null,
     ));
     if (booking.cancelledAt case final at?) {
+      final by = booking.cancelledByOther
+          ? ref.watch(userByIdProvider(booking.cancelledById!))
+          : null;
       deeds.add((
         at: at,
         icon: Icons.event_busy_outlined,
-        text: 'Cancelled ${trek.name}, ${Format.range(batch.start, batch.end)}',
+        // Nobody is held to what somebody else did.
+        text:
+            '${!booking.cancelledByOther ? 'Cancelled' : '${by?.name ?? 'The organiser'} cancelled their booking,'} '
+            '${trek.name}, ${Format.range(batch.start, batch.end)}',
         route: null,
       ));
     }

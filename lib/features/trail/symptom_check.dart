@@ -55,14 +55,11 @@ LakeLouise scoreOf(Map<Question, int> answers) => LakeLouise(
   dizziness: answers[Question.dizziness] ?? 0,
 );
 
-/// The signs that end the check before it has begun, word for word from
-/// [Safety], each with what it can be.
-final List<({String sign, RedFlag of})> firstSigns = [
-  (sign: Safety.brain.signs[1], of: Safety.brain),
-  (sign: Safety.brain.signs[0], of: Safety.brain),
-  (sign: Safety.brain.signs[3], of: Safety.brain),
-  (sign: Safety.lungs.signs[0], of: Safety.lungs),
-  (sign: Safety.lungs.signs[4], of: Safety.lungs),
+/// The signs that end the check before it has begun: every one of [Safety]'s, in
+/// its own words, by where people look for them. Any one of them is enough.
+const List<({String where, RedFlag flag})> dangerSigns = [
+  (where: 'Head and walking', flag: Safety.brain),
+  (where: 'Chest and breath', flag: Safety.lungs),
 ];
 
 /// What a score means, before any numbers.

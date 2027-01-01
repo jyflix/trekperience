@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ui/mobile_entry.dart';
@@ -8,8 +9,31 @@ import 'ready_steps.dart';
 /// Which answer a remark belongs to.
 enum ReadyField { name, city, phone, contact, relation, contactPhone, declared, note, idProof }
 
+/// Holds on to what is half typed while somebody looks around elsewhere, such as
+/// for their mother's number. It is gone when they sign out.
+final readyDraftsProvider = Provider<ReadyDrafts>((ref) {
+  ref.watch(sessionProvider);
+  return ReadyDrafts();
+});
+
+class ReadyDrafts {
+  ReadyDraft? _draft;
+
+  /// What [me] has typed so far, over what is saved.
+  ReadyDraft of(AppUser me) {
+    final draft = _draft;
+    if (draft == null) return _draft = ReadyDraft(me);
+    return identical(draft.me, me) ? draft : _draft = ReadyDraft._carriedOver(draft, me);
+  }
+
+  void clear() => _draft = null;
+}
+
 /// What has been typed and not saved yet. It outlives the sheet it is typed
 /// into, so a sheet that is swept away by accident loses nothing.
+///
+/// Nobody disposes its text: a sheet on its way out may still show it, and once
+/// that is gone there is nothing left to let go of.
 class ReadyDraft {
   ReadyDraft(this.me)
     : name = TextEditingController(text: me.name),
@@ -27,10 +51,30 @@ class ReadyDraft {
       blood = me.bloodGroup,
       idProof = me.idProof;
 
+  /// Starts from how [me] is saved now, with the answers that were changed in
+  /// [old]. What was saved elsewhere in the meantime is not undone that way.
+  factory ReadyDraft._carriedOver(ReadyDraft old, AppUser me) {
+    final was = ReadyDraft(old.me), draft = ReadyDraft(me);
+    for (final (typed, before, now) in [
+      for (final (i, typed) in old._texts.indexed) (typed, was._texts[i], draft._texts[i]),
+    ]) {
+      if (typed.text != before.text) now.text = typed.text;
+    }
+    if (old.experience != was.experience) draft.experience = old.experience;
+    if (old.slept != was.slept) draft.slept = old.slept;
+    if (old.relation != was.relation) draft.relation = old.relation;
+    if (old.declares != was.declares) draft.declares = old.declares;
+    if (old.blood != was.blood) draft.blood = old.blood;
+    if (old.idProof != was.idProof) draft.idProof = old.idProof;
+    return draft;
+  }
+
   /// How they stood when this was started.
   final AppUser me;
 
   final TextEditingController name, city, phone, contact, contactPhone, note;
+  List<TextEditingController> get _texts => [name, city, phone, contact, contactPhone, note];
+
   Experience experience;
   int slept;
   String relation;
@@ -105,10 +149,4 @@ class ReadyDraft {
       promisedOn: user.hasPromised ? null : today,
     ),
   };
-
-  void dispose() {
-    for (final text in [name, city, phone, contact, contactPhone, note]) {
-      text.dispose();
-    }
-  }
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/fix_words.dart';
 import '../../common/outside.dart';
 import '../../common/units.dart';
 import '../../core/motion/pressable.dart';
@@ -113,12 +114,20 @@ class TellThem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserProvider);
+    final now = ref.watch(clockProvider)();
     final lines = [
       if (me != null) ('Who', me.name, null),
       if (at.region case final region?) ('Trek', region, null),
       if (at.stretch case final stretch?) ('Where', stretch, 'Going by the distance walked'),
       if (at.heightM case final height?) ('Height', 'About ${ref.altitude(height)}', null),
-      ('Position', at.coordinates ?? 'Not known', at.accuracy),
+      (
+        'Position',
+        at.fix?.coordinates ?? 'Not known',
+        at.fix == null ? null : trustIn(at.fix!, now),
+      ),
+      // Called what it is, so that nobody reads it out as the place to go to.
+      if (at.lastFix case final last?)
+        ('The phone was last at', last.coordinates, trustIn(last, now)),
       if (me?.bloodGroup case final group?) ('Blood group', group, null),
       if (me != null && me.healthNote.trim().isNotEmpty) ('Health', me.healthNote.trim(), null),
     ];
@@ -135,7 +144,10 @@ class TellThem extends ConsumerWidget {
                 onPressed: () {
                   Clipboard.setData(
                     ClipboardData(
-                      text: [for (final (what, it, _) in lines) '$what: $it'].join('\n'),
+                      text: [
+                        for (final (what, it, more) in lines)
+                          '$what: $it${more == null ? '' : '. $more'}',
+                      ].join('\n'),
                     ),
                   );
                   showToast(context, 'Copied', icon: Icons.copy_rounded);
@@ -191,7 +203,7 @@ class StateHelplines extends StatelessWidget {
       children: [
         SectionTitle(
           trek == null ? 'Helplines' : 'Helplines in ${trek.state}',
-          action: 'All',
+          action: 'All helplines',
           onAction: () => context.push(Routes.helplines),
         ),
         RowGroup(

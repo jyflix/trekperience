@@ -123,8 +123,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
         '$treks treks from Kashmir to the Andamans. Choose by month, by height and by how fit you are today.',
       ),
       (
-        'Walk with people who watch over you',
-        'Certified leaders, health rounds and headcounts, and an SOS that reaches them.',
+        'Walk with people who look after you',
+        'Health rounds, headcounts, and 112 within two taps. This is a demo: its leaders are sample '
+            'people, and an SOS reaches nobody else.',
       ),
       (
         'Every trek leaves a stamp',
@@ -160,7 +161,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: Space.page,
+                        padding: Space.pageOf(context),
                         child: _TopBar(
                           hidden: atTop,
                           label: again ? 'Close' : 'Skip',
@@ -180,7 +181,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
                                   // room than there is. Otherwise every drag
                                   // is for the climb.
                                   child: SingleChildScrollView(
-                                    padding: Space.page,
+                                    padding: Space.pageOf(context),
                                     child: _Words(
                                       climb: _climb,
                                       stop: i,
@@ -198,12 +199,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
                         ),
                       ),
                       Padding(
-                        padding: Space.page,
+                        padding: Space.pageOf(context),
                         child: _Progress(climb: _climb, goal: _goal, onStop: _go),
                       ),
                       const SizedBox(height: 14),
                       Padding(
-                        padding: Space.page,
+                        padding: Space.pageOf(context),
                         child: SunButton(
                           label: atTop ? (again ? 'Done' : 'Start') : 'Next',
                           onPressed: atTop ? _leave : () => _go(_goal + 1),
@@ -221,8 +222,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
   }
 }
 
-/// The app's name, and the way out for people in a hurry. Both make room for
-/// the flags at the summit.
+/// The app's name, a number to call, and the way out for people in a hurry.
+/// They make room for the flags at the summit.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.hidden, required this.label, required this.onLeave});
 
@@ -244,20 +245,34 @@ class _TopBar extends StatelessWidget {
             children: [
               const TrailMark(height: 32),
               const Spacer(),
-              Pressable(
-                onTap: onLeave,
-                label: label,
-                child: Container(
-                  height: 48,
-                  constraints: const BoxConstraints(minWidth: 48),
-                  alignment: Alignment.centerRight,
-                  child: Text(label, style: Type.label.copyWith(color: Colors.white)),
-                ),
-              ),
+              // Help must not wait behind a welcome.
+              _Word('Helplines', onTap: () => context.push(Routes.helplines)),
+              const SizedBox(width: 20),
+              _Word(label, onTap: onLeave),
             ],
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// One word in the top bar to tap.
+class _Word extends StatelessWidget {
+  const _Word(this.word, {required this.onTap});
+
+  final String word;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    label: word,
+    child: Container(
+      height: 48,
+      constraints: const BoxConstraints(minWidth: 48),
+      alignment: Alignment.centerRight,
+      child: Text(word, style: Type.label.copyWith(color: Colors.white)),
     ),
   );
 }

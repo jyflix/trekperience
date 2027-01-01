@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../common/access_look.dart';
 import '../../core/ui/controls.dart' show Tone;
 import '../../core/util/format.dart';
 import '../../data/store/batches.dart';
@@ -28,7 +29,7 @@ final openDatesProvider = Provider.family<List<OpenDate>, String>(
 final goingProvider = Provider.family<DateTime?, String>((ref, trekId) {
   final today = ref.watch(todayProvider);
   for (final trip in ref.watch(myTripsProvider)) {
-    if (trip.trek.id == trekId && trip.isAhead(today)) return trip.batch.start;
+    if (trip.trek.id == trekId && trip.bookerGoes && trip.isAhead(today)) return trip.batch.start;
   }
   return null;
 });
@@ -37,7 +38,8 @@ final goingProvider = Provider.family<DateTime?, String>((ref, trekId) {
 typedef TrekNote = ({String text, Tone tone});
 
 /// The one thing to know first. Whether you may go at all comes before your
-/// own booking, that before the season, and the season before the next date.
+/// own booking, that before the season, then what could hurt you there, and only
+/// then the next date.
 TrekNote trekNote(
   Trek trek, {
   required int month,
@@ -47,6 +49,7 @@ TrekNote trekNote(
   if (shutNote(trek) case final shut?) return shut;
   if (going != null) return (text: 'Going ${shortDay(going)}', tone: Tone.good);
   if (!trek.isInSeason(month)) return (text: 'Off season', tone: Tone.plain);
+  if (avalancheAlert(trek, month)) return (text: 'Avalanche danger', tone: Tone.warn);
   if (dates.isEmpty) return (text: 'In season', tone: Tone.sun);
   final next = dates.first;
   final day = shortDay(next.batch.start);
@@ -60,7 +63,7 @@ String shortDay(DateTime date) => Format.range(date, date);
 
 /// Said about a trek whatever else a screen wants to say.
 TrekNote? shutNote(Trek trek) => switch (trek.access) {
-  Access.closed || Access.restricted => (text: trek.access.label, tone: Tone.warn),
+  Access.closed || Access.restricted => (text: trek.access.label, tone: accessLook(trek).tone),
   _ => null,
 };
 
@@ -79,9 +82,10 @@ String trekStatusLine(
   }
   if (going != null) return 'You leave on ${Format.day(going)}';
   if (!trek.isInSeason(month)) return 'Out of season in ${Format.month(month)}. Best $season';
-  if (dates.isEmpty) return 'In season, $season. No dates on sale';
+  final now = avalancheAlert(trek, month) ? 'In season, but with avalanche danger' : 'In season';
+  if (dates.isEmpty) return '$now, $season. No dates on sale';
   final next = dates.first;
-  return 'In season. Next ${Format.day(next.batch.start)}, '
+  return '$now. Next ${Format.day(next.batch.start)}, '
       '${Format.plural(next.seats, 'seat')} left';
 }
 

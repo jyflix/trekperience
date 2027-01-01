@@ -9,6 +9,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/search_field.dart';
 import '../../core/util/format.dart';
 import '../../data/store/audit.dart';
 import '../../data/store/clock.dart';
@@ -17,7 +18,6 @@ import 'marked_text.dart';
 import 'mini_stone.dart';
 import 'record_filter.dart';
 import 'role_words.dart';
-import 'search_field.dart';
 
 /// Who did what, and when. Looking for a word runs a marker over it.
 class AuditScreen extends ConsumerStatefulWidget {
@@ -84,6 +84,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
           SearchField(
             controller: _text,
             hint: 'A name, a trek, a word',
+            shortHint: 'Any word',
             onChanged: (text) => _look(_filter.withText(text)),
           ),
           const SizedBox(height: 12),

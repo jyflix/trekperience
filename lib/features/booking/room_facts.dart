@@ -69,8 +69,9 @@ class RoomFacts extends ConsumerWidget {
     ];
     final narrow =
         MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 340;
+    final side = Space.sideOf(context) - 8;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter - 8, 0, Space.gutter - 8, 8),
+      padding: EdgeInsets.fromLTRB(side, 0, side, 8),
       child: narrow
           ? Column(children: tiles)
           : Row(

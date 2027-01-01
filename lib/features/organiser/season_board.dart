@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
-import '../../core/scenery/noise.dart' show clamp01;
+import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -36,7 +36,8 @@ class SeasonBoard extends StatefulWidget {
   /// The day to slide to when the board first appears. Today when null.
   final DateTime? arriveAt;
 
-  /// Called with the Monday of the week in the milestone.
+  /// Called with the Monday of the week in the milestone. While the board
+  /// travels by itself, that is the week it is going to, once.
   final ValueChanged<DateTime> onWeek;
 
   /// The trek whose line stays lit, or null for all.
@@ -67,6 +68,18 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
   String? _lit;
   bool _byHand = false;
   bool _arrived = false;
+
+  /// The week the page below was last told about.
+  late DateTime _told = mondayOf(widget.arriveAt ?? widget.today);
+
+  /// Counts the journeys the board makes by itself, so that one that was cut
+  /// short by the next does not speak for it.
+  int _journey = 0;
+  bool _travelling = false;
+
+  /// 1 while the board comes in: it is as tall then as it will be when it has
+  /// arrived, so that the page below holds still. 0 when it follows its rows.
+  late final _steady = AnimationController(vsync: this, duration: Motion.base, value: 1);
 
   /// The board comes in from a few weeks ago.
   int get _arriveFrom => (_span.weekOf(widget.today) - 5).clamp(0, _span.weeks - 1);
@@ -123,24 +136,44 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
     _filled.dispose();
     _fill.dispose();
     _focus.dispose();
+    _steady.dispose();
     _words.clear();
     super.dispose();
   }
 
   /// Slides until the week of [day] stands in the milestone.
-  void travelTo(DateTime day, {Duration? duration}) {
+  Future<void> travelTo(DateTime day, {Duration? duration}) async {
     if (!_scroll.hasClients) return;
+    final journey = ++_journey;
+    _travelling = true;
+    _tell(_span.weekOf(day));
     final target = _offsetOf(_span.weekOf(day)).clamp(0.0, _scroll.position.maxScrollExtent);
     final far = (target - _scroll.offset).abs();
-    _scroll.glideTo(
+    await _scroll.glideTo(
       target,
       duration: duration ?? Duration(milliseconds: (380 + far * .55).clamp(380, 1500).round()),
     );
+    if (!mounted || journey != _journey) return;
+    _travelling = false;
+    _letGo();
+    // A finger may have stopped it on the way.
+    _tell(_week.value);
+  }
+
+  void _letGo() {
+    if (_steady.value > 0 && !_steady.isAnimating) _steady.reverse();
+  }
+
+  void _tell(int week) {
+    final monday = _span.weekStart(week);
+    if (monday == _told) return;
+    _told = monday;
+    widget.onWeek(monday);
   }
 
   void _step(int weeks) {
     Haptics.tick();
-    travelTo(_span.weekStart((_week.value + weeks).clamp(0, _span.weeks - 1)));
+    travelTo(_span.weekStart((_span.weekOf(_told) + weeks).clamp(0, _span.weeks - 1)));
   }
 
   void _weekPassed() {
@@ -148,7 +181,7 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
     if (week == _week.value) return;
     _week.value = week;
     if (_byHand) Haptics.tick();
-    widget.onWeek(_span.weekStart(week));
+    if (!_travelling) _tell(week);
   }
 
   void _touch(BoardLayout layout, Offset at) {
@@ -173,7 +206,7 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: Space.page,
+          padding: Space.pageOf(context),
           child: ValueListenableBuilder(
             valueListenable: _week,
             builder: (context, week, _) => _MonthLine(
@@ -190,10 +223,15 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
         LayoutBuilder(
           builder: (context, box) {
             final layout = BoardLayout(rows: _rows, span: _span, width: box.maxWidth, scale: scale);
+            final arrived = layout.heightAt(
+              _offsetOf(_span.weekOf(widget.arriveAt ?? widget.today)),
+            );
             return AnimatedBuilder(
-              animation: _scroll,
-              builder: (context, child) =>
-                  SizedBox(height: layout.heightAt(_slid.value), child: child),
+              animation: Listenable.merge([_scroll, _steady]),
+              builder: (context, child) => SizedBox(
+                height: lerp(layout.heightAt(_slid.value), arrived, _steady.value),
+                child: child,
+              ),
               child: _strip(context, layout),
             );
           },

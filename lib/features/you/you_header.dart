@@ -33,13 +33,19 @@ class YouHeader extends ConsumerWidget {
 
   final AppUser user;
 
+  static double _openOn(Size screen) => (screen.height * .50).clamp(300.0, 430.0);
+
+  static double stoneWidth(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    return math.min(_openOn(screen) * .435, screen.width * .46);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.read(clockProvider)();
-    final screen = MediaQuery.sizeOf(context);
     final unread = ref.watch(unreadCountProvider);
-    final open = (screen.height * .50).clamp(300.0, 430.0);
-    final width = math.min(open * .435, screen.width * .46);
+    final open = _openOn(MediaQuery.sizeOf(context));
+    final width = stoneWidth(context);
     return SliverPersistentHeader(
       pinned: true,
       delegate: _YouDelegate(
@@ -91,7 +97,7 @@ class YouHeader extends ConsumerWidget {
         for (final (what, value) in facts) '$what: $value',
       ].join(', '),
       frontCap: Text(role.label, style: cap),
-      front: StoneFace(name: user.name, city: user.city),
+      front: StoneFace(name: user.name, city: user.city, room: StoneFace.roomOn(width)),
       backCap: Text(level.name, style: cap),
       back: _Back(facts: facts),
     );
@@ -177,7 +183,8 @@ class _YouDelegate extends SliverPersistentHeaderDelegate {
     final scale = lerp(1, _small / stoneWidth, smoothstep(0, 1, t));
     // Foot and middle of the stone, on the ridge and then in the bar.
     final foot = lerp(height - 6, top + _bar - 7, smoothstep(.55, 1, t));
-    final middle = lerp(width / 2, Space.gutter + _small / 2, smoothstep(.35, 1, t));
+    final side = Space.sideOf(context);
+    final middle = lerp(width / 2, side + _small / 2, smoothstep(.35, 1, t));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: sceneBars(scene, hour),
       child: Material(
@@ -219,8 +226,8 @@ class _YouDelegate extends SliverPersistentHeaderDelegate {
                 ),
               ),
               Positioned(
-                left: Space.gutter + _small + 13,
-                right: Space.gutter + 118,
+                left: side + _small + 13,
+                right: side + 118,
                 top: top,
                 height: _bar,
                 child: IgnorePointer(
@@ -245,7 +252,7 @@ class _YouDelegate extends SliverPersistentHeaderDelegate {
               ),
               Positioned(
                 top: top + 8,
-                right: Space.gutter,
+                right: side,
                 child: Row(children: actions),
               ),
             ],

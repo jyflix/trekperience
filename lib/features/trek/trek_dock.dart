@@ -28,10 +28,11 @@ class TrekDock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(currentUserProvider);
     final today = ref.watch(todayProvider);
-    final trip = ref
+    final booked = ref
         .watch(myTripsProvider)
-        .where((trip) => trip.trek.id == trek.id && trip.isAhead(today))
-        .firstOrNull;
+        .where((trip) => trip.trek.id == trek.id && trip.isAhead(today));
+    // Their own seat comes before one for somebody else.
+    final trip = booked.where((trip) => trip.bookerGoes).firstOrNull ?? booked.firstOrNull;
     final plan = DockPlan.of(
       trek: trek,
       me: me,
@@ -52,29 +53,59 @@ class TrekDock extends ConsumerWidget {
       // It is always on screen, so it may not grow over the page.
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.3,
-        child: _Layout(
-          words: switch (plan.action) {
-            DockAction.openPass => ('You are going', plan.reason),
-            _ when price == null => null,
-            _ => ('From, per person', Format.inr(price)),
-          },
-          main: plan.action == DockAction.none
-              ? _Reason(plan.reason, icon: trek.isClosed ? Icons.block_rounded : null)
-              : SunButton(
-                  label: plan.action.label,
-                  onPressed: () => switch (plan.action) {
-                    DockAction.manageDates => openRoute(context, Routes.batches),
-                    DockAction.openPass => context.push(Routes.pass(trip!.booking.id)),
-                    DockAction.chooseDate => context.push(Routes.book(trek.id)),
-                    DockAction.getTrailReady => context.push(Routes.trailReady),
-                    DockAction.signIn => context.push(Routes.signIn),
-                    DockAction.none => null,
-                  },
-                ),
+        child: _Warned(
+          warning: plan.warning,
+          icon: trek.isClosed ? Icons.block_rounded : null,
+          child: _Layout(
+            words: switch (plan.action) {
+              DockAction.openPass when !trip!.bookerGoes => (
+                'Booked for ${Format.plural(trip.booking.heads, 'other', 'others')}',
+                plan.reason,
+              ),
+              DockAction.openPass => ('You are going', plan.reason),
+              _ when price == null => null,
+              _ => ('From, per person', Format.inr(price)),
+            },
+            main: plan.action == DockAction.none
+                ? _Reason(plan.reason, icon: trek.isClosed ? Icons.block_rounded : null)
+                : SunButton(
+                    label: plan.action.label,
+                    onPressed: () => switch (plan.action) {
+                      DockAction.manageDates => openRoute(context, Routes.batches),
+                      DockAction.openPass => context.push(Routes.pass(trip!.booking.id)),
+                      DockAction.chooseDate => context.push(Routes.book(trek.id)),
+                      DockAction.getTrailReady => context.push(Routes.trailReadyFor(trek.id)),
+                      DockAction.signIn => context.push(Routes.signIn),
+                      DockAction.none => null,
+                    },
+                  ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Puts what somebody with a seat has to know above the way to their pass.
+class _Warned extends StatelessWidget {
+  const _Warned({required this.warning, required this.child, this.icon});
+
+  final String? warning;
+  final IconData? icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => warning == null
+      ? child
+      : Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Reason(warning!, icon: icon),
+            const SizedBox(height: 10),
+            child,
+          ],
+        );
 }
 
 /// Side by side, or one above the other when there is no room for that.

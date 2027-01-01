@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/person_questions.dart';
+import '../../common/who_sees_health.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/type.dart';
@@ -245,7 +246,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   List<Widget> _care(ProfileDraft draft) {
     return [
       const SectionTitle('If something happens', padding: EdgeInsets.only(top: 38, bottom: 8)),
-      Text('The leader of a batch you book sees this.', style: Type.body.soft(context)),
+      Text('$whoSeesHealth $whereHealthIsKept', style: Type.body.soft(context)),
       const SizedBox(height: 18),
       _at(
         ProfileField.contact,

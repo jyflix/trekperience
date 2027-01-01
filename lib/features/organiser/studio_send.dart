@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +10,6 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/stone_road.dart';
 import '../../core/util/format.dart';
-import '../../data/store/clock.dart';
 import '../../domain/domain.dart';
 import 'batch_form_parts.dart';
 import 'studio_check.dart';
@@ -19,7 +17,7 @@ import 'studio_draft.dart';
 import 'studio_parts.dart';
 
 /// The card as members will meet it, the price, and whatever is still missing.
-class SendStep extends ConsumerWidget {
+class SendStep extends StatelessWidget {
   const SendStep({
     required this.draft,
     required this.change,
@@ -34,9 +32,8 @@ class SendStep extends ConsumerWidget {
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(todayProvider);
-    final trek = draft.toTrek(today: today);
+  Widget build(BuildContext context) {
+    final trek = draft.toTrek();
     final gaps = [
       for (final gap in gapsIn(draft))
         if (gap.step != StudioStep.send) gap,

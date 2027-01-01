@@ -1,4 +1,5 @@
 import '../../core/util/format.dart';
+import '../../data/gear_for.dart';
 import '../../data/weather/sun_times.dart';
 import '../../data/weather/weather.dart';
 import '../../domain/domain.dart';
@@ -165,7 +166,7 @@ typedef Carry = ({String name, bool usual});
 
 /// What could go into a daypack on [trek] in [month], from the packing list.
 List<Carry> daypackFor(Trek trek, int month, List<GearItem> catalog) {
-  final list = {for (final item in PackingList.forTrek(trek, month, catalog)) item.id: item};
+  final list = {for (final item in gearFor(trek, month, catalog)) item.id: item};
   return [
     for (final MapEntry(key: id, value: name) in _daypack.entries)
       if (list[id] case final item?) (name: name, usual: item.essential),
@@ -183,6 +184,7 @@ const _daypack = {
   'cap-gloves': 'a woollen cap and gloves',
   'sun-cap': 'a sun cap',
   'dark-glasses': 'dark glasses',
+  'sunglasses': 'sunglasses',
   'sunscreen': 'sunscreen',
   'headlamp': headlamp,
   'microspikes': 'microspikes',

@@ -5,8 +5,8 @@ import '../../domain/domain.dart';
 
 /// The climb of one walk as a shape that can be drawn into any frame.
 ///
-/// It is made of what was recorded. Only a walk written down by hand has no
-/// trace; then the route stands in for it, as far as they walked.
+/// It is made of what was recorded. A walk written down by hand or by a batch
+/// has no trace; then the route stands in for it, as far as they walked.
 class ClimbLine {
   ClimbLine._(this.points, {required this.isSketch})
     : _low = points.map((p) => p.dy).reduce(math.min),
@@ -19,7 +19,8 @@ class ClimbLine {
         for (final point in log.trace) Offset(point.km - from, point.altitudeM.toDouble()),
       ], isSketch: false);
     }
-    final reach = trek == null
+    // A recording without a line never got anywhere.
+    final reach = trek == null || log.viaLive
         ? 0.0
         : log.finished
         ? trek.routeKm
@@ -29,7 +30,7 @@ class ClimbLine {
       return ClimbLine._([
         Offset(0, top - log.ascentM),
         Offset(math.max(.1, log.distanceKm), top),
-      ], isSketch: true);
+      ], isSketch: !log.viaLive);
     }
     return ClimbLine._([
       for (final place in trek.waypoints)

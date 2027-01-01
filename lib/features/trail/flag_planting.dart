@@ -125,8 +125,8 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
                 ),
                 Positioned(
                   top: scene + _more + 26,
-                  left: Space.gutter,
-                  right: Space.gutter,
+                  left: Space.sideOf(context),
+                  right: Space.sideOf(context),
                   child: FadeTransition(
                     opacity: CurvedAnimation(
                       parent: _play,

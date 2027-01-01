@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../common/choice_sheet.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
@@ -44,9 +45,6 @@ class BatchRoomScreen extends ConsumerWidget {
   }
 }
 
-/// What can be done with a message.
-enum _Choice { pin, copy }
-
 class _Room extends ConsumerStatefulWidget {
   const _Room({required this.batch, required this.trek});
 
@@ -84,40 +82,33 @@ class _RoomState extends ConsumerState<_Room> {
     return true;
   }
 
-  Future<void> _more(RoomMessage message, {required bool mayPin}) async {
-    final choice = await showTrailSheet<_Choice>(
-      context,
-      title: 'This message',
-      builder: (sheet) => RowGroup(
-        children: [
-          if (mayPin)
-            TrailRow(
-              icon: message.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-              title: message.pinned ? 'Take it off the top' : 'Pin it for everyone',
-              detail: message.pinned
-                  ? 'It stays in the room.'
-                  : 'It hangs at the top, and everyone who booked gets a notice.',
-              onTap: () => Navigator.of(sheet).pop(_Choice.pin),
-            ),
-          TrailRow(
-            icon: Icons.copy_rounded,
-            title: 'Copy the text',
-            onTap: () => Navigator.of(sheet).pop(_Choice.copy),
-          ),
-        ],
-      ),
-    );
-    if (choice == null || !mounted) return;
-    switch (choice) {
-      case _Choice.pin:
-        // Once the sheet is out of the way, so that they see it go up.
-        await Future<void>.delayed(Motion.base);
-        if (!mounted) return;
-        attemptDo(context, () => ref.read(roomProvider(widget.batch.id).notifier).pin(message.id));
-      case _Choice.copy:
-        await Clipboard.setData(ClipboardData(text: message.text));
-        if (mounted) showToast(context, 'Copied.', icon: Icons.check_rounded);
-    }
+  Future<void> _more(RoomMessage message, {required bool mayPin}) => showChoices(
+    context,
+    title: 'This message',
+    choices: [
+      if (mayPin)
+        SheetChoice(
+          icon: message.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          title: message.pinned ? 'Take it off the top' : 'Pin it for everyone',
+          detail: message.pinned
+              ? 'It stays in the room.'
+              : 'It hangs at the top, and everyone who booked gets a notice.',
+          then: () => _pin(message),
+        ),
+      SheetChoice(icon: Icons.copy_rounded, title: 'Copy the text', then: () => _copy(message)),
+    ],
+  );
+
+  Future<void> _pin(RoomMessage message) async {
+    // Once the sheet is out of the way, so that they see it go up.
+    await Future<void>.delayed(Motion.base);
+    if (!mounted) return;
+    attemptDo(context, () => ref.read(roomProvider(widget.batch.id).notifier).pin(message.id));
+  }
+
+  Future<void> _copy(RoomMessage message) async {
+    await Clipboard.setData(ClipboardData(text: message.text));
+    if (mounted) showToast(context, 'Copied.', icon: Icons.check_rounded);
   }
 
   @override
@@ -177,7 +168,7 @@ class _RoomState extends ConsumerState<_Room> {
                 reverse: true,
                 shrinkWrap: true,
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 16),
+                padding: Space.pageOf(context).copyWith(top: 4, bottom: 16),
                 itemCount: lines.length + 1,
                 itemBuilder: (context, i) {
                   if (i == lines.length) return _Opening(empty: lines.isEmpty);
@@ -205,6 +196,7 @@ class _RoomState extends ConsumerState<_Room> {
           ),
           if (inside && !(me?.suspended ?? true))
             RoomComposer(
+              batchId: widget.batch.id,
               ready: cramped
                   ? const []
                   : quickReplies(widget.batch, ref.read(clockProvider)(), runsIt: runsIt),
@@ -253,7 +245,7 @@ class _Board extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(Space.gutter, 7, Space.gutter, 7),
+              padding: Space.pageOf(context).copyWith(top: 7, bottom: 7),
               child: Row(
                 children: [
                   if (back) ...[
@@ -291,10 +283,7 @@ class _Board extends StatelessWidget {
             ),
             Grow(child: factsOpen ? facts : const SizedBox(width: double.infinity)),
             if (note case final note?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.gutter, 2, Space.gutter, 14),
-                child: note,
-              ),
+              Padding(padding: Space.pageOf(context).copyWith(top: 2, bottom: 14), child: note),
           ],
         ),
       ),
@@ -346,7 +335,7 @@ class _ReadOnly extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RoomFoot(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 4),
+      padding: Space.pageOf(context).copyWith(top: 14, bottom: 4),
       child: Text(
         paused
             ? 'Your account is paused, so you can read but not write.'

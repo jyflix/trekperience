@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/fix_words.dart';
 import '../../common/outside.dart';
 import '../../core/motion/confirm.dart';
 import '../../core/motion/fade.dart';
@@ -25,6 +26,7 @@ class SosReady extends StatelessWidget {
     required this.reason,
     required this.onReason,
     required this.fix,
+    required this.now,
     super.key,
   });
 
@@ -34,7 +36,10 @@ class SosReady extends StatelessWidget {
   /// What happened, if they had a moment to say.
   final IncidentKind? reason;
   final ValueChanged<IncidentKind?> onReason;
+
+  /// The best position there is at [now], which can be an old one.
   final Fix? fix;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +62,7 @@ class SosReady extends StatelessWidget {
                   ],
                 ),
                 SliverPadding(
-                  padding: Space.page,
+                  padding: Space.pageOf(context),
                   sliver: SliverList.list(
                     children: [
                       const SizedBox(height: 4),
@@ -65,7 +70,7 @@ class SosReady extends StatelessWidget {
                       const SizedBox(height: 14),
                       const _WhoSees(),
                       const SizedBox(height: 8),
-                      _PositionLine(fix),
+                      _PositionLine(fix, now),
                       const SizedBox(height: 22),
                       WhatHappened(picked: reason, onPicked: onReason),
                       const SizedBox(height: 24),
@@ -237,18 +242,29 @@ class _WhoSees extends ConsumerWidget {
 }
 
 class _PositionLine extends StatelessWidget {
-  const _PositionLine(this.fix);
+  const _PositionLine(this.fix, this.now);
 
   final Fix? fix;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) => Text(
-    fix == null
-        ? 'This phone has no position yet. It can follow later.'
-        : 'Your position goes with it, to within ${fix!.accuracyM.ceil()} m.',
+    positionGoesAlong(fix, now),
     textAlign: TextAlign.center,
     style: Type.small.soft(context),
   );
+}
+
+/// What the call will say about where they are.
+String positionGoesAlong(Fix? fix, DateTime now) {
+  if (fix == null) return 'This phone has no position yet. It can follow later.';
+  final ago = fix.ago(now);
+  if (!fix.isCurrentAt(now)) {
+    return 'Where you are now is not known. The place from $ago goes along, marked as old. '
+        'The phone keeps looking.';
+  }
+  final rough = fix.accuracyM >= 500 ? 'Only a rough position' : 'Your position';
+  return '$rough${ago == null ? '' : ' from $ago'} goes with it, ${fix.within}.';
 }
 
 /// What is wrong, in one tap. Never in the way: help is called without it.

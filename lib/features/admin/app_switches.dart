@@ -156,7 +156,10 @@ class _AreYouSure extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final ahead = [
       for (final batch in ref.watch(batchesProvider))
-        if (batch.status == BatchStatus.open && today.daysUntil(batch.start) > 0) batch,
+        if (batch.status == BatchStatus.open &&
+            today.daysUntil(batch.start) > 0 &&
+            ref.watch(isLookedAfterProvider(batch.id)))
+          batch,
     ];
     final booked = ahead.fold(0, (sum, batch) => sum + ref.watch(headsProvider(batch.id)));
     return Column(

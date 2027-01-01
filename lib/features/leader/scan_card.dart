@@ -133,10 +133,12 @@ class ScanCard extends ConsumerWidget {
           leader ?? organiser,
         );
       case ScanKind.cancelled:
-        final on = booking?.cancelledAt;
+        final on = booking?.cancelledAt, by = booking?.cancelledById;
+        final canceller = by == null ? null : ref.watch(userByIdProvider(by));
         return (
           'This booking is cancelled',
-          '${booking?.leadName} cancelled ${on == null ? 'it' : 'on ${Format.day(on)}'}, and the '
+          '${booking?.cancelledByOther ?? false ? canceller?.name ?? 'Your organiser' : booking?.leadName} '
+              'cancelled ${on == null ? 'it' : 'on ${Format.day(on)}'}, and the '
               'seats may be sold again. Ask ${organiser?.firstName ?? 'your organiser'} before you '
               'take them along.',
           organiser,

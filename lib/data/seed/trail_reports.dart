@@ -4,8 +4,11 @@ import 'moments.dart';
 import 'people.dart';
 import 'places.dart';
 
-/// What the trails are like this week, newest first. Only for treks in season,
+/// Samples of what a report looks like, newest first. Only for treks in season,
 /// plus word from the check post where one would be if it were not closed.
+///
+/// They stand on the pages of real places, so each of them is marked as a
+/// sample and none is vouched for by a leader.
 List<TrailReport> seedTrailReports(Moments when, List<Trek> treks) {
   final month = when.now.month;
   final open = treks.where((trek) => trek.isBeingWalked);
@@ -20,8 +23,7 @@ List<TrailReport> seedTrailReports(Moments when, List<Trek> treks) {
         condition: TrailCondition.closed,
         text: trek.fill(_closedLines[index]),
         at: when.at(2 + 3 * index, 16, 20),
-        // Farooq is a leader, Tsering is not.
-        verified: trek.region != TrekRegion.ladakh,
+        isSample: true,
       ),
   ];
 
@@ -43,11 +45,10 @@ List<TrailReport> seedTrailReports(Moments when, List<Trek> treks) {
 
 TrailReport _report(Moments when, int index, Trek trek, _Line line) {
   final dice = Dice('report ${trek.id}');
-  final isLeader = index.isEven;
   return TrailReport(
     id: 'tr-${trek.id}',
     trekId: trek.id,
-    authorId: isLeader
+    authorId: index.isEven
         ? dice.pick(const [Cast.bikram, Cast.pema, Cast.sayali, Cast.arjun])
         : dice.pick(const [Cast.divya, Cast.joel, Cast.arnab, Cast.zara]),
     condition: line.condition,
@@ -60,7 +61,7 @@ TrailReport _report(Moments when, int index, Trek trek, _Line line) {
       Cast.nikhil,
       Cast.tsering,
     ], dice.between(0, 3)).toSet(),
-    verified: isLeader,
+    isSample: true,
   );
 }
 

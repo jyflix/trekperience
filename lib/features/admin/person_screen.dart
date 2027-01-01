@@ -14,10 +14,10 @@ import '../../core/ui/layout.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../data/store/approvals.dart';
-import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'person_bands.dart';
+import 'person_concerns.dart';
 import 'person_parts.dart';
 import 'person_record.dart';
 import 'person_stone.dart';
@@ -62,15 +62,13 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   Future<void> _suspend(AppUser user) async {
-    final out = ref.read(personRecordProvider(user.id)).onTrail;
     final reason = await askReason(
       context,
       title: 'Suspend ${user.firstName}?',
-      explain: [
-        'They can look around and send an SOS, nothing else. They read the reason you give.',
-        if (out != null && out.leaderId == user.id)
-          'They are leading ${_trekName(out)} right now and could not log health or headcounts.',
-      ].join('\n\n'),
+      explain:
+          'They can look around, cancel their own trips and send an SOS, nothing else. They read '
+          'the reason you give.',
+      concerns: concernsOf(ref, user, user.copyWith(suspended: true)),
       ideas: const ['Selling something that is not real', 'Abuse at the campfire', 'A false SOS'],
       action: 'Suspend ${user.firstName}',
     );
@@ -104,14 +102,8 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     );
   }
 
-  String _trekName(Batch batch) => ref.read(trekByIdProvider(batch.trekId))?.name ?? 'a trek';
-
-  /// What a change of role would leave undone, because the store changes the
-  /// person and nothing they are in charge of.
+  /// What a change of role would leave undone.
   List<String> _concerns(AppUser user, Role to) {
-    final record = ref.read(personRecordProvider(user.id));
-    final out = record.onTrail;
-    final later = record.leadingLater.length;
     final asked = switch (to) {
       Role.leader => ApprovalKind.leaderRole,
       Role.organiser => ApprovalKind.organiserRole,
@@ -125,16 +117,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
       if (paper)
         'They have asked for this, and the paper is waiting in Approvals. A yes there also keeps '
             'their certificates.',
-      if (!RolePolicy.can(to, Permission.logHealth)) ...[
-        if (out != null && out.leaderId == user.id)
-          'They are leading ${_trekName(out)} right now and could no longer log health or '
-              'headcounts.',
-        if (later > 0)
-          '${Format.plural(later, 'batch', 'batches')} to come would keep a leader who cannot lead.',
-      ],
-      if (!RolePolicy.can(to, Permission.manageBatches) && record.selling.isNotEmpty)
-        '${Format.plural(record.selling.length, 'batch', 'batches')} of theirs would have nobody '
-            'to run them.',
+      ...concernsOf(ref, user, user.copyWith(role: to)),
       if (to == Role.admin)
         'There would be ${admins + 1} admins, and each of them can change the others.',
     ];
@@ -196,7 +179,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
             ),
           ),
           SliverPadding(
-            padding: Space.page.copyWith(top: 14, bottom: 46),
+            padding: Space.pageOf(context).copyWith(top: 14, bottom: 46),
             sliver: SliverList.list(
               children: [
                 PersonBands(user),
@@ -213,8 +196,8 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 ],
                 const SizedBox(height: 26),
                 Text(
-                  'Health notes and emergency contacts are for the leader they walk with. '
-                  'They are not shown here.',
+                  'Health notes and emergency contacts are not shown here. The leader and the '
+                  'organiser of a batch see them, and so do you when an incident is about them.',
                   style: Type.small.soft(context),
                 ),
               ],

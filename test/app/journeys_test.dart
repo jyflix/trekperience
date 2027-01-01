@@ -46,10 +46,10 @@ void main() {
 
     await hand.sees('Farida, you are a member now');
     expect(hand.read(roleProvider), Role.member);
-    await hand.tap('Start');
-    await hand.sees('You are trail-ready');
+    // On to what they came for, and back to the same page with another button.
+    await hand.tap('Book Brahmatal');
+    await hand.sees('When do you want to go?');
     await hand.back();
-    // The same page, with another button.
     await hand.sees('Choose a date');
     await hand.putDown();
   });
@@ -123,8 +123,10 @@ void main() {
     await hand.wakePhone();
     await hand.tap('Scan passes');
     await hand.tap('Type a code instead');
+    // The letters typed so far stand above this line, the keys below it.
+    final keys = RegExp('^(It stands under the QR|Use TRK-)');
     for (final letter in booking.code.substring('TRK-'.length).split('')) {
-      await hand.tap(letter, under: 'It stands under the QR');
+      await hand.tap(letter, under: keys);
     }
     await hand.sees('Farida');
     await hand.back();

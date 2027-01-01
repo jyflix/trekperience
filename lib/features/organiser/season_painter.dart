@@ -191,24 +191,39 @@ class SeasonPainter extends CustomPainter {
           ..color = coat,
       );
 
+    _figure(canvas, d, bar, full);
+    if (d.needsLeader) _mark(canvas, Offset(bar.right - 3, bar.top + 1));
+  }
+
+  /// The seats sold, whole on the paint or whole beside it, whichever has the
+  /// room. Where neither has, on a slip over both.
+  void _figure(Canvas canvas, Departure d, Rect bar, Rect painted) {
     final text = '${d.sold}/${d.batch.capacity}';
     final dark = words.lay(text, Type.figure(13.5).copyWith(color: palette.ink), _scale);
-    if (dark.width + 8 <= bar.width) {
+    final need = dark.width + 8;
+    if (need > bar.width) return;
+    final edge = bar.left + bar.width * d.share;
+    Offset centred(double left, double right) =>
+        Offset((left + right - dark.width) / 2, bar.center.dy - dark.height / 2);
+    if (edge - bar.left >= need) {
       final light = words.lay(text, Type.figure(13.5).copyWith(color: Colors.white), _scale);
-      final spot = bar.center - Offset(dark.width / 2, dark.height / 2);
-      // The same words twice: ink on bare stone, white where there is paint.
+      // Comes to light with the paint while the bar fills.
       canvas
         ..save()
-        ..clipRect(Rect.fromLTRB(full.right, bar.top, bar.right, bar.bottom));
-      dark.paint(canvas, spot);
-      canvas
-        ..restore()
-        ..save()
-        ..clipRect(full);
-      light.paint(canvas, spot);
+        ..clipRect(painted);
+      light.paint(canvas, centred(bar.left, edge));
       canvas.restore();
+    } else if (bar.right - edge >= need) {
+      dark.paint(canvas, centred(edge, bar.right));
+    } else {
+      final spot = centred(bar.left, bar.right);
+      final slip = (spot & dark.size).inflate(3.5).intersect(bar.deflate(3));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(slip, const Radius.circular(5)),
+        Paint()..color = palette.surface,
+      );
+      dark.paint(canvas, spot);
     }
-    if (d.needsLeader) _mark(canvas, Offset(bar.right - 3, bar.top + 1));
   }
 
   /// Nobody leads this one yet.

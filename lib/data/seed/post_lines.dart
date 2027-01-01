@@ -210,7 +210,7 @@ const List<PostLine> everydayPosts = [
     by: Cast.debjani,
     hoursAgo: 260,
     text:
-        "Carried my grandfather's steel tiffin up because he always wanted to "
+        'Carried my grandfather’s steel tiffin up because he always wanted to '
         'see snow. He is 84 and made me hold the phone up to every single peak '
         'on the call.',
     replies: [(Cast.zara, 'I am not crying at work, you are.')],

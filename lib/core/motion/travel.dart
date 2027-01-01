@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
+import '../phone/screen_turn.dart';
 import '../scenery/light.dart';
 import '../scenery/noise.dart' show clamp01, lerp;
 import '../theme/palette.dart';
@@ -27,16 +28,21 @@ class TiltBuilder extends StatefulWidget {
 
 class _TiltBuilderState extends State<TiltBuilder> {
   final _tilt = ValueNotifier(Offset.zero);
+  final _turn = ScreenTurn();
   StreamSubscription<AccelerometerEvent>? _sub;
   Offset? _rest;
+  int _quarters = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final on = !Motion.reduced(context) && TickerMode.valuesOf(context).enabled;
     if (on && _sub == null) {
+      // Phones stay upright, so only a tablet has to be asked how it lies.
+      if (MediaQuery.sizeOf(context).shortestSide >= 600) _turn.start();
       _listen();
     } else if (!on) {
+      _turn.stop();
       _sub?.cancel();
       _sub = null;
     }
@@ -46,7 +52,12 @@ class _TiltBuilderState extends State<TiltBuilder> {
     try {
       _sub = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen(
         (e) {
-          final now = Offset(e.x, e.y);
+          if (_quarters != _turn.quarters) {
+            _quarters = _turn.quarters;
+            _rest = null;
+          }
+          final along = _turn(e.x, e.y, e.z);
+          final now = Offset(along.x, along.y);
           // However the phone is being held counts as level, and "level" drifts
           // slowly towards it.
           _rest = _rest == null ? now : Offset.lerp(_rest, now, .012);
@@ -65,6 +76,7 @@ class _TiltBuilderState extends State<TiltBuilder> {
 
   @override
   void dispose() {
+    _turn.stop();
     _sub?.cancel();
     _tilt.dispose();
     super.dispose();

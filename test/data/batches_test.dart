@@ -5,6 +5,7 @@ import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/roster.dart';
+import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/wording.dart';
@@ -76,6 +77,8 @@ void main() {
         () => open(offlineSeats: 9),
         () => open(offlineSeats: -1),
         () => open(priceInr: -1),
+        // A slip of the finger, not a gift.
+        () => open(priceInr: 0),
         () => open(meetingPoint: ' '),
       ]) {
         expect(wrong, refuses(Refusal.invalid));
@@ -111,6 +114,106 @@ void main() {
       phone.as(DemoAccounts.member);
       expect(phone.read(myNoticesProvider), hasLength(before + 1));
       expect(phone.read(myNoticesProvider).first.body, contains('05:30'));
+    });
+
+    test('a new time or place is set beside the old one', () {
+      final batch = phone.openBatch();
+      phone.as(DemoAccounts.member);
+      phone.book(batch);
+      phone.as(DemoAccounts.organiser);
+      batches.update(batch.id, reportAt: '05:30', meetingPoint: 'Bus stand');
+      phone.as(DemoAccounts.member);
+      final notice = phone.read(myNoticesProvider).first;
+      expect(notice.body, allOf(contains('Bus stand'), contains('05:30')));
+      expect(notice.body, allOf(contains('Gate'), contains('06:30')));
+    });
+
+    test('new dates say what was, what is and why, and let people leave with all of it', () {
+      final leader = phone.join('One Leader', role: Role.leader);
+      final batch = phone.openBatch(inDays: 6, leaderId: leader.id);
+      final zara = phone.join('Zara Ansari');
+      final hers = phone.book(batch);
+      phone.as(DemoAccounts.member);
+      final mine = phone.book(batch, friends: 1);
+
+      phone.as(DemoAccounts.organiser);
+      batches.update(
+        batch.id,
+        start: batch.start.plusDays(12),
+        reason: 'The road to the trailhead is shut',
+      );
+      for (final id in [DemoAccounts.member, leader.id]) {
+        phone.as(id);
+        final notice = phone.read(myNoticesProvider).first;
+        // From 21 to 24 May, and now from 2 to 5 June.
+        expect(notice.title, 'Test Ridge has moved to 2 Jun');
+        expect(notice.body, contains('from 2 to 5 Jun now, not from 21 to 24 May.'));
+        expect(notice.body, contains('The road to the trailhead is shut.'));
+        expect(notice.body.contains('cancel by 22 May'), id == DemoAccounts.member);
+      }
+
+      // Eleven days ahead, when a change of mind gives 40%.
+      phone.as(DemoAccounts.member);
+      phone.now = phone.now.plusDays(7);
+      expect(phone.read(bookingsProvider.notifier).cancel(mine.id), mine.fare.total);
+
+      // A day later it is a change of mind like any other.
+      phone.now = phone.now.plusDays(1);
+      phone.as(zara.id);
+      expect(phone.read(bookingsProvider.notifier).cancel(hers.id), hers.fare.total * 40 ~/ 100);
+
+      // Whoever books the new dates knows them.
+      phone.join('Imran Sheikh');
+      final late = phone.book(batch);
+      expect(phone.read(bookingsProvider.notifier).cancel(late.id), late.fare.total * 40 ~/ 100);
+    });
+
+    test('a batch made longer tells people when they are home', () {
+      final batch = phone.openBatch(inDays: 6, days: 5);
+      phone.as(DemoAccounts.member);
+      final booking = phone.book(batch);
+      phone.as(DemoAccounts.organiser);
+      batches.update(batch.id, days: 8);
+      phone.as(DemoAccounts.member);
+      final notice = phone.read(myNoticesProvider).first;
+      expect(notice.title, 'Test Ridge now ends on 28 May');
+      expect(notice.body, contains('from 21 to 28 May now, not from 21 to 25 May.'));
+      // It starts before a week is over, and until then they may leave.
+      expect(notice.body, contains('cancel by 21 May'));
+      expect(phone.read(bookingsProvider.notifier).cancel(booking.id), booking.fare.total);
+    });
+
+    test('a move is still known after the app was closed', () async {
+      final batch = phone.openBatch(inDays: 6);
+      phone.as(DemoAccounts.member);
+      final booking = phone.book(batch);
+      phone.as(DemoAccounts.organiser);
+      phone.read(batchesProvider.notifier).update(batch.id, start: batch.start.plusDays(3));
+      phone.as(DemoAccounts.member);
+      await phone.restart();
+      final moved = phone.read(bookingByIdProvider(booking.id))!.moved!;
+      expect((moved.start, moved.days), (batch.start, batch.days));
+      expect(phone.read(bookingsProvider.notifier).cancel(booking.id), booking.fare.total);
+    });
+
+    test('the record says what was opened and what was changed', () {
+      String last() => phone.read(auditProvider).first.text;
+      final batch = phone.openBatch(inDays: 6, capacity: 10, offlineSeats: 2);
+      expect(last(), 'Opened Test Ridge, 21 May: 10 seats at ₹10,000.');
+      phone.as(DemoAccounts.member);
+      phone.book(batch, friends: 1);
+      phone.as(DemoAccounts.organiser);
+      batches.update(batch.id, priceInr: 9000, capacity: 12, offlineSeats: 1);
+      expect(
+        last(),
+        'Changed Test Ridge, 21 May: price ₹10,000 to ₹9,000, seats 10 to 12, '
+        'sold outside the app 2 to 1. 2 people booked.',
+      );
+      batches.update(batch.id, start: batch.start.plusDays(1), days: 5, reason: 'Snow');
+      expect(last(), 'Moved Test Ridge from 21 May to 22 May: 4 to 5 days. 2 people booked. Snow.');
+      final entries = phone.read(auditProvider).length;
+      batches.update(batch.id, priceInr: 9000);
+      expect(phone.read(auditProvider), hasLength(entries));
     });
 
     test('cannot drop below the seats already sold', () {
@@ -297,6 +400,31 @@ void main() {
       expect(() => batches.setStatus(batch.id, BatchStatus.onTrail), refuses(Refusal.tooLate));
     });
 
+    test('that nobody marked as started can be closed once it is over', () {
+      final leader = phone.join('Bikram Rai', role: Role.leader);
+      final batch = phone.openBatch(inDays: 1, days: 1, leaderId: leader.id);
+      final empty = phone.openBatch(inDays: 1, days: 1);
+      final came = phone.join('Zara Ansari');
+      final booking = phone.book(batch);
+
+      phone.now = phone.now.plusDays(1);
+      phone.as(leader.id);
+      phone.read(bookingsProvider.notifier).checkIn(booking.id, booking.people.single.id);
+      // Not on the day itself: then it has to start first.
+      expect(() => batches.setStatus(batch.id, BatchStatus.completed), refuses(Refusal.tooLate));
+
+      phone.now = phone.now.plusDays(1);
+      phone.wake();
+      batches.setStatus(batch.id, BatchStatus.completed);
+      expect(phone.read(bookingByIdProvider(booking.id))!.status, BookingStatus.completed);
+      phone.as(came.id);
+      expect(phone.read(passportProvider).stamps, hasLength(1));
+
+      // Nobody was checked in to this one, so nobody walked.
+      phone.as(DemoAccounts.organiser);
+      expect(() => batches.setStatus(empty.id, BatchStatus.completed), refuses(Refusal.tooLate));
+    });
+
     test('stamps the passports of those who were there when it comes home', () {
       final leader = phone.join('Bikram Rai', role: Role.leader);
       final batch = phone.openBatch(inDays: 1, leaderId: leader.id);
@@ -393,6 +521,48 @@ void main() {
       expect(() => batches.setStatus(batch.id, BatchStatus.onTrail), refuses(Refusal.trekClosed));
       batches.cancel(batch.id);
       expect(now(batch).status, BatchStatus.cancelled);
+    });
+  });
+
+  group('when something is switched off', () {
+    test('organisers with batches ahead hear that their trek is paused, and when it is not', () {
+      final batch = phone.openBatch();
+      phone.join('Other Organiser', role: Role.organiser);
+      final other = phone.read(currentUserProvider)!;
+      phone.as(DemoAccounts.admin);
+      phone.read(treksProvider.notifier).setPaused(batch.trekId, true);
+      phone.as(DemoAccounts.organiser);
+      var notice = phone.read(myNoticesProvider).first;
+      expect(notice.title, 'Test Ridge is paused');
+      expect(notice.body, contains('Nobody can book it'));
+      phone.as(other.id);
+      expect(
+        phone.read(myNoticesProvider).map((notice) => notice.title),
+        isNot(contains('Test Ridge is paused')),
+      );
+
+      phone.as(DemoAccounts.admin);
+      phone.read(treksProvider.notifier).setPaused(batch.trekId, false);
+      phone.as(DemoAccounts.organiser);
+      notice = phone.read(myNoticesProvider).first;
+      expect(notice.title, 'Test Ridge can be booked again');
+
+      // Nobody needs to be told what they did themselves.
+      final heard = phone.read(myNoticesProvider).length;
+      phone.read(treksProvider.notifier).setPaused(batch.trekId, true);
+      expect(phone.read(myNoticesProvider), hasLength(heard));
+    });
+
+    test('and that nobody can book at all', () {
+      phone.as(DemoAccounts.admin);
+      final flags = phone.read(flagsProvider);
+      phone.read(flagsProvider.notifier).set(flags.copyWith(bookingOpen: false));
+      phone.as(DemoAccounts.organiser);
+      expect(phone.read(myNoticesProvider).first.title, 'Booking is closed for everyone');
+      phone.as(DemoAccounts.admin);
+      phone.read(flagsProvider.notifier).set(flags.copyWith(bookingOpen: true));
+      phone.as(DemoAccounts.organiser);
+      expect(phone.read(myNoticesProvider).first.title, 'Booking is open again');
     });
   });
 

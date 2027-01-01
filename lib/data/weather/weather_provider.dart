@@ -43,14 +43,18 @@ final weatherProvider = FutureProvider.family<WeatherReport?, String>((ref, trek
   final now = clock();
   if (!mayAsk) return seasonalEstimate(trek, now);
 
-  // Coming back to a screen after a while deserves fresh weather.
-  ref.onResume(() {
-    if (clock().difference(now) > const Duration(minutes: 30)) {
-      scheduleMicrotask(() {
-        if (ref.mounted) ref.invalidateSelf();
-      });
-    }
-  });
+  // Coming back after a while deserves fresh weather, whether to a screen or to
+  // the whole app: home stays open underneath everything, often for days.
+  void freshen(DateTime then) {
+    if (then.difference(now) <= const Duration(minutes: 30) && then.isSameDay(now)) return;
+    scheduleMicrotask(() {
+      if (ref.mounted) ref.invalidateSelf();
+    });
+  }
+
+  ref
+    ..onResume(() => freshen(clock()))
+    ..listen(clockProvider, (_, clock) => freshen(clock()));
 
   final store = ref.read(storeWriterProvider);
   final key = 'weather.$trekId';

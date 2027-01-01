@@ -6,17 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 
-/// Time that has passed, as it ticks: "26:14" within the hour, then
-/// "3 h 12 min", then "2 days".
+/// Time that has passed: "26 min", "3 h 12 min", then "2 days". With its unit,
+/// or seven minutes forty-five would read as a time of day.
 String runningTime(Duration since) {
-  if (since.isNegative) return '00:00';
-  if (since.inHours < 1) return Format.clock(since).substring(3);
+  if (since.inMinutes < 1) return 'under 1 min';
   if (since.inDays < 1) return Format.duration(since);
   return Format.days(since.inDays);
 }
-
-/// The same for a screen reader, which should not count seconds.
-String spokenTime(Duration since) => since.inDays < 1 ? Format.duration(since) : runningTime(since);
 
 /// Shows how long something has been going on, and keeps counting.
 ///
@@ -68,16 +64,13 @@ class _SinceState extends ConsumerState<Since> {
   }
 
   @override
-  Widget build(BuildContext context) => Text(
-    '${widget.before}${runningTime(_passed)}${widget.after}',
-    semanticsLabel: '${widget.before}${spokenTime(_passed)}${widget.after}',
-    style: widget.style,
-  );
+  Widget build(BuildContext context) =>
+      Text('${widget.before}${runningTime(_passed)}${widget.after}', style: widget.style);
 }
 
 /// [Since] for a large figure beside other words: it gets smaller rather than
 /// wider than [share] of the screen. "23 h 59 min" is a lot longer than
-/// "26:14".
+/// "26 min".
 class SinceWithin extends StatelessWidget {
   const SinceWithin(this.share, this.at, {required this.style, super.key});
 

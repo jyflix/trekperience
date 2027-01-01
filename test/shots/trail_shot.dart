@@ -89,6 +89,9 @@ class _ScriptedGps implements PositionSource {
   Future<Fix?> current({bool ask = false}) async => null;
 
   @override
+  Stream<Fix> look() => const Stream.empty();
+
+  @override
   Future<void> openSettings(GpsTrouble trouble) async {}
 }
 

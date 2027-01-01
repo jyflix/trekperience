@@ -41,7 +41,7 @@ class SeasonStones extends StatelessWidget {
       curve: Curves.linear,
       builder: (context, t) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Space.gutter - 6),
+        padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - 6),
         child: CustomPaint(
           painter: _Road(
             context.palette,

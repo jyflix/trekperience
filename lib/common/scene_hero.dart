@@ -25,20 +25,30 @@ class SceneHero extends StatelessWidget {
     required Object this.card,
     required this.child,
     super.key,
-  });
+  }) : seen = 1;
 
   /// On the trek's own page.
-  const SceneHero.page({required this.trekId, required this.scene, required this.child, super.key})
-    : card = null;
+  const SceneHero.page({
+    required this.trekId,
+    required this.scene,
+    required this.child,
+    this.seen = 1,
+    super.key,
+  }) : card = null;
 
   final String trekId;
   final SceneSpec scene;
   final Object? card;
+
+  /// How much of the scene shows, from the top down. The rest lies under the
+  /// page that was scrolled over it, and a flight must not uncover it. At 0
+  /// there is nothing to fly from.
+  final double seen;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => HeroMode(
-    enabled: !Motion.reduced(context),
+    enabled: seen > 0 && !Motion.reduced(context),
     child: ValueListenableBuilder(
       valueListenable: SceneFlight.owner,
       builder: (context, owner, child) => Hero(
@@ -58,7 +68,9 @@ class SceneHero extends StatelessWidget {
     BuildContext to,
   ) {
     final pushing = direction == HeroFlightDirection.push;
-    final page = _sizeOf(pushing ? to : from) ?? const Size(390, 400);
+    final pageEnd = pushing ? to : from;
+    final page = _sizeOf(pageEnd) ?? const Size(390, 400);
+    final seen = pageEnd.findAncestorWidgetOfExactType<SceneHero>()?.seen ?? 1;
     final cardSize = _sizeOf(pushing ? from : to) ?? const Size(220, 200);
     // Built once at each end's real size and then only scaled, so no frame of
     // the flight has to lay out new mountains.
@@ -76,9 +88,7 @@ class SceneHero extends StatelessWidget {
         final t = Motion.cross.transform(clamp01(animation.value));
         return LayoutBuilder(
           builder: (context, box) => ClipPath(
-            clipper: ShapeBorderClipper(
-              shape: StoneBorder(foot: 0, rise: lerp(box.maxWidth / 2, 0, t)),
-            ),
+            clipper: _Flying(rise: lerp(box.maxWidth / 2, 0, t), seen: lerp(1, seen, t)),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -102,4 +112,20 @@ class SceneHero extends StatelessWidget {
     final RenderBox box when box.hasSize => box.size,
     _ => null,
   };
+}
+
+/// The arch on its way between a card and a page, without what was hidden.
+class _Flying extends CustomClipper<Path> {
+  const _Flying({required this.rise, required this.seen});
+
+  final double rise, seen;
+
+  @override
+  Path getClip(Size size) => StoneBorder(
+    foot: 0,
+    rise: rise,
+  ).getOuterPath(Rect.fromLTWH(0, 0, size.width, size.height * seen));
+
+  @override
+  bool shouldReclip(_Flying old) => old.rise != rise || old.seen != seen;
 }

@@ -39,7 +39,7 @@ class ExpensesNotifier extends PersistedList<Expense> with SeededState {
   /// Bills used to name people by their full name. A name two of them share
   /// means the first, as it did then; a bill of nobody on the booking is lost.
   Expense? _byId(Expense expense) {
-    final people = peek(bookingByIdProvider(expense.groupId))?.people ?? const [];
+    final people = peek(bookingByIdProvider(expense.groupId))?.everyoneEver ?? const [];
     String? find(String who) =>
         people.where((person) => person.id == who).firstOrNull?.id ??
         people.where((person) => person.name == who).firstOrNull?.id;
@@ -49,7 +49,8 @@ class ExpensesNotifier extends PersistedList<Expense> with SeededState {
   }
 
   /// Adds a bill to one of your own bookings. [groupId] is the booking's id,
-  /// [paidBy] and [among] are participants on it.
+  /// [paidBy] and [among] are participants on it, or were until they gave up
+  /// their seat.
   Expense add({
     required String groupId,
     required String title,
@@ -94,7 +95,7 @@ class ExpensesNotifier extends PersistedList<Expense> with SeededState {
   );
 
   Expense _add(Booking booking, Expense expense) {
-    final ids = {for (final person in booking.people) person.id};
+    final ids = {for (final person in booking.everyoneEver) person.id};
     if (!ids.containsAll({expense.paidBy, ...expense.among})) {
       throw const StoreRefusal(
         Refusal.invalid,

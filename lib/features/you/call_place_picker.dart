@@ -24,7 +24,10 @@ class _CallPlacePickerState extends ConsumerState<CallPlacePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final places = findCallPlaces(_typed, ref.watch(liveTreksProvider));
+    final treks = ref.watch(liveTreksProvider);
+    final found = findCallPlaces(_typed, treks);
+    // Nobody is sent away with nothing: then all the states are there to pick.
+    final places = found.isEmpty ? findCallPlaces('', treks) : found;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -34,15 +37,15 @@ class _CallPlacePickerState extends ConsumerState<CallPlacePicker> {
           action: TextInputAction.search,
           onChanged: (typed) => setState(() => _typed = typed),
           onSubmitted: (_) {
-            if (places.length == 1) widget.onPick(places.single);
+            if (found.length == 1) widget.onPick(found.single);
           },
         ),
         const SizedBox(height: 10),
-        if (places.isEmpty)
+        if (found.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Text(
-              'No numbers listed for that. 112 works in every state.',
+              'We do not know that place. Call 112, it works in every state, or pick the state:',
               style: Type.body.copyWith(color: context.palette.ink),
             ),
           ),

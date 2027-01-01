@@ -1,12 +1,20 @@
 import '../../app/routes.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
+import 'batch_gaps.dart';
 import 'health_rounds.dart';
+import 'incident_words.dart';
 import 'trail_day.dart';
 
 enum StepKind {
   /// Somebody called for help and nobody has answered.
   answer,
+
+  /// Somebody was not there at the last count.
+  find,
+
+  /// Call for help for whoever is missing.
+  raise,
   checkIn,
 
   /// Put the batch on the trail.
@@ -55,6 +63,8 @@ class LeaderMoment {
     required this.recheckedIds,
     required this.absent,
     required this.lastCount,
+    required this.missing,
+    required this.searches,
     required this.unanswered,
     required this.isTomorrowBriefed,
   });
@@ -73,17 +83,26 @@ class LeaderMoment {
   final int absent;
   final Headcount? lastCount;
 
+  /// Who the last count missed and nobody has found yet.
+  final List<Participant> missing;
+
+  /// Open calls about somebody who is lost, latest first.
+  final List<Incident> searches;
+
   /// Calls for help on this batch that nobody has marked as seen.
   final List<Incident> unanswered;
   final bool isTomorrowBriefed;
 
   int get group => round.people.length;
 
+  /// Those of the [group] who are really there.
+  int get present => group - missing.length;
+
   bool get isLastDay => (day?.number ?? batch.days) >= batch.days;
 }
 
-/// Decides it by who needs help, then by the hour: people first, then the round,
-/// then the count, then the walk.
+/// Decides it by who needs help, then by the hour: people first, whoever is
+/// missing before whoever is unwell, then the round, then the count, then the walk.
 NextStep nextStep(LeaderMoment m) {
   final now = m.now, batch = m.batch;
   if (m.unanswered.isNotEmpty) {
@@ -96,7 +115,10 @@ NextStep nextStep(LeaderMoment m) {
       route: Routes.incident(call.id),
     );
   }
-  if (batch.status == BatchStatus.open) return _beforeSettingOff(m);
+  if (m.missing.isNotEmpty) return _find(m);
+  if (batch.status == BatchStatus.open) {
+    return now.daysUntil(batch.end) < 0 ? _neverStarted(m) : _beforeSettingOff(m);
+  }
 
   if (now.daysUntil(batch.end) < 0) return _close(m);
 
@@ -132,6 +154,49 @@ NextStep nextStep(LeaderMoment m) {
     WalkPhase.arrived => _inCamp(m, day, times),
   };
 }
+
+/// Until they are counted, whatever the hour: nothing else on the day matters as
+/// much.
+NextStep _find(LeaderMoment m) {
+  final counted = m.lastCount!, now = m.now, call = m.searches.firstOrNull;
+  final at = counted.at.isSameDay(now)
+      ? 'at ${Format.time(counted.at)}'
+      : 'on ${Format.day(counted.at)}, ${Format.time(counted.at)}';
+  final isOver = now.daysUntil(m.batch.end) < 0;
+  return NextStep(
+    StepKind.find,
+    'Find ${nameList([for (final person in m.missing) _first(person.name)])}',
+    [
+      'Not there when you counted $at.',
+      if (call != null) 'A call is out. ${call.standing(now)}.',
+      'Tap Found in the count as soon as you have them.',
+    ].join(' '),
+    action: 'Open the count',
+    route: Routes.headcount(m.batch.id),
+    orElse: call == null
+        ? const NextStep(StepKind.raise, '', '', action: 'Raise an incident')
+        : isOver
+        // Whoever never came back to the group must not keep it open for ever.
+        ? const NextStep(StepKind.finish, '', '', action: 'Close the trek all the same')
+        : NextStep(
+            StepKind.answer,
+            '',
+            '',
+            action: 'Open the call',
+            route: Routes.incident(call.id),
+          ),
+  );
+}
+
+/// It is over and the app was never told that it began.
+NextStep _neverStarted(LeaderMoment m) => NextStep(
+  StepKind.finish,
+  'Did you walk?',
+  'This trek ended on ${Format.day(m.batch.end)} and was never marked as started. Close it, and '
+      '${Format.plural(m.group, 'person gets', 'people get')} the stamp. If you did not go, ask '
+      'your organiser to call it off.',
+  action: 'Close the trek',
+);
 
 NextStep _beforeSettingOff(LeaderMoment m) {
   final startsToday = m.batch.dayNumberOn(m.now) != null;
@@ -285,9 +350,8 @@ String _countedLast(LeaderMoment m) {
   final counted = m.lastCount;
   if (counted == null) return 'Nobody has been counted yet.';
   final ago = Format.ago(counted.at, m.now);
-  return counted.everyoneHere
-      ? 'Last count $ago, all ${counted.total} there.'
-      : 'Last count $ago, ${counted.missing.length} missing.';
+  // Whoever was missing then has been found or taken off the list: see [_find].
+  return 'Last count $ago, all ${counted.here} there.';
 }
 
 String _first(String name) => name.split(' ').first;

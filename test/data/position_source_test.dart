@@ -1,0 +1,128 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:trekperience/data/live/position_source.dart';
+
+/// What the phone's location service answers.
+class _Service extends GeolocatorPlatform {
+  LocationAccuracyStatus accuracy = LocationAccuracyStatus.precise;
+
+  /// What it becomes once the app has asked a second time.
+  LocationAccuracyStatus? afterAsking;
+  LocationPermission permission = LocationPermission.whileInUse;
+  Position? now, last;
+  LocationSettings? settings;
+  int asked = 0;
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<LocationPermission> requestPermission() async {
+    asked++;
+    accuracy = afterAsking ?? accuracy;
+    return permission;
+  }
+
+  @override
+  Future<LocationAccuracyStatus> getLocationAccuracy() async => accuracy;
+
+  @override
+  Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async =>
+      now ?? (throw TimeoutException('no sky', locationSettings?.timeLimit));
+
+  @override
+  Future<Position?> getLastKnownPosition({bool forceLocationManager = false}) async => last;
+
+  @override
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
+    settings = locationSettings;
+    return Stream.fromIterable([?now]);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final clock = DateTime(2027, 1, 9, 19, 5);
+  late _Service service;
+  final source = GeolocatorSource(() => clock);
+
+  /// Phones hand positions over in Greenwich time.
+  Position at(DateTime time) => Position(
+    latitude: 28.5562,
+    longitude: 77.1,
+    timestamp: time.toUtc(),
+    accuracy: 12,
+    altitude: 220,
+    altitudeAccuracy: 3,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+
+  setUp(() => GeolocatorPlatform.instance = service = _Service());
+
+  test('never passes off where the phone was as where it is', () async {
+    final old = DateTime(2027, 1, 6, 18, 40);
+    service.last = at(old);
+    expect(await source.current(), isNull);
+
+    final seen = await source.look().first;
+    expect(seen.at, old, reason: 'whoever looks for a place is told how old it is');
+    expect(seen.at.isUtc, isFalse, reason: 'it is read out as the time of day here');
+    expect(seen.isCurrentAt(clock), isFalse);
+
+    service.last = at(clock.subtract(const Duration(minutes: 4)));
+    expect((await source.current())!.ageAt(clock), const Duration(minutes: 4));
+    service.now = at(clock);
+    expect((await source.current())!.at, clock);
+    expect([for (final fix in await source.look().toList()) fix.ageAt(clock).inMinutes], [4, 0]);
+  });
+
+  test('looks without asking, and stays silent without leave', () async {
+    service
+      ..permission = LocationPermission.denied
+      ..now = at(clock);
+    expect(await source.look().isEmpty, isTrue);
+    expect(service.asked, 0);
+  });
+
+  test('says so when only a rough position is allowed', () async {
+    service.accuracy = LocationAccuracyStatus.reduced;
+    expect(await source.prepare(), GpsTrouble.rough);
+    expect(service.asked, 1, reason: 'Android offers the exact one then');
+
+    service
+      ..accuracy = LocationAccuracyStatus.reduced
+      ..afterAsking = LocationAccuracyStatus.precise;
+    expect(await source.prepare(), isNull);
+  });
+
+  test('hears of a phone that stands still', () async {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      debugDefaultTargetPlatformOverride = platform;
+      await source.watch(title: '', text: '').drain<void>();
+      expect(service.settings!.distanceFilter, 0, reason: platform.name);
+    }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('of two positions the one that says more about now wins', () {
+    Fix fix(Duration age, double accuracy) =>
+        Fix(lat: 30, lng: 79, accuracyM: accuracy, at: clock.subtract(age));
+    final paused = fix(const Duration(hours: 2), 6);
+    final fresh = fix(Duration.zero, 30);
+    final rough = fix(Duration.zero, 2000);
+    final recent = fix(const Duration(minutes: 1), 6);
+    expect(Fix.better(paused, fresh, clock), fresh);
+    expect(Fix.better(paused, rough, clock), rough);
+    expect(Fix.better(rough, recent, clock), recent, reason: 'nobody walks 2 km in a minute');
+    expect(Fix.better(null, fresh, clock), fresh);
+  });
+}

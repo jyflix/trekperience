@@ -11,8 +11,7 @@ import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/settings.dart';
 import '../../data/store/treks.dart';
-import '../../domain/models/trek.dart';
-import 'access_panel.dart';
+import '../../domain/domain.dart';
 
 /// Sends the key facts to a friend as plain text.
 class ShareAction extends ConsumerWidget {

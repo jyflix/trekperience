@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/access_look.dart';
+import '../../common/heights.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
-import '../../core/ui/controls.dart';
 import '../../core/util/format.dart';
 import '../../data/store/treks.dart';
 import '../../domain/domain.dart';
@@ -31,7 +32,7 @@ class AccessTag extends ConsumerWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Tag(trek.access.label, tone: trek.access.tone, icon: trek.access.icon),
+            AccessSign(trek),
             Text(
               'Checked on ${Format.date(DateTime.parse(trek.checkedOn))}',
               style: Type.small.soft(context),
@@ -40,19 +41,26 @@ class AccessTag extends ConsumerWidget {
         ),
         if (note && trek.accessNote.isNotEmpty) ...[
           const SizedBox(height: 9),
-          _Note(trek.accessNote, key: ValueKey(trekId)),
+          _Note(
+            ref.heightsIn(trek.accessNote),
+            lead: ref.heightsIn(splitNote(trek.accessNote).lead),
+            key: ValueKey(trekId),
+          ),
         ],
       ],
     );
   }
 }
 
-/// The rules in full can run to fifteen lines. The first few say what matters,
-/// and the rest opens with a tap.
+/// The rules in full can run to fifteen lines. What decides is there whole, and
+/// the rest opens with a tap.
 class _Note extends StatefulWidget {
-  const _Note(this.text, {super.key});
+  const _Note(this.text, {required this.lead, super.key});
 
   final String text;
+
+  /// What of it is there before the tap.
+  final String lead;
 
   @override
   State<_Note> createState() => _NoteState();
@@ -75,14 +83,9 @@ class _NoteState extends State<_Note> {
           maxLines: _lines + 1,
         )..layout(maxWidth: box.maxWidth);
         // One line more is not worth a tap.
-        final long = words.didExceedMaxLines;
+        final long = widget.lead != widget.text && words.didExceedMaxLines;
         words.dispose();
-        final text = Text(
-          widget.text,
-          maxLines: long && !_open ? _lines : null,
-          overflow: long && !_open ? TextOverflow.ellipsis : null,
-          style: style,
-        );
+        final text = Text(long && !_open ? widget.lead : widget.text, style: style);
         if (!long) return text;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,20 +124,4 @@ class _NoteState extends State<_Note> {
       },
     );
   }
-}
-
-extension on Access {
-  Tone get tone => switch (this) {
-    Access.open => Tone.good,
-    Access.seasonal || Access.permitOnly => Tone.info,
-    Access.restricted || Access.closed => Tone.warn,
-  };
-
-  IconData get icon => switch (this) {
-    Access.open => Icons.check_circle_outline_rounded,
-    Access.seasonal => Icons.calendar_month_rounded,
-    Access.permitOnly => Icons.badge_outlined,
-    Access.restricted => Icons.error_outline_rounded,
-    Access.closed => Icons.block_rounded,
-  };
 }

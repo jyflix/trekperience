@@ -40,7 +40,7 @@ class _TrailReportsSectionState extends ConsumerState<TrailReportsSection> {
     final shown = _all ? reports : reports.take(_few).toList();
     final mayReport = ref.watch(guardProvider).can(Permission.reportTrail);
     return Padding(
-      padding: Space.page,
+      padding: Space.pageOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -104,6 +104,9 @@ class _Report extends ConsumerWidget {
     final saw = report.confirmedBy.contains(me);
     final (tone, icon) = lookOf(report.condition);
     final count = report.confirmedBy.length;
+    final mayAgree = mayConfirm && report.authorId != me;
+    // Beside a name there is no room for a button in large letters.
+    final below = hasLargeLetters(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
@@ -114,6 +117,7 @@ class _Report extends ConsumerWidget {
             runSpacing: 6,
             children: [
               Tag(report.condition.label, tone: tone, icon: icon),
+              if (report.isSample) const Tag('Sample report'),
               if (report.verified)
                 const Tag('Confirmed by a leader', tone: Tone.good, icon: Icons.verified_outlined),
             ],
@@ -143,12 +147,16 @@ class _Report extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (mayConfirm && report.authorId != me) ...[
+              if (mayAgree && !below) ...[
                 const SizedBox(width: 10),
                 _StillTrue(report: report, saw: saw),
               ],
             ],
           ),
+          if (mayAgree && below) ...[
+            const SizedBox(height: 10),
+            _StillTrue(report: report, saw: saw),
+          ],
         ],
       ),
     );

@@ -91,7 +91,7 @@ class SignInHeader extends StatelessWidget {
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: lerp(folded, height, t)),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(Space.gutter, pad.top + 8, Space.gutter, 0),
+              padding: Space.pageOf(context).copyWith(top: pad.top + 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

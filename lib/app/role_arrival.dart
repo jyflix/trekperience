@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/open_route.dart';
 import '../common/role_scene.dart';
 import '../core/motion/ascend.dart';
 import '../core/motion/celebrate.dart';
@@ -19,6 +20,7 @@ import '../core/ui/controls.dart';
 import '../core/ui/milestone.dart';
 import '../core/ui/scene_header.dart';
 import '../core/ui/snug_text.dart';
+import '../data/store/treks.dart';
 import '../data/store/users.dart';
 import '../domain/domain.dart';
 import 'routes.dart';
@@ -37,7 +39,10 @@ class RoleChange extends Notifier<Role?> {
 /// Someone's role just changed. Their milestone gets its new cap, the flags
 /// come down, and the screen says what is open to them now.
 class RoleArrivalScreen extends ConsumerStatefulWidget {
-  const RoleArrivalScreen({super.key});
+  const RoleArrivalScreen({this.trekId, super.key});
+
+  /// The trek somebody became a member for. Offered before anything else.
+  final String? trekId;
 
   @override
   ConsumerState<RoleArrivalScreen> createState() => _RoleArrivalScreenState();
@@ -84,6 +89,12 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
   void dispose() {
     _stop();
     super.dispose();
+  }
+
+  /// On to the trek they came for.
+  void _book() {
+    final router = GoRouter.of(context)..pop();
+    goOnToBooking(router, widget.trekId!);
   }
 
   void _leave() => context.canPop() ? context.pop() : context.go(Routes.home);
@@ -168,7 +179,13 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
                       top: false,
                       minimum: const EdgeInsets.only(bottom: 16),
                       child: _painted
-                          ? _Opened(role: role, name: user?.firstName ?? '', onStart: _leave)
+                          ? _Opened(
+                              role: role,
+                              name: user?.firstName ?? '',
+                              wanted: ref.watch(trekByIdProvider(widget.trekId ?? ''))?.name,
+                              onStart: _leave,
+                              onBook: _book,
+                            )
                           : const SizedBox.expand(),
                     ),
                   ),
@@ -184,11 +201,20 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
 }
 
 class _Opened extends StatelessWidget {
-  const _Opened({required this.role, required this.name, required this.onStart});
+  const _Opened({
+    required this.role,
+    required this.name,
+    required this.onStart,
+    required this.onBook,
+    this.wanted,
+  });
 
   final Role role;
   final String name;
-  final VoidCallback onStart;
+
+  /// The name of the trek they came for.
+  final String? wanted;
+  final VoidCallback onStart, onBook;
 
   static const _opens = {
     Role.explorer: [
@@ -225,7 +251,7 @@ class _Opened extends StatelessWidget {
       _ => 'a',
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, 22, Space.gutter, 0),
+      padding: Space.pageOf(context).copyWith(top: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -260,7 +286,16 @@ class _Opened extends StatelessWidget {
           ),
           Ascend(
             order: 6,
-            child: SunButton(label: 'Start', onPressed: onStart),
+            child: wanted == null
+                ? SunButton(label: 'Start', onPressed: onStart)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SunButton(label: 'Book $wanted', onPressed: onBook),
+                      const SizedBox(height: 10),
+                      QuietButton(label: 'Not now', expand: true, onPressed: onStart),
+                    ],
+                  ),
           ),
         ],
       ),

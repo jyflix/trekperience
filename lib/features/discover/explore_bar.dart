@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/theme/space.dart';
-import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/search_field.dart';
 import '../../core/util/format.dart';
 import '../../data/store/treks.dart';
 import 'trek_filter.dart';
@@ -19,6 +19,7 @@ class ExploreBar extends StatelessWidget {
     required this.thisMonth,
     required this.onQuery,
     required this.onFilters,
+    this.side = Space.gutter,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class ExploreBar extends StatelessWidget {
   /// Opens the rest of the filters.
   final VoidCallback onFilters;
 
+  /// The margin, which is that of the stones below.
+  final double side;
+
   @override
   Widget build(BuildContext context) {
     final month = query.month ?? thisMonth;
@@ -37,9 +41,10 @@ class ExploreBar extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 10, Space.gutter, 0),
+            padding: EdgeInsets.fromLTRB(side, 10, side, 0),
             child: Row(
               children: [
                 // Roles without this tab have it open as a page.
@@ -59,7 +64,7 @@ class ExploreBar extends StatelessWidget {
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 10, Space.gutter, 10),
+            padding: EdgeInsets.fromLTRB(side, 10, side, 10),
             child: Row(
               children: [
                 PickChip(
@@ -108,31 +113,11 @@ class ExploreBar extends StatelessWidget {
     );
   }
 
-  Widget _search(BuildContext context) => ValueListenableBuilder(
-    valueListenable: controller,
-    builder: (context, typed, _) => TextField(
-      controller: controller,
-      onChanged: (text) => onQuery(query.copyWith(text: text)),
-      textInputAction: TextInputAction.search,
-      autocorrect: false,
-      style: Type.body.ink(context),
-      decoration: InputDecoration(
-        hintText: 'Name, town, lake, fort',
-        hintMaxLines: 1,
-        prefixIcon: const Icon(Icons.search_rounded),
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        suffixIcon: typed.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: 'Clear the search',
-                icon: const Icon(Icons.close_rounded, size: 20),
-                onPressed: () {
-                  controller.clear();
-                  onQuery(query.without(TrekFilter.text));
-                },
-              ),
-      ),
-    ),
+  Widget _search(BuildContext context) => SearchField(
+    controller: controller,
+    hint: 'Name, town, lake, fort',
+    shortHint: 'Name or town',
+    onChanged: (text) => onQuery(query.copyWith(text: text)),
   );
 }
 

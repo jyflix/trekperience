@@ -127,14 +127,14 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
               children: [
                 if (!tight)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 0),
+                    padding: Space.pageOf(context).copyWith(top: 14),
                     child: Semantics(
                       header: true,
                       child: Text('Approvals', style: Type.display.ink(context)),
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 0),
+                  padding: Space.pageOf(context).copyWith(top: 14),
                   child: Segments<bool>(
                     options: {
                       false: waiting.isEmpty ? 'Waiting' : 'Waiting, ${waiting.length}',
@@ -208,7 +208,7 @@ class _WaitingState extends State<_Waiting> {
       child: _clear
           ? ListView(
               key: const ValueKey('clear'),
-              padding: EdgeInsets.fromLTRB(Space.gutter, 12, Space.gutter, bottom + 24),
+              padding: Space.pageOf(context).copyWith(top: 12, bottom: bottom + 24),
               children: const [
                 EmptyState(
                   title: 'The desk is clear',
@@ -220,7 +220,7 @@ class _WaitingState extends State<_Waiting> {
             )
           : Padding(
               key: const ValueKey('pile'),
-              padding: EdgeInsets.fromLTRB(Space.gutter, 34, Space.gutter, bottom + 12),
+              padding: Space.pageOf(context).copyWith(top: 34, bottom: bottom + 12),
               child: Column(
                 children: [
                   Expanded(
@@ -262,9 +262,12 @@ class _YesAndNo extends StatelessWidget {
     maxScaleFactor: 1.35,
     child: LayoutBuilder(
       builder: (context, box) {
-        final roomy = box.maxWidth > MediaQuery.textScalerOf(context).scale(280);
-        // Three in a row leave "Approve" too little on a small phone.
-        final stacked = more && box.maxWidth < MediaQuery.textScalerOf(context).scale(245);
+        // What both need for the longer word, "Approve", to stay whole: its
+        // button's margins, the gaps, and the round button between them.
+        final word = MediaQuery.textScalerOf(context).scale(62);
+        final bare = 2 * (word + 44) + (more ? 66 : 10);
+        final roomy = box.maxWidth >= bare + 2 * 30;
+        final stacked = more && box.maxWidth < bare;
         return ListenableBuilder(
           listenable: desk,
           builder: (context, _) {

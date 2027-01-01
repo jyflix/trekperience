@@ -218,6 +218,8 @@ class Trek {
     required this.amsRisk,
     this.beginnerFriendly = false,
     this.safetyNote = '',
+    this.turnBackBy,
+    this.outBy,
     this.access = Access.open,
     this.accessNote = '',
     required this.priceFromInr,
@@ -269,6 +271,14 @@ class Trek {
   final AmsRisk amsRisk;
   final bool beginnerFriendly;
   final String safetyNote;
+
+  /// On a day trek with an hour of its own for turning round, that hour,
+  /// "13:00". It is the one in [safetyNote].
+  final String? turnBackBy;
+
+  /// When everybody has to be out, where a gate or a forest closes for the
+  /// night: "17:00".
+  final String? outBy;
   final Access access;
   final String accessNote;
   final int priceFromInr;
@@ -409,6 +419,8 @@ class Trek {
     AmsRisk? amsRisk,
     bool? beginnerFriendly,
     String? safetyNote,
+    String? turnBackBy,
+    String? outBy,
     Access? access,
     String? accessNote,
     int? priceFromInr,
@@ -448,6 +460,8 @@ class Trek {
     amsRisk: amsRisk ?? this.amsRisk,
     beginnerFriendly: beginnerFriendly ?? this.beginnerFriendly,
     safetyNote: safetyNote ?? this.safetyNote,
+    turnBackBy: turnBackBy ?? this.turnBackBy,
+    outBy: outBy ?? this.outBy,
     access: access ?? this.access,
     accessNote: accessNote ?? this.accessNote,
     priceFromInr: priceFromInr ?? this.priceFromInr,
@@ -489,6 +503,8 @@ class Trek {
     'amsRisk': amsRisk.name,
     'beginnerFriendly': beginnerFriendly,
     'safetyNote': safetyNote,
+    'turnBackBy': turnBackBy,
+    'outBy': outBy,
     'access': access.name,
     'accessNote': accessNote,
     'priceFromInr': priceFromInr,
@@ -530,6 +546,8 @@ class Trek {
     amsRisk: enumNamed(AmsRisk.values, j['amsRisk'], AmsRisk.moderate),
     beginnerFriendly: j.flag('beginnerFriendly'),
     safetyNote: j.text('safetyNote'),
+    turnBackBy: j.textOrNull('turnBackBy'),
+    outBy: j.textOrNull('outBy'),
     // Nor may one we cannot read open a closed trail.
     access: enumNamed(Access.values, j['access'], Access.closed),
     accessNote: j.text('accessNote'),

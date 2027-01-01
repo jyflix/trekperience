@@ -114,6 +114,7 @@ Announcement seedAnnouncement(Moments when) {
     body: body,
     at: when.at(2, 9, 15),
     byName: 'Kabir Menon',
+    isSample: true,
   );
 }
 
@@ -136,8 +137,8 @@ List<AuditEntry> seedAudit(
 
   final lines = [
     (assignedAt(when), meera, 'Put Stanzin Dolma in charge of ${label(batches.next)}'),
-    (announcement.at, kabir, 'Published "${announcement.title}"'),
-    (when.at(9, 10, 12), kabir, 'Took down a post by Pankaj Mehra'),
+    (announcement.at, kabir, 'Published “${announcement.title}”'),
+    (when.at(9, 10, 12), kabir, 'Took down a post by Pankaj Mehra: Selling something, or a scam'),
     (when.at(9, 10, 20), kabir, 'Suspended Pankaj Mehra'),
     (when.at(12, 16, 50), meera, 'Put Stanzin Dolma in charge of ${label(batches.onTrail)}'),
     (when.at(26, 15, 0), kabir, 'Turned SOS drills on'),
@@ -148,7 +149,8 @@ List<AuditEntry> seedAudit(
           at,
           kabir,
           '${approval.decision == Decision.approved ? 'Approved' : 'Turned down'} '
-              '${byId[approval.userId]!.name}: ${approval.kind.label}',
+              '${byId[approval.userId]!.name}: ${approval.kind.label}'
+              '${approval.reason.isEmpty ? '' : '. ${approval.reason}'}',
         ),
   ]..sort((a, b) => b.$1.compareTo(a.$1));
   return [

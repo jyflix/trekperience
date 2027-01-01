@@ -6,6 +6,7 @@ import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show lerp;
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
+import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -149,7 +150,7 @@ class _BookingRidgeState extends State<BookingRidge> with TickerProviderStateMix
                     ),
                   ),
                   Positioned(
-                    left: 14,
+                    left: Space.sideOf(context),
                     right: 76,
                     top: top + 6,
                     child: Row(

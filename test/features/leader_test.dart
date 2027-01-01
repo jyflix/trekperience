@@ -214,7 +214,9 @@ void main() {
       await _tap(tester, find.text('Save Harpreet'));
       expect(read.read(batchHealthProvider(_out)).first.needsAttention, isTrue);
       expect(find.text('Look at Harpreet again'), findsOneWidget);
-      expect(find.text(const LakeLouise(headache: 3).advice), findsOneWidget);
+      // To the leader, not to Harpreet.
+      expect(find.textContaining('Do not take Harpreet higher'), findsOneWidget);
+      expect(find.textContaining('Tell your leader'), findsNothing);
       expect(find.text('On to Aditya'), findsOneWidget);
       await _tap(tester, find.text('Raise an incident'));
       expect(find.textContaining('Oxygen '), findsWidgets);
@@ -362,7 +364,7 @@ void main() {
       final person = read.read(rosterProvider(over.id)).first.participant;
       await _tap(tester, find.text(person.name).first);
       expect(find.text('Blood group'), findsNothing);
-      expect(find.text(closedBecause(over)!), findsOneWidget);
+      expect(find.text(closedBecause(over)!), findsWidgets);
     });
 
     testWidgets('a tool opened by a link still has a way out', (tester) async {
@@ -399,6 +401,7 @@ void main() {
       read.read(headcountsProvider.notifier).record(batchId: _out, here: here.skip(1).toSet());
       await letSettle(tester, 1);
       expect(find.text('Aditya missing at 7:40 am'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Headcount.*, due now')), findsOneWidget);
     });
 
     testWidgets('protocols open without anything else', (tester) async {
@@ -483,7 +486,7 @@ void main() {
 }
 
 Future<void> _tap(WidgetTester tester, Finder what) async {
-  await tester.ensureVisible(what);
+  await Scrollable.ensureVisible(tester.element(what), alignment: .5);
   await tester.pump(const Duration(milliseconds: 50));
   await tester.tap(what);
   await letSettle(tester, 1);

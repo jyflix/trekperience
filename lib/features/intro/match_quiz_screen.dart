@@ -295,7 +295,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
 
   Widget _question() => Padding(
     key: ValueKey(_step),
-    padding: const EdgeInsets.fromLTRB(Space.gutter, 6, Space.gutter, 18),
+    padding: Space.pageOf(context).copyWith(top: 6, bottom: 18),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -397,7 +397,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
     key: const ValueKey('results'),
     child: matches.isEmpty
         ? Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, 10, Space.gutter, 30),
+            padding: Space.pageOf(context).copyWith(top: 10, bottom: 30),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: Ascend.all([
@@ -458,7 +458,7 @@ class _Bar extends StatelessWidget {
           child: Container(
             height: height,
             color: c.ground.withValues(alpha: t),
-            padding: EdgeInsets.fromLTRB(Space.gutter, pad.top + 8, Space.gutter, 0),
+            padding: Space.pageOf(context).copyWith(top: pad.top + 8),
             alignment: Alignment.topLeft,
             child: Row(
               children: [

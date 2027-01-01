@@ -7,6 +7,7 @@ import '../../common/person.dart';
 import '../../core/theme/palette.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/search_field.dart';
 import '../../core/util/format.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
@@ -14,7 +15,6 @@ import 'flag_band.dart';
 import 'flag_words.dart';
 import 'people_crowd.dart';
 import 'people_filter.dart';
-import 'search_field.dart';
 
 /// Finds one person among everyone.
 class PeopleScreen extends ConsumerStatefulWidget {
@@ -80,6 +80,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           controller: _text,
           focusNode: _typing,
           hint: 'Name, city, company or phone',
+          shortHint: 'Name or phone',
           onChanged: (text) => _look(_filter.withText(text)),
         ),
         const SizedBox(height: 16),

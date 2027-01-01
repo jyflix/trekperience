@@ -105,6 +105,8 @@ class _StudioMapState extends State<StudioMap> {
         : at == null
         ? 'Now tap $what.'
         : 'Tap again to move $what.';
+    // One finger scrolls the page, and nobody would guess the rest.
+    final closer = _focus == null ? '' : ' Two fingers move the map.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -121,6 +123,7 @@ class _StudioMapState extends State<StudioMap> {
                     label: 'Map of India. $words You can also type the coordinates below.',
                     child: ExcludeSemantics(
                       child: IndiaMap(
+                        inPage: true,
                         focus: _focus,
                         onLook: (focus) => setState(() => _focus = focus),
                         onPlace: _tap,
@@ -163,7 +166,7 @@ class _StudioMapState extends State<StudioMap> {
           ),
         ),
         const SizedBox(height: 9),
-        Text(words, style: Type.small.soft(context)),
+        Text('$words$closer', style: Type.small.soft(context)),
       ],
     );
   }

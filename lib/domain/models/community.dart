@@ -243,6 +243,7 @@ class TrailReport {
     required this.at,
     this.confirmedBy = const {},
     this.verified = false,
+    this.isSample = false,
   });
 
   final String id;
@@ -258,6 +259,9 @@ class TrailReport {
   /// Written or confirmed by a trek leader.
   final bool verified;
 
+  /// Made up for the demo. Nobody was there, so nobody can vouch for it.
+  final bool isSample;
+
   TrailReport copyWith({Set<String>? confirmedBy, bool? verified}) => TrailReport(
     id: id,
     trekId: trekId,
@@ -267,6 +271,7 @@ class TrailReport {
     at: at,
     confirmedBy: confirmedBy ?? this.confirmedBy,
     verified: verified ?? this.verified,
+    isSample: isSample,
   );
 
   Json toJson() => {
@@ -278,6 +283,7 @@ class TrailReport {
     'at': writeInstant(at),
     'confirmedBy': [...confirmedBy],
     'verified': verified,
+    if (isSample) 'isSample': true,
   };
 
   factory TrailReport.fromJson(Json j) => TrailReport(
@@ -290,6 +296,7 @@ class TrailReport {
     at: j.instant('at'),
     confirmedBy: j.texts('confirmedBy').toSet(),
     verified: j.flag('verified'),
+    isSample: j.flag('isSample'),
   );
 }
 
@@ -301,6 +308,7 @@ class Review {
     required this.rating,
     required this.text,
     required this.at,
+    this.isSample = false,
   });
 
   final String id;
@@ -312,6 +320,9 @@ class Review {
   final String text;
   final DateTime at;
 
+  /// Made up for the demo.
+  final bool isSample;
+
   Json toJson() => {
     'id': id,
     'trekId': trekId,
@@ -319,6 +330,7 @@ class Review {
     'rating': rating,
     'text': text,
     'at': writeInstant(at),
+    if (isSample) 'isSample': true,
   };
 
   factory Review.fromJson(Json j) => Review(
@@ -328,6 +340,7 @@ class Review {
     rating: j.whole('rating', 3).clamp(1, 5),
     text: j.text('text'),
     at: j.instant('at'),
+    isSample: j.flag('isSample'),
   );
 }
 
@@ -340,6 +353,7 @@ class RoomMessage {
     required this.text,
     required this.at,
     this.pinned = false,
+    this.briefing,
   });
 
   final String id;
@@ -349,6 +363,10 @@ class RoomMessage {
   final DateTime at;
   final bool pinned;
 
+  /// The day and the times it was written for, when it is the briefing of a
+  /// day. The words are the leader's own and need not say them.
+  final Briefing? briefing;
+
   RoomMessage copyWith({bool? pinned}) => RoomMessage(
     id: id,
     batchId: batchId,
@@ -356,6 +374,7 @@ class RoomMessage {
     text: text,
     at: at,
     pinned: pinned ?? this.pinned,
+    briefing: briefing,
   );
 
   Json toJson() => {
@@ -365,6 +384,7 @@ class RoomMessage {
     'text': text,
     'at': writeInstant(at),
     'pinned': pinned,
+    'briefing': briefing?.toJson(),
   };
 
   factory RoomMessage.fromJson(Json j) => RoomMessage(
@@ -374,5 +394,33 @@ class RoomMessage {
     text: j.text('text'),
     at: j.instant('at'),
     pinned: j.flag('pinned'),
+    briefing: switch (j.object('briefing')) {
+      final told? => Briefing.fromJson(told),
+      null => null,
+    },
+  );
+}
+
+/// What a leader has told the group about one day of their trek.
+class Briefing {
+  const Briefing({required this.day, required this.start, this.turnBy});
+
+  /// Counted from 1.
+  final int day;
+  final DateTime start;
+
+  /// Turn round by then, short of the day's goal. Null when it has none.
+  final DateTime? turnBy;
+
+  Json toJson() => {
+    'day': day,
+    'start': writeInstant(start),
+    if (turnBy case final by?) 'turnBy': writeInstant(by),
+  };
+
+  factory Briefing.fromJson(Json j) => Briefing(
+    day: j.whole('day'),
+    start: j.instant('start'),
+    turnBy: j['turnBy'] == null ? null : j.instant('turnBy'),
   );
 }

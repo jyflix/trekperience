@@ -12,6 +12,7 @@ import '../data/store/clock.dart';
 import '../data/store/session.dart';
 import '../data/store/settings.dart';
 import '../data/store/users.dart';
+import '../domain/role.dart';
 import 'role_arrival.dart';
 import 'router.dart';
 import 'routes.dart';
@@ -52,7 +53,12 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     final router = ref.read(routerProvider);
     // The splash would go home over it when its time is up.
     if (router.state.uri.path == Routes.splash) router.go(Routes.home);
-    unawaited(router.push(Routes.roleArrival));
+    // Whoever got trail-ready to book a trek is offered that one first.
+    final under = router.state.uri;
+    final wanted = under.path == Routes.trailReady && ref.read(roleProvider) == Role.member
+        ? under.queryParameters['trek']
+        : null;
+    unawaited(router.push(wanted == null ? Routes.roleArrival : Routes.roleArrivalFor(wanted)));
   }
 
   @override

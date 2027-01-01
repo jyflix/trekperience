@@ -29,6 +29,11 @@ dependencies:
   timezone: ^0.11.2
   url_launcher: ^6.3.3
 
+dependency_overrides:
+  # One value added, and why: third_party/geolocator_android/README.md
+  geolocator_android:
+    path: third_party/geolocator_android
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

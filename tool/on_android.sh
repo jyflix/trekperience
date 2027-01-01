@@ -146,7 +146,8 @@ shipped() {
   fi
 }
 
-# Somebody walks up towards Triund and back with it.
+# Somebody walks up towards Triund and back with it. Satellites count from the
+# ellipsoid: their 1,800 m are 1,840 m above the sea there.
 adb shell svc power stayon true
 adb shell settings put secure location_mode 3
 walk() {

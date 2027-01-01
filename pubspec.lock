@@ -280,12 +280,11 @@ packages:
     source: hosted
     version: "14.2.0"
   geolocator_android:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: geolocator_android
-      sha256: "913c686ad80c3d1bc6b9997298c0a6dadff69e5ce6c23a31e0543985df7fe25c"
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/geolocator_android"
+      relative: true
+    source: path
     version: "5.3.1"
   geolocator_apple:
     dependency: transitive

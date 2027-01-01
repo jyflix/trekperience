@@ -140,6 +140,11 @@ class _MadeWith extends StatelessWidget {
             'Some positions and distances were checked against it. © OpenStreetMap contributors.',
             url: 'https://www.openstreetmap.org',
           ),
+          _Thanks(
+            'Earth Gravitational Model 1996',
+            'Turns what satellites measure into a height above the sea. By NASA and NIMA, '
+                'public domain.',
+          ),
           _Thanks('Material Icons', 'The small signs, by Google. Apache License 2.0.'),
         ],
       ),

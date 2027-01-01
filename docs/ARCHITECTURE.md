@@ -25,6 +25,7 @@ integration_test/
 test_driver/  takes the pictures and the notes of that run
 tool/         research in JSON and what turns it into the catalogue; icon drawing;
               what GitHub runs on its emulator and its simulator
+third_party/  geolocator's Android part with one value added, and why
 ```
 
 Rules that keep it simple:
@@ -60,6 +61,12 @@ A phone draws every shape anew in every frame. Flutter's engine keeps nothing, a
 - `saveLayer` and `Opacity` are for what comes and goes, not for what stays. `canvas.faded` opens a layer only while something fades. A colour filter on a single shape is a layer too, so a tinted glow gets its own gradient.
 
 `test/core/plates_test.dart` compares plates with direct drawing for every landform, tilted every way. `integration_test/phone_test.dart` reports how long a phone takes for the frames of each page. The Android emulator on GitHub leaves that out: it has no graphics card, so its times say nothing about a phone.
+
+## Where the phone is
+
+`PositionSource` (`data/live/position_source.dart`) is the only way to a position, and its heights are above the sea on every phone. An iPhone gives them like that. An Android phone counts from the sea or from the ellipsoid that satellites measure from, and does not say which: across India that is 20 to 100 m apart, enough to put the beach at Gokarna 85 m under water or to begin a walk with a climb nobody made. So the app takes the height that is always from the ellipsoid and adds how far the sea lies under it, from a small table (`sea_level.dart`). The plugin does not give that height, which is why a copy of it with this one value added is in `third_party/geolocator_android`.
+
+Leave the plugin's own way to the sea, `useMSLAltitude`, switched off. It listens to the satellite receiver's raw sentences, and the whole app waits whenever it starts and stops. On GitHub's emulator Android never answered in three of nineteen runs, and the app stood still for good.
 
 ## Store
 

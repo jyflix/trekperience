@@ -15,8 +15,10 @@ on:
       - tool/on_*.sh
       - lib/core/phone/**
       - lib/data/live/position_source.dart
+      - lib/data/live/sea_level.dart
       - lib/data/reminders/**
       - pubspec.lock
+      - third_party/**
 
 permissions:
   contents: read
@@ -40,7 +42,7 @@ jobs:
           - name: every page
             what: pages
             mode: debug
-            target: phone_test.dart --dart-define=WALKS=true --dart-define=REMINDS=true --dart-define=SLOW=true
+            target: phone_test.dart --dart-define=WALKS=true --dart-define=HEIGHT=1840 --dart-define=REMINDS=true --dart-define=SLOW=true
           - name: the release build
             what: shipped
             mode: release

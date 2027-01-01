@@ -35,8 +35,10 @@ class _Service extends GeolocatorPlatform {
   Future<LocationAccuracyStatus> getLocationAccuracy() async => accuracy;
 
   @override
-  Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async =>
-      now ?? (throw TimeoutException('no sky', locationSettings?.timeLimit));
+  Future<Position> getCurrentPosition({LocationSettings? locationSettings}) async {
+    settings = locationSettings;
+    return now ?? (throw TimeoutException('no sky', locationSettings?.timeLimit));
+  }
 
   @override
   Future<Position?> getLastKnownPosition({bool forceLocationManager = false}) async => last;
@@ -130,6 +132,59 @@ void main() {
       expect(service.settings!.distanceFilter, 0, reason: platform.name);
     }
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('counts heights from the sea on every phone', () async {
+    /// What the plugin hands over on Android.
+    Position android(double lat, double lng, Map<String, double> heights) =>
+        AndroidPosition.fromMap({
+          'latitude': lat,
+          'longitude': lng,
+          'timestamp': clock.millisecondsSinceEpoch,
+          'accuracy': 5.0,
+          ...heights,
+        });
+    Future<double?> heightOf(Position position) async {
+      service.now = position;
+      final seen = await source.look().last;
+      expect((await source.current())!.altitudeM, seen.altitudeM);
+      return seen.altitudeM;
+    }
+
+    // Triund lies at 2,828 m, and satellites put it 40 m lower.
+    final low = android(32.2572, 76.3525, {'altitude': 2788, 'ellipsoid_altitude': 2788});
+    expect(await heightOf(low), closeTo(2828, 3));
+    // A phone that has worked it out by itself is not put right twice.
+    final right = android(32.2572, 76.3525, {'altitude': 2828, 'ellipsoid_altitude': 2788});
+    expect(await heightOf(right), closeTo(2828, 3));
+    final beach = android(14.55, 74.32, {'altitude': -83, 'ellipsoid_altitude': -83});
+    expect(await heightOf(beach), closeTo(2, 3), reason: 'Gokarna');
+    expect(await heightOf(android(14.55, 74.32, {})), isNull);
+
+    // An iPhone counts from the sea.
+    service.now = Position.fromMap({
+      'latitude': 32.2572,
+      'longitude': 76.3525,
+      'timestamp': clock.millisecondsSinceEpoch,
+      'altitude': 2828.0,
+    });
+    expect((await source.current())!.altitudeM, 2828);
+  });
+
+  test('never listens to the raw sentences of the satellites', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final asked = <LocationSettings?>[];
+    await source.watch(title: '', text: '').drain<void>();
+    asked.add(service.settings);
+    await source.look().drain<void>();
+    asked.add(service.settings);
+    await source.current();
+    asked.add(service.settings);
+    debugDefaultTargetPlatformOverride = null;
+    expect(asked.toSet(), hasLength(3));
+    for (final settings in asked) {
+      expect((settings! as AndroidSettings).useMSLAltitude, isFalse);
+    }
   });
 
   test('of two positions the one that says more about now wins', () {

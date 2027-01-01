@@ -106,6 +106,8 @@ dart run tool/build_catalog.dart && dart format lib/data/catalog
 - Lettering: [Anek](https://github.com/EkType/Anek) by Ek Type, SIL Open Font License
 - Icons: Material Icons by Google, Apache License 2.0
 - Map of India: `@svg-maps/india` by Victor Cazanave, CC BY 4.0, simplified
+- Heights above the sea: Earth Gravitational Model 1996 by NASA and NIMA, public domain
+- Position: [geolocator](https://pub.dev/packages/geolocator) by Baseflow, MIT License, its Android part with one value added in `third_party`
 - Stars: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, BSD 3-Clause
 - Weather: [Open-Meteo](https://open-meteo.com), CC BY 4.0
 - Route sketches follow points from OpenStreetMap, © OpenStreetMap contributors, ODbL

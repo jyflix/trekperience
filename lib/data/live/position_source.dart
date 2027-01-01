@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../core/phone/phone.dart';
 import '../store/clock.dart';
+import 'sea_level.dart';
 
 /// One reading of where the phone is.
 class Fix {
@@ -169,9 +170,8 @@ class GeolocatorSource implements PositionSource {
       AndroidSettings(
         accuracy: LocationAccuracy.best,
         intervalDuration: const Duration(seconds: 4),
-        // Plain GPS heights are measured from an ellipsoid that lies tens of
-        // metres away from the sea across India. This gives height above it.
-        useMSLAltitude: true,
+        // Never `useMSLAltitude`: the whole app would stand still whenever the
+        // satellite receiver takes its time. See [_aboveTheSea] instead.
         foregroundNotificationConfig: notice,
         timeLimit: limit,
       );
@@ -238,6 +238,15 @@ class GeolocatorSource implements PositionSource {
     accuracyM: position.accuracy,
     // The phone hands it over in Greenwich time, and it is read out in India.
     at: position.timestamp.toLocal(),
-    altitudeM: position.hasAltitude ? position.altitude : null,
+    altitudeM: _aboveTheSea(position),
   );
+
+  /// What Android calls the altitude is measured from the sea on some phones and
+  /// from the ellipsoid on others. So only the height that is always from the
+  /// ellipsoid counts, and how far the sea lies under it is known.
+  static double? _aboveTheSea(Position position) {
+    if (position is! AndroidPosition) return position.hasAltitude ? position.altitude : null;
+    final height = position.ellipsoidAltitude;
+    return height == null ? null : height + SeaLevel.under(position.latitude, position.longitude);
+  }
 }

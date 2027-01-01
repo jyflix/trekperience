@@ -46,6 +46,9 @@ import '../test/support/whole_app.dart' show accountOf;
 /// `--dart-define=WALKS=true` when somebody walks about with the phone.
 const _walks = bool.fromEnvironment('WALKS');
 
+/// `--dart-define=HEIGHT=1840` when it is known how high above the sea that is.
+const _height = int.fromEnvironment('HEIGHT');
+
 /// `--dart-define=REMINDS=true` when it has been told to let reminders through.
 /// Otherwise it asks, and waits for a finger.
 const _reminds = bool.fromEnvironment('REMINDS');
@@ -184,6 +187,7 @@ void main() {
       '${walk().fix?.lat}, ${walk().fix?.lng}, ${walk().fix?.altitudeM} m high, '
       '± ${walk().fix?.accuracyM} m',
     );
+    if (_height > 0) expect(walk().fix?.altitudeM, closeTo(_height, 5));
     live.discard();
   });
 }

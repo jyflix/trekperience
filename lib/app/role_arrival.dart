@@ -16,6 +16,7 @@ import '../core/theme/theme.dart';
 import '../core/theme/type.dart';
 import '../core/ui/controls.dart';
 import '../core/ui/milestone.dart';
+import '../core/ui/scene_header.dart';
 import '../data/store/users.dart';
 import '../domain/domain.dart';
 import 'routes.dart';
@@ -97,10 +98,16 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
             ),
             if (_painted)
               Positioned(top: 0, left: 0, right: 0, child: PrayerFlags(height: size.height * .2)),
+            Positioned(
+              top: view - RidgeEdge.height + 2,
+              left: 0,
+              right: 0,
+              child: RidgeEdge(color: c.surface, seed: role.scene.seed),
+            ),
             Column(
               children: [
                 SizedBox(
-                  height: view,
+                  height: view - 12,
                   child: Align(
                     alignment: Alignment.bottomCenter,
                     child: Ascend(
@@ -131,6 +138,7 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
                 Expanded(
                   child: Container(
                     width: double.infinity,

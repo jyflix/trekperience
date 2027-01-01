@@ -582,8 +582,9 @@ class _MapPainter extends CustomPainter {
     if (chosen != null) {
       final p = Curves.easeOutBack.transform(s._pick.value);
       _pin(canvas, chosen, _drop(t, 0, 1), small, p);
-      if (chosen.pins.first.label case final label?)
+      if (chosen.pins.first.label case final label?) {
         _label(canvas, size, chosen.at, label, s._pick.value);
+      }
     }
   }
 
@@ -617,8 +618,9 @@ class _MapPainter extends CustomPainter {
     );
     final box = Rect.fromLTWH(at.dx - w / 2, at.dy - h, w, h);
     final stone = StoneBorder(foot: w * .12).getOuterPath(box);
-    if (alpha < 1)
+    if (alpha < 1) {
       canvas.saveLayer(box.inflate(3), Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
+    }
     canvas
       ..drawPath(
         stone,

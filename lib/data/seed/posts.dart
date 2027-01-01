@@ -93,9 +93,7 @@ List<Post> _buddies(Moments when, SeedBatches batches, Map<String, Trek> treks) 
     if (leaving.length == 4) break;
     if (leaving.every((other) => other.$2.region != trek.region)) leaving.add((batch, trek));
   }
-  return [
-    for (final (index, (batch, trek)) in leaving.indexed) _buddy(when, index, batch, trek),
-  ];
+  return [for (final (index, (batch, trek)) in leaving.indexed) _buddy(when, index, batch, trek)];
 }
 
 Post _buddy(Moments when, int index, Batch batch, Trek trek) {

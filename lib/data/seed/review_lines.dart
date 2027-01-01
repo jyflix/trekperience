@@ -29,11 +29,7 @@ final List<ReviewLine> reviewLines = [
     fits: _any,
   ),
   (stars: 4, text: 'Nobody rushed me. That alone is worth four stars.', fits: _any),
-  (
-    stars: 4,
-    text: 'Start early. The light before eight is worth losing sleep over.',
-    fits: _any,
-  ),
+  (stars: 4, text: 'Start early. The light before eight is worth losing sleep over.', fits: _any),
   (
     stars: 3,
     text: 'The walk is lovely. The plastic people leave behind is not. Bring a bag.',
@@ -57,11 +53,7 @@ final List<ReviewLine> reviewLines = [
     text: 'Went with my sister, who had never trekked. She has already booked the next one.',
     fits: _gentle,
   ),
-  (
-    stars: 5,
-    text: 'Did it at 52 with a bad knee and good company. Slow is fine.',
-    fits: _gentle,
-  ),
+  (stars: 5, text: 'Did it at 52 with a bad knee and good company. Slow is fine.', fits: _gentle),
 
   // The top
   (
@@ -114,11 +106,7 @@ final List<ReviewLine> reviewLines = [
     text: 'Rajma rice and second helpings every night. I came home heavier.',
     fits: (trek) => trek.region.isHimalayan && trek.days >= 3,
   ),
-  (
-    stars: 4,
-    text: 'A tent for two means two small people. We are not small people.',
-    fits: _camps,
-  ),
+  (stars: 4, text: 'A tent for two means two small people. We are not small people.', fits: _camps),
   (
     stars: 5,
     text: 'I had never seen that many stars. Somebody had to tell me to go to bed.',
@@ -137,7 +125,7 @@ final List<ReviewLine> reviewLines = [
   (
     stars: 5,
     text: 'Woke up with ice on the inside of the tent. Would do it again tomorrow.',
-    fits: (trek) => trek.nightTempC <= -3,
+    fits: (trek) => trek.nightTempC <= -3 && trek.days >= 2,
   ),
 
   // Hard work

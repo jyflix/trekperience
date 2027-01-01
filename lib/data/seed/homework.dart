@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../domain/domain.dart';
 import '../catalog/gear_data.dart';
 import '../catalog/lessons_data.dart';
@@ -35,25 +37,37 @@ Map<String, Set<String>> seedTraining() => {
 Map<String, Map<String, int>> seedLessons() => {
   DemoAccounts.member: {
     for (final (index, lesson) in lessons.take(2).indexed)
-      lesson.id: (lesson.quiz.length - index).clamp(0, lesson.quiz.length),
+      lesson.id: math.max(1, lesson.quiz.length - index),
   },
 };
 
-/// Treks Ananya has her eye on: other ones than she is already going to, those
-/// coming into season first.
-Map<String, Set<String>> seedSaved(Moments when, SeedBatches batches, List<Trek> treks) {
-  final soon = [for (var ahead = 1; ahead <= 12; ahead++) (when.now.month + ahead - 1) % 12 + 1];
-  int wait(Trek trek) => soon.indexWhere(trek.isInSeason);
+/// Treks Ananya has her eye on: none she has walked or booked, and those coming
+/// into season first.
+Map<String, Set<String>> seedSaved(
+  Moments when,
+  List<Trek> treks,
+  List<Booking> bookings,
+  List<TrekLog> logs,
+) {
+  const her = DemoAccounts.member;
+  final known = {
+    for (final booking in bookings)
+      if (booking.userId == her) booking.trekId,
+    for (final log in logs)
+      if (log.userId == her) log.trekId,
+  };
+  int monthsAway(Trek trek) =>
+      [for (final month in trek.bestMonths) (month - when.now.month) % 12].fold(12, math.min);
   final wished =
       [
         for (final trek in treks)
-          if (trek.id != batches.next.trekId && trek.days >= 2) trek,
+          if (trek.days >= 2 && !known.contains(trek.id)) trek,
       ]..sort((a, b) {
-        final order = wait(a).compareTo(wait(b));
+        final order = monthsAway(a).compareTo(monthsAway(b));
         return order != 0 ? order : a.id.compareTo(b.id);
       });
   return {
-    DemoAccounts.member: {for (final trek in wished.take(4)) trek.id},
+    her: {for (final trek in wished.take(4)) trek.id},
   };
 }
 

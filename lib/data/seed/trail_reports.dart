@@ -55,15 +55,13 @@ TrailReport _report(Moments when, int index, Trek trek, _Line line) {
     condition: line.condition,
     text: trek.fill(line.text),
     at: when.at(index ~/ 2, index.isEven ? 16 : 9, dice.between(0, 55)),
-    confirmedBy: dice
-        .some(const [
-          Cast.sneha,
-          Cast.omkar,
-          Cast.ritika,
-          Cast.nikhil,
-          Cast.tsering,
-        ], dice.between(0, 3))
-        .toSet(),
+    confirmedBy: dice.some(const [
+      Cast.sneha,
+      Cast.omkar,
+      Cast.ritika,
+      Cast.nikhil,
+      Cast.tsering,
+    ], dice.between(0, 3)).toSet(),
     verified: isLeader,
   );
 }

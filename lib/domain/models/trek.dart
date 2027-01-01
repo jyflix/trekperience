@@ -275,8 +275,7 @@ class Trek {
   final SceneSpec scene;
   final TrekStatus status;
 
-  /// Who listed it. Null for treks that ship with the app: any organiser may
-  /// run batches on those.
+  /// Who listed it. Null for treks that ship with the app.
   final String? organiserId;
 
   /// Average of the reviews, 0 when there are none.

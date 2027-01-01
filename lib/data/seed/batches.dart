@@ -4,6 +4,7 @@ import '../../domain/domain.dart';
 import 'dice.dart';
 import 'moments.dart';
 import 'people.dart';
+import 'places.dart';
 
 /// Every departure in the demo world.
 class SeedBatches {
@@ -205,7 +206,7 @@ Batch _batch(Trek trek, DateTime start, Dice dice, {String? organiserId}) {
     days: trek.days,
     capacity: dice.between(5, 10) * 2,
     priceInr: (price / step).ceil() * step,
-    meetingPoint: 'Base office, ${trek.base.name}',
+    meetingPoint: 'Base office, ${shortPlace(trek.base.name)}',
     reportAt: trek.days <= 2 ? '06:30' : dice.pick(const ['09:00', '11:00']),
     note: dice.pick(const [
       'Tents are shared by two. Women travelling alone share with women.',

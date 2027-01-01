@@ -106,7 +106,7 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
 
   // For the store's own use, unchecked.
 
-  /// Saves a walk the app recorded, with XP.
+  /// Saves a walk the app recorded, with its [Xp.forLog].
   void record(TrekLog log) {
     _insert(log);
     peek(usersProvider.notifier).award(log.userId, Xp.forLog(log));
@@ -119,6 +119,7 @@ class JournalNotifier extends PersistedList<TrekLog> with SeededState {
     if (trek == null) return;
     final isLogged = state.any(
       (log) =>
+          !log.simulated &&
           log.userId == userId &&
           log.trekId == batch.trekId &&
           batch.dayNumberOn(log.startedAt) != null,

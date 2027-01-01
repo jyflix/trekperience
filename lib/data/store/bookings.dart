@@ -85,9 +85,9 @@ final myBookingsProvider = Provider<List<Booking>>(
 
 /// The trip to count down to: the one being walked now, else the next one.
 final nextTripProvider = Provider<Trip?>((ref) {
-  final now = ref.watch(clockProvider)();
+  final today = ref.watch(todayProvider);
   for (final trip in ref.watch(myTripsProvider)) {
-    if (trip.isAhead(now)) return trip;
+    if (trip.isAhead(today)) return trip;
   }
   return null;
 });

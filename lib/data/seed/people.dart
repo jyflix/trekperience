@@ -73,7 +73,7 @@ List<AppUser> seedPeople(Moments when) => [
     phone: _phone(2),
     city: 'Pune',
     role: Role.member,
-    joined: when.ago(days: 930),
+    joined: when.ago(days: 1300),
     bio: 'Forts on weekends, mountains once a year. Slow uphill, last to bed.',
     bloodGroup: 'B+',
     emergency: EmergencyContact(name: 'Sunita Deshmukh', phone: _phone(102), relation: 'Mother'),

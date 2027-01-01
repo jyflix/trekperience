@@ -18,11 +18,11 @@ import 'world.dart';
 final packingListProvider = Provider.family<List<GearItem>, String>((ref, trekId) {
   final trek = ref.watch(trekByIdProvider(trekId));
   if (trek == null) return const [];
-  final now = ref.watch(clockProvider)();
+  final today = ref.watch(todayProvider);
   final month = [
     for (final trip in ref.watch(myTripsProvider))
-      if (trip.trek.id == trekId && trip.isAhead(now)) trip.batch.start.month,
-    now.month,
+      if (trip.trek.id == trekId && trip.isAhead(today)) trip.batch.start.month,
+    today.month,
   ].first;
   return PackingList.forTrek(trek, month, gearCatalog);
 });

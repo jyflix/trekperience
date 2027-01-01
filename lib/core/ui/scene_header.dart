@@ -175,7 +175,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               right: 0,
               bottom: -1,
               height: 30,
-              child: CustomPaint(painter: _EdgePainter(ridge, 1 - t, h.scene.seed)),
+              child: RidgeEdge(color: ridge, open: 1 - t, seed: h.scene.seed),
             ),
             if (h.foot case final foot?)
               Positioned(
@@ -269,7 +269,29 @@ class _Delegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_Delegate old) => true;
 }
 
-/// The page's own skyline, cut into the bottom of the scene.
+/// The page's own skyline, cut into the bottom of a scene. Lay it over the
+/// scene's lower edge, 30 high, wherever a diorama meets the page.
+class RidgeEdge extends StatelessWidget {
+  const RidgeEdge({this.color, this.open = 1, this.seed = 7, super.key});
+
+  /// Defaults to the page colour.
+  final Color? color;
+
+  /// 1 a full ridge, 0 a flat line.
+  final double open;
+  final int seed;
+
+  static const double height = 30;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(
+      size: const Size(double.infinity, height),
+      painter: _EdgePainter(color ?? context.palette.ground, open, seed),
+    ),
+  );
+}
+
 class _EdgePainter extends CustomPainter {
   _EdgePainter(this.color, this.open, this.seed);
 

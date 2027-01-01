@@ -1,6 +1,7 @@
 import '../../core/scenery/scene_spec.dart';
 import '../../domain/domain.dart';
 import 'people.dart';
+import 'places.dart';
 
 /// What people wrote at the campfire. Placeholders like {camp} are filled in
 /// from the trek a line lands on.
@@ -226,8 +227,8 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
       by: Cast.sneha,
       hoursAgo: 15,
       text:
-          'Well below zero at {camp}. My water bottle froze inside the tent, '
-          'so the second night it slept in my bag with me.',
+          'Well below zero at {top}. My water bottle froze inside the tent, so '
+          'the next night it slept in my bag with me.',
       replies: [
         (
           Cast.bikram,
@@ -236,8 +237,7 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
         ),
       ],
     ),
-    (trek, month) =>
-        trek.nightTempC <= -4 && PackingList.conditionsFor(trek, month).contains(GearWhen.snow),
+    (trek, month) => trek.nightTempC <= -4 && trek.days >= 3 && (month >= 11 || month <= 3),
   ),
   (
     (
@@ -304,7 +304,7 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
           'nobody noticed until dinner.',
       replies: [],
     ),
-    (trek, _) => trek.waypoints.any((point) => point.kind == WaypointKind.lake),
+    (trek, _) => trek.has(WaypointKind.lake),
   ),
   (
     (
@@ -315,7 +315,7 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
       text: 'Salt in my shoes, sand in my lunch, no complaints.',
       replies: [],
     ),
-    (trek, _) => trek.waypoints.any((point) => point.kind == WaypointKind.beach),
+    (trek, _) => trek.has(WaypointKind.beach),
   ),
   (
     (
@@ -341,6 +341,6 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
           'said a word for a while, and then everybody asked for chai.',
       replies: [],
     ),
-    (trek, _) => trek.days >= 3 && trek.waypoints.any((point) => point.kind == WaypointKind.summit),
+    (trek, _) => trek.days >= 3 && trek.has(WaypointKind.summit),
   ),
 ];

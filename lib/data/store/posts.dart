@@ -26,9 +26,14 @@ final feedProvider = Provider<List<Post>>(
   ],
 );
 
+/// Once a post is taken down only its author and the moderators can still open
+/// it; for everyone else this is null.
 final postByIdProvider = Provider.family<Post?, String>((ref, id) {
+  final guard = ref.watch(guardProvider);
   for (final post in ref.watch(postsProvider)) {
-    if (post.id == id) return post;
+    if (post.id != id) continue;
+    final seesHidden = guard.can(Permission.moderate) || guard.user?.id == post.authorId;
+    return post.hidden && !seesHidden ? null : post;
   }
   return null;
 });

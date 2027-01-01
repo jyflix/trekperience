@@ -30,6 +30,7 @@ class GearItem {
     required this.why,
     this.rentPerDayInr,
     this.essential = false,
+    this.worn = false,
   });
 
   final String id;
@@ -46,6 +47,9 @@ class GearItem {
 
   /// Do not leave without it.
   final bool essential;
+
+  /// On your body while you walk, so its weight is not in the rucksack.
+  final bool worn;
 }
 
 abstract final class PackingList {

@@ -85,54 +85,91 @@ SeedWorld seedWorld(DateTime now, {List<Trek> catalog = catalogTreks}) {
   final batches = seedBatches(when, treks);
   final bookings = seedBookings(when, batches, treks, people);
   final logs = seedLogs(when, batches, bookings, treks);
-  final users = [
-    for (final user in people)
-      user.id == DemoAccounts.member ? user.copyWith(xp: _xpOf(user.id, bookings, logs)) : user,
-  ];
+  final posts = seedPosts(when, batches, treks);
+  final reviews = seedReviews(when, catalog, people, logs);
+  final lessons = seedLessons();
   final health = TrailHealth(
     when,
     batches.onTrail,
     treks.firstWhere((trek) => trek.id == batches.onTrail.trekId),
   );
+  final incidents = seedIncidents(when, batches, health, treks, people);
   final drafts = seedDrafts(catalog);
+  final approvals = seedApprovals(when, drafts);
   final announcement = seedAnnouncement(when);
+
+  const ananya = DemoAccounts.member;
+  final users = [
+    for (final user in people)
+      user.id == ananya
+          ? user.copyWith(
+              xp: _earned(
+                ananya,
+                bookings: bookings,
+                logs: logs,
+                posts: posts,
+                reviews: reviews,
+                lessons: lessons[ananya]!,
+              ),
+            )
+          : user,
+  ];
   return SeedWorld(
     users: users,
     treks: drafts,
     batches: batches.all,
     bookings: bookings,
-    posts: seedPosts(when, batches, treks),
+    posts: posts,
     trailReports: seedTrailReports(when, catalog),
-    reviews: seedReviews(when, catalog, users, logs),
+    reviews: reviews,
     messages: seedRooms(when, batches),
-    incidents: seedIncidents(when, batches, health, treks, users),
-    approvals: seedApprovals(when, drafts),
+    incidents: incidents,
+    approvals: approvals,
     notices: seedNotices(
       when,
       batches: batches,
       bookings: bookings,
+      posts: posts,
+      incidents: incidents,
+      approvals: approvals,
+      logs: logs,
       treks: treks,
       drafts: drafts,
-      logs: logs,
+      users: users,
       announcement: announcement,
     ),
     announcements: [announcement],
-    audit: seedAudit(when, batches, treks, users, announcement),
+    audit: seedAudit(when, batches, treks, users, approvals, announcement),
     health: health.readings(bookings),
     logs: logs,
     expenses: seedExpenses(when, batches, bookings),
-    saved: seedSaved(when, batches, treks),
+    saved: seedSaved(when, treks, bookings, logs),
     packing: seedPacking(batches, treks),
     training: seedTraining(),
-    lessons: seedLessons(),
+    lessons: lessons,
   );
 }
 
 /// What someone would have earned by doing what the seeds say they did.
-int _xpOf(String userId, List<Booking> bookings, List<TrekLog> logs) {
-  final booked = bookings.where((booking) => booking.userId == userId && !booking.isCancelled);
-  final walked = logs.where((log) => log.userId == userId);
-  return Xp.trailReady +
-      booked.length * Xp.booking +
-      walked.fold(0, (sum, log) => sum + Xp.forLog(log));
+int _earned(
+  String userId, {
+  required List<Booking> bookings,
+  required List<TrekLog> logs,
+  required List<Post> posts,
+  required List<Review> reviews,
+  required Map<String, int> lessons,
+}) {
+  final earned = [
+    Xp.trailReady,
+    for (final booking in bookings)
+      if (booking.userId == userId && !booking.isCancelled) Xp.booking,
+    for (final log in logs)
+      if (log.userId == userId) Xp.forLog(log),
+    for (final post in posts)
+      if (post.authorId == userId) Xp.post,
+    for (final review in reviews)
+      if (review.authorId == userId) Xp.review,
+    for (final right in lessons.values) Xp.lesson + right * Xp.rightAnswer,
+  ];
+  return earned.fold(0, (sum, xp) => sum + xp);
 }

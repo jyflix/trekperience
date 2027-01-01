@@ -64,6 +64,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 - `TrailPage({title, lede, children, actions, bottom, spacing, controller})`: every pushed screen. Back button, big title that shrinks into the bar, margin of `Space.gutter`.
 - `TabPage({title, lede, children, slivers, header, actions, onRefresh})`: the root of a tab. It leaves room for the ridge bar. Pass a `SceneHeader` as `header` for a diorama on top, `onRefresh` for the sunrise pull.
 - `SceneHeader({scene, title, kicker, detail, actions, hour, height, foot, trekker, moonPhase, onBack, wrapScene})`: a sliver. A scene that folds into a slim bar; the page cuts into it as the nearest ridge.
+- `RidgeEdge({color, seed})`: that same ridge line, for any other place where a diorama meets the page. Lay it over the scene's lower edge; never let a scene end in a straight cut.
 - `BottomDock`, `SectionTitle(title, {action, onAction})`, `Panel({child, onTap, color})`, `RowGroup(children: [TrailRow(...)])`, `TrailRow({title, detail, icon, leading, trailing, onTap, danger})`, `Figure({value, unit, label})`, `EmptyState({title, message, action, onAction, scene})`.
 - `showTrailSheet(context, title:, builder:, tall:)` for choices and short forms, `showToast(context, message, {icon, action, onAction})`.
 
@@ -80,12 +81,13 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 ### Treks (`common/`)
 
 - `TrekStone({trek, width, height, note, noteTone})`: the signature card. Opening it grows the scene into the trek page.
-- `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin.
+- `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin. `noteFor` is `(Trek) => ({String text, Tone tone})?`, for example `(t) => (text: '3 seats left', tone: Tone.care)`.
 - `TrekLine({trek, onTap, trailing, detail})`: one line, for results and pickers.
 - `TrekFacts(trek:)`, `AltitudeFigure(metres)`, `SaveButton(trekId:)`, `pickTrek(context, {title, where})`.
 - `SceneHero.page(trekId:, scene:, child:)` on the trek page, so the card's scene lands there.
 - `role.scene` (`common/role_scene.dart`), `showAccountSwitcher(context)`.
-- `Announcements()`: admin banners, for home screens. `WeatherGlyph(kind)`: moving weather.
+- `Announcements({padding})`: admin banners, for home screens. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
+- `TrailMark({height, t})` (`core/ui/trail_mark.dart`): the app's own mark. `t` paints it from nothing to done.
 
 ### Scenery and maps
 

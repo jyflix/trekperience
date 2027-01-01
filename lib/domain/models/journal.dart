@@ -30,7 +30,7 @@ class TrackPoint {
   );
 }
 
-/// One trek someone walked.
+/// One trek someone walked, or played on the sofa: see [simulated].
 class TrekLog {
   const TrekLog({
     required this.id,
@@ -46,6 +46,7 @@ class TrekLog {
     this.photos = const [],
     this.spotted = const {},
     this.viaLive = false,
+    this.simulated = false,
     this.finished = true,
   });
 
@@ -73,6 +74,10 @@ class TrekLog {
 
   /// Recorded with live tracking.
   final bool viaLive;
+
+  /// Played back on the sofa. Kept so it can be replayed, but it never counts
+  /// as having been there: no stamp, no distance, no XP.
+  final bool simulated;
 
   /// False when they turned back. Turning back still counts for distance and
   /// altitude, but earns no stamp.
@@ -103,6 +108,7 @@ class TrekLog {
     photos: photos ?? this.photos,
     spotted: spotted ?? this.spotted,
     viaLive: viaLive,
+    simulated: simulated,
     finished: finished ?? this.finished,
   );
 
@@ -120,6 +126,7 @@ class TrekLog {
     'photos': photos,
     'spotted': [...spotted],
     'viaLive': viaLive,
+    'simulated': simulated,
     'finished': finished,
   };
 
@@ -137,6 +144,7 @@ class TrekLog {
     photos: j.texts('photos'),
     spotted: j.texts('spotted').toSet(),
     viaLive: j.flag('viaLive'),
+    simulated: j.flag('simulated'),
     finished: j.flag('finished', true),
   );
 }

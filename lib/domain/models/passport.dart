@@ -71,7 +71,7 @@ class Passport {
     final walk = _Walk(
       logs: [
         for (final log in logs)
-          if (log.userId == userId) log,
+          if (log.userId == userId && !log.simulated) log,
       ]..sort((a, b) => a.startedAt.compareTo(b.startedAt)),
       treks: {for (final trek in treks) trek.id: trek},
     );
@@ -337,7 +337,8 @@ abstract final class Xp {
   static const lesson = 20;
   static const rightAnswer = 5;
 
-  /// A weekend fort earns about 120, a Himalayan week about 400.
+  /// A weekend fort earns about 120, a Himalayan week about 400, a simulated
+  /// walk nothing.
   static int forLog(TrekLog log) =>
-      (log.distanceKm * 5 + log.ascentM / 20 + (log.finished ? 50 : 0)).round();
+      log.simulated ? 0 : (log.distanceKm * 5 + log.ascentM / 20 + (log.finished ? 50 : 0)).round();
 }

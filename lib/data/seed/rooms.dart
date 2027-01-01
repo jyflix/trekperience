@@ -8,6 +8,8 @@ const pinnedNote =
     'Namaste all. I am leading this one. Walk five kilometres a day from today, '
     'and break your shoes in now, not on day one.';
 
+DateTime pinnedNoteAt(Moments when) => when.at(1, 20, 20);
+
 /// What the two groups Stanzin leads have been saying, oldest first.
 List<RoomMessage> seedRooms(Moments when, SeedBatches batches) {
   final onTrail = batches.onTrail, next = batches.next;
@@ -58,7 +60,7 @@ List<RoomMessage> seedRooms(Moments when, SeedBatches batches) {
           'we leave.',
       false,
     ),
-    (next, DemoAccounts.leader, when.at(1, 20, 20), pinnedNote, true),
+    (next, DemoAccounts.leader, pinnedNoteAt(when), pinnedNote, true),
     (
       next,
       DemoAccounts.member,

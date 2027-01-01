@@ -3,6 +3,7 @@ import 'batches.dart';
 import 'dice.dart';
 import 'moments.dart';
 import 'people.dart';
+import 'places.dart';
 
 /// Where Ananya and Stanzin have been. Newest first.
 List<TrekLog> seedLogs(
@@ -98,26 +99,20 @@ List<TrekLog> _ananyas(
     for (final MapEntry(key: id, value: notes) in _earlier.entries)
       if (treks[id] case final trek? when !booked.contains(id)) (trek, notes),
   ].take(3);
+  var latest = when.today.plusDays(-215);
   for (final (index, (trek, notes)) in earlier.indexed) {
+    final day = trek.goodDayBefore(latest, Dice('went to ${trek.id}'));
     add(
       trek,
-      _lastGoodDay(trek, when.today.plusDays(-(215 + 160 * index))),
+      day,
       notes,
       viaLive: index == 0,
       // People turn back, and the journal should show that it is fine.
       finished: !notes.startsWith('Turned back'),
     );
+    latest = day.plusDays(-120);
   }
   return logs;
-}
-
-/// The latest day in the trek's season that is not after [latest].
-DateTime _lastGoodDay(Trek trek, DateTime latest) {
-  for (var back = 0; back < 366; back++) {
-    final day = latest.plusDays(-back);
-    if (trek.isInSeason(day.month)) return day;
-  }
-  return latest;
 }
 
 TrekLog _log(

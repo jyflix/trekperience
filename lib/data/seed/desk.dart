@@ -14,7 +14,7 @@ List<Approval> seedApprovals(Moments when, List<Trek> drafts) => [
         'Four seasons as a helper in Garhwal, two of them with Bikram. I would '
         'like to start with easy treks.',
     documents: const ['Basic Mountaineering Course (BMC)', 'Wilderness First Aid (WFA)'],
-    submittedAt: when.ago(hours: 7),
+    submittedAt: when.at(0, 7, 45),
   ),
   for (final (index, draft) in drafts.indexed)
     Approval(
@@ -23,10 +23,10 @@ List<Approval> seedApprovals(Moments when, List<Trek> drafts) => [
       userId: draft.organiserId!,
       trekId: draft.id,
       note: index == 0
-          ? 'Walked it twice this year with groups of eight. Water points and '
+          ? 'Walked it twice last season with groups of eight. Water points and '
                 'camps are checked.'
           : 'People keep asking for a shaded walk near Pune.',
-      submittedAt: when.ago(hours: 21 + 46 * index),
+      submittedAt: when.at(1 + 2 * index, 15, 20),
     ),
   Approval(
     id: 'ap-prabin',
@@ -37,7 +37,7 @@ List<Approval> seedApprovals(Moments when, List<Trek> drafts) => [
         'We have taken small groups up to Sandakphu and into West Sikkim since '
         '2019 and would like to list our batches here.',
     documents: const ['GST registration', 'State tourism registration', 'Group accident insurance'],
-    submittedAt: when.ago(days: 2, hours: 5),
+    submittedAt: when.at(2, 11, 5),
   ),
   Approval(
     id: 'ap-lalrin',
@@ -45,28 +45,26 @@ List<Approval> seedApprovals(Moments when, List<Trek> drafts) => [
     userId: Cast.lalrin,
     note: 'I take our college club out every month in Mizoram and Meghalaya.',
     documents: const ['Basic Mountaineering Course (BMC)'],
-    submittedAt: when.ago(days: 3, hours: 2),
+    submittedAt: when.at(4, 18, 30),
   ),
   Approval(
     id: 'ap-sayali',
     kind: ApprovalKind.leaderRole,
     userId: Cast.sayali,
     documents: const ['Basic Mountaineering Course (BMC)'],
-    submittedAt: when.ago(days: 64),
-  ).decided(approved: true, byId: DemoAccounts.admin, at: when.ago(days: 62, hours: 3)),
+    submittedAt: when.at(64, 10, 15),
+  ).decided(approved: true, byId: DemoAccounts.admin, at: when.at(62, 12, 40)),
   Approval(
     id: 'ap-lucky',
     kind: ApprovalKind.organiserRole,
     userId: Cast.lucky,
     company: 'Lucky Permit Services',
-    submittedAt: when.ago(days: 41),
+    submittedAt: when.at(41, 21, 10),
   ).decided(
     approved: false,
     byId: DemoAccounts.admin,
-    at: when.ago(days: 40, hours: 6),
-    reason:
-        'Permits are issued by the forest department only. Nobody may sell '
-        'them on.',
+    at: when.at(40, 9, 35),
+    reason: 'Permits are issued by the forest department only. Nobody may sell them on.',
   ),
 ]..sort((a, b) => b.submittedAt.compareTo(a.submittedAt));
 
@@ -114,41 +112,44 @@ Announcement seedAnnouncement(Moments when) {
     level: level,
     title: title,
     body: body,
-    at: when.ago(days: 2, hours: 6),
+    at: when.at(2, 9, 15),
     byName: 'Kabir Menon',
   );
 }
 
-/// What people have been up to. Newest first.
+/// When Meera gave Stanzin the next batch.
+DateTime assignedAt(Moments when) => when.at(1, 11, 25);
+
+/// What the people who run things have been up to. Newest first.
 List<AuditEntry> seedAudit(
   Moments when,
   SeedBatches batches,
   List<Trek> treks,
   List<AppUser> users,
+  List<Approval> approvals,
   Announcement announcement,
 ) {
+  const kabir = DemoAccounts.admin, meera = DemoAccounts.organiser;
   final names = {for (final trek in treks) trek.id: trek.name};
   final byId = {for (final user in users) user.id: user};
   String label(Batch batch) => '${names[batch.trekId]}, ${shortDate(batch.start)}';
 
   final lines = [
-    (
-      when.ago(hours: 30),
-      DemoAccounts.organiser,
-      'Put Stanzin Dolma in charge of ${label(batches.next)}',
-    ),
-    (when.ago(days: 2, hours: 6), DemoAccounts.admin, 'Published "${announcement.title}"'),
-    (when.ago(days: 9, hours: 2), DemoAccounts.admin, 'Took down a post by Pankaj Mehra'),
-    (when.ago(days: 9, hours: 1), DemoAccounts.admin, 'Suspended Pankaj Mehra'),
-    (
-      when.ago(days: 12, hours: 5),
-      DemoAccounts.organiser,
-      'Put Stanzin Dolma in charge of ${label(batches.onTrail)}',
-    ),
-    (when.ago(days: 26, hours: 8), DemoAccounts.admin, 'Turned SOS drills on'),
-    (when.ago(days: 26, hours: 4), DemoAccounts.admin, 'Turned SOS drills off'),
-    (when.ago(days: 40, hours: 6), DemoAccounts.admin, 'Turned down Lucky Sethi: Organiser'),
-    (when.ago(days: 62, hours: 3), DemoAccounts.admin, 'Approved Sayali Bhosale: Trek leader'),
+    (assignedAt(when), meera, 'Put Stanzin Dolma in charge of ${label(batches.next)}'),
+    (announcement.at, kabir, 'Published "${announcement.title}"'),
+    (when.at(9, 10, 12), kabir, 'Took down a post by Pankaj Mehra'),
+    (when.at(9, 10, 20), kabir, 'Suspended Pankaj Mehra'),
+    (when.at(12, 16, 50), meera, 'Put Stanzin Dolma in charge of ${label(batches.onTrail)}'),
+    (when.at(26, 15, 0), kabir, 'Turned SOS drills on'),
+    (when.at(26, 17, 30), kabir, 'Turned SOS drills off'),
+    for (final approval in approvals)
+      if (approval.decidedAt case final at?)
+        (
+          at,
+          kabir,
+          '${approval.decision == Decision.approved ? 'Approved' : 'Turned down'} '
+              '${byId[approval.userId]!.name}: ${approval.kind.label}',
+        ),
   ]..sort((a, b) => b.$1.compareTo(a.$1));
   return [
     for (final (index, (at, actorId, text)) in lines.indexed)

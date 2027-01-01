@@ -10,6 +10,7 @@ const List<GearItem> gearCatalog = [
     why: 'Ankle support and grip. Walk 30 km in them before the trek.',
     rentPerDayInr: 90,
     essential: true,
+    worn: true,
   ),
   GearItem(
     id: 'microspikes',

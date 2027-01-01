@@ -73,7 +73,7 @@ Incident _unwell(_Pen pen, TrailHealth health, Batch batch, Trek trek) {
         DemoAccounts.leader,
         health.isAltitude
             ? 'Harpreet has a headache and feels sick. Awake, talking and '
-                  'walking straight. He is not going any higher today.'
+                  'walking straight. Not going any higher today.'
             : 'Harpreet has had a bad stomach since last night and is not '
                   'drinking enough. Awake and talking, resting now.',
         IncidentStatus.raised,
@@ -178,14 +178,14 @@ Incident _past(
   List<Trek> treks,
   int index,
 ) {
+  final byId = {for (final trek in treks) trek.id: trek};
   final led = [
     for (final batch in batches.past)
-      if (batch.leaderId != null) batch,
+      if (byId[batch.trekId] case final trek?)
+        if (batch.leaderId != null && trek.days >= 2 && trek.suits('{high}')) batch,
   ]..sort((a, b) => b.start.compareTo(a.start));
   final batch = led.isEmpty ? null : led[min(3 * index, led.length - 1)];
-  final trek = batch == null
-      ? treks[index % treks.length]
-      : treks.firstWhere((trek) => trek.id == batch.trekId);
+  final trek = batch == null ? treks[index % treks.length] : byId[batch.trekId]!;
   final day = batch == null
       ? when.today.plusDays(-(16 + 17 * index))
       : batch.start.plusDays(batch.days ~/ 2);

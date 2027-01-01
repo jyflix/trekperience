@@ -34,7 +34,7 @@ final openBatchesForProvider = Provider.family<List<Batch>, String>((ref, trekId
   if (trek == null || trek.status != TrekStatus.live || trek.isClosed) {
     return const [];
   }
-  final today = ref.watch(clockProvider)();
+  final today = ref.watch(todayProvider);
   return [
     for (final batch in ref.watch(batchesProvider))
       if (batch.trekId == trekId &&

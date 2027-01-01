@@ -267,8 +267,11 @@ class _ProfilePainter extends CustomPainter {
       void name(String text, Offset at, double anchor) {
         final w = math.min(108.0, _measure(text));
         final box = Rect.fromLTWH(at.dx - w * anchor, at.dy, w, 16);
-        if (box.left < 0 || box.right > size.width || taken.any((r) => r.inflate(5).overlaps(box)))
+        if (box.left < 0 ||
+            box.right > size.width ||
+            taken.any((r) => r.inflate(5).overlaps(box))) {
           return;
+        }
         taken.add(box);
         _label(canvas, text, at, c.inkSoft, size.width, anchor: anchor, maxWidth: 108);
       }

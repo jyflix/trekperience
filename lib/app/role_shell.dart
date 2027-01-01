@@ -5,11 +5,30 @@ import 'package:material_ui/material_ui.dart';
 import '../common/account_switcher.dart';
 import '../core/motion/motion.dart';
 import '../core/scenery/noise.dart' show clamp01;
+import '../data/store/approvals.dart';
+import '../data/store/incidents.dart';
 import '../data/store/notices.dart';
 import '../data/store/users.dart';
+import '../domain/models/incident.dart';
+import 'live_strip.dart';
 import 'ridge_bar.dart';
 import 'routes.dart';
 import 'tabs.dart';
+
+/// What is waiting behind each tab, by its path. Tabs a role does not have are
+/// simply not shown, so nothing here asks who is looking.
+final tabBadgesProvider = Provider<Map<String, int>>((ref) {
+  final open = ref
+      .watch(visibleIncidentsProvider)
+      .where((incident) => incident.status != IncidentStatus.resolved)
+      .length;
+  return {
+    Routes.you: ref.watch(unreadCountProvider),
+    Routes.incidents: open,
+    Routes.safety: open,
+    Routes.approvals: ref.watch(pendingApprovalsProvider).length,
+  };
+});
 
 /// Holds the five tabs of whoever is signed in.
 class RoleShell extends ConsumerWidget {
@@ -35,14 +54,20 @@ class RoleShell extends ConsumerWidget {
       child: Scaffold(
         extendBody: true,
         body: shell,
-        bottomNavigationBar: RidgeBar(
-          tabs: tabs,
-          index: at,
-          badges: {Routes.you: ref.watch(unreadCountProvider)},
-          onTap: (i) => _open(tabs[i]),
-          onHold: (i) {
-            if (tabs[i] == Tabs.you) showAccountSwitcher(context);
-          },
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LiveStrip(hidden: tabs[at] == Tabs.trail),
+            RidgeBar(
+              tabs: tabs,
+              index: at,
+              badges: ref.watch(tabBadgesProvider),
+              onTap: (i) => _open(tabs[i]),
+              onHold: (i) {
+                if (tabs[i] == Tabs.you) showAccountSwitcher(context);
+              },
+            ),
+          ],
         ),
       ),
     );

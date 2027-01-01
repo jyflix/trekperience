@@ -7,12 +7,7 @@ import 'review_lines.dart';
 
 /// Reviews for most treks, newest first. A few have none yet, because that is
 /// what a new trek looks like.
-List<Review> seedReviews(
-  Moments when,
-  List<Trek> treks,
-  List<AppUser> users,
-  List<TrekLog> logs,
-) {
+List<Review> seedReviews(Moments when, List<Trek> treks, List<AppUser> users, List<TrekLog> logs) {
   const silent = {DemoAccounts.member, Cast.lucky, Cast.pankaj};
   final walkers = [
     for (final user in users)
@@ -41,12 +36,7 @@ List<Review> seedReviews(
           authorId: authors[nth],
           rating: line.stars,
           text: trek.fill(line.text),
-          // Nobody has been on a closed trek lately.
-          at: when.at(
-            dice.between(4, 330) + (trek.isClosed ? 660 : 0),
-            dice.between(8, 22),
-            dice.between(0, 59),
-          ),
+          at: _after(trek, when, dice),
         ),
       );
     }
@@ -56,10 +46,15 @@ List<Review> seedReviews(
     ..sort((a, b) => b.at.compareTo(a.at));
 }
 
+/// Some days after they were there. Nobody has been on a closed trek lately.
+DateTime _after(Trek trek, Moments when, Dice dice) {
+  final latest = when.today.plusDays(-(dice.between(16, 330) + (trek.isClosed ? 660 : 0)));
+  final day = trek.goodDayBefore(latest, dice).plusDays(dice.between(2, 14));
+  return day.add(Duration(hours: dice.between(8, 22), minutes: dice.between(0, 59)));
+}
+
 Iterable<Review> _ananyas(List<TrekLog> logs) {
-  final first = logs
-      .where((log) => log.userId == DemoAccounts.member && log.finished)
-      .lastOrNull;
+  final first = logs.where((log) => log.userId == DemoAccounts.member && log.finished).lastOrNull;
   return [
     if (first != null)
       Review(

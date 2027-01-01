@@ -50,7 +50,7 @@ final seedWorldProvider = Provider<SeedWorld>(
 /// How many days ago the demo world was made. Worth offering a reset once it is
 /// more than a few: by then the batch "on the trail today" is long home.
 final worldAgeProvider = Provider<int>(
-  (ref) => ref.watch(worldAnchorProvider).at.daysUntil(ref.watch(clockProvider)()),
+  (ref) => ref.watch(worldAnchorProvider).at.daysUntil(ref.watch(todayProvider)),
 );
 
 /// State that everyone on this phone shares and that the demo world fills to

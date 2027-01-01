@@ -1,4 +1,5 @@
 import '../../domain/domain.dart';
+import 'dice.dart';
 
 /// Names and heights the seeded texts fill in, so that they are right for
 /// whichever trek they land on.
@@ -31,6 +32,16 @@ extension TrekPlaces on Trek {
       if (stage.day == day) return stage.toM;
     }
     return firstCamp.altitudeM;
+  }
+
+  /// A day in its season, a little before the last one up to [latest].
+  DateTime goodDayBefore(DateTime latest, Dice dice) {
+    var day = latest;
+    for (var tries = 0; tries < 366 && !isInSeason(day.month); tries++) {
+      day = day.plusDays(-1);
+    }
+    final earlier = day.plusDays(-dice.between(0, 20));
+    return isInSeason(earlier.month) ? earlier : day;
   }
 
   bool has(WaypointKind kind) => waypoints.any((waypoint) => waypoint.kind == kind);

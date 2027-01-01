@@ -102,8 +102,6 @@ const List<Trek> catalogTreks = [
     safetyNote: 'The summit ridge ices over before dawn. Wear microspikes.',
     access: Access.open,
     priceFromInr: 9500,
-    sources: ['https://uttarakhandtourism.gov.in'],
-    checkedOn: '2027-01-01',
     scene: SceneSpec(
       seed: 11,
       land: Landform.alpine,

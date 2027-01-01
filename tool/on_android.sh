@@ -34,13 +34,37 @@ tell() { # notice or error, title; the text comes in
 
 # Every page of the debug build, and what only a phone can answer.
 pages() {
+  local log=build/phone/drive.log lines=0 heard drive
   screen 540x1170 240
   install
-  if ! within 3000 flutter drive --driver test_driver/phone.dart --use-application-binary "$apk" \
-    2>&1 | tee build/phone/drive.log; then
+  : > "$log"
+  within 3000 flutter drive --driver test_driver/phone.dart --use-application-binary "$apk" \
+    > >(tee "$log") 2>&1 &
+  drive=$! heard=$SECONDS
+  # It has something to say on every page. Once it falls silent it has got stuck,
+  # and only then can be seen on what.
+  while kill -0 $drive 2> /dev/null; do
+    sleep 5
+    if (($(wc -l < "$log") > lines)); then lines=$(wc -l < "$log") heard=$SECONDS; fi
+    if ((SECONDS - heard > 180)); then
+      waits_for | tell error 'It stands still'
+      pkill -P $drive
+      break
+    fi
+  done
+  if ! wait $drive; then
     failed=1
-    tell error 'The end of the log' < build/phone/drive.log
+    tell error 'The end of the log' < "$log"
   fi
+}
+
+# What the threads that draw are waiting for, or that nobody answers any more.
+waits_for() {
+  local pid; pid=$(adb shell pidof -s "$app" | tr -d '\r')
+  if [[ -z $pid ]]; then echo 'The emulator does not answer, or the app is gone'; return; fi
+  adb shell su 0 debuggerd -b "$pid" | tr -d '\r' | sed -E 's/ \(BuildId[^)]*\)//; s/ pc 0*/ /; s#/[^ ]*/##' |
+    awk -v RS= -v pid="$pid" '$0 ~ "1[.](ui|raster|io)|sysTid=" pid "\n" {
+      n = split($0, line, "\n"); for (i = 1; i <= n && i < 11; i++) print line[i] }'
 }
 
 said() { adb logcat -d -s flutter:I | grep -o 'SHIPPED .*'; }

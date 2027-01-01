@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../motion/motion.dart';
@@ -318,26 +320,34 @@ class SectionTitle extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: padding,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Semantics(header: true, child: Text(title, style: Type.title.ink(context))),
-        ),
-        if (action != null)
-          Pressable(
-            onTap: onAction,
-            label: '$action, $title',
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 0, 2),
-              child: Text(action!, style: Type.smallStrong.copyWith(color: context.palette.sunInk)),
-            ),
+  Widget build(BuildContext context) {
+    // A finger needs more height than the word has. It comes out of the space
+    // above, so that titles with and without an action sit alike.
+    final borrowed = action == null ? 0.0 : math.min(padding.top, 18.0);
+    return Padding(
+      padding: padding.copyWith(top: padding.top - borrowed),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Semantics(header: true, child: Text(title, style: Type.title.ink(context))),
           ),
-      ],
-    ),
-  );
+          if (action != null)
+            Pressable(
+              onTap: onAction,
+              label: '$action, $title',
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(12, 10 + borrowed, 0, 2),
+                child: Text(
+                  action!,
+                  style: Type.smallStrong.copyWith(color: context.palette.sunInk),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A plain surface to group things that belong together. Prefer whitespace; use

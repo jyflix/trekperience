@@ -276,6 +276,27 @@ void main() {
       expect(tooLate.source, WeatherSource.seasonal);
     });
 
+    test('asks again when somebody comes back after a while, and not before', () async {
+      final container = open(good);
+      final weather = weatherProvider(_trek.id);
+      var screen = container.listen(weather, (_, _) {});
+      await container.read(weather.future);
+
+      Future<void> comeBackAfter(Duration away) async {
+        screen.close();
+        await pumpEventQueue();
+        now = now.add(away);
+        screen = container.listen(weather, (_, _) {});
+        await pumpEventQueue();
+        await container.read(weather.future);
+      }
+
+      await comeBackAfter(const Duration(minutes: 5));
+      expect(calls, 1);
+      await comeBackAfter(const Duration(minutes: 40));
+      expect(calls, 2);
+    });
+
     test('stays on the phone when live weather is off', () async {
       final container = open(good);
       container.read(settingsProvider.notifier).change((s) => s.copyWith(liveWeather: false));

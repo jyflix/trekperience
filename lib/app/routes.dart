@@ -53,6 +53,9 @@ abstract final class Routes {
   static const altitudeCheck = '/altitude-check';
   static const lantern = '/lantern';
   static const compass = '/compass';
+
+  /// The stars over the trek with [trekId], or over the next one.
+  static String sky([String? trekId]) => trekId == null ? '/sky' : '/sky?trek=$trekId';
   static const helplines = '/helplines';
   static String recap(String logId) => '/recap/$logId';
 

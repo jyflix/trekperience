@@ -39,13 +39,13 @@ final weatherProvider = FutureProvider.family<WeatherReport?, String>((ref, trek
   if (trek == null) return null;
   ref.watch(storeEpochProvider);
   final mayAsk = ref.watch(settingsProvider.select((settings) => settings.liveWeather));
-  final now = ref.read(clockProvider)();
+  final clock = ref.read(clockProvider);
+  final now = clock();
   if (!mayAsk) return seasonalEstimate(trek, now);
 
   // Coming back to a screen after a while deserves fresh weather.
   ref.onResume(() {
-    final age = ref.read(clockProvider)().difference(now);
-    if (age > const Duration(minutes: 30)) {
+    if (clock().difference(now) > const Duration(minutes: 30)) {
       scheduleMicrotask(() {
         if (ref.mounted) ref.invalidateSelf();
       });

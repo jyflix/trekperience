@@ -231,7 +231,7 @@ class PickChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: Motion.base,
         curve: Motion.ascend,
-        constraints: const BoxConstraints(minHeight: 42),
+        constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
         decoration: BoxDecoration(
           color: picked ? c.ink : c.surface,
@@ -314,11 +314,13 @@ class Segments<T> extends StatelessWidget {
     final at = keys.indexOf(value).clamp(0, keys.length - 1);
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(color: c.sunken, borderRadius: Corners.controlAll),
       child: Stack(
         children: [
           Positioned.fill(
+            top: 4,
+            bottom: 4,
             child: AnimatedAlign(
               duration: Motion.reduced(context) ? Duration.zero : Motion.settle,
               curve: Motion.ascend,
@@ -351,7 +353,8 @@ class Segments<T> extends StatelessWidget {
                         }
                       },
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+                        // The plate is smaller than what the finger may hit.
+                        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 6),
                         child: Text(
                           options[k]!,
                           textAlign: TextAlign.center,

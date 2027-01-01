@@ -54,6 +54,7 @@ import '../features/prepare/packing_screen.dart';
 import '../features/prepare/permits_screen.dart';
 import '../features/prepare/prepare_screen.dart';
 import '../features/prepare/training_screen.dart';
+import '../features/sky/sky_screen.dart';
 import '../features/trail/altitude_check_screen.dart';
 import '../features/trail/compass_screen.dart';
 import '../features/trail/lantern_screen.dart';
@@ -220,6 +221,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.altitudeCheck, (_) => const AltitudeCheckScreen()),
       page(Routes.lantern, (_) => const LanternScreen(), fog: true),
       page(Routes.compass, (_) => const CompassScreen()),
+      page('/sky', (s) => SkyScreen(trekId: s.uri.queryParameters['trek']), fog: true),
       page(Routes.helplines, (_) => const HelplinesScreen()),
       page('/recap/:id', (s) => RecapScreen(logId: id(s)), fog: true),
 
@@ -294,4 +296,5 @@ const _openToAll = {
   Routes.helplines,
   Routes.lantern,
   Routes.compass,
+  '/sky',
 };

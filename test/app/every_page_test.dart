@@ -60,7 +60,13 @@ void main() {
         textScale: look.text,
         size: look.size,
       );
-      await _walk(app, const [Routes.welcome, Routes.helplines, Routes.lantern, Routes.compass]);
+      await _walk(app, [
+        Routes.welcome,
+        Routes.helplines,
+        Routes.lantern,
+        Routes.compass,
+        Routes.sky(),
+      ]);
       await _walk(app, const [Routes.signIn]);
     });
   }
@@ -96,6 +102,8 @@ List<String> _pages(ProviderContainer read, Role role) {
     Routes.altitudeCheck,
     Routes.lantern,
     Routes.compass,
+    Routes.sky(),
+    Routes.sky('triund'),
     Routes.helplines,
     Routes.prepare,
     Routes.training,
@@ -154,12 +162,13 @@ List<String> _pages(ProviderContainer read, Role role) {
 }
 
 /// Links from old notices, to things that have gone.
-final _nowhere = [
+final _nowhere = <String>[
   '/no/such/page',
-  for (final open in [
+  for (final open in <String Function(String)>[
     Routes.trek,
     Routes.route,
     Routes.weather,
+    Routes.sky,
     Routes.book,
     Routes.pass,
     Routes.split,

@@ -59,15 +59,16 @@ The demo world is built around the day you open it, so somebody is always out on
 
 ## Before you release it
 
-1. **Ring every helpline**, and again before each season. Start with the ones that could not be confirmed a second time: the district lines of Uttarakhand other than Uttarkashi and Pithoragarh, the Himachal state landline, Kullu, the landlines of Maharashtra, Karnataka, Kerala and Meghalaya, the Andaman control room and hospital, 1554, 1363 and 1800-11-1363.
-2. **Check the access notes again.** On 1 January 2027 three treks were closed and five restricted. The status of Harihar, Meesapulimala and Saddle Peak could not be confirmed a second time. The avalanche alert at Brahmatal ran to 30 December 2026; as long as a note speaks of avalanches the app warns of them from December to March, so reword it once that is over.
-3. **Put in your own hire list.** Comfort ratings, weights and rents of the sleeping bags are sample values. People sleep above 4,000 m by them.
-4. **Have the star stories read** by somebody who knows them. The names and stories of the nakshatras were put together from summaries.
-5. **Put a server behind the store.** Each notifier in `lib/data/store` loads and saves in one place; the rules and permissions then belong on the server as well.
-6. **Compare the public holidays** in `lib/data/catalog/holidays_data.dart` with the order of the Department of Personnel and Training. They were taken from sites that reprint it. Eid, Bakrid, Muharram and Milad follow the moon and can move by a day. Each summer, add the list of the year to come.
-7. **Read Open-Meteo's terms.** The free service is for non-commercial use.
-8. **Sign it with your own keys**, and choose the final application id before the first upload.
-9. **Prepare what the stores ask for:** a privacy policy (on an iPhone, health answers are part of the phone's own backup, see docs/ARCHITECTURE.md), Google Play's declaration for a location service that runs in the foreground (with a short video), and the privacy forms of both stores. Location, health answers, contacts and photos belong in them, and so do the usage figures that the barcode reader, Google ML Kit, reports to Google.
+1. **Walk with it.** So far it has run on an Android emulator and an iPhone simulator, never on a phone in somebody's hand. Try an hour of GPS with the screen off, the scanner, the reminders, the torch, and a screen reader (TalkBack, VoiceOver).
+2. **Ring every helpline**, and again before each season. Start with the ones that could not be confirmed a second time: the district lines of Uttarakhand other than Uttarkashi and Pithoragarh, the Himachal state landline, Kullu, the landlines of Maharashtra, Karnataka, Kerala and Meghalaya, the Andaman control room and hospital, 1554, 1363 and 1800-11-1363.
+3. **Check the access notes again.** On 1 January 2027 three treks were closed and five restricted. The status of Harihar, Meesapulimala and Saddle Peak could not be confirmed a second time. The avalanche alert at Brahmatal ran to 30 December 2026; as long as a note speaks of avalanches the app warns of them from December to March, so reword it once that is over.
+4. **Put in your own hire list.** Comfort ratings, weights and rents of the sleeping bags are sample values. People sleep above 4,000 m by them.
+5. **Have the star stories read** by somebody who knows them. The names and stories of the nakshatras were put together from summaries.
+6. **Put a server behind the store.** Each notifier in `lib/data/store` loads and saves in one place; the rules and permissions then belong on the server as well.
+7. **Compare the public holidays** in `lib/data/catalog/holidays_data.dart` with the order of the Department of Personnel and Training. They were taken from sites that reprint it. Eid, Bakrid, Muharram and Milad follow the moon and can move by a day. Each summer, add the list of the year to come.
+8. **Read Open-Meteo's terms.** The free service is for non-commercial use.
+9. **Sign it with your own keys**, and choose the final application id before the first upload.
+10. **Prepare what the stores ask for:** a privacy policy (on an iPhone, health answers are part of the phone's own backup, see docs/ARCHITECTURE.md), Google Play's declaration for a location service that runs in the foreground (with a short video), and the privacy forms of both stores. Location, health answers, contacts and photos belong in them, and so do the usage figures that the barcode reader, Google ML Kit, reports to Google.
 
 ## How it is put together
 

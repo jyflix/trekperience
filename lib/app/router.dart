@@ -26,6 +26,7 @@ import '../features/community/compose_screen.dart';
 import '../features/community/post_screen.dart';
 import '../features/discover/compare_screen.dart';
 import '../features/discover/explore_screen.dart';
+import '../features/discover/long_weekends_screen.dart';
 import '../features/discover/saved_screen.dart';
 import '../features/discover/season_dial_screen.dart';
 import '../features/intro/match_quiz_screen.dart';
@@ -196,6 +197,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       page(Routes.season, (_) => const SeasonDialScreen()),
+      page(Routes.longWeekends, (_) => const LongWeekendsScreen()),
       page(Routes.saved, (_) => const SavedScreen()),
       page(
         '/compare',

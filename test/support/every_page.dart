@@ -86,6 +86,7 @@ List<String> pagesFor(ProviderContainer read, Role role) {
     Routes.trailReady,
     Routes.roleArrival,
     Routes.season,
+    Routes.longWeekends,
     Routes.saved,
     Routes.compare('goechala', 'triund'),
     // One that is closed, one with a warning, one by the sea.

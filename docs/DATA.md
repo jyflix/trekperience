@@ -85,6 +85,11 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `reviewsForProvider(trekId)` → `List<Review>`, newest first
 - `reviewsProvider`: `add(trekId:, rating: 1-5, text:)` → `Review` [reviewTreks]. A second one replaces your first ! invalid
 
+### Long weekends: `long_weekends.dart`
+- `longWeekendsProvider(leave)` → `List<Break>` of the next 365 days: three days off in a row or more, with up to `leave` days of leave to join a holiday and a weekend. Follows `settings.worksSaturdays`
+- `Break{from, to, holidays, leave, length, name, gift, days, why(day) → FreeBy}` · `Holiday{name, month, day, followsMoon}`. Say so when a holiday follows the moon: it can move by a day
+- The list ships in `catalog/holidays_data.dart` and covers `lastFullYear`; after that only the fixed dates are known
+
 ### Batches: `batches.dart`
 - `openBatchesForProvider(trekId)` → `List<Batch>` still to choose from, soonest first, full ones included. Empty for a closed trek
 - `seatsLeftProvider(batchId)` → `int` · `batchByIdProvider(id)` → `Batch?` · `batchesProvider` → `List<Batch>`, all
@@ -228,7 +233,7 @@ All have `const` constructors with named arguments. `?` can be null, `= x` is th
 - `GearItem{id, name, category, grams, when, why, rentPerDayInr?, essential, worn}`. `worn` is on the body, so leave it out of the rucksack's weight · `CustomItem{id, name}`
 - `PackingList.forTrek(trek, month, gearCatalog)` · `PackingList.conditionsFor(trek, month)` → `Set<GearWhen>`
 - `TrainingWeek{week, focus, sessions}` · `TrainingSession{id, title, detail, minutes, kind}` · `Lesson{id, title, minutes, cards, quiz}` · `QuizQuestion{question, options, answer, why}`, `answer` is an index
-- `AppSettings{themeMode = 'system' | 'light' | 'dark', reduceMotion = false, haptics = true, feet = false, liveWeather = true, compareIds = []}` · `AppFlags{bookingOpen = true, campfireOpen = true, sosDrill = false, newSignups = true, flips}`, `flips[Flag]` → `({byId, at})`, the last time each was flipped; the store writes it
+- `AppSettings{themeMode = 'system' | 'light' | 'dark', reduceMotion = false, haptics = true, feet = false, liveWeather = true, worksSaturdays = false, compareIds = []}` · `AppFlags{bookingOpen = true, campfireOpen = true, sosDrill = false, newSignups = true, flips}`, `flips[Flag]` → `({byId, at})`, the last time each was flipped; the store writes it
 - Dates: `date.dateOnly`, `plusDays(n)`, `daysUntil(other)`, `isSameDay(other)`. Use these, not `Duration(days:)`
 
 ## Enums

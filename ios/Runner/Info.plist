@@ -40,6 +40,8 @@
 	<string>To draw your trek as you walk it, show how far is left, and send your position if you raise an SOS.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>To turn the compass and the night sky with you, and move the scenery as you tilt the phone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>To save a boarding pass, certificate or recap to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>To add pictures to your journal and your posts.</string>
 	<key>UIApplicationSceneManifest</key>

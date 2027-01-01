@@ -86,6 +86,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   onTap: () => context.push(Routes.season),
                 ),
                 (
+                  label: 'Long weekends',
+                  icon: Icons.event_available_outlined,
+                  onTap: () => context.push(Routes.longWeekends),
+                ),
+                (
                   label: 'Which suits me',
                   icon: Icons.alt_route_rounded,
                   onTap: () => context.push(Routes.match),

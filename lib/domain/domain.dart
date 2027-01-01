@@ -2,6 +2,7 @@
 library;
 
 export 'dates.dart';
+export 'long_weekends.dart';
 export 'models/app_user.dart';
 export 'models/approval.dart';
 export 'models/batch.dart';

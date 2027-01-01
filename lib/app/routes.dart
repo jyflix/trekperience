@@ -40,6 +40,7 @@ abstract final class Routes {
 
   // Finding a trek
   static const season = '/season';
+  static const longWeekends = '/long-weekends';
   static const saved = '/saved';
   static String compare(String a, String b) => '/compare?a=$a&b=$b';
   static String trek(String id) => '/trek/$id';

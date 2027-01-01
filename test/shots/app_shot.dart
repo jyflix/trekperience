@@ -17,6 +17,7 @@ typedef Album = Map<String, String>;
 const Album _finding = {
   'explore': Routes.explore,
   'season': Routes.season,
+  'long_weekends': Routes.longWeekends,
   'saved': Routes.saved,
   'match': Routes.match,
 };

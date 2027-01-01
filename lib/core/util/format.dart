@@ -77,6 +77,9 @@ abstract final class Format {
   /// Sat, 9 Jan
   static String day(DateTime d) => DateFormat('EEE, d MMM').format(d);
 
+  /// Saturday 9 January
+  static String fullDay(DateTime d) => DateFormat('EEEE d MMMM').format(d);
+
   /// 9 Jan 2027
   static String date(DateTime d) => DateFormat('d MMM y').format(d);
 

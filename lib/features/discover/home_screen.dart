@@ -86,6 +86,7 @@ class HomeScreen extends ConsumerWidget {
           ],
           HomePart.season => [InSeasonRail(except: trip?.trek.id)],
           HomePart.story => [CampfireStory(about: trip?.trek.id)],
+          HomePart.weekend => const [_Inset(child: WeekendRow())],
           HomePart.dial => const [_Inset(child: DialRow())],
         },
     ];

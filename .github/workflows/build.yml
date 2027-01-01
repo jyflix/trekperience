@@ -25,7 +25,11 @@ jobs:
       - uses: ./.github/actions/flutter
       - run: dart format --output none --set-exit-if-changed lib test tool
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test --file-reporter json:build/tests.json
+      # So that the page of the run says which, without opening the log.
+      - name: Name the tests that failed
+        if: failure() && hashFiles('build/tests.json') != ''
+        run: dart run tool/failed_tests.dart build/tests.json
 
   android:
     name: Android APK
@@ -38,8 +42,14 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: ./.github/actions/flutter
+      # Signed with a debug key: fine for trying it on a phone, not for a store.
+      # Keeping the key lets a newer APK replace an older one. GitHub forgets it
+      # after a week without a build; then the old app has to be removed first.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore
       - run: flutter build apk --release
-      # Signed with the debug key: fine for trying it on a phone, not for a store.
       - uses: actions/upload-artifact@v6
         with:
           name: trekperience-android

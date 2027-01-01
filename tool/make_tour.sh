@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Puts the clips of test/shots/film_shot.dart together as the moving picture at
-# the top of the README: three phones, side by side.
+# The pictures of the README. The moving one puts the clips of film_shot.dart
+# side by side on three phones, the still one has the home of each of the roles.
 #
-#   flutter test test/shots/film_shot.dart && tool/make_tour.sh
+#   flutter test test/shots/film_shot.dart test/shots/app_shot.dart
+#   tool/make_tour.sh
 #
 # Needs ffmpeg with libwebp.
 set -euo pipefail
@@ -47,4 +48,19 @@ ffmpeg -y -loglevel error -f lavfi -i "color=black:s=780x1688,format=rgba,geq=r=
 mkdir -p "$(dirname "$out")"
 ffmpeg -y -loglevel error "${inputs[@]}" -filter_complex "$graph" \
   -c:v libwebp_anim -quality "$quality" -compression_level 4 -loop 0 -an "$out"
-ls -la "$out"
+
+homes=(explorer_home home leader_home organiser_home admin_home)
+wide=340 high=$((340 * 844 / 390 / 2 * 2)) between=26
+inputs=() graph="[5:v]scale=$wide:$high,format=gray,split=5[m0][m1][m2][m3][m4];"
+graph+="[6:v]scale=$wide:$high,format=rgba,split=5[e0][e1][e2][e3][e4];" row=''
+for i in "${!homes[@]}"; do
+  inputs+=(-i "build/shots/app_${homes[i]}.png")
+  graph+="[$i:v]scale=$wide:$high:flags=lanczos,format=rgba[p$i];[p$i][m$i]alphamerge[a$i];"
+  graph+="[a$i][e$i]overlay=format=auto"
+  ((i < ${#homes[@]} - 1)) && graph+=",pad=$((wide + between)):$high:0:0:color=black@0"
+  graph+="[q$i];" row+="[q$i]"
+done
+ffmpeg -y -loglevel error "${inputs[@]}" -i "$film/mask.png" -i "$film/edge.png" \
+  -filter_complex "$graph${row}hstack=inputs=5" \
+  -frames:v 1 -c:v libwebp -quality 84 docs/screens/roles.webp
+ls -la docs/screens

@@ -10,7 +10,7 @@ Every landscape is painted by the app itself, with its own land, trees, season a
 
 ## What is in it
 
-**Choosing.** A road lined with milestones, one for each trek, that folds up into a map of India. A dial that turns through the year. A search that forgives slips and knows other names. Six questions that end in three treks. Two treks side by side.
+**Choosing.** A road lined with milestones, one for each trek, that folds up into a map of India. A dial that turns through the year. A search that forgives slips and knows other names. Six questions that end in three treks. Two treks side by side. The long weekends of the year ahead, with the treks that fit into each.
 
 **Knowing.** Each trek has its stages, a height profile to run a finger along, a sketch of the route to walk from stop to stop, the weather hour by hour, permits, costs, who should not go, and whether it is open, with the source and the day it was checked.
 
@@ -36,7 +36,7 @@ flutter run
 
 Made with Flutter 3.50.4. Without a phone, `flutter run -d chrome` shows nearly everything; GPS, camera, torch and sensors need a device.
 
-Every push also builds an Android APK. Open the latest run under **Actions → Build** and download `trekperience-android`.
+Every push also builds an Android APK. Open the latest run under **Actions → Build** and download `trekperience-android`. A newer one installs over the last. If the phone refuses it, GitHub has had to make a new signing key (it forgets the old one after a week without a build), and the app has to be removed first.
 
 On the sign-in page, **Look around as** opens the app as one of these people. You → Switch account changes who you are at any time.
 
@@ -50,6 +50,8 @@ On the sign-in page, **Look around as** opens the app as one of these people. Yo
 
 The demo world is built around the day you open it, so somebody is always out on the trail today.
 
+![The home page of an explorer, a member, a leader, an organiser and an admin](docs/screens/roles.webp)
+
 ## What is real and what is a demo
 
 - **Real:** the treks and their facts, seasons, access notes, permits, helplines and lessons, each with its sources and the day they were checked (1 January 2027). Weather comes live from Open-Meteo; without a connection the app shows its last copy, then a typical day for the season that says so. Tracking, compass, torch, reminders and the codes on the passes are the phone's own.
@@ -61,8 +63,10 @@ The demo world is built around the day you open it, so somebody is always out on
 2. **Check the access notes again.** On 1 January 2027 three treks were closed and five restricted. The status of Harihar, Meesapulimala and Saddle Peak could not be confirmed a second time.
 3. **Have the star stories read** by somebody who knows them. The names and stories of the nakshatras were put together from summaries.
 4. **Put a server behind the store.** Each notifier in `lib/data/store` loads and saves in one place; the rules and permissions then belong on the server as well.
-5. **Read Open-Meteo's terms.** The free service is for non-commercial use.
-6. **Sign it with your own keys**, and choose the final application id before the first upload.
+5. **Compare the public holidays** in `lib/data/catalog/holidays_data.dart` with the order of the Department of Personnel and Training. They were taken from sites that reprint it. Eid, Bakrid, Muharram and Milad follow the moon and can move by a day. Each summer, add the list of the year to come.
+6. **Read Open-Meteo's terms.** The free service is for non-commercial use.
+7. **Sign it with your own keys**, and choose the final application id before the first upload.
+8. **Prepare what the stores ask for:** a privacy policy, Google Play's declaration for a location service that runs in the foreground (with a short video), and the privacy forms of both stores. Location, health answers, contacts and photos belong in them, and so do the usage figures that the barcode reader, Google ML Kit, reports to Google.
 
 ## How it is put together
 

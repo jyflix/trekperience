@@ -35,6 +35,12 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    /**
+     * Back on the first page puts the app away instead of ending it. Flutter
+     * would close the activity, and with it a walk that is being recorded.
+     */
+    override fun popSystemNavigator(): Boolean = moveTaskToBack(true)
+
     private fun torch(on: Boolean): Boolean {
         val cameras = getSystemService(Context.CAMERA_SERVICE) as CameraManager
         return try {

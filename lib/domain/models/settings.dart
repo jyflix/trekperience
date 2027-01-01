@@ -33,6 +33,7 @@ class AppSettings {
     this.feet = false,
     this.liveWeather = true,
     this.reminders = false,
+    this.worksSaturdays = false,
     this.compareIds = const [],
   });
 
@@ -51,6 +52,9 @@ class AppSettings {
   /// because the phone wants its permission then.
   final bool reminders;
 
+  /// A six-day week, which makes for fewer long weekends.
+  final bool worksSaturdays;
+
   /// Treks picked for a side-by-side look, two at most.
   final List<String> compareIds;
 
@@ -61,6 +65,7 @@ class AppSettings {
     bool? feet,
     bool? liveWeather,
     bool? reminders,
+    bool? worksSaturdays,
     List<String>? compareIds,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
@@ -69,6 +74,7 @@ class AppSettings {
     feet: feet ?? this.feet,
     liveWeather: liveWeather ?? this.liveWeather,
     reminders: reminders ?? this.reminders,
+    worksSaturdays: worksSaturdays ?? this.worksSaturdays,
     compareIds: compareIds ?? this.compareIds,
   );
 
@@ -79,6 +85,7 @@ class AppSettings {
     'feet': feet,
     'liveWeather': liveWeather,
     'reminders': reminders,
+    'worksSaturdays': worksSaturdays,
     'compareIds': compareIds,
   };
 
@@ -92,6 +99,7 @@ class AppSettings {
     feet: j.flag('feet'),
     liveWeather: j.flag('liveWeather', true),
     reminders: j.flag('reminders'),
+    worksSaturdays: j.flag('worksSaturdays'),
     compareIds: j.texts('compareIds'),
   );
 }

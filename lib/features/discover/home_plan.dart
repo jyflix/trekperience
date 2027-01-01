@@ -33,6 +33,9 @@ enum HomePart {
 
   /// What people on the trails say.
   reports,
+
+  /// The next days off that join up.
+  weekend,
   season,
   story,
   dial,
@@ -51,6 +54,7 @@ List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
       null => [
         if (back) HomePart.back,
         HomePart.find,
+        HomePart.weekend,
         HomePart.season,
         HomePart.notices,
         HomePart.reports,
@@ -68,6 +72,7 @@ List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
         HomePart.later,
         HomePart.story,
         HomePart.season,
+        HomePart.weekend,
         HomePart.dial,
       ],
       _ => [
@@ -78,6 +83,7 @@ List<HomePart> homeParts(Trip? trip, DateTime today, {bool back = false}) {
         HomePart.season,
         HomePart.story,
         HomePart.reports,
+        HomePart.weekend,
         HomePart.dial,
       ],
     },

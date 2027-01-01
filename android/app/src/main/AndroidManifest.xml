@@ -24,13 +24,16 @@
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false"/>
 
     <!-- Health notes and emergency contacts stay on this phone, so the store
-         is kept out of cloud backups. -->
+         is kept out of cloud backups and, since Android 12, out of the copy
+         from an old phone to a new one. -->
     <application
         android:label="Trekperience"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
-        android:fullBackupContent="false">
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

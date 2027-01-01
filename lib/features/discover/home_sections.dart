@@ -13,14 +13,17 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/milestone.dart';
 import '../../core/ui/scene_header.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
+import '../../data/store/long_weekends.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/trail_reports.dart';
 import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
+import 'day_stones.dart';
 import 'season_ring.dart';
 import 'trek_status.dart';
 
@@ -313,6 +316,41 @@ class CampfireStory extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The next days off that join up, and the way to the rest of them.
+class WeekendRow extends ConsumerWidget {
+  const WeekendRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final next = ref.watch(longWeekendsProvider(1)).firstOrNull;
+    if (next == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 30),
+      child: TrailRow(
+        leading: SizedBox(
+          width: 54,
+          child: Center(
+            child: RoadStone(
+              cap: DayPaint.holiday,
+              width: 36,
+              planted: false,
+              child: Text(
+                '${next.from.day}',
+                style: Type.figure(20).copyWith(color: StonePaint.ink),
+              ),
+            ),
+          ),
+        ),
+        title: 'Next long weekend',
+        detail:
+            '${next.name}, ${Format.range(next.from, next.to)}. ${Format.days(next.length)} off '
+            '${next.leave.isEmpty ? 'without leave' : 'for ${Format.plural(next.leave.length, 'day')} of leave'}',
+        onTap: () => context.push(Routes.longWeekends),
       ),
     );
   }

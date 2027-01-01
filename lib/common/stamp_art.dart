@@ -25,7 +25,7 @@ class StampArt {
     final bounds = style.outline.getBounds();
     _top = bounds.top;
     _tall = bounds.height;
-    final ink = style.ink, room = style.room;
+    final ink = Paint()..color = style.ink, room = style.room;
     _name = _fitted(trek.name, ink, room.name);
     _isTwoLines = _name.computeLineMetrics().length > 1;
     _hindi = _line(
@@ -37,19 +37,19 @@ class StampArt {
     _height = _line(
       Format.altitude(trek.high.altitudeM, feet: feet),
       Type.figure(27, weight: 720, width: 84),
-      Colors.black,
+      _carved,
       140,
     );
     _state = _line(
       trek.state,
       Type.caption.vary(weight: 640, width: 88).copyWith(fontSize: 11.5),
-      Colors.black,
+      _carved,
       room.state,
     );
     _date = _line(
       times > 1 ? '${Format.date(date)}  ×$times' : Format.date(date),
       Type.figure(13.5, weight: 680, width: 92),
-      Colors.black,
+      _carved,
       room.date,
     );
     _hill = _hillOf(trek);
@@ -71,6 +71,9 @@ class StampArt {
   late final List<Float32List> _specks;
 
   static final _whole = (Offset.zero & StampStyle.box).inflate(6);
+
+  /// For letters that are cut out of the ink, not printed on it.
+  static final _carved = Paint()..blendMode = BlendMode.dstOut;
 
   /// Draws into a [StampStyle.box], upright. [wet] is 1 the moment it is
   /// struck: heavy and full, and it dries to 0.
@@ -107,12 +110,10 @@ class StampArt {
       ..translate(0, _top)
       ..scale(1, _tall / 200)
       ..drawPath(_hill, Paint()..color = ink)
-      ..restore()
-      ..saveLayer(_whole, Paint()..blendMode = BlendMode.dstOut);
+      ..restore();
     _center(canvas, _height, rows[2]);
     _center(canvas, _state, rows[3]);
     _center(canvas, _date, rows[4]);
-    canvas.restore();
 
     _wear(canvas, 1 - wet * .85);
     canvas.restore();
@@ -162,16 +163,16 @@ class StampArt {
     }
   }
 
-  static TextPainter _line(String text, TextStyle style, Color color, double width) {
-    final painter = _lay(text, style, color, double.infinity, 1);
+  static TextPainter _line(String text, TextStyle style, Paint pen, double width) {
+    final painter = _lay(text, style, pen, double.infinity, 1);
     if (painter.width <= width) return painter;
     final size = style.fontSize! * width / painter.width;
     painter.dispose();
-    return _lay(text, style.copyWith(fontSize: size), color, double.infinity, 1);
+    return _lay(text, style.copyWith(fontSize: size), pen, double.infinity, 1);
   }
 
   /// The name, as large as it goes: narrower first, then on two lines.
-  static TextPainter _fitted(String name, Color color, double room) {
+  static TextPainter _fitted(String name, Paint pen, double room) {
     const steps = [
       (27.0, 100.0, 1),
       (25.0, 86.0, 1),
@@ -184,7 +185,7 @@ class StampArt {
       final painter = _lay(
         name,
         Type.title.vary(weight: 740, width: width).copyWith(fontSize: size, height: 1),
-        color,
+        pen,
         lines == 1 ? double.infinity : room,
         lines,
       );
@@ -195,11 +196,11 @@ class StampArt {
     throw StateError('unreachable');
   }
 
-  static TextPainter _lay(String text, TextStyle style, Color color, double width, int lines) =>
+  static TextPainter _lay(String text, TextStyle style, Paint pen, double width, int lines) =>
       TextPainter(
         text: TextSpan(
           text: text,
-          style: style.copyWith(color: color),
+          style: style.copyWith(foreground: pen),
         ),
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,

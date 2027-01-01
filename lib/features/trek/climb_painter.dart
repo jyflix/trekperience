@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/landmarks.dart';
 import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
@@ -251,10 +252,7 @@ class ClimbPainter extends CustomPainter {
       // It steps aside for the walker.
       final gap = math.max(place.left - walker.dx, walker.dx - place.right);
       final shown = walker.dy - 27 > place.bottom ? 1.0 : clamp01((gap - 10) / 14);
-      if (shown <= 0) return;
-      canvas.saveLayer(place, Paint()..color = Colors.white.withValues(alpha: shown));
-      label.paint(canvas, place.topLeft);
-      canvas.restore();
+      canvas.faded(shown, place, () => label.paint(canvas, place.topLeft));
       return;
     }
   }

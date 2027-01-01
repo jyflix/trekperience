@@ -295,11 +295,17 @@ Color starColour(double blueToRed) => switch (blueToRed) {
   _ => const Color(0xFFFFCFA3),
 };
 
-final _halo = Paint()
+/// A halo for each of the few colours a light can have. Tinting a white one
+/// would make a phone paint it twice.
+final _halos = <Color, Paint>{};
+
+Paint _haloOf(Color colour) => _halos[colour] ??= Paint()
   ..shader = ui.Gradient.radial(
     Offset.zero,
     1,
-    const [Color(0x66FFFFFF), Color(0x24FFFFFF), Color(0x08FFFFFF), Color(0x00FFFFFF)],
+    [
+      for (final alpha in const [.4, .14, .03, .0]) colour.withValues(alpha: alpha),
+    ],
     const [0, .22, .5, 1],
   );
 
@@ -319,11 +325,7 @@ void paintShiner(
     ..drawCircle(
       Offset.zero,
       1,
-      _halo
-        ..colorFilter = ColorFilter.mode(
-          colour.withValues(alpha: .75 * strength),
-          BlendMode.modulate,
-        ),
+      _haloOf(colour)..color = Colors.black.withValues(alpha: .75 * strength),
     )
     ..restore()
     ..drawCircle(p, radius, Paint()..color = colour.withValues(alpha: strength))

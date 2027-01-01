@@ -5,6 +5,7 @@ import 'dart:ui' show PathMetric;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/fade.dart';
 import '../motion/motion.dart';
 import '../scenery/noise.dart' show clamp01, lerp, smoothstep;
 import '../scenery/plates.dart';
@@ -756,48 +757,46 @@ class _MapPainter extends CustomPainter {
     );
     final box = Rect.fromLTWH(at.dx - w / 2, at.dy - h, w, h);
     final stone = StoneBorder(foot: w * .12).getOuterPath(box);
-    if (alpha < 1) {
-      canvas.saveLayer(box.inflate(3), Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
-    }
-    canvas
-      ..drawPath(
-        stone,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = small ? 1.2 : 2.4
-          ..color = c.night ? const Color(0xFF0B141B) : const Color(0xFF1B2B36),
-      )
-      ..drawPath(stone, Paint()..color = const Color(0xFFFDFCF7));
-    // A group wears every cap in it, side by side.
-    final caps = {for (final p in g.pins) p.color}.take(4).toList();
-    canvas
-      ..save()
-      ..clipPath(stone);
-    for (final (i, color) in caps.indexed) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          box.left + w * i / caps.length,
-          box.top,
-          w / caps.length + .5,
-          many ? h * .34 : h * .46,
-        ),
-        Paint()..color = color,
-      );
-    }
-    canvas.restore();
-    if (many && !small) {
-      final n = TextPainter(
-        text: TextSpan(
-          text: '${g.pins.length}',
-          style: Type.figure(13, weight: 760).copyWith(color: const Color(0xFF14202A)),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      n
-        ..paint(canvas, Offset(box.center.dx - n.width / 2, box.top + h * .37))
-        ..dispose();
-    }
-    if (alpha < 1) canvas.restore();
+    canvas.faded(alpha, box.inflate(3), () {
+      canvas
+        ..drawPath(
+          stone,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = small ? 1.2 : 2.4
+            ..color = c.night ? const Color(0xFF0B141B) : const Color(0xFF1B2B36),
+        )
+        ..drawPath(stone, Paint()..color = const Color(0xFFFDFCF7));
+      // A group wears every cap in it, side by side.
+      final caps = {for (final p in g.pins) p.color}.take(4).toList();
+      canvas
+        ..save()
+        ..clipPath(stone);
+      for (final (i, color) in caps.indexed) {
+        canvas.drawRect(
+          Rect.fromLTWH(
+            box.left + w * i / caps.length,
+            box.top,
+            w / caps.length + .5,
+            many ? h * .34 : h * .46,
+          ),
+          Paint()..color = color,
+        );
+      }
+      canvas.restore();
+      if (many && !small) {
+        final n = TextPainter(
+          text: TextSpan(
+            text: '${g.pins.length}',
+            style: Type.figure(13, weight: 760).copyWith(color: const Color(0xFF14202A)),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        n
+          ..paint(canvas, Offset(box.center.dx - n.width / 2, box.top + h * .37))
+          ..dispose();
+      }
+    });
   }
 
   void _label(Canvas canvas, Size size, Offset at, String label, double t) {

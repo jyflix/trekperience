@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/landmarks.dart';
 import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart';
@@ -59,13 +60,11 @@ class DaysRidgePainter extends CustomPainter {
         ..close(),
       Paint()..color = c.ground,
     );
-    final seen = clamp01(open * 2.4 - 1.4);
-    if (seen == 0) return;
-    if (seen < 1) canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, seen));
-    _way(canvas, size);
-    _flag(canvas, size);
-    _group(canvas, size);
-    if (seen < 1) canvas.restore();
+    canvas.faded(clamp01(open * 2.4 - 1.4), null, () {
+      _way(canvas, size);
+      _flag(canvas, size);
+      _group(canvas, size);
+    });
   }
 
   double get _here => lerp(_from, _to, stage.share);

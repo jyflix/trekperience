@@ -57,9 +57,9 @@ A phone draws every shape anew in every frame. Flutter's engine keeps nothing, a
 - What stands still is drawn once and kept as a picture, with `Plates` (`core/scenery/plates.dart`). A range of hills is one plate for the light that falls on it and is only moved when the phone tilts. Clouds, flags, walkers and water are drawn live on top. The map of India, the milestones and the boarding pass work the same way. Plates wait until a picture has come to rest: while the sun is rising everything is drawn directly.
 - Many little lines go into one `Path` or one `Vertices`. `drawPoints` with `PointMode.lines` costs as much per line as a whole mountain.
 - No soft light, overlay or other advanced blending on the screen. Most phones have to copy the whole picture for it. `Light.tied` mixes such a tone into the colours beforehand.
-- `saveLayer` and `Opacity` are for what comes and goes, not for what stays.
+- `saveLayer` and `Opacity` are for what comes and goes, not for what stays. `canvas.faded` opens a layer only while something fades. A colour filter on a single shape is a layer too, so a tinted glow gets its own gradient.
 
-`test/core/plates_test.dart` compares plates with direct drawing for every landform, tilted every way. `integration_test/phone_test.dart` reports how long a phone takes for the frames of each page.
+`test/core/plates_test.dart` compares plates with direct drawing for every landform, tilted every way. `integration_test/phone_test.dart` reports how long a phone takes for the frames of each page. The Android emulator on GitHub leaves that out: it has no graphics card and draws with another engine than a phone.
 
 ## Store
 

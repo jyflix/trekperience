@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/landmarks.dart';
 import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, smoothstep;
@@ -270,25 +271,21 @@ class RoutePainter extends CustomPainter {
       }
       if (!free) continue;
       taken.add(box);
-      if (up < 1) {
-        canvas.saveLayer(box.inflate(6), Paint()..color = Colors.black.withValues(alpha: up));
-      }
+      final area = box.inflate(6);
       double x(double width) => right ? left : left + wide - width;
-      halo.paint(canvas, Offset(x(label.width), box.top));
-      label.paint(canvas, Offset(x(label.width), box.top));
-      if (heights > 0) {
-        final p = Offset(x(height.width), box.top + label.height);
-        final plate = RRect.fromRectAndRadius(
-          Rect.fromLTWH(p.dx - 3, p.dy, height.width + 6, height.height),
-          const Radius.circular(4),
-        );
-        canvas
-          ..saveLayer(box.inflate(6), Paint()..color = Colors.black.withValues(alpha: heights))
-          ..drawRRect(plate, Paint()..color = _paper.withValues(alpha: .7));
-        height.paint(canvas, p);
-        canvas.restore();
-      }
-      if (up < 1) canvas.restore();
+      canvas.faded(up, area, () {
+        halo.paint(canvas, Offset(x(label.width), box.top));
+        label.paint(canvas, Offset(x(label.width), box.top));
+        canvas.faded(heights, area, () {
+          final p = Offset(x(height.width), box.top + label.height);
+          final plate = RRect.fromRectAndRadius(
+            Rect.fromLTWH(p.dx - 3, p.dy, height.width + 6, height.height),
+            const Radius.circular(4),
+          );
+          canvas.drawRRect(plate, Paint()..color = _paper.withValues(alpha: .7));
+          height.paint(canvas, p);
+        });
+      });
       return;
     }
   }
@@ -370,14 +367,13 @@ class RoutePainter extends CustomPainter {
       final text = words.of(mark.text, Type.caption.tint(_ink), scaler: scaler);
       final box = Rect.fromCenter(center: at, width: text.width + 12, height: text.height + 5);
       if (!(Offset.zero & size).contains(at) || taken.any(box.overlaps)) continue;
-      canvas
-        ..saveLayer(box, Paint()..color = Colors.black.withValues(alpha: alpha))
-        ..drawRRect(
+      canvas.faded(alpha, box, () {
+        canvas.drawRRect(
           RRect.fromRectAndRadius(box, Radius.circular(box.height / 2)),
           Paint()..color = _paper.withValues(alpha: .94),
         );
-      text.paint(canvas, Offset(at.dx - text.width / 2, at.dy - text.height / 2));
-      canvas.restore();
+        text.paint(canvas, Offset(at.dx - text.width / 2, at.dy - text.height / 2));
+      });
     }
   }
 
@@ -403,9 +399,7 @@ class RoutePainter extends CustomPainter {
     ]) {
       final box = (at & text.size).inflate(8);
       if (foot < head || taken.any(box.overlaps)) continue;
-      canvas.saveLayer(box, Paint()..color = Colors.black.withValues(alpha: alpha));
-      text.paint(canvas, at);
-      canvas.restore();
+      canvas.faded(alpha, box, () => text.paint(canvas, at));
       return;
     }
   }

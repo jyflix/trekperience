@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/noise.dart';
 import '../../core/theme/type.dart';
 import '../../domain/sky/turn.dart';
@@ -198,14 +199,9 @@ class LandPainter extends CustomPainter {
         ..translate(p.dx, p.dy)
         ..rotate((beside - p).direction);
       final at = Offset(-name.width / 2, -name.height / 2);
-      if (edge < 1) {
-        canvas.saveLayer(at & name.size, Paint()..color = Colors.white.withValues(alpha: edge));
-        name.paint(canvas, at);
-        canvas.restore();
-      } else {
-        name.paint(canvas, at);
-      }
-      canvas.restore();
+      canvas
+        ..faded(edge, at & name.size, () => name.paint(canvas, at))
+        ..restore();
     }
   }
 

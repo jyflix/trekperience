@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp, smoothstep;
 import '../../core/theme/palette.dart';
 import '../../domain/role.dart';
@@ -48,23 +49,19 @@ class FirePainter extends CustomPainter {
       ..save()
       ..translate(place.foot.dx, place.foot.dy)
       ..scale(place.unit);
-    if (place.camp > 0) {
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, place.camp));
+    canvas.faded(place.camp, null, () {
       _light(canvas, glow);
       _ring(canvas, glow, behind: true);
       for (final (i, cap) in caps.indexed.toList().reversed) {
         _sit(canvas, i, cap, glow);
       }
       _wood(canvas, glow, behind: true);
-      canvas.restore();
-    }
+    });
     _flames(canvas);
-    if (place.camp > 0) {
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, place.camp));
+    canvas.faded(place.camp, null, () {
       _wood(canvas, glow, behind: false);
       _ring(canvas, glow, behind: false);
-      canvas.restore();
-    }
+    });
     _sparks(canvas);
     canvas.restore();
   }
@@ -72,7 +69,6 @@ class FirePainter extends CustomPainter {
   /// Warm light on the ground and in the air.
   void _light(Canvas canvas, double glow) {
     Paint round(double radius, double strength) => Paint()
-      ..blendMode = BlendMode.plus
       ..shader = RadialGradient(
         colors: [
           const Color(0xFFFF9A3D).withValues(alpha: strength * glow),

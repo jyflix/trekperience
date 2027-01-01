@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/noise.dart';
 import '../../core/theme/type.dart';
 import '../../domain/sky/sights.dart';
@@ -140,8 +141,8 @@ class FigurePainter extends CustomPainter {
       text: TextSpan(
         text: sight.name,
         style: (strong ? Type.bodyStrong : Type.smallStrong).copyWith(
-          color: strong ? sun : const Color(0xFFE4ECFA),
-          shadows: const [Shadow(color: Color(0xCC050B18), blurRadius: 6)],
+          color: strong ? sun : const Color(0xDBE4ECFA),
+          shadows: [Shadow(color: Color(strong ? 0xCC050B18 : 0xAF050B18), blurRadius: 6)],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -157,14 +158,7 @@ class FigurePainter extends CustomPainter {
     if (taken.any(box.overlaps)) return;
     taken.add(box);
     final edge = smoothstep(-6, 26, math.min(p.dx, view.size.width - p.dx));
-    final alpha = seen * edge * (strong ? 1 : .86);
-    if (alpha < .99) {
-      canvas.saveLayer(box.inflate(8), Paint()..color = Colors.white.withValues(alpha: alpha));
-      text.paint(canvas, at);
-      canvas.restore();
-    } else {
-      text.paint(canvas, at);
-    }
+    canvas.faded(seen * edge, box.inflate(8), () => text.paint(canvas, at));
   }
 
   /// How far down the lowest part of [sight] reaches from its middle [p].

@@ -7,6 +7,7 @@ import '../../common/passport_paper.dart';
 import '../../common/stamp_art.dart';
 import '../../common/stamp_style.dart';
 import '../../common/units.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
@@ -227,18 +228,10 @@ class _StrikePainter extends CustomPainter {
       ..rotate(art.style.tilt)
       ..scale(size / StampStyle.box.width * (lerp(2.5, 1, fall * fall * fall) + give))
       ..translate(-100, -100);
-    if (shown < 1) {
-      canvas.saveLayer(
-        (Offset.zero & StampStyle.box).inflate(12),
-        Paint()..color = Colors.black.withValues(alpha: shown),
-      );
-    }
-    if (isOutline) {
-      pencilStamp(canvas, art.style);
-    } else {
+    canvas.faded(shown, (Offset.zero & StampStyle.box).inflate(12), () {
+      if (isOutline) return pencilStamp(canvas, art.style);
       art.paint(canvas, wet: fall < 1 ? 1 : 1 - clamp01((t - _SealMomentState._strike) * 3));
-    }
-    if (shown < 1) canvas.restore();
+    });
   }
 
   @override

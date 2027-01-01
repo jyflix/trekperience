@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import 'gear_art.dart';
@@ -61,11 +62,7 @@ class _GlyphPainter extends CustomPainter {
       paintGear(canvas, look, r);
       canvas.restore();
     }
-    if (gone >= 1) return;
-    if (gone <= 0) return paintGear(canvas, look, r);
-    canvas.saveLayer(r.inflate(4), Paint()..color = Colors.black.withValues(alpha: 1 - gone));
-    paintGear(canvas, look, r);
-    canvas.restore();
+    canvas.faded(1 - gone, r.inflate(4), () => paintGear(canvas, look, r));
   }
 
   @override

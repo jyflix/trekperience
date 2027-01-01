@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/stamp_style.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 
@@ -47,11 +48,18 @@ abstract final class Strike {
 /// A rubber stamp with a wooden handle, seen from above and a little in front.
 /// The canvas is set to the box of its stamp; [height] is 1 when it is well
 /// clear of the page and 0 when it touches.
-void paintStamper(Canvas canvas, StampStyle style, {required double height, double opacity = 1}) {
-  if (opacity <= 0) return;
-  const box = Rect.fromLTWH(-160, -420, 520, 700);
-  canvas.saveLayer(box, Paint()..color = Colors.black.withValues(alpha: opacity));
+void paintStamper(
+  Canvas canvas,
+  StampStyle style, {
+  required double height,
+  required double opacity,
+}) => canvas.faded(
+  opacity,
+  const Rect.fromLTWH(-160, -420, 520, 700),
+  () => _stamper(canvas, style, height),
+);
 
+void _stamper(Canvas canvas, StampStyle style, double height) {
   // It leans towards whoever holds it, so higher also means further up.
   final up = Offset(26 * height, -150 * height);
   final grow = lerp(1.05, 1.34, height);
@@ -121,5 +129,4 @@ void paintStamper(Canvas canvas, StampStyle style, {required double height, doub
         Paint()..color = const Color(0xFFE6B57D),
       );
   });
-  canvas.restore();
 }

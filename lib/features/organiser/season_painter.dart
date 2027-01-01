@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp, smoothstep;
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -73,14 +74,8 @@ class SeasonPainter extends CustomPainter {
   /// Faint while another trek is chosen, and while it rises out of the past.
   void _inItsLight(Canvas canvas, Size size, PlacedRow place, VoidCallback draw) {
     final lit = chosen == null || chosen == place.row.trek.id ? 1.0 : 1 - .66 * focus.value;
-    final alpha = lit * smoothstep(.35, 1, place.presence);
-    if (alpha >= 1) return draw();
-    canvas.saveLayer(
-      Rect.fromLTWH(0, place.top - 9, size.width, place.height + 9),
-      Paint()..color = Colors.black.withValues(alpha: alpha),
-    );
-    draw();
-    canvas.restore();
+    final area = Rect.fromLTWH(0, place.top - 9, size.width, place.height + 9);
+    canvas.faded(lit * smoothstep(.35, 1, place.presence), area, draw);
   }
 
   /// The milestone the chosen week stands in.

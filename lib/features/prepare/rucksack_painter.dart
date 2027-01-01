@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import 'gear_art.dart';
 import 'gear_look.dart';
@@ -258,13 +259,7 @@ class RucksackPainter extends CustomPainter {
     final w = thing.size.width * (1 + q), h = thing.size.height * (1 - q);
     final bottom = thing.at.dy + thing.size.height / 2;
     final r = Rect.fromLTWH(thing.at.dx - w / 2, bottom - h, w, h);
-    if (thing.shown >= 1) return paintGear(canvas, thing.look, r);
-    canvas.saveLayer(
-      r.inflate(6),
-      Paint()..color = Colors.black.withValues(alpha: clamp01(thing.shown)),
-    );
-    paintGear(canvas, thing.look, r);
-    canvas.restore();
+    canvas.faded(thing.shown, r.inflate(6), () => paintGear(canvas, thing.look, r));
   }
 
   // ------------------------------------------------------------------ straps

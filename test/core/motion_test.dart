@@ -15,6 +15,18 @@ void main() {
   setUpAll(loadFonts);
 
   group('fading', () {
+    test('only what is on its way in or out gets a layer', () {
+      List<Symbol> calls(double alpha) {
+        final canvas = TestRecordingCanvas();
+        canvas.faded(alpha, null, () => canvas.drawCircle(Offset.zero, 5, Paint()));
+        return [for (final call in canvas.invocations) call.invocation.memberName];
+      }
+
+      expect(calls(0), isEmpty);
+      expect(calls(.4), [#saveLayer, #drawCircle, #restore]);
+      expect(calls(1), [#save, #drawCircle, #restore]);
+    });
+
     testWidgets('there and back before the first has gone', (tester) async {
       final shown = ValueNotifier('a');
       addTearDown(shown.dispose);

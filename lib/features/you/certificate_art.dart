@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/passport_paper.dart';
 import '../../common/stamp_art.dart';
 import '../../common/stamp_style.dart';
+import '../../core/motion/fade.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -121,12 +122,8 @@ class CertificateArt {
       pen = figure.paint(canvas, part(.835 + i * .014, .865 + i * .014)) ?? pen;
     }
 
-    final foot = part(.9, .95);
-    if (foot > 0) {
-      canvas.saveLayer(null, Paint()..color = Colors.black.withValues(alpha: foot));
-      _small.paint(canvas, Offset(30, 446 - _small.height / 2));
-      canvas.restore();
-    }
+    final foot = Offset(30, 446 - _small.height / 2);
+    canvas.faded(part(.9, .95), (foot & _small.size).inflate(4), () => _small.paint(canvas, foot));
     _paintStamp(canvas, part(.91, struck), part(struck, 1));
     if (pen != null && t < 1) paintPencil(canvas, pen);
   }
@@ -155,14 +152,14 @@ class CertificateArt {
   void _paintStamp(Canvas canvas, double falling, double dry) {
     if (falling <= 0) return;
     final near = lerp(1.9, 1, Curves.easeIn.transform(falling));
-    canvas
-      ..saveLayer(null, Paint()..color = Colors.black.withValues(alpha: clamp01(falling * 1.3)))
-      ..translate(266, 443)
-      ..rotate(stamp.style.tilt)
-      ..scale(near * 97 / StampStyle.box.width)
-      ..translate(-100, -100);
-    stamp.paint(canvas, wet: falling < 1 ? 1 : 1 - dry);
-    canvas.restore();
+    canvas.faded(clamp01(falling * 1.3), null, () {
+      canvas
+        ..translate(266, 443)
+        ..rotate(stamp.style.tilt)
+        ..scale(near * 97 / StampStyle.box.width)
+        ..translate(-100, -100);
+      stamp.paint(canvas, wet: falling < 1 ? 1 : 1 - dry);
+    });
   }
 
   /// What was walked, as the skyline in the arch of the stone.

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/landmarks.dart';
 import '../../core/scenery/light.dart';
@@ -208,14 +209,9 @@ class _SlopePainter extends CustomPainter {
         textScaler: scaler,
       )..layout();
       final shown = clamp01((t * percents.length - i) * 1.4);
-      if (shown > 0) {
-        final x = (i + .5) * wide - label.width / 2 + (i == 0 ? 12 : 0);
-        canvas
-          ..saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, shown))
-          ..translate(0, (1 - shown) * 8);
-        label.paint(canvas, Offset(x, level(i) - label.height - 6));
-        canvas.restore();
-      }
+      final x = (i + .5) * wide - label.width / 2 + (i == 0 ? 12 : 0);
+      final at = Offset(x, level(i) - label.height - 6 + (1 - shown) * 8);
+      canvas.faded(shown, (at & label.size).inflate(4), () => label.paint(canvas, at));
       label.dispose();
     }
 

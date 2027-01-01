@@ -1,0 +1,138 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+
+/// Why there is no picture.
+enum CameraTrouble {
+  /// The person said no to the camera.
+  refused,
+
+  /// This device has none that can read codes.
+  missing,
+
+  /// It is there and does not start. Another app may be holding it.
+  failed,
+}
+
+/// How the camera is doing.
+@immutable
+class CameraState {
+  const CameraState({this.trouble, this.torch});
+
+  final CameraTrouble? trouble;
+
+  /// Whether the torch is on. Null when there is none to switch.
+  final bool? torch;
+}
+
+/// A camera that reads QR codes. The phone's own, or a pretend one in tests.
+abstract interface class PassCamera {
+  ValueListenable<CameraState> get state;
+
+  /// The live picture. It calls [onCode] with every code it sees inside [window],
+  /// and goes on calling while the code stays in view.
+  Widget view({required Rect window, required ValueChanged<String> onCode});
+
+  Future<void> start();
+  Future<void> stop();
+  Future<void> switchTorch();
+  void dispose();
+}
+
+/// Makes the camera for a scan screen, which has to dispose of it.
+final passCameraProvider = Provider<PassCamera Function()>((ref) => PhoneCamera.new);
+
+class PhoneCamera implements PassCamera {
+  PhoneCamera() {
+    _scanner.addListener(_follow);
+  }
+
+  final _scanner = MobileScannerController(autoStart: false, formats: const [BarcodeFormat.qrCode]);
+
+  @override
+  final ValueNotifier<CameraState> state = ValueNotifier(const CameraState());
+
+  void _follow() {
+    final now = _scanner.value;
+    state.value = CameraState(
+      trouble: switch (now.error?.errorCode) {
+        null => null,
+        MobileScannerErrorCode.permissionDenied => CameraTrouble.refused,
+        MobileScannerErrorCode.unsupported => CameraTrouble.missing,
+        _ => CameraTrouble.failed,
+      },
+      torch: switch (now.torchState) {
+        TorchState.on => true,
+        TorchState.off || TorchState.auto => now.isRunning ? false : null,
+        TorchState.unavailable => null,
+      },
+    );
+  }
+
+  @override
+  Widget view({required Rect window, required ValueChanged<String> onCode}) => MobileScanner(
+    controller: _scanner,
+    scanWindow: window,
+    // A redraw by a pixel is no reason to set the camera up again.
+    scanWindowUpdateThreshold: 8,
+    onDetect: (capture) {
+      for (final code in capture.barcodes) {
+        if (code.rawValue case final raw?) return onCode(raw);
+      }
+    },
+    onDetectError: (_, _) {},
+    errorBuilder: (_, _) => const ColoredBox(color: Color(0xFF0B151B)),
+  );
+
+  @override
+  Future<void> start() async {
+    if (!await _hasPlugin()) {
+      state.value = const CameraState(trouble: CameraTrouble.missing);
+      return;
+    }
+    try {
+      await _scanner.start();
+    } on MobileScannerException catch (error) {
+      // Closed or opened again while it was still starting: nothing is wrong.
+      if (error.errorCode
+          case MobileScannerErrorCode.controllerDisposed ||
+              MobileScannerErrorCode.controllerInitializing) {
+        return;
+      }
+      state.value = const CameraState(trouble: CameraTrouble.failed);
+    } on PlatformException {
+      state.value = const CameraState(trouble: CameraTrouble.failed);
+    }
+  }
+
+  @override
+  Future<void> stop() => _scanner.stop();
+
+  @override
+  Future<void> switchTorch() => _scanner.toggleTorch();
+
+  @override
+  void dispose() {
+    _scanner
+      ..removeListener(_follow)
+      ..dispose();
+    state.dispose();
+  }
+
+  /// Whether there is a scanner behind the plugin at all. Starting it on a
+  /// device without one raises an error nobody can act on.
+  static Future<bool> _hasPlugin() async {
+    if (kIsWeb) return true;
+    try {
+      await const MethodChannel('dev.steenbakker.mobile_scanner/scanner/method')
+          .invokeMethod<int>('state');
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return true;
+    }
+  }
+}

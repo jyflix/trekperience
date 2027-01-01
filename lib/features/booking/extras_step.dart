@@ -1,0 +1,246 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/motion/motion.dart';
+import '../../core/motion/pressable.dart';
+import '../../core/theme/palette.dart';
+import '../../core/theme/space.dart';
+import '../../core/theme/type.dart';
+import '../../core/ui/controls.dart';
+import '../../core/ui/layout.dart';
+import '../../core/util/format.dart';
+import '../../data/catalog/gear_data.dart';
+import '../../data/store/prepare.dart';
+import '../../domain/domain.dart';
+import 'booking_draft.dart';
+import 'fare_lines.dart';
+import 'step_frame.dart';
+
+/// Third stop: what to have carried, driven or lent. Everything here is for
+/// everyone on the booking, because that is how the fare works.
+class ExtrasStep extends ConsumerWidget {
+  const ExtrasStep({required this.trek, super.key});
+
+  final Trek trek;
+
+  /// What can be rented and is called for on this trek in the month of
+  /// departure, what nobody should go without first.
+  static List<GearItem> rentable(Trek trek, int month) => [
+    for (final needed in const [true, false])
+      for (final item in PackingList.forTrek(trek, month, gearCatalog))
+        if (item.rentPerDayInr != null && item.essential == needed) item,
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final batch = ref.watch(draftBatchProvider(trek.id));
+    if (batch == null) return const SizedBox();
+    final heads = ref.watch(draftPeopleProvider(trek.id)).length;
+    final extras = ref.watch(bookingDraftProvider(trek.id).select((draft) => draft.extras));
+    final packed = ref.watch(packingProvider(trek.id)).packed;
+    final gear = rentable(trek, batch.start.month);
+    void set(Extras next) {
+      Haptics.tap();
+      ref.read(bookingDraftProvider(trek.id).notifier).setExtras(next);
+    }
+
+    final all = heads > 1 ? 'For $heads people' : 'For you';
+    final span = Format.days(batch.days);
+    return StepFrame(
+      title: 'Anything to make it easier?',
+      children: [
+        Text(
+          heads > 1
+              ? 'All of this is optional. What you pick is for all $heads of you.'
+              : 'All of this is optional.',
+          style: Type.body.soft(context),
+        ),
+        const SizedBox(height: 18),
+        _Group(
+          children: [
+            if (trek.days > 1)
+              _ExtraRow(
+                title: 'Rucksack offloading',
+                detail: 'A mule or porter takes the big bags. You walk with a daypack.',
+                price: Fare.offloadPerDayInr * batch.days * heads,
+                note: '$all, $span',
+                picked: extras.offloading,
+                onTap: () => set(extras.copyWith(offloading: !extras.offloading)),
+              ),
+            _ExtraRow(
+              title: 'Shared transport',
+              detail: 'A seat in the group\'s vehicle to ${_start(batch)} and back.',
+              price: Fare.transportInr * heads,
+              note: '$all, both ways',
+              picked: extras.transport,
+              onTap: () => set(extras.copyWith(transport: !extras.transport)),
+            ),
+          ],
+        ),
+        if (gear.isNotEmpty) ...[
+          SectionTitle('Rent gear for ${Format.month(batch.start.month)}'),
+          _Group(
+            children: [
+              for (final item in gear)
+                _ExtraRow(
+                  title: gearShortName(item),
+                  detail: packed.contains(item.id)
+                      ? 'You have ticked this off on your packing list.'
+                      : item.why,
+                  tag: item.essential ? 'Essential' : null,
+                  price: item.rentPerDayInr! * batch.days * heads,
+                  note: '${Format.inr(item.rentPerDayInr!)} a day each',
+                  picked: extras.gearIds.contains(item.id),
+                  onTap: () => set(
+                    extras.copyWith(
+                      gearIds: {
+                        for (final id in extras.gearIds)
+                          if (id != item.id) id,
+                        if (!extras.gearIds.contains(item.id)) item.id,
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// "the trailhead", by the name people know.
+  static String _start(Batch batch) =>
+      batch.meetingPoint.replaceFirst(RegExp('^Base office, '), '');
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return ClipRRect(
+      borderRadius: Corners.cardAll,
+      child: ColoredBox(
+        color: c.surface,
+        child: Column(
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) Divider(height: 1, thickness: 1, indent: 18, endIndent: 18, color: c.line),
+              child,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExtraRow extends StatelessWidget {
+  const _ExtraRow({
+    required this.title,
+    required this.detail,
+    required this.price,
+    required this.note,
+    required this.picked,
+    required this.onTap,
+    this.tag,
+  });
+
+  final String title;
+  final String detail;
+
+  /// For everyone and the whole trek, as it will be on the bill.
+  final int price;
+  final String note;
+  final bool picked;
+  final VoidCallback onTap;
+  final String? tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return Pressable(
+      onTap: onTap,
+      depth: .012,
+      selected: picked,
+      child: AnimatedContainer(
+        duration: Motion.base,
+        color: picked ? c.sunWash : c.surface,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: TickBox(picked: picked),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    children: [
+                      Text(title, style: Type.label.ink(context)),
+                      Text(
+                        Format.inr(price),
+                        style: Type.figure(17, weight: 620, width: 84).ink(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(detail, style: Type.small.soft(context)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 9,
+                    runSpacing: 5,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (tag case final tag?) Tag(tag, tone: Tone.info),
+                      Text(note, style: Type.small.soft(context)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A square that gets a tick, for things of which someone can pick several.
+class TickBox extends StatelessWidget {
+  const TickBox({required this.picked, super.key});
+
+  final bool picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.palette;
+    return AnimatedContainer(
+      duration: Motion.base,
+      curve: Motion.ascend,
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(7),
+        color: picked ? c.ink : c.ink.withValues(alpha: 0),
+        border: Border.all(color: picked ? c.ink : c.inkFaint, width: 1.8),
+      ),
+      child: AnimatedScale(
+        duration: Motion.base,
+        curve: Motion.ascend,
+        scale: picked ? 1 : 0,
+        child: Icon(Icons.check_rounded, size: 17, color: c.surface),
+      ),
+    );
+  }
+}

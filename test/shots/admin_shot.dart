@@ -1,0 +1,265 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/core/motion/confirm.dart';
+import 'package:trekperience/data/store/incidents.dart';
+import 'package:trekperience/features/admin/admin_overview_screen.dart';
+import 'package:trekperience/features/admin/approvals_screen.dart';
+import 'package:trekperience/features/admin/moderation_screen.dart';
+import 'package:trekperience/features/admin/people_screen.dart';
+import 'package:trekperience/features/admin/person_screen.dart';
+import 'package:trekperience/features/admin/safety_desk_screen.dart';
+
+import '../support/app.dart';
+
+// Run with: flutter test test/shots/admin_shot.dart
+
+const _admin = 'u-kabir';
+
+/// Scrolls a page by [by] and waits for what comes into view.
+Future<void> scrollOn(WidgetTester tester, double by) async {
+  await tester.drag(find.byType(CustomScrollView).first, Offset(0, -by), warnIfMissed: false);
+  await letSettle(tester);
+}
+
+void main() {
+  setUpAll(loadFonts);
+
+  for (final dark in [false, true]) {
+    final mode = dark ? 'dark' : 'day';
+    testWidgets('overview $mode', (tester) async {
+      await pumpScreen(
+        tester,
+        const AdminOverviewScreen(),
+        as: _admin,
+        tab: Routes.home,
+        dark: dark,
+      );
+      await shoot(tester, 'admin_overview_$mode');
+      for (var i = 1; i <= 3; i++) {
+        await scrollOn(tester, 620);
+        await shoot(tester, 'admin_overview_${mode}_$i');
+      }
+    });
+
+    testWidgets('safety $mode', (tester) async {
+      await pumpScreen(
+        tester,
+        const SafetyDeskScreen(),
+        as: _admin,
+        tab: Routes.safety,
+        dark: dark,
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await shoot(tester, 'admin_safety_$mode');
+      for (var i = 1; i <= 3; i++) {
+        await scrollOn(tester, 620);
+        await shoot(tester, 'admin_safety_${mode}_$i');
+      }
+    });
+
+    testWidgets('people $mode', (tester) async {
+      await pumpScreen(tester, const PeopleScreen(), as: _admin, tab: Routes.people, dark: dark);
+      await shoot(tester, 'admin_people_$mode');
+      await tester.tap(find.bySemanticsLabel(RegExp('^Trek leaders')));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 260));
+      await shoot(tester, 'admin_people_${mode}_brush');
+      await letSettle(tester);
+      await shoot(tester, 'admin_people_${mode}_leaders');
+      await tester.tap(find.bySemanticsLabel(RegExp('^Trek leaders')));
+      await tester.showKeyboard(find.byType(TextField));
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 240));
+      await shoot(tester, 'admin_people_${mode}_closing');
+      await tester.enterText(find.byType(TextField), 'pun');
+      await letSettle(tester);
+      await shoot(tester, 'admin_people_${mode}_typed');
+      await tester.enterText(find.byType(TextField), 'nobody');
+      await letSettle(tester);
+      await shoot(tester, 'admin_people_${mode}_none');
+    });
+
+    testWidgets('person $mode', (tester) async {
+      await pumpScreen(
+        tester,
+        const PersonScreen(userId: 'u-nikhil'),
+        as: _admin,
+        dark: dark,
+      );
+      await shoot(tester, 'admin_person_$mode');
+      for (var i = 1; i <= 2; i++) {
+        await scrollOn(tester, 620);
+        await shoot(tester, 'admin_person_${mode}_$i');
+      }
+      await tester.tap(find.text('Change role'));
+      await letSettle(tester);
+      await shoot(tester, 'admin_person_${mode}_caps');
+      await tester.tap(find.text('Leader'));
+      await letSettle(tester);
+      await shoot(tester, 'admin_person_${mode}_leader');
+      await tester.drag(find.byType(SlideToConfirm), const Offset(400, 0));
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+      }
+      await shoot(tester, 'admin_person_${mode}_painting');
+      await letSettle(tester);
+      await shoot(tester, 'admin_person_${mode}_painted');
+      await tester.tap(find.text('Suspend'));
+      await letSettle(tester);
+      await shoot(tester, 'admin_person_${mode}_why');
+      await tester.tap(find.text('A false SOS'));
+      await letSettle(tester);
+      await tester.tap(find.text('Suspend Nikhil'));
+      await letSettle(tester, 6);
+      await shoot(tester, 'admin_person_${mode}_paused');
+    });
+
+    testWidgets('moderation $mode', (tester) async {
+      await pumpScreen(tester, const ModerationScreen(), as: _admin, dark: dark);
+      await shoot(tester, 'admin_moderation_$mode');
+      await tester.tap(find.text('Take it down').first);
+      await letSettle(tester);
+      await tester.tap(find.textContaining('or a scam'));
+      await letSettle(tester);
+      await shoot(tester, 'admin_moderation_${mode}_why');
+      await tester.tap(find.text('Take it down').last);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+        if (i == 2 || i == 4 || i == 6 || i == 8) {
+          await shoot(tester, 'admin_moderation_${mode}_fold_$i');
+        }
+      }
+      await letSettle(tester);
+      await shoot(tester, 'admin_moderation_${mode}_next');
+      await tester.tap(find.text('Keep it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 170));
+      await shoot(tester, 'admin_moderation_${mode}_drop');
+      await tester.pump(const Duration(milliseconds: 110));
+      await shoot(tester, 'admin_moderation_${mode}_drop_2');
+      await letSettle(tester, 6);
+      await shoot(tester, 'admin_moderation_${mode}_clear');
+      await tester.tap(find.textContaining('Taken down, '));
+      await letSettle(tester);
+      await shoot(tester, 'admin_moderation_${mode}_down');
+    });
+
+    testWidgets('approvals $mode', (tester) async {
+      await pumpScreen(
+        tester,
+        const ApprovalsScreen(),
+        as: _admin,
+        tab: Routes.approvals,
+        dark: dark,
+      );
+      await shoot(tester, 'admin_approvals_$mode');
+      final paper = find.byType(ListView).last;
+      await tester.drag(paper, const Offset(0, -420));
+      await letSettle(tester);
+      await shoot(tester, 'admin_approvals_${mode}_down');
+      // Halfway through a drag to the right.
+      final hand = await tester.startGesture(tester.getCenter(paper));
+      for (var i = 0; i < 12; i++) {
+        await hand.moveBy(const Offset(13, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await shoot(tester, 'admin_approvals_${mode}_drag');
+      await hand.up();
+      await letSettle(tester);
+      await shoot(tester, 'admin_approvals_${mode}_sure');
+      await tester.tap(find.text('Make them a trek leader'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      for (var i = 0; i < 24; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (i == 2 || i == 4 || i == 8) await shoot(tester, 'admin_approvals_${mode}_stamp_$i');
+      }
+      await tester.pump(const Duration(milliseconds: 250));
+      await shoot(tester, 'admin_approvals_${mode}_leaving');
+      await letSettle(tester);
+      await shoot(tester, 'admin_approvals_${mode}_listing');
+      for (var i = 1; i <= 4; i++) {
+        await tester.drag(paper, const Offset(0, -430));
+        await letSettle(tester);
+        await shoot(tester, 'admin_approvals_${mode}_listing_$i');
+      }
+      await tester.tap(find.text('Refuse'));
+      await letSettle(tester);
+      await shoot(tester, 'admin_approvals_${mode}_why');
+      await tester.tap(find.textContaining('where the facts come from'));
+      await letSettle(tester);
+      await tester.tap(find.textContaining('Refuse and tell'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await shoot(tester, 'admin_approvals_${mode}_refused');
+      await letSettle(tester);
+      await tester.tap(find.text('Decided'));
+      await letSettle(tester);
+      await shoot(tester, 'admin_approvals_${mode}_decided');
+    });
+  }
+
+  testWidgets('other people', (tester) async {
+    for (final id in [
+      'u-kabir',
+      'u-stanzin',
+      'u-yash',
+      'u-meera',
+      'u-pankaj',
+      'u-ishaan',
+      'u-none',
+    ]) {
+      await pumpScreen(tester, PersonScreen(userId: id), as: _admin);
+      await shoot(tester, 'admin_person_${id.substring(2)}');
+      await scrollOn(tester, 500);
+      await shoot(tester, 'admin_person_${id.substring(2)}_1');
+    }
+  });
+
+  testWidgets('quiet desk', (tester) async {
+    await pumpScreen(
+      tester,
+      const SafetyDeskScreen(),
+      as: _admin,
+      tab: Routes.safety,
+      overrides: [
+        visibleIncidentsProvider.overrideWith(
+          (ref) => [
+            for (final incident in ref.watch(incidentsProvider))
+              if (!incident.isOpen) incident,
+          ],
+        ),
+      ],
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await shoot(tester, 'admin_safety_quiet');
+  });
+
+  testWidgets('small approvals', (tester) async {
+    await pumpScreen(
+      tester,
+      const ApprovalsScreen(),
+      as: _admin,
+      tab: Routes.approvals,
+      size: const Size(320, 640),
+      textScale: 1.6,
+    );
+    await shoot(tester, 'admin_small_approvals');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -260));
+    await letSettle(tester);
+    await shoot(tester, 'admin_small_approvals_1');
+    await tester.tap(find.text('Approve'));
+    await letSettle(tester);
+    await shoot(tester, 'admin_small_approvals_2');
+    await tester.tapAt(const Offset(160, 20));
+    await letSettle(tester);
+    await tester.tap(find.text('Refuse'));
+    await letSettle(tester);
+    await shoot(tester, 'admin_small_approvals_3');
+  });
+}

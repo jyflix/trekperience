@@ -1,7 +1,7 @@
 {
   "id": "hampta-pass",
   "name": "Hampta Pass",
-  "devanagari": "हम्पता पास",
+  "devanagari": "हामटा पास",
   "region": "himachal",
   "state": "Himachal Pradesh",
   "district": "Kullu",
@@ -181,13 +181,15 @@
     "Night temperature: -6 to 8 C depending on source and month. Used -4 C.",
     "Some operators call it suitable for fit beginners. Marked otherwise because of the 9-10 hour pass day, the stream wade and the lack of an exit after the pass.",
     "Fauna is the published list for Inderkilla National Park, which OpenStreetMap draws around the first 9 km or so of this trail.",
-    "Hindi spelling: trek blogs write हम्पता, local papers write हामटा.",
+    "Hindi spelling: trek blogs write हम्पता, local papers write हामटा, after Hamta village. Used the local form.",
     "Review: May added to the months to avoid, because this file's own access note has the pass under snow until early June.",
     "Review: altitude risk raised from moderate to high. Sleeping height rises 550 m in one night and the 4,270 m pass comes on the third day from Manali at 2,050 m, with no easy descent beyond it.",
     "Review: safety note rewritten around altitude and the lack of an exit; the Koksar landslide moved to the access note.",
-    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis).",
+    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis). 'Pine' is now named as blue pine.",
     "Review: the access note gave 5 January 2027 as the end of the Lahaul-Spiti advice. None of the PTI, Outlook or DD News reports on the alert give an end date, so none is shown.",
-    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,000 m higher than the town."
+    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,000 m higher than the town.",
+    "Review: Devanagari changed from हम्पता पास to हामटा पास, the local spelling.",
+    "Review: permit note now mentions Inderkilla National Park, because the mapped boundary takes in the trail from Jobra to about Balu Ka Ghera."
   ],
   "sources": [
     "https://trekthehimalayas.com/hampta-pass-trek",

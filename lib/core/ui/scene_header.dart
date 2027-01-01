@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/landing.dart';
 import '../motion/travel.dart';
 import '../scenery/diorama.dart';
 import '../scenery/light.dart';
@@ -65,32 +66,27 @@ class SceneHeader extends StatelessWidget {
   final Color? ridgeColor;
 
   @override
-  Widget build(BuildContext context) => SliverPersistentHeader(
-    pinned: true,
-    delegate: _Delegate(
-      this,
-      top: MediaQuery.paddingOf(context).top,
-      width: MediaQuery.sizeOf(context).width,
-      ridge: ridgeColor ?? context.palette.ground,
-      textScale: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25),
+  Widget build(BuildContext context) => Landing(
+    enabled: wrapScene != null,
+    builder: (context, landed) => SliverPersistentHeader(
+      pinned: true,
+      delegate: _Delegate(
+        this,
+        landed: landed,
+        top: MediaQuery.paddingOf(context).top,
+        ridge: ridgeColor ?? context.palette.ground,
+      ),
     ),
   );
 }
 
 class _Delegate extends SliverPersistentHeaderDelegate {
-  _Delegate(
-    this.h, {
-    required this.top,
-    required this.width,
-    required this.ridge,
-    required this.textScale,
-  });
+  _Delegate(this.h, {required this.landed, required this.top, required this.ridge});
 
   final SceneHeader h;
+  final Animation<double> landed;
   final double top;
-  final double width;
   final Color ridge;
-  final TextScaler textScale;
 
   static const _bar = 62.0;
 
@@ -146,26 +142,28 @@ class _Delegate extends SliverPersistentHeaderDelegate {
             // Keeps text readable over any sky, and turns the closed bar into
             // a strip of that sky.
             Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    // Only behind the words: a wash over the whole sky would
-                    // take the sunrise out of it.
-                    gradient: RadialGradient(
-                      center: const Alignment(-.85, -.62),
-                      radius: .95,
-                      colors: [
-                        (white ? const Color(0xFF06182A) : Colors.white).withValues(
-                          alpha: lerp(.42, .12, t),
-                        ),
-                        (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: 0),
-                      ],
+              child: _arriving(
+                IgnorePointer(
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      // Only behind the words: a wash over the whole sky would
+                      // take the sunrise out of it.
+                      gradient: RadialGradient(
+                        center: const Alignment(-.85, -.62),
+                        radius: .95,
+                        colors: [
+                          (white ? const Color(0xFF06182A) : Colors.white).withValues(
+                            alpha: lerp(.42, .12, t),
+                          ),
+                          (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: 0),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: ColoredBox(
-                    color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
-                    child: const SizedBox.expand(),
+                    child: ColoredBox(
+                      color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
@@ -175,88 +173,98 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               right: 0,
               bottom: -1,
               height: 30,
-              child: RidgeEdge(color: ridge, open: 1 - t, seed: h.scene.seed),
+              child: AnimatedBuilder(
+                animation: landed,
+                builder: (_, _) =>
+                    RidgeEdge(color: ridge, open: (1 - t) * landed.value, seed: h.scene.seed),
+              ),
             ),
             if (h.foot case final foot?)
               Positioned(
                 left: Space.gutter,
                 right: Space.gutter,
                 bottom: 34 - shrink * .12,
-                child: IgnorePointer(
-                  ignoring: t > .4,
-                  child: Opacity(opacity: clamp01(1 - t * 2.2), child: foot),
+                child: _arriving(
+                  IgnorePointer(
+                    ignoring: t > .4,
+                    child: Opacity(opacity: clamp01(1 - t * 2.2), child: foot),
+                  ),
                 ),
               ),
             Positioned(
               left: lerp(Space.gutter, left, t),
               right: Space.gutter + (h.onBack == null ? beside : beside * t),
               top: titleY,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (h.kicker case final kicker?)
-                    ClipRect(
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        heightFactor: 1 - t,
-                        child: Opacity(
-                          opacity: clamp01(1 - t * 2.4),
-                          child: DefaultTextStyle.merge(
-                            style: Type.smallStrong.copyWith(color: ink, shadows: glow),
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: kicker,
+              child: _arriving(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (h.kicker case final kicker?)
+                      ClipRect(
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          heightFactor: 1 - t,
+                          child: Opacity(
+                            opacity: clamp01(1 - t * 2.4),
+                            child: DefaultTextStyle.merge(
+                              style: Type.smallStrong.copyWith(color: ink, shadows: glow),
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 3),
+                                child: kicker,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      h.title,
-                      maxLines: t > .55 ? 1 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Type.display.copyWith(
-                        color: ink,
-                        fontSize: lerp(30, 18, t),
-                        shadows: glow,
-                      ),
-                    ),
-                  ),
-                  if (h.detail case final detail?)
-                    Opacity(
-                      opacity: clamp01(1 - t * 2.4),
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Text(
-                          detail,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        h.title,
+                        maxLines: t > .55 ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.display.copyWith(
+                          color: ink,
+                          fontSize: lerp(30, 18, t),
+                          shadows: glow,
                         ),
                       ),
                     ),
-                ],
+                    if (h.detail case final detail?)
+                      Opacity(
+                        opacity: clamp01(1 - t * 2.4),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Text(
+                            detail,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             Positioned(
               top: top + 8,
               left: Space.gutter,
               right: Space.gutter,
-              child: Row(
-                children: [
-                  if (h.onBack case final back?)
-                    RoundAction(
-                      icon: Icons.arrow_back_rounded,
-                      label: 'Back',
-                      onPressed: back,
-                      onScene: true,
-                    ),
-                  const Spacer(),
-                  for (final a in h.actions) ...[const SizedBox(width: 8), a],
-                ],
+              child: _arriving(
+                Row(
+                  children: [
+                    if (h.onBack case final back?)
+                      RoundAction(
+                        icon: Icons.arrow_back_rounded,
+                        label: 'Back',
+                        onPressed: back,
+                        onScene: true,
+                      ),
+                    const Spacer(),
+                    for (final a in h.actions) ...[const SizedBox(width: 8), a],
+                  ],
+                ),
               ),
             ),
           ],
@@ -264,6 +272,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
       ),
     );
   }
+
+  Widget _arriving(Widget child) => FadeTransition(opacity: landed, child: child);
 
   @override
   bool shouldRebuild(_Delegate old) => true;

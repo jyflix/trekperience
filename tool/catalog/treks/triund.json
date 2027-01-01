@@ -128,9 +128,9 @@
   "beginnerFriendly": true,
   "safetyNote": "People have died of cold after snowfall in the hills above Dharamshala. The last kilometre is steep and icy after snow. Turn back if it starts to snow, and be down before dark.",
   "access": "restricted",
-  "accessNote": "Kangra district has banned trekking at 2,500 m and above since 20 December 2026, until further orders. Triund, Kareri and Adi Himani Chamunda are exempt only for groups with a licensed guide, between sunrise and sunset. Solo and night trekking are prohibited, breaches can be prosecuted, and unregistered or off-route parties may be billed for their rescue. Last winter's order cancelled every permission as soon as the weather office issued an alert, so check on the morning you go. A review is expected around February 2027.",
+  "accessNote": "Kangra district has banned trekking at 2,500 m and above since 20 December 2026, until further orders. Triund, Kareri and Adi Himani Chamunda are reported exempt since about 24 December, but only for groups with a licensed guide, between sunrise and sunset. Solo and night trekking are prohibited, breaches can be prosecuted, and unregistered or off-route parties may be billed for their rescue. Last winter's order cancelled every permission as soon as the weather office issued an alert, so check on the morning you go. A review is expected around February 2027.",
   "priceFromInr": 1500,
-  "confidence": "high",
+  "confidence": "medium",
   "conflicts": [
     "Distance from Gallu: 5.45 km (Indiahikes), 6-7 km (most guides), about 4.8 km (Wikiloc track, after taking off the Dharamkot section) and 5.0 km on the OpenStreetMap trail. Used 5.5 km each way.",
     "Ridge altitude: 2,800 to 2,975 m in print. Used 2,828 m / 9,278 ft; SRTM terrain data reads 2,826 m.",
@@ -145,7 +145,9 @@
     "Price: budget overnight packages run Rs 1,000-1,500 and small-group ones Rs 4,000-5,500. No rupee price was found for a guided day walk under the new rule.",
     "Review: December added to the months to avoid. The 2026 district order took effect on 20 December and snow is usual by then.",
     "Review: the relaxed rules rest on the Tribune and ETV Bharat reports in the sources list. They could not be confirmed a second way; the 10 December order reported by UNI asks for police approval first.",
-    "Review: access note now warns that a weather alert can cancel permission, as it did under the January 2026 order."
+    "Review: access note now warns that a weather alert can cancel permission, as it did under the January 2026 order.",
+    "Review: confidence lowered from high to medium. Heights, distances and position check out, but the winter rules in force today could not be confirmed a second way.",
+    "Review: water note no longer counts on buying bottled water, because the cafes may be shut in winter."
   ],
   "sources": [
     "https://www.tribuneindia.com/news/himachal/winter-tourism-push-kangra-admn-relaxes-trekking-ban-on-3-key-routes/",

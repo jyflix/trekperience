@@ -124,6 +124,11 @@ class TabPage extends StatelessWidget {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         ?header,
+        if (onRefresh != null)
+          SunRefresh(
+            onRefresh: onRefresh!,
+            inset: header == null ? MediaQuery.paddingOf(context).top : 0,
+          ),
         if (header == null)
           SliverToBoxAdapter(
             child: SafeArea(
@@ -157,7 +162,6 @@ class TabPage extends StatelessWidget {
               ),
             ),
           ),
-        if (onRefresh != null) SunRefresh(onRefresh: onRefresh!),
         if (children.isNotEmpty)
           SliverPadding(
             padding: Space.page,

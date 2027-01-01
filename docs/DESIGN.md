@@ -133,7 +133,7 @@ void main() {
 }
 ```
 
-`pumpScreen(tester, screen, {as, now, dark, size, textScale, still, tab, overrides})` from `test/support/app.dart` signs in a demo account, fixes the clock at a winter Saturday morning, and records every navigation in `pushed`. Pass `tab: Routes.home` for screens that sit above the ridge bar, `still: true` for reduced motion. Wait with `settle(tester)`, never `pumpAndSettle`: the scenery never stops. Demo accounts: `u-ishaan` explorer, `u-ananya` member, `u-stanzin` leader, `u-meera` organiser, `u-kabir` admin.
+`pumpScreen(tester, screen, {as, now, dark, size, textScale, still, tab, overrides})` from `test/support/app.dart` signs in a demo account, fixes the clock at a winter Saturday morning, and records every navigation in `pushed`. Pass `tab: Routes.home` for screens that sit above the ridge bar, `still: true` for reduced motion. Wait with `letSettle(tester)`, never `pumpAndSettle`: the scenery never stops. Demo accounts: `u-ishaan` explorer, `u-ananya` member, `u-stanzin` leader, `u-meera` organiser, `u-kabir` admin.
 
 Look at the pictures. Day and dark, top and scrolled, a small phone (`Size(320, 640)`), text scale 1.6, the empty state. Fix what looks wrong, then look again.
 

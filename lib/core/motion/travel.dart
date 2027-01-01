@@ -76,12 +76,17 @@ class _TiltBuilderState extends State<TiltBuilder> {
 
 /// Pull down and the sun comes up from behind the hills.
 ///
-/// Place it first in a `CustomScrollView` whose physics can overscroll; use
+/// It only notices the pull as the first sliver of a `CustomScrollView`, or
+/// directly after a pinned one. The view also has to be able to overscroll; use
 /// [physics] for that.
 class SunRefresh extends StatelessWidget {
-  const SunRefresh({required this.onRefresh, super.key});
+  const SunRefresh({required this.onRefresh, this.inset = 0, super.key});
 
   final Future<void> Function() onRefresh;
+
+  /// Empty space at the top of whatever follows, such as the status bar's. The
+  /// sun rises inside it instead of behind the clock.
+  final double inset;
 
   static const physics = BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
@@ -94,17 +99,19 @@ class SunRefresh extends StatelessWidget {
       await onRefresh();
     },
     builder: (context, mode, pulled, trigger, _) => _SunriseStrip(
-      t: clamp01(pulled / trigger),
+      t: mode == RefreshIndicatorMode.drag ? clamp01(pulled / trigger) : clamp01(pulled / 84),
       spinning: mode == RefreshIndicatorMode.refresh || mode == RefreshIndicatorMode.armed,
+      inset: inset,
     ),
   );
 }
 
 class _SunriseStrip extends StatefulWidget {
-  const _SunriseStrip({required this.t, required this.spinning});
+  const _SunriseStrip({required this.t, required this.spinning, required this.inset});
 
   final double t;
   final bool spinning;
+  final double inset;
 
   @override
   State<_SunriseStrip> createState() => _SunriseStripState();
@@ -132,19 +139,18 @@ class _SunriseStripState extends State<_SunriseStrip> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) => Semantics(
     label: widget.spinning ? 'Refreshing' : null,
-    child: ClipRect(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _SunrisePainter(widget.t, _c, context.palette),
-      ),
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: _SunrisePainter(widget.t, widget.inset, _c, context.palette),
     ),
   );
 }
 
 class _SunrisePainter extends CustomPainter {
-  _SunrisePainter(this.t, this.spin, this.c) : super(repaint: spin);
+  _SunrisePainter(this.t, this.inset, this.spin, this.c) : super(repaint: spin);
 
   final double t;
+  final double inset;
   final Animation<double> spin;
   final Palette c;
 
@@ -152,6 +158,10 @@ class _SunrisePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final light = Light.at(lerp(4.6, 7.2, t));
     final w = size.width, h = size.height;
+    canvas
+      ..save()
+      ..translate(0, inset)
+      ..clipRect(Rect.fromLTWH(0, -inset, w, h + inset));
     final mid = Offset(w / 2, h + 14 - t * 54);
     final rays = Paint()
       ..color = c.sun.withValues(alpha: .9 * t)
@@ -183,10 +193,11 @@ class _SunrisePainter extends CustomPainter {
         Paint()..color = tone,
       );
     }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_SunrisePainter old) => old.t != t || old.c != c;
+  bool shouldRepaint(_SunrisePainter old) => old.t != t || old.c != c || old.inset != inset;
 }
 
 /// Waiting, shown as someone walking: bootprints appear one after another and
@@ -202,8 +213,17 @@ class TrailLoader extends StatefulWidget {
 }
 
 class _TrailLoaderState extends State<TrailLoader> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
-    ..repeat();
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+    value: .55,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Motion.reduced(context) ? _c.stop() : _c.repeat();
+  }
 
   @override
   void dispose() {

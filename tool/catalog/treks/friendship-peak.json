@@ -209,7 +209,7 @@
   "beginnerFriendly": false,
   "safetyNote": "Avalanche and soft snow are the main danger. A climber from Shimla was lost in an avalanche here in November 2022, and guided teams in April and May 2026 both turned back.",
   "access": "permit-only",
-  "accessNote": "This is a mountaineering climb. Go only with a Himachal-registered operator and qualified guides, and with crampons, ice axe, harness, helmet and rope. A September 2022 state letter asked districts to restrict treks above 15,000 ft from 15 September and gave 1 May - 15 September as the right season, so autumn dates need clear approval. No closure order for Kullu was found this winter, but a red avalanche alert covered neighbouring Lahaul-Spiti on 29-30 December 2026.",
+  "accessNote": "Out of season as of 1 January 2027: deep snow and avalanche danger. This is a mountaineering climb. Go only with a Himachal-registered operator and qualified guides, and with crampons, ice axe, harness, helmet and rope. A September 2022 state letter asked districts to restrict treks above 15,000 ft from 15 September and gave 1 May - 15 September as the right season, so later dates need written approval. No closure order for Kullu was found this winter, but a red avalanche alert covered neighbouring Lahaul-Spiti on 29-30 December 2026.",
   "priceFromInr": 27500,
   "confidence": "medium",
   "conflicts": [
@@ -225,8 +225,9 @@
     "Fauna is the published list for Manali Wildlife Sanctuary, the nearest protected area with one.",
     "Review: October removed from the best months. The 2022 state letter gives 1 May to 15 September as the right season above 15,000 ft, so autumn dates need written approval first.",
     "Review: the name 'Only Col' was found in one operator's notes only, so the waypoint is now described instead of named.",
-    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis).",
-    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,250 m higher than the town."
+    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis). 'Pine' is now named as blue pine.",
+    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,250 m higher than the town.",
+    "Review: access note now opens by saying the climb is out of season, because 'permit-only' on its own could read as open in January."
   ],
   "sources": [
     "https://www.himalayanhigh.in/friendship-peak-climbing-expedition",

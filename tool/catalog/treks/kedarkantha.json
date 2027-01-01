@@ -154,11 +154,11 @@
   "nightTempC": -10,
   "amsRisk": "moderate",
   "beginnerFriendly": false,
-  "safetyNote": "The summit push is on steep, frozen snow before sunrise. Wear micro-spikes, stay with your guide, and turn back if wind or fresh snow hides the trail.",
+  "safetyNote": "The summit push is on steep frozen snow before sunrise. Wear micro-spikes and stay with your guide: a tourist went missing here in December 2026. Turn back if snow hides the trail.",
   "access": "restricted",
   "accessNote": "Reported closed in the last days of December 2026: the administration banned trekking in the high belt under a weather alert, and the Govind sanctuary withheld permits. The avalanche alert above 2,900 m ran to the evening of 30 December, but no notice of reopening was found by 1 January 2027. A group of 50 went up without permission, and a tourist from Punjab was reported missing on this trek on 29 December, with no further news when this was checked. Ring the forest office at Sankri before you travel. In normal times a sanctuary permit is compulsory. Online claims of a daily cap (25 or 100 trekkers) have no official notice behind them.",
   "priceFromInr": 7000,
-  "confidence": "high",
+  "confidence": "medium",
   "conflicts": [
     "Summit altitude: 3,800 m (Wikipedia) or 3,810 m / 12,500 ft (most guides). Terrain data reads 3,803 to 3,807 m. Used 3,810 m.",
     "Walking distance: 18.5 km on mapped trails, 20 km (state tourism site), up to 23 km (some operators). Used 20 km.",
@@ -168,7 +168,9 @@
     "Winter night temperature: 0 to -17 °C across sources. Used -10 °C.",
     "Review: access changed from permit-only to restricted. Trekking was reported banned and permits withheld in the last days of December 2026, and no reopening notice was found by 1 January 2027.",
     "Review: The Hawk and ETV Bharat (quoting the Govind sanctuary's deputy director) place the missing Punjab tourist on Kedarkantha; an Amar Ujala headline says Dayara Bugyal. Kept here on two sources against one.",
-    "Review: no longer marked beginner-friendly, though it is widely sold as a first snow trek. The bed rises 630 m in one night to 3,430 m, and the summit is climbed in the dark on steep frozen snow."
+    "Review: no longer marked beginner-friendly, though it is widely sold as a first snow trek. The bed rises 630 m in one night to 3,430 m, and the summit is climbed in the dark on steep frozen snow.",
+    "Review: safety note now mentions the December 2026 disappearance, as the Kuari Pass and Dayara notes do.",
+    "Review: confidence lowered from high to medium. Heights and position check out, but whether the trek has reopened is not known."
   ],
   "sources": [
     "https://uttarakhandtourism.gov.in/hi/node/2753",

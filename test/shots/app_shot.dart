@@ -47,22 +47,22 @@ void main() {
   testWidgets('a new role is announced', (tester) async {
     final (container, router) = await _open(tester, as: 'u-ananya');
     router.go(Routes.home);
-    await settle(tester);
+    await letSettle(tester);
     await shoot(tester, 'app_member');
 
     container.read(sessionProvider.notifier).signInAs('u-kabir');
-    await settle(tester);
+    await letSettle(tester);
     await shoot(tester, 'app_admin');
     container.read(usersProvider.notifier).setRole('u-ananya', Role.leader);
     container.read(sessionProvider.notifier).signInAs('u-ananya');
-    await settle(tester);
+    await letSettle(tester);
     await shoot(tester, 'app_after_promotion');
   });
 
   testWidgets('explorer becomes a member', (tester) async {
     final (container, router) = await _open(tester, as: 'u-ishaan');
     router.go(Routes.home);
-    await settle(tester);
+    await letSettle(tester);
     // What finishing the four steps does.
     container.read(usersProvider.notifier).patch('u-ishaan', (u) => u.copyWith(role: Role.member));
     for (final (i, ms) in [350, 500, 700, 1200].indexed) {
@@ -76,19 +76,19 @@ void main() {
   testWidgets('a walk stays in sight on other tabs', (tester) async {
     final (container, router) = await _open(tester, as: 'u-ananya');
     router.go(Routes.home);
-    await settle(tester);
+    await letSettle(tester);
     final live = container.read(liveTrekProvider.notifier);
     await live.start(container.read(liveTreksProvider).first.id, simulated: true);
-    await settle(tester, 4);
+    await letSettle(tester, 4);
     await shoot(tester, 'strip_walking');
     live.pause();
-    await settle(tester, 1);
+    await letSettle(tester, 1);
     await shoot(tester, 'strip_paused');
     router.go(Routes.trail);
-    await settle(tester, 1);
+    await letSettle(tester, 1);
     await shoot(tester, 'strip_hidden');
     live.discard();
-    await settle(tester, 1);
+    await letSettle(tester, 1);
   });
 
   testWidgets('weather glyphs', (tester) async {
@@ -118,9 +118,9 @@ void main() {
   testWidgets('switch account', (tester) async {
     final (_, router) = await _open(tester, as: 'u-ananya');
     router.go(Routes.home);
-    await settle(tester);
+    await letSettle(tester);
     await tester.longPress(find.descendant(of: find.byType(RidgeBar), matching: find.text('You')));
-    await settle(tester, 1);
+    await letSettle(tester, 1);
     await shoot(tester, 'switcher');
   });
 

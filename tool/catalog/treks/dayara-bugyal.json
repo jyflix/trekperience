@@ -19,7 +19,7 @@
   },
   "days": 4,
   "distanceKm": 20,
-  "difficulty": "easy",
+  "difficulty": "moderate",
   "bestMonths": [
     3,
     4,
@@ -39,7 +39,7 @@
     "Open meadow from Chilapada all the way to Dayara Top",
     "Bandarpoonch and Srikanth across the valley",
     "Forest camp in a clearing at Gui, 2,950 m",
-    "Butter Festival on the meadow in mid-August"
+    "Butter Festival on the meadow in mid-August, in the rains"
   ],
   "itinerary": [
     {
@@ -160,7 +160,9 @@
     "Season: December to March is the snow season and is heavily sold, but the forest department stops entry in bad weather. Listed as neither best nor avoid.",
     "Night temperature: about -4 °C in November, -5 to -15 °C in deep winter. Used -5 °C for the best months.",
     "Review: access changed from permit-only to restricted. Trekking was reported banned in the last days of December 2026 and no reopening notice was found by 1 January 2027.",
-    "Review: fauna entry 'Blue magpie' named in full as yellow-billed blue magpie, the species of these forests."
+    "Review: fauna entry 'Blue magpie' named in full as yellow-billed blue magpie, the species of these forests.",
+    "Review: difficulty raised from easy to moderate. Day 3 is 11 km and 8 hours with 700 m of climb to 3,651 m, as hard as the longest days on Brahmatal and Kuari Pass, which are filed as moderate.",
+    "Review: the August festival is now marked as falling in the rains, because August is a month to avoid here."
   ],
   "sources": [
     "https://en.wikipedia.org/wiki/Dayara_Bugyal",

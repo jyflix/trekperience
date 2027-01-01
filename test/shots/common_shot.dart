@@ -60,7 +60,7 @@ void main() {
       await pumpScreen(tester, const _Sampler(), dark: dark);
       await shoot(tester, 'parts_$mode');
       await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -700));
-      await settle(tester);
+      await letSettle(tester);
       await shoot(tester, 'parts_${mode}_rail');
     });
   }
@@ -69,7 +69,7 @@ void main() {
     await pumpScreen(tester, const _Sampler(), size: const Size(320, 640), textScale: 1.6);
     await shoot(tester, 'parts_small');
     await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -1500));
-    await settle(tester);
+    await letSettle(tester);
     await shoot(tester, 'parts_small_rail');
   });
 }

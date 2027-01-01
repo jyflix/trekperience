@@ -99,7 +99,7 @@ const List<Trek> catalogTreks = [
     nightTempC: -10,
     amsRisk: AmsRisk.moderate,
     beginnerFriendly: false,
-    safetyNote: 'The summit push is on steep, frozen snow before sunrise. Wear micro-spikes, stay with your guide, and turn back if wind or fresh snow hides the trail.',
+    safetyNote: 'The summit push is on steep frozen snow before sunrise. Wear micro-spikes and stay with your guide: a tourist went missing here in December 2026. Turn back if snow hides the trail.',
     access: Access.restricted,
     accessNote: 'Reported closed in the last days of December 2026: the administration banned trekking in the high belt under a weather alert, and the Govind sanctuary withheld permits. The avalanche alert above 2,900 m ran to the evening of 30 December, but no notice of reopening was found by 1 January 2027. A group of 50 went up without permission, and a tourist from Punjab was reported missing on this trek on 29 December, with no further news when this was checked. Ring the forest office at Sankri before you travel. In normal times a sanctuary permit is compulsory. Online claims of a daily cap (25 or 100 trekkers) have no official notice behind them.',
     priceFromInr: 7000,
@@ -233,7 +233,7 @@ const List<Trek> catalogTreks = [
     nightTempC: 5,
     amsRisk: AmsRisk.moderate,
     beginnerFriendly: true,
-    safetyNote: 'Hemkund is 1,100 m above your bed. Climb slowly and turn round with headache or vomiting. In the rains, landslides can shut the road below Govindghat for hours or days.',
+    safetyNote: 'Hemkund is 1,100 m above your bed; in a small survey a quarter of pilgrims there had altitude sickness. Turn back with a headache. In the rains, landslides can cut the road.',
     access: Access.seasonal,
     accessNote: 'Closed for winter as of 1 January 2027. The park opens from 1 June to 31 October; the 2026 season ended on 31 October with 35,261 visitors. Hemkund Sahib opened on 23 May and closed on 10 October 2026, so a late-October trip misses it. No 2027 opening dates had been found by then. The valley is day entry only from the Ghangaria gate. A cap of about 300 visitors a day is widely quoted, but no official notice was found.',
     priceFromInr: 10000,
@@ -370,7 +370,7 @@ const List<Trek> catalogTreks = [
     priceFromInr: 10000,
     scene: Scenes.harKiDun,
     sources: [
-      'https://himalayatrekker.com/tours/har-ki-dun-trek/',
+      'https://indiahikes.com/blog/latest-updates-har-ki-dun-winter-trek-called-off',
       'https://himalayatrekker.com/trek-permits-regulations/uttarakhand-trekking-permits-regulations/',
       'https://www.trekkaro.com/article/har-ki-dun-trek-distance-height',
       'https://en.wikipedia.org/wiki/Har_Ki_Doon',
@@ -398,7 +398,7 @@ const List<Trek> catalogTreks = [
     highlights: [
       'Bekaltal and Brahmatal, two lakes on one trail',
       'Trishul and Nanda Ghunti from the open ridge',
-      'Usually walkable through January and February',
+      'Ice on Brahmatal lake in January and February',
       'Broad snow slope to the top at 3,734 m',
     ],
     itinerary: [
@@ -623,7 +623,7 @@ const List<Trek> catalogTreks = [
     high: GeoSpot(name: 'Dayara Top', altitudeM: 3651, lat: 30.836, lng: 78.544),
     days: 4,
     distanceKm: 20,
-    difficulty: Difficulty.easy,
+    difficulty: Difficulty.moderate,
     bestMonths: [3, 4, 5, 6, 9, 10, 11],
     avoidMonths: [7, 8],
     tagline: 'A wide rolling meadow above oak forest, facing Bandarpoonch',
@@ -632,7 +632,7 @@ const List<Trek> catalogTreks = [
       'Open meadow from Chilapada all the way to Dayara Top',
       'Bandarpoonch and Srikanth across the valley',
       'Forest camp in a clearing at Gui, 2,950 m',
-      'Butter Festival on the meadow in mid-August',
+      'Butter Festival on the meadow in mid-August, in the rains',
     ],
     itinerary: [
       TrekDay(
@@ -719,7 +719,7 @@ const List<Trek> catalogTreks = [
   Trek(
     id: 'hampta-pass',
     name: 'Hampta Pass',
-    devanagari: 'हम्पता पास',
+    devanagari: 'हामटा पास',
     region: TrekRegion.himachal,
     state: 'Himachal Pradesh',
     district: 'Kullu',
@@ -914,7 +914,7 @@ const List<Trek> catalogTreks = [
     beginnerFriendly: true,
     safetyNote: 'People have died of cold after snowfall in the hills above Dharamshala. The last kilometre is steep and icy after snow. Turn back if it starts to snow, and be down before dark.',
     access: Access.restricted,
-    accessNote: "Kangra district has banned trekking at 2,500 m and above since 20 December 2026, until further orders. Triund, Kareri and Adi Himani Chamunda are exempt only for groups with a licensed guide, between sunrise and sunset. Solo and night trekking are prohibited, breaches can be prosecuted, and unregistered or off-route parties may be billed for their rescue. Last winter's order cancelled every permission as soon as the weather office issued an alert, so check on the morning you go. A review is expected around February 2027.",
+    accessNote: "Kangra district has banned trekking at 2,500 m and above since 20 December 2026, until further orders. Triund, Kareri and Adi Himani Chamunda are reported exempt since about 24 December, but only for groups with a licensed guide, between sunrise and sunset. Solo and night trekking are prohibited, breaches can be prosecuted, and unregistered or off-route parties may be billed for their rescue. Last winter's order cancelled every permission as soon as the weather office issued an alert, so check on the morning you go. A review is expected around February 2027.",
     priceFromInr: 1500,
     scene: Scenes.triund,
     sources: [
@@ -1055,7 +1055,7 @@ const List<Trek> catalogTreks = [
     distanceKm: 50,
     difficulty: Difficulty.difficult,
     bestMonths: [7, 8, 9],
-    avoidMonths: [10, 11, 12, 1, 2, 3, 4, 5],
+    avoidMonths: [10, 11, 12, 1, 2, 3, 4, 5, 6],
     tagline: 'Kinnaur forest to Spiti desert over a 4,890 m pass',
     story: 'Two days of forest and wide pasture lead up the Bhaba valley from Kafnu. Above Kara the grass gives way to mud, scree and moraine, and the pass day runs past ten hours over boulders and old snow. On the Spiti side the green stops, and the trail follows bare slopes down the Pin valley to Mudh.',
     highlights: [
@@ -1320,7 +1320,7 @@ const List<Trek> catalogTreks = [
     beginnerFriendly: false,
     safetyNote: 'Avalanche and soft snow are the main danger. A climber from Shimla was lost in an avalanche here in November 2022, and guided teams in April and May 2026 both turned back.',
     access: Access.permitOnly,
-    accessNote: 'This is a mountaineering climb. Go only with a Himachal-registered operator and qualified guides, and with crampons, ice axe, harness, helmet and rope. A September 2022 state letter asked districts to restrict treks above 15,000 ft from 15 September and gave 1 May - 15 September as the right season, so autumn dates need clear approval. No closure order for Kullu was found this winter, but a red avalanche alert covered neighbouring Lahaul-Spiti on 29-30 December 2026.',
+    accessNote: 'Out of season as of 1 January 2027: deep snow and avalanche danger. This is a mountaineering climb. Go only with a Himachal-registered operator and qualified guides, and with crampons, ice axe, harness, helmet and rope. A September 2022 state letter asked districts to restrict treks above 15,000 ft from 15 September and gave 1 May - 15 September as the right season, so later dates need written approval. No closure order for Kullu was found this winter, but a red avalanche alert covered neighbouring Lahaul-Spiti on 29-30 December 2026.',
     priceFromInr: 27500,
     scene: Scenes.friendshipPeak,
     sources: [

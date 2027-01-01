@@ -174,7 +174,7 @@
   "nightTempC": 5,
   "amsRisk": "moderate",
   "beginnerFriendly": true,
-  "safetyNote": "Hemkund is 1,100 m above your bed. Climb slowly and turn round with headache or vomiting. In the rains, landslides can shut the road below Govindghat for hours or days.",
+  "safetyNote": "Hemkund is 1,100 m above your bed; in a small survey a quarter of pilgrims there had altitude sickness. Turn back with a headache. In the rains, landslides can cut the road.",
   "access": "seasonal",
   "accessNote": "Closed for winter as of 1 January 2027. The park opens from 1 June to 31 October; the 2026 season ended on 31 October with 35,261 visitors. Hemkund Sahib opened on 23 May and closed on 10 October 2026, so a late-October trip misses it. No 2027 opening dates had been found by then. The valley is day entry only from the Ghangaria gate. A cap of about 300 visitors a day is widely quoted, but no official notice was found.",
   "priceFromInr": 10000,
@@ -187,7 +187,9 @@
     "Pulna altitude: 2,050 to 2,100 m; terrain data gives 2,124 m where the road ends. Used 2,100 m. Ghangaria: 3,049 m in guides, about 3,095 m in terrain data. Used 3,050 m.",
     "Permit validity: three days (Outlook Traveller, Wikipedia) or one day (EaseMyTrip). Last entry: 2 pm in most guides, 12 noon in one. Used three days and 2 pm.",
     "Night temperature: about 7 °C in July and August, colder in September. Used 5 °C.",
-    "Review: day 4 note now says to skip Hemkund with a headache. It is a 1,100 m climb from bed on the third day above 3,000 m, and the valley itself does not depend on it."
+    "Review: day 4 note now says to skip Hemkund with a headache. It is a 1,100 m climb from bed on the third day above 3,000 m, and the valley itself does not depend on it.",
+    "Review: safety note now gives the measured risk. A pilot survey of 25 pilgrims at Hemkund found 28% with acute mountain sickness, 8% severe. The sample is small; larger studies of Nepal pilgrimages found 34 to 54%.",
+    "Review: altitude risk kept at moderate, because this plan sleeps two nights at 3,050 m before Hemkund and returns there to sleep. Anyone walking up from Govindghat in a day or two faces a higher risk."
   ],
   "sources": [
     "https://www.outlooktraveller.com/News/valley-of-flowers-national-park-opens-for-2026-season-in-uttarakhand",

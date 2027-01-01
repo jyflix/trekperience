@@ -94,13 +94,13 @@ Future<ProviderContainer> pumpScreen(
       ),
     ),
   );
-  await settle(tester);
+  await letSettle(tester);
   return container;
 }
 
 /// Lets entrances, charts and futures finish. Use it where you would reach for
 /// `pumpAndSettle`.
-Future<void> settle(WidgetTester tester, [int seconds = 2]) async {
+Future<void> letSettle(WidgetTester tester, [int seconds = 2]) async {
   for (var i = 0; i < seconds * 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }

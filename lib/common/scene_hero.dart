@@ -37,14 +37,17 @@ class SceneHero extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: SceneFlight.owner,
-    builder: (context, owner, child) => Hero(
-      tag: card == null || card == owner ? 'scene-$trekId' : card!,
-      flightShuttleBuilder: _shuttle,
-      child: child!,
+  Widget build(BuildContext context) => HeroMode(
+    enabled: !Motion.reduced(context),
+    child: ValueListenableBuilder(
+      valueListenable: SceneFlight.owner,
+      builder: (context, owner, child) => Hero(
+        tag: card == null || card == owner ? 'scene-$trekId' : card!,
+        flightShuttleBuilder: _shuttle,
+        child: child!,
+      ),
+      child: child,
     ),
-    child: child,
   );
 
   Widget _shuttle(
@@ -55,8 +58,8 @@ class SceneHero extends StatelessWidget {
     BuildContext to,
   ) {
     final pushing = direction == HeroFlightDirection.push;
-    final page = (pushing ? to : from).size ?? const Size(390, 400);
-    final cardSize = (pushing ? from : to).size ?? const Size(220, 200);
+    final page = _sizeOf(pushing ? to : from) ?? const Size(390, 400);
+    final cardSize = _sizeOf(pushing ? from : to) ?? const Size(220, 200);
     // Built once at each end's real size and then only scaled, so no frame of
     // the flight has to lay out new mountains.
     final wide = SizedBox.fromSize(
@@ -92,4 +95,11 @@ class SceneHero extends StatelessWidget {
       },
     );
   }
+
+  /// Both ends were laid out before the flight began. `context.size` refuses to
+  /// say so while a frame is being built, which is when a flight starts.
+  static Size? _sizeOf(BuildContext context) => switch (context.findRenderObject()) {
+    final RenderBox box when box.hasSize => box.size,
+    _ => null,
+  };
 }

@@ -101,7 +101,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 
 ### Motion (`core/motion/`)
 
-`Ascend`, `Reveal(builder: (context, t))`, `Pressable({onTap, onLongPress, label, selected, depth, focusRadius})` for anything tappable, `RollingNumber(value, {style, prefix, suffix})`, `SlideToConfirm({label, onConfirmed})` for money and anything hard to undo, `HoldToConfirm({onConfirmed, child})` for SOS, `PrayerFlags()` (Himalaya) and `PetalFall()` (`buransh` for the Himalaya, `genda` elsewhere) to celebrate, `SunRefresh`, `TrailLoader({label})` for waiting.
+`Ascend`, `Reveal(builder: (context, t))`, `Pressable({onTap, onLongPress, label, selected, depth, focusRadius})` for anything tappable, `RollingNumber(value, {style, prefix, suffix})`, `SlideToConfirm({label, onConfirmed})` for money and anything hard to undo, `HoldToConfirm({onConfirmed, child})` for SOS, `PrayerFlags()` (Himalaya) and `PetalFall()` (`buransh` for the Himalaya, `genda` elsewhere) to celebrate, `SunRefresh` (first sliver, or right after a pinned one), `TrailLoader({label})` for waiting, `Landing(builder: (context, landed))` to hold back what a flying hero would cover until it has landed (`SceneHeader` does this by itself when it has a `wrapScene`).
 
 ### Leaving the app (`common/outside.dart`)
 

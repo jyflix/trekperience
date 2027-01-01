@@ -6,21 +6,30 @@ Flutter app for Android and iOS. Everything runs on the device: there is no serv
 
 ```
 lib/
-  app/        entry, router, role shell
-  core/       theme, motion kit, scenery engine, ui kit, util
+  app/        entry, router, tabs, role shell and the moment a role changes
+  core/       knows nothing about treks: theme, movement, scenery engine, map,
+              ui parts, the phone itself, formatting
+  common/     parts that know the store: trek stones, notices, weather, scene hero
   domain/     models and rules. Pure Dart, no Flutter UI, no Riverpod
-  data/       catalogue, seeds, store (Riverpod notifiers), weather
+  data/       catalogue, demo world, store (Riverpod notifiers), weather, live tracking
   features/   one folder per area; screens and their private widgets
 test/
+  app/        navigation, and every page for every role
+  data/ domain/ core/ features/
+  shots/      draw screens into build/shots, to look at
+tool/         research in JSON and what turns it into the catalogue; icon drawing
 ```
 
 Rules that keep it simple:
 
 - `domain/` imports nothing from `data/`, `core/ui` or `features/`. It may import `core/scenery/scene_spec.dart`.
+- `core/` knows of `domain/` only the five roles (a role is a cap colour) and how India counts its days.
 - Features never import other features. They navigate with `Routes` and share state through providers.
 - UI imports `package:material_ui/material_ui.dart`. `package:flutter/material.dart` is deprecated.
 - State is Riverpod 3 `Notifier`s. Models are immutable with `copyWith`, `toJson`, `fromJson`.
 - Time comes from `clockProvider`, never `DateTime.now()` directly, so tests and demos are repeatable.
+
+`test/app/layers_test.dart` fails when one of the first three, or the clock, is broken.
 
 ## Roles
 

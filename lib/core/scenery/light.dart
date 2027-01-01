@@ -20,6 +20,7 @@ class Light {
     required this.ambient,
     required this.haze,
     required this.night,
+    this._breath = 0,
   });
 
   final double hour;
@@ -32,6 +33,9 @@ class Light {
 
   /// 0 in daylight, 1 in full dark.
   final double night;
+
+  /// How much of its own colour it breathes over what it falls on.
+  final double _breath;
 
   static const _sunrise = 5.9, _sunset = 18.3;
 
@@ -106,6 +110,40 @@ class Light {
     );
   }
 
+  /// The same light with a last breath of its colour over everything, which
+  /// ties the sheets of a scene together.
+  Light get tied {
+    final by = .10 + .08 * night;
+    return Light._(
+      hour: hour,
+      skyTop: _tie(skyTop, by),
+      skyMid: _tie(skyMid, by),
+      skyLow: _tie(skyLow, by),
+      direct: direct,
+      ambient: ambient,
+      haze: _tie(haze, by),
+      night: night,
+      breath: by,
+    );
+  }
+
+  /// Soft light, as painters know it: bright light lifts a colour, dim light
+  /// deepens it, and neither touches white or black.
+  Color _tie(Color c, double by) {
+    double ch(double under, double light) {
+      if (light <= .5) return under - (1 - 2 * light) * under * (1 - under) * by;
+      final lifted = under <= .25 ? ((16 * under - 12) * under + 4) * under : math.sqrt(under);
+      return under + (2 * light - 1) * (lifted - under) * by;
+    }
+
+    return Color.from(
+      alpha: c.a,
+      red: ch(c.r, direct.r),
+      green: ch(c.g, direct.g),
+      blue: ch(c.b, direct.b),
+    );
+  }
+
   /// A lit face of [material], [depth] 0 (near) to 1 (on the horizon).
   Color lit(Color material, [double depth = 0]) => _shade(material, .82, .36, depth);
 
@@ -123,7 +161,7 @@ class Light {
       green: ch(m.g, direct.g, ambient.g),
       blue: ch(m.b, direct.b, ambient.b),
     );
-    return Color.lerp(c, haze, depth * .82)!;
+    return Color.lerp(_breath == 0 ? c : _tie(c, _breath), haze, depth * .82)!;
   }
 
   /// Where the sun (or moon) hangs in a sky of [size] whose horizon is at [horizon].

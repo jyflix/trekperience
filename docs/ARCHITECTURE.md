@@ -50,6 +50,17 @@ Rules that keep it simple:
 
 `RolePolicy` is the single source of truth. Screens use it to decide what to show, and every store mutation calls `guard.require(permission)` before it changes anything.
 
+## Drawing
+
+A phone draws every shape anew in every frame. Flutter's engine keeps nothing, and a `RepaintBoundary` does not change that: it only saves the Dart side from describing the shapes again. Landscapes are made of hundreds of shapes, so this is what keeps them cheap:
+
+- What stands still is drawn once and kept as a picture, with `Plates` (`core/scenery/plates.dart`). A range of hills is one plate for the light that falls on it and is only moved when the phone tilts. Clouds, flags, walkers and water are drawn live on top. The map of India, the milestones and the boarding pass work the same way. Plates wait until a picture has come to rest: while the sun is rising everything is drawn directly.
+- Many little lines go into one `Path` or one `Vertices`. `drawPoints` with `PointMode.lines` costs as much per line as a whole mountain.
+- No soft light, overlay or other advanced blending on the screen. Most phones have to copy the whole picture for it. `Light.tied` mixes such a tone into the colours beforehand.
+- `saveLayer` and `Opacity` are for what comes and goes, not for what stays.
+
+`test/core/plates_test.dart` compares plates with direct drawing for every landform, tilted every way. `integration_test/phone_test.dart` reports how long a phone takes for the frames of each page.
+
 ## Store
 
 `PersistedNotifier<T>` loads JSON from `JsonStore` on build and writes back on change. `JsonStore` is backed by `shared_preferences` in the app and by a map in tests. Swapping in a backend means replacing these notifiers' load and save, not the screens.

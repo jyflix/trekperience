@@ -5,12 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/scenery/noise.dart';
+import '../../core/scenery/plates.dart';
 import '../../core/theme/palette.dart';
 
 /// The paper a pass is printed on: cut like a ticket, with a stub to tear off,
 /// and the contour lines of a mountain worked into it that only show where
 /// light falls.
-class TicketPaper extends StatelessWidget {
+class TicketPaper extends StatefulWidget {
   const TicketPaper({
     required this.stub,
     required this.light,
@@ -31,16 +32,35 @@ class TicketPaper extends StatelessWidget {
   final Widget child;
 
   @override
+  State<TicketPaper> createState() => _TicketPaperState();
+}
+
+class _TicketPaperState extends State<TicketPaper> {
+  final _plates = Plates();
+
+  @override
+  void dispose() {
+    _plates.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.palette;
     return ClipPath(
-      clipper: TicketClipper(stub),
+      clipper: TicketClipper(widget.stub),
       child: ColoredBox(
         color: c.surface,
         child: CustomPaint(
-          painter: _FoilPainter(seed: seed, light: light, c: c),
-          foregroundPainter: _CutPainter(stub: stub, hole: c.ground, edge: c.line),
-          child: child,
+          painter: _FoilPainter(
+            seed: widget.seed,
+            light: widget.light,
+            c: c,
+            plates: _plates,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+          foregroundPainter: _CutPainter(stub: widget.stub, hole: c.ground, edge: c.line),
+          child: widget.child,
         ),
       ),
     );
@@ -84,46 +104,84 @@ class TicketClipper extends CustomClipper<Path> {
 }
 
 /// The contour lines. Faint like a watermark, and gold where the light is.
+///
+/// There are thousands of little lines, so they are one sheet, white on nothing,
+/// that takes on its colours as it is laid down.
 class _FoilPainter extends CustomPainter {
-  _FoilPainter({required this.seed, required this.light, required this.c}) : super(repaint: light);
+  _FoilPainter({
+    required this.seed,
+    required this.light,
+    required this.c,
+    required this.plates,
+    required this.pixelRatio,
+  }) : super(repaint: light);
 
   final int seed;
   final ValueListenable<double> light;
   final Palette c;
+  final Plates plates;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final lines = ContourLines.of(seed, size);
-    final pen = Paint()
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round;
-    canvas.drawRawPoints(
-      ui.PointMode.lines,
-      lines,
-      pen..color = c.ink.withValues(alpha: c.night ? .05 : .045),
+    if (size.isEmpty) return;
+    plates.turnTo((seed, size), pixelRatio);
+    final sheet = plates.of(
+      'lines',
+      Offset.zero & size,
+      (canvas) => canvas.drawRawPoints(
+        ui.PointMode.lines,
+        ContourLines.trace(seed, size),
+        Paint()
+          ..color = const Color(0xFFFFFFFF)
+          ..strokeWidth = 1.15
+          ..strokeCap = StrokeCap.round,
+      ),
     );
 
-    final at = light.value;
-    if (at > -.45 && at < 1.45) {
-      final x = at * size.width;
-      pen
-        ..strokeWidth = 1.3
-        ..shader = ui.Gradient.linear(
-          Offset(x - size.width * .42, 0),
-          Offset(x + size.width * .42, size.width * .3),
-          [
-            c.sun.withValues(alpha: 0),
-            c.sun.withValues(alpha: c.night ? .75 : .95),
-            c.sun.withValues(alpha: 0),
-          ],
-          const [0, .5, 1],
-        );
-      canvas.drawRawPoints(ui.PointMode.lines, lines, pen);
+    final faint = c.ink.withValues(alpha: c.night ? .05 : .045);
+    final gold = Color.alphaBlend(c.sun.withValues(alpha: c.night ? .6 : .85), faint);
+    final colors = [faint, faint, gold, faint, faint];
+    // The light comes at a slant, and reaches as far to the left as to the right.
+    final w = size.width, h = size.height;
+    List<Offset> across(double y) {
+      final middle = (light.value + .05) * w - y * .36, reach = w * .47;
+      return [
+        Offset(math.min(0, middle - reach), y),
+        Offset(middle - reach, y),
+        Offset(middle, y),
+        Offset(middle + reach, y),
+        Offset(math.max(w, middle + reach), y),
+      ];
     }
+
+    final corners = [...across(0), ...across(h)];
+    final scale = sheet.to.width / sheet.from.width;
+    canvas.drawVertices(
+      ui.Vertices(
+        VertexMode.triangles,
+        corners,
+        textureCoordinates: corners,
+        colors: [...colors, ...colors],
+        indices: [
+          for (var i = 0; i < 4; i++) ...[i, i + 1, i + 5, i + 1, i + 6, i + 5],
+        ],
+      ),
+      BlendMode.modulate,
+      Paint()
+        ..shader = ui.ImageShader(
+          sheet.image,
+          TileMode.clamp,
+          TileMode.clamp,
+          Matrix4.diagonal3Values(scale, scale, 1).storage,
+          filterQuality: FilterQuality.low,
+        ),
+    );
   }
 
   @override
-  bool shouldRepaint(_FoilPainter old) => old.seed != seed || old.c != c || old.light != light;
+  bool shouldRepaint(_FoilPainter old) =>
+      old.seed != seed || old.c != c || old.light != light || old.pixelRatio != pixelRatio;
 }
 
 /// The holes along which the stub tears off, and the cut edge of the paper.
@@ -200,20 +258,11 @@ class TicketSheen extends CustomPainter {
 
 /// Contour lines of an invented hill, as loose segments ready to draw.
 abstract final class ContourLines {
-  static final _made = <(int, int, int), Float32List>{};
-
-  static Float32List of(int seed, Size size) {
-    final key = (seed, size.width.round(), size.height.round());
-    if (_made[key] case final lines?) return lines;
-    if (_made.length > 5) _made.clear();
-    return _made[key] = _trace(seed, size);
-  }
-
   static const _cell = 7.0;
   static const _levels = 13;
 
   /// Marching squares over a few soft hills.
-  static Float32List _trace(int seed, Size size) {
+  static Float32List trace(int seed, Size size) {
     final n = Noise(seed * 31 + 5);
     final hills = [
       for (var i = 0; i < 5; i++)

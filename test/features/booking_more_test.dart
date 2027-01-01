@@ -22,6 +22,7 @@ import 'package:trekperience/features/booking/booking_flow_screen.dart';
 import 'package:trekperience/features/booking/pass_screen.dart';
 import 'package:trekperience/features/booking/people_step.dart';
 import 'package:trekperience/features/booking/split_words.dart';
+import 'package:trekperience/features/booking/ticket_paper.dart';
 import 'package:trekperience/features/booking/ticket_stamp.dart';
 import 'package:trekperience/features/booking/trip_lookup.dart';
 import 'package:trekperience/features/booking/trips_screen.dart';
@@ -575,6 +576,46 @@ void main() {
     expect(find.text('Pack for it'), findsNothing);
     await done(container.read(bookingByIdProvider(_trip))!);
     expect(find.text('Pack for it'), findsOneWidget);
+  });
+
+  testWidgets('the paper of a pass shines gold where the light falls, and only there', (
+    tester,
+  ) async {
+    final light = ValueNotifier<double>(-1);
+    addTearDown(light.dispose);
+    final paper = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TrailTheme.day,
+        home: RepaintBoundary(
+          key: paper,
+          child: TicketPaper(stub: 120, light: light, child: const SizedBox.expand()),
+        ),
+      ),
+    );
+
+    /// How many points shine on the left and on the right half.
+    Future<(int, int)> gold() async {
+      await tester.pump();
+      var left = 0, right = 0;
+      await tester.runAsync(() async {
+        final image = await (paper.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+            .toImage();
+        final seen = (await image.toByteData())!.buffer.asUint8List();
+        for (var i = 0; i < seen.length; i += 4) {
+          if (seen[i + 3] < 255 || seen[i] - seen[i + 2] < 60) continue;
+          i ~/ 4 % image.width < image.width / 2 ? left++ : right++;
+        }
+        image.dispose();
+      });
+      return (left, right);
+    }
+
+    expect(await gold(), (0, 0), reason: 'the light misses it');
+    light.value = .1;
+    final (left, right) = await gold();
+    expect(left, greaterThan(300));
+    expect(right, lessThan(left / 4));
   });
 
   testWidgets('the pass shows all of the meeting place in large letters', (tester) async {

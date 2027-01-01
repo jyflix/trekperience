@@ -5,6 +5,7 @@ import 'flora.dart';
 import 'landmarks.dart';
 import 'light.dart';
 import 'noise.dart';
+import 'plates.dart';
 import 'ridge.dart';
 import 'scene_spec.dart';
 
@@ -31,10 +32,14 @@ class SceneMoment {
 
   /// 0 new, .5 full, 1 new again.
   final double moonPhase;
+
+  SceneMoment _in(Light light) =>
+      SceneMoment(light: light, time: time, shift: shift, trekker: trekker, moonPhase: moonPhase);
 }
 
 /// A [SceneSpec] laid out at a particular size. Building one is the expensive
-/// part, so keep it and paint it many times.
+/// part, so keep it and paint it many times. With [Plates] even that costs a
+/// phone next to nothing: then only what moves is painted anew.
 class Scene {
   Scene(this.spec, this.size) {
     _build();
@@ -93,7 +98,62 @@ class Scene {
     }
     _foreground(n, side);
     _sky(n);
+    _measure();
   }
+
+  /// How much of everything can ever be seen, wherever the phone is tilted to.
+  /// The foot of a range never is, for the next one stands before it.
+  void _measure() {
+    final sway = _h * .05;
+    double lowest(Iterable<double> heights) => heights.fold(0, math.max);
+    final near = [for (var i = 0; i <= 40; i++) _groundAt(lerp(-.1, 1.1, i / 40) * _w)];
+    var hidden = lowest(near) + _h * .01;
+    for (final plane in _planes.reversed) {
+      final ridge = plane.ridge;
+      if (ridge == null) continue;
+      final side = _w * plane.shift + 2;
+      final woods = [for (final g in plane.groves) g.bounds.top];
+      plane.area = Rect.fromLTRB(
+        -side,
+        [ridge.top - plane.headroom, ...woods].reduce(math.min) - 3,
+        _w + side,
+        math.min(plane.clipTo ?? hidden + sway, _h * 1.05),
+      );
+      if (plane.clipTo != null) continue;
+      hidden = math.min(
+        hidden,
+        lowest([
+          for (final p in ridge.skyline)
+            if (p.dx > -side * 2 && p.dx < _w + side * 2) p.dy,
+        ]),
+      );
+    }
+
+    final side = _w * .085 + 2;
+    final ground = near.reduce(math.min) - _h * .012;
+    _groundArea = Rect.fromLTRB(
+      -side,
+      _water == null ? ground : math.min(ground, _waterBounds.top),
+      _w + side,
+      _h * 1.04,
+    );
+    _nearArea = Rect.fromLTRB(
+      -side,
+      [
+            ground,
+            if (!_frame.bounds.isEmpty) _frame.bounds.top,
+            if (_has(Landmark.temple)) _groundAt(_at(.76)) - _h * .24,
+            if (_has(Landmark.monastery)) _groundAt(_at(.17)) - _h * .12,
+            if (_has(Landmark.rootBridge)) _h * .64 - _w * .08,
+          ].reduce(math.min) -
+          3,
+      _w + side,
+      _h * 1.04,
+    );
+  }
+
+  late final Rect _groundArea;
+  late final Rect _nearArea;
 
   void _alpine(Noise n, double Function(double) side, double relief) {
     final snow = spec.snowline;
@@ -253,6 +313,9 @@ class Scene {
       tables: main,
     );
     final (l, r, _) = main.first;
+    final from = (l + .03) * _w, to = (r - .03) * _w, unit = _h * .017;
+    final stone = Color.lerp(_rock, const Color(0xFF9A8A76), .6)!;
+    final hasFort = _has(Landmark.fort), hasFall = _has(Landmark.waterfall);
     _planes.add(
       _Plane(
         ridge,
@@ -260,37 +323,34 @@ class Scene {
         cover: Color.lerp(_rock, green, .55),
         shift: .036,
         fog: .5,
-        extra: (canvas, m) {
-          final unit = _h * .017;
-          if (_has(Landmark.fort)) {
-            Landmarks.fort(
-              canvas,
-              m.light,
-              ridge.heightAt,
-              (l + .03) * _w,
-              (r - .03) * _w,
-              unit,
-              Color.lerp(_rock, const Color(0xFF9A8A76), .6)!,
-              .3,
-              m.time,
-            );
-          }
-          if (_has(Landmark.waterfall)) {
-            final x = lerp(l, r, .86) * _w;
-            final y = ridge.heightAt(x);
-            Landmarks.waterfall(canvas, m.light, Offset(x, y), _h * .19, _w * .016, m.time, .2);
-            final x2 = lerp(l, r, .18) * _w;
-            Landmarks.waterfall(
-              canvas,
-              m.light,
-              Offset(x2, ridge.heightAt(x2)),
-              _h * .14,
-              _w * .009,
-              m.time + .4,
-              .26,
-            );
-          }
-        },
+        headroom: hasFort ? unit * 6 : 0,
+        built: !hasFort
+            ? null
+            : (canvas, light) =>
+                  Landmarks.fort(canvas, light, ridge.heightAt, from, to, unit, stone, .3),
+        moving: !hasFort && !hasFall
+            ? null
+            : (canvas, m) {
+                if (hasFort) {
+                  Landmarks.fortFlag(canvas, m.light, ridge.heightAt, from, to, unit, .3, m.time);
+                }
+                if (!hasFall) return;
+                for (final (u, tall, wide, later, depth) in const [
+                  (.86, .19, .016, 0.0, .2),
+                  (.18, .14, .009, .4, .26),
+                ]) {
+                  final x = lerp(l, r, u) * _w;
+                  Landmarks.waterfall(
+                    canvas,
+                    m.light,
+                    Offset(x, ridge.heightAt(x)),
+                    _h * tall,
+                    _w * wide,
+                    m.time + later,
+                    depth,
+                  );
+                }
+              },
       ),
     );
     final slope = Ridge.rolling(
@@ -384,15 +444,11 @@ class Scene {
           Color.lerp(_rock, const Color(0xFFE8C9A0), .2)!,
           shift: .05,
           fog: .3,
-          extra: (canvas, m) {
+          headroom: _h * .1,
+          built: (canvas, light) {
             final x = side(.74) * _w;
-            Landmarks.monastery(
-              canvas,
-              m.light,
-              Offset(x, knoll.heightAt(x) + _h * .055),
-              _h * .22,
-              .1,
-            );
+            final foot = Offset(x, knoll.heightAt(x) + _h * .055);
+            Landmarks.monastery(canvas, light, foot, _h * .22, .1);
           },
         ),
       );
@@ -483,21 +539,21 @@ class Scene {
         shift: .038,
         fog: .45,
         groves: [_canopy(n, wall, .24, _h * .055)],
-        extra: (canvas, m) {
-          if (_has(Landmark.waterfall)) {
-            final x = side(.64) * _w;
-            final top = wall.heightAt(x) + _h * .0;
-            Landmarks.waterfall(
-              canvas,
-              m.light,
-              Offset(x, top),
-              horizon + _h * .17 - top,
-              _w * .034,
-              m.time,
-              .12,
-            );
-          }
-        },
+        moving: !_has(Landmark.waterfall)
+            ? null
+            : (canvas, m) {
+                final x = side(.64) * _w;
+                final top = wall.heightAt(x);
+                Landmarks.waterfall(
+                  canvas,
+                  m.light,
+                  Offset(x, top),
+                  horizon + _h * .17 - top,
+                  _w * .034,
+                  m.time,
+                  .12,
+                );
+              },
       ),
     );
   }
@@ -822,19 +878,20 @@ class Scene {
 
   // ------------------------------------------------------------------- paint
 
-  void paint(Canvas canvas, SceneMoment m) {
-    final light = m.light;
+  /// With [plates] whatever stands still is taken from there.
+  void paint(Canvas canvas, SceneMoment now, [Plates? plates]) {
+    final m = now._in(now.light.tied);
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
 
-    _paintSky(canvas, m);
+    _paintSky(canvas, m, plates);
     for (final plane in _planes) {
       if (plane.isWater) {
-        _paintWater(canvas, m);
+        _paintWater(canvas, m, plates);
         continue;
       }
-      _paintPlane(canvas, plane, m);
+      _paintPlane(canvas, plane, m, plates);
       _paintHaze(canvas, plane, m);
     }
 
@@ -842,22 +899,14 @@ class Scene {
     canvas
       ..save()
       ..translate(near.dx, near.dy);
-    _paintGround(canvas, m);
+    _paintGround(canvas, m, plates);
     canvas.restore();
 
     _paintAir(canvas, m);
-
-    // A last breath of colour ties the sheets together.
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..blendMode = BlendMode.softLight
-        ..color = light.direct.withValues(alpha: .10 + .08 * light.night),
-    );
     canvas.restore();
   }
 
-  void _paintSky(Canvas canvas, SceneMoment m) {
+  void _paintSky(Canvas canvas, SceneMoment m, Plates? plates) {
     final light = m.light;
     canvas.drawRect(
       Rect.fromLTWH(0, 0, _w, _h),
@@ -953,7 +1002,7 @@ class Scene {
     }
 
     for (final c in _clouds) {
-      c.paint(canvas, light, m, size);
+      c.paint(canvas, m, size, plates);
     }
   }
 
@@ -985,17 +1034,34 @@ class Scene {
       ..drawPath(disc, Paint()..color = const Color(0xFFF7F4E6).withValues(alpha: a));
   }
 
-  void _paintPlane(Canvas canvas, _Plane plane, SceneMoment m) {
+  void _paintPlane(Canvas canvas, _Plane plane, SceneMoment m, Plates? plates) {
     canvas
       ..save()
       ..translate(m.shift.dx * _w * plane.shift, m.shift.dy * _h * plane.shift * .5);
     if (plane.clipTo != null) {
       canvas.clipRect(Rect.fromLTRB(-_w * .3, -_h, _w * 1.3, plane.clipTo!));
     }
-    plane.ridge!.paint(canvas, m.light, plane.rock, fog: plane.fog, cover: plane.cover);
-    plane.extra?.call(canvas, m);
-    for (final g in plane.groves) {
-      g.paint(canvas, m.light);
+    void land(Canvas canvas) {
+      plane.ridge!.paint(canvas, m.light, plane.rock, fog: plane.fog, cover: plane.cover);
+      plane.built?.call(canvas, m.light);
+    }
+
+    void woods(Canvas canvas) {
+      for (final g in plane.groves) {
+        g.paint(canvas, m.light);
+      }
+    }
+
+    if (plane.moving case final moving?) {
+      // Trees stand before a waterfall.
+      plates.keep(canvas, plane, plane.area, land);
+      moving(canvas, m);
+      if (plane.groves.isNotEmpty) plates.keep(canvas, (plane, 'woods'), plane.area, woods);
+    } else {
+      plates.keep(canvas, plane, plane.area, (canvas) {
+        land(canvas);
+        woods(canvas);
+      });
     }
     canvas.restore();
   }
@@ -1052,7 +1118,7 @@ class Scene {
     }
   }
 
-  void _paintWater(Canvas canvas, SceneMoment m) {
+  void _paintWater(Canvas canvas, SceneMoment m, Plates? plates) {
     final water = _water;
     if (water == null) return;
     final light = m.light;
@@ -1086,7 +1152,7 @@ class Scene {
         ..translate(0, b.top * 2 + _h * .035)
         ..scale(1, -1);
       for (final p in _planes) {
-        if (p.ridge != null) _paintPlane(canvas, p, m);
+        if (p.ridge != null) _paintPlane(canvas, p, m, plates);
       }
       canvas.restore();
     }
@@ -1150,50 +1216,61 @@ class Scene {
     canvas.restore();
   }
 
-  void _paintRiver(Canvas canvas, SceneMoment m) {
-    final light = m.light;
+  /// A river, or its ice, without anything that moves on it.
+  void _paintRiver(Canvas canvas, Light light) {
     final b = _waterBounds;
     final ice = spec.ground == Ground.ice;
     final tone = ice ? Matter.ice : Matter.river;
+    canvas.drawPath(
+      _water!,
+      Paint()
+        ..shader = Gradient.linear(
+          b.topCenter,
+          b.bottomCenter,
+          [
+            Color.lerp(light.lit(tone), light.skyLow, .35)!,
+            light.flat(tone),
+            light.shaded(Color.lerp(tone, const Color(0xFF1F6E8C), ice ? .25 : .1)!),
+          ],
+          const [0, .4, 1],
+        ),
+    );
+    if (!ice) return;
+    // Pressure cracks.
     canvas
-      ..drawPath(
-        _water!,
-        Paint()
-          ..shader = Gradient.linear(
-            b.topCenter,
-            b.bottomCenter,
-            [
-              Color.lerp(light.lit(tone), light.skyLow, .35)!,
-              light.flat(tone),
-              light.shaded(Color.lerp(tone, const Color(0xFF1F6E8C), ice ? .25 : .1)!),
-            ],
-            const [0, .4, 1],
-          ),
-      )
       ..save()
       ..clipPath(_water!);
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
-    if (ice) {
-      // Pressure cracks, fixed in place, with a slow gleam passing over.
-      final n = Noise(spec.seed + 5);
-      for (var i = 0; i < 15; i++) {
-        final t = math.pow(n.next(), .7).toDouble();
-        final y = lerp(b.top, _h, t);
-        var p = Offset(b.center.dx + n.range(-.4, .4) * b.width * t, y);
-        final crack = Path()..moveTo(p.dx, p.dy);
-        for (var s = 0; s < 5; s++) {
-          p += Offset(n.range(-.09, .09) * _w * (.3 + t), n.range(-.008, .03) * _h * (.3 + t));
-          crack.lineTo(p.dx, p.dy);
-        }
-        canvas.drawPath(
-          crack,
-          pen
-            ..strokeWidth = lerp(.5, 1.8, t)
-            ..color = light.lit(Matter.snow).withValues(alpha: .6),
-        );
+    final n = Noise(spec.seed + 5);
+    for (var i = 0; i < 15; i++) {
+      final t = math.pow(n.next(), .7).toDouble();
+      final y = lerp(b.top, _h, t);
+      var p = Offset(b.center.dx + n.range(-.4, .4) * b.width * t, y);
+      final crack = Path()..moveTo(p.dx, p.dy);
+      for (var s = 0; s < 5; s++) {
+        p += Offset(n.range(-.09, .09) * _w * (.3 + t), n.range(-.008, .03) * _h * (.3 + t));
+        crack.lineTo(p.dx, p.dy);
       }
+      canvas.drawPath(
+        crack,
+        pen
+          ..strokeWidth = lerp(.5, 1.8, t)
+          ..color = light.lit(Matter.snow).withValues(alpha: .6),
+      );
+    }
+    canvas.restore();
+  }
+
+  /// The ripples of a river, or a slow gleam that passes over its ice.
+  void _paintFlow(Canvas canvas, SceneMoment m) {
+    final light = m.light;
+    final b = _waterBounds;
+    canvas
+      ..save()
+      ..clipPath(_water!);
+    if (spec.ground == Ground.ice) {
       final gleam = ((m.time * .05) % 1.6 - .3) * _w;
       canvas.drawRect(
         Rect.fromLTWH(gleam - _w * .2, b.top, _w * .4, b.height),
@@ -1206,6 +1283,9 @@ class Scene {
           ),
       );
     } else {
+      final pen = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 26; i++) {
         final t = ((i * .137 + m.time * .045) % 1);
         final y = lerp(b.top, _h, math.pow(t, 1.3).toDouble());
@@ -1223,8 +1303,54 @@ class Scene {
     canvas.restore();
   }
 
-  void _paintGround(Canvas canvas, SceneMoment m) {
+  void _paintGround(Canvas canvas, SceneMoment m, Plates? plates) {
     final light = m.light;
+    final river = _has(Landmark.river) && _water != null && spec.land != Landform.coast;
+    if (river) {
+      plates.keep(canvas, 'ground', _groundArea, (canvas) {
+        _paintSoil(canvas, light);
+        _paintRiver(canvas, light);
+      });
+      _paintFlow(canvas, m);
+    }
+    plates.keep(canvas, 'near', _nearArea, (canvas) {
+      if (!river) _paintSoil(canvas, light);
+      if (_has(Landmark.steps)) {
+        _paintSteps(canvas, light);
+      } else if (!river || _stream) {
+        _paintTrail(canvas, light);
+      }
+      _paintNear(canvas, light);
+    });
+
+    // Whatever moves stands clear of the trees.
+    if (_has(Landmark.temple)) {
+      Landmarks.templeFlag(canvas, light, _on(.76), _h * .19, m.time);
+    }
+    if (_has(Landmark.tents)) {
+      Landmarks.tent(canvas, light, _on(.70, .030), _w * .105, const Color(0xFFF29F38), m.time);
+      Landmarks.tent(canvas, light, _on(.84, .052), _w * .135, const Color(0xFFE2572F), m.time + 1);
+    }
+    if (_has(Landmark.prayerFlags)) {
+      final a = Offset(_at(.10), _groundAt(_at(.10)) - _h * .17);
+      final b = Offset(_at(.60), _groundAt(_at(.60)) - _h * .085);
+      final pole = Paint()
+        ..color = light.shaded(Matter.wood)
+        ..strokeWidth = math.max(1, _w * .006)
+        ..strokeCap = StrokeCap.round;
+      canvas
+        ..drawLine(a.translate(0, -_h * .01), Offset(a.dx, _groundAt(a.dx) + _h * .02), pole)
+        ..drawLine(b.translate(0, -_h * .01), Offset(b.dx, _groundAt(b.dx) + _h * .02), pole);
+      Landmarks.prayerFlags(canvas, light, a, b, flag: _h * .030, time: m.time, sag: .10);
+    }
+    if (m.trekker case final walk?) _paintWalkers(canvas, m, walk);
+  }
+
+  /// Places along the edge of the near ground.
+  double _at(double u) => (_mirror ? 1 - u : u) * _w;
+  Offset _on(double u, [double sink = .012]) => Offset(_at(u), _groundAt(_at(u)) + _h * sink);
+
+  void _paintSoil(Canvas canvas, Light light) {
     final soil = light.lit(_soil);
     canvas.drawPath(
       _ground,
@@ -1240,15 +1366,10 @@ class Scene {
           const [0, .45, 1],
         ),
     );
+  }
 
-    final river = _has(Landmark.river) && _water != null && spec.land != Landform.coast;
-    if (river) _paintRiver(canvas, m);
-    if (_has(Landmark.steps)) {
-      _paintSteps(canvas, light);
-    } else if (!river || _stream) {
-      _paintTrail(canvas, light);
-    }
-
+  /// Everything that lies, grows or was built on the near ground.
+  void _paintNear(Canvas canvas, Light light) {
     canvas
       ..drawPath(
         _stones,
@@ -1261,14 +1382,9 @@ class Scene {
       g.paint(canvas, light);
     }
 
-    // Things along the edge of the near ground.
-    double at(double u) => (_mirror ? 1 - u : u) * _w;
-    Offset on(double u, [double sink = .012]) => Offset(at(u), _groundAt(at(u)) + _h * sink);
-    if (_has(Landmark.temple)) {
-      Landmarks.temple(canvas, light, on(.76), _h * .19, m.time);
-    }
+    if (_has(Landmark.temple)) Landmarks.temple(canvas, light, _on(.76), _h * .19);
     if (_has(Landmark.monastery) && spec.land == Landform.canyon) {
-      Landmarks.chorten(canvas, light, on(.17, .03), _h * .12);
+      Landmarks.chorten(canvas, light, _on(.17, .03), _h * .12);
     }
     if (_has(Landmark.rootBridge)) {
       Landmarks.rootBridge(
@@ -1282,26 +1398,6 @@ class Scene {
     }
 
     _frame.paint(canvas, light);
-
-    if (_has(Landmark.tents)) {
-      Landmarks.tent(canvas, light, on(.70, .030), _w * .105, const Color(0xFFF29F38), m.time);
-      Landmarks.tent(canvas, light, on(.84, .052), _w * .135, const Color(0xFFE2572F), m.time + 1);
-    }
-    if (_has(Landmark.prayerFlags)) {
-      final a = Offset(at(.10), _groundAt(at(.10)) - _h * .17);
-      final b = Offset(at(.60), _groundAt(at(.60)) - _h * .085);
-      final pole = Paint()
-        ..color = light.shaded(Matter.wood)
-        ..strokeWidth = math.max(1, _w * .006)
-        ..strokeCap = StrokeCap.round;
-      canvas
-        ..drawLine(a.translate(0, -_h * .01), Offset(a.dx, _groundAt(a.dx) + _h * .02), pole)
-        ..drawLine(b.translate(0, -_h * .01), Offset(b.dx, _groundAt(b.dx) + _h * .02), pole);
-      Landmarks.prayerFlags(canvas, light, a, b, flag: _h * .030, time: m.time, sag: .10);
-    }
-
-    final walk = m.trekker;
-    if (walk != null) _paintWalkers(canvas, m, walk);
   }
 
   void _paintTrail(Canvas canvas, Light light) {
@@ -1409,20 +1505,21 @@ class Scene {
         }
       case Air.rain:
         final paint = Paint()
+          ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..color = light.lit(const Color(0xFFE6F2F8)).withValues(alpha: .34);
         for (final (specks, depth) in _depths) {
-          final drops = <Offset>[];
+          // As one path, for a phone draws loose lines one at a time.
+          final drops = Path();
           for (final (x, y, z) in specks) {
             final len = _h * lerp(.02, .05, z);
             final fy = ((y + m.time * lerp(.9, 1.5, z)) % 1.1 - .05) * _h;
             final fx = ((x - fy / _h * .10) % 1.0) * _w;
             drops
-              ..add(Offset(fx, fy))
-              ..add(Offset(fx - len * .14, fy + len));
+              ..moveTo(fx, fy)
+              ..lineTo(fx - len * .14, fy + len);
           }
-          canvas.drawPoints(
-            PointMode.lines,
+          canvas.drawPath(
             drops,
             paint..strokeWidth = lerp(.5, 1.3, depth) * size.shortestSide / 390,
           );
@@ -1493,7 +1590,9 @@ class _Plane {
     required this.shift,
     required this.fog,
     this.groves = const [],
-    this.extra,
+    this.headroom = 0,
+    this.built,
+    this.moving,
     this.clipTo,
   }) : isWater = false;
 
@@ -1504,7 +1603,9 @@ class _Plane {
       shift = 0,
       fog = 0,
       groves = const [],
-      extra = null,
+      headroom = 0,
+      built = null,
+      moving = null,
       clipTo = null,
       isWater = true;
 
@@ -1514,9 +1615,18 @@ class _Plane {
   final double shift;
   final double fog;
   final List<Grove> groves;
-  final void Function(Canvas canvas, SceneMoment m)? extra;
+
+  /// What people built on it, and how far that stands out above the skyline.
+  final void Function(Canvas canvas, Light light)? built;
+  final double headroom;
+
+  /// What moves on it by itself: a waterfall, a flag.
+  final void Function(Canvas canvas, SceneMoment m)? moving;
   final double? clipTo;
   final bool isWater;
+
+  /// The part of it that can ever be seen.
+  Rect area = Rect.zero;
 }
 
 /// A flat-bottomed cloud cut from a few circles.
@@ -1561,12 +1671,17 @@ class _Cloud {
   late final Path _path;
   late final double _tall;
 
-  void paint(Canvas canvas, Light light, SceneMoment m, Size size) {
+  void paint(Canvas canvas, SceneMoment m, Size size, Plates? plates) {
+    final light = m.light;
     final dx = ((x + m.time * speed) % 1.6 - .35) * size.width + m.shift.dx * size.width * .012;
     canvas
       ..save()
-      ..translate(dx, y)
-      ..drawPath(
+      ..translate(dx, y);
+    plates.keep(
+      canvas,
+      this,
+      _path.getBounds().inflate(1),
+      (canvas) => canvas.drawPath(
         _path,
         Paint()
           ..shader = Gradient.linear(Offset(0, -_tall * .3), Offset(0, _tall), [
@@ -1577,7 +1692,8 @@ class _Cloud {
               .5,
             )!.withValues(alpha: .55 - light.night * .3),
           ]),
-      )
-      ..restore();
+      ),
+    );
+    canvas.restore();
   }
 }

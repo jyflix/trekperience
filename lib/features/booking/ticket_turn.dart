@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
 import '../../core/motion/travel.dart';
-import '../../core/scenery/noise.dart' show clamp01;
+import '../../core/scenery/noise.dart' show clamp01, lerp;
 import '../../core/theme/palette.dart';
 import 'ticket_layout.dart';
 import 'ticket_paper.dart';
@@ -210,10 +210,12 @@ class _TicketTurnState extends State<TicketTurn> with TickerProviderStateMixin {
     final angle = _reduced ? 0.0 : -_turn.value * math.pi;
     final turned = math.sin(angle);
 
-    // The light stands still while the ticket moves under it.
+    // The light stands still while the ticket moves under it. Left alone, the
+    // ticket only catches it at its edge, where it does not cross the print.
+    const rest = 1.55;
     _light.value = _arrive.value < 1
-        ? -.5 + Curves.easeInOut.transform(_arrive.value) * 1.6
-        : 1.1 + math.sin(angle * 2) * 1.1 + tilt.dx * 1.5 + tilt.dy * .5;
+        ? lerp(-.5, rest, Curves.easeInOut.transform(_arrive.value))
+        : rest + math.sin(angle * 2) * 1.5 + tilt.dx * 1.8 + tilt.dy * .5;
 
     final u = widget.blow?.value ?? 0;
     final shock = _reduced || u == 0 || u == 1 ? 0.0 : math.exp(-5.5 * u) * math.sin(u * 21);

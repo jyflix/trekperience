@@ -140,7 +140,6 @@ abstract final class Landmarks {
     double unit,
     Color stone,
     double depth,
-    double time,
   ) {
     final wall = Path();
     final h = unit * 1.15;
@@ -180,16 +179,34 @@ abstract final class Landmarks {
         Paint()..color = light.shaded(stone, depth).withValues(alpha: .7),
       );
     }
-    final px = lerp(l, r, .42);
-    final base = ground(px) - unit * 2;
-    final tip = base - unit * 3.1;
+    final pole = _fortPole(ground, l, r, unit);
     canvas.drawLine(
-      Offset(px, base),
-      Offset(px, tip),
+      pole.translate(0, unit * 3.1),
+      pole,
       Paint()
         ..color = light.lit(const Color(0xFFC9B79A), depth)
         ..strokeWidth = math.max(1, unit * .16),
     );
+  }
+
+  /// The top of the pole on the tallest bastion.
+  static Offset _fortPole(double Function(double x) ground, double l, double r, double unit) {
+    final x = lerp(l, r, .42);
+    return Offset(x, ground(x) - unit * 5.1);
+  }
+
+  /// The saffron flag that flies over a [fort].
+  static void fortFlag(
+    Canvas canvas,
+    Light light,
+    double Function(double x) ground,
+    double l,
+    double r,
+    double unit,
+    double depth,
+    double time,
+  ) {
+    final Offset(dx: px, dy: tip) = _fortPole(ground, l, r, unit);
     final wave = math.sin(time * 3) * unit * .18;
     canvas.drawPath(
       Path()
@@ -314,7 +331,7 @@ abstract final class Landmarks {
   }
 
   /// A stone shrine with a curved tower and a low hall, as at Tungnath.
-  static void temple(Canvas canvas, Light light, Offset foot, double h, double time) {
+  static void temple(Canvas canvas, Light light, Offset foot, double h) {
     const stone = Color(0xFFB4A78F);
     Path curve(double inset) => Path()
       ..moveTo(foot.dx - h * (.21 - inset), foot.dy)
@@ -401,14 +418,18 @@ abstract final class Landmarks {
           ..close(),
         Paint()..color = light.shaded(const Color(0xFF6E6A66)),
       );
-    final tip = foot.translate(0, -h * 1.2);
     canvas.drawLine(
       foot.translate(0, -h * .93),
-      tip,
+      foot.translate(0, -h * 1.2),
       Paint()
         ..color = light.flat(const Color(0xFFD9A93A))
         ..strokeWidth = math.max(.8, h * .014),
     );
+  }
+
+  /// The pennant on top of a [temple].
+  static void templeFlag(Canvas canvas, Light light, Offset foot, double h, double time) {
+    final tip = foot.translate(0, -h * 1.2);
     final wave = math.sin(time * 3.2) * h * .018;
     canvas.drawPath(
       Path()

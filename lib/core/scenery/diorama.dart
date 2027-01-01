@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'light.dart';
+import 'plates.dart';
 import 'scene.dart';
 import 'scene_spec.dart';
 
@@ -60,8 +61,9 @@ abstract final class SceneCache {
 
 /// A living view of a place.
 ///
-/// Set [alive] to false in long lists: the scene is then painted once and held.
-/// Animation also stops by itself when motion is reduced or the route is hidden.
+/// Set [alive] to false in long lists: the scene is then one picture that is
+/// painted once. Animation also stops by itself when motion is reduced or the
+/// route is hidden.
 class Diorama extends StatefulWidget {
   const Diorama({
     required this.scene,
@@ -99,6 +101,9 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
   /// the clouds would jump.
   late double _from = _time.value;
   late final Ticker _ticker;
+  bool _runs = false;
+
+  final _plates = Plates.onPhones();
 
   @override
   void initState() {
@@ -107,11 +112,11 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
   }
 
   void _sync() {
-    final run = widget.alive && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-    if (run && !_ticker.isActive) {
+    _runs = widget.alive && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (_runs && !_ticker.isActive) {
       _from = _time.value;
       _ticker.start();
-    } else if (!run && _ticker.isActive) {
+    } else if (!_runs && _ticker.isActive) {
       _ticker.stop();
     }
   }
@@ -132,6 +137,7 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
   void dispose() {
     _ticker.dispose();
     _time.dispose();
+    _plates?.dispose();
     super.dispose();
   }
 
@@ -149,6 +155,9 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
           shift: widget.shift,
           trekker: widget.trekker,
           moonPhase: widget.moonPhase,
+          isStill: !_runs && widget.shift == null,
+          plates: _plates,
+          pixelRatio: MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
         ),
       ),
     ),
@@ -191,7 +200,10 @@ class _DioramaPainter extends CustomPainter {
     required this.shift,
     required this.trekker,
     required this.moonPhase,
-  }) : super(repaint: Listenable.merge([time, shift]));
+    required this.isStill,
+    required this.plates,
+    required this.pixelRatio,
+  }) : super(repaint: Listenable.merge([time, shift, plates]));
 
   final SceneSpec spec;
   final double hour;
@@ -200,19 +212,34 @@ class _DioramaPainter extends CustomPainter {
   final double? trekker;
   final double moonPhase;
 
+  /// Whether nothing in it moves, neither by itself nor with the phone.
+  final bool isStill;
+  final Plates? plates;
+  final double pixelRatio;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    SceneCache.get(spec, size).paint(
-      canvas,
-      SceneMoment(
-        light: Light.at(hour, spec.air),
-        time: time.value,
-        shift: shift?.value ?? Offset.zero,
-        trekker: trekker,
-        moonPhase: moonPhase,
-      ),
+    final now = SceneMoment(
+      light: Light.at(hour, spec.air),
+      time: time.value,
+      shift: shift?.value ?? Offset.zero,
+      trekker: trekker,
+      moonPhase: moonPhase,
     );
+    Plates? of(Object subject) => plates?.turnTo(subject, pixelRatio) ?? false ? plates : null;
+    if (isStill) {
+      of((spec, size, hour, now.time, trekker, moonPhase)).keep(
+        canvas,
+        'all',
+        Offset.zero & size,
+        (canvas) => SceneCache.get(spec, size).paint(canvas, now),
+      );
+    } else {
+      // The plates go with this very scene, and the cache may have built another.
+      final scene = SceneCache.get(spec, size);
+      scene.paint(canvas, now, of((scene, hour)));
+    }
   }
 
   @override
@@ -221,5 +248,7 @@ class _DioramaPainter extends CustomPainter {
       old.hour != hour ||
       old.trekker != trekker ||
       old.moonPhase != moonPhase ||
-      old.shift != shift;
+      old.shift != shift ||
+      old.isStill != isStill ||
+      old.pixelRatio != pixelRatio;
 }

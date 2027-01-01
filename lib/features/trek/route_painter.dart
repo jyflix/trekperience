@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,29 +152,24 @@ class RoutePainter extends CustomPainter {
   void _trail(Canvas canvas, double zoom, double walked) {
     // Lines keep a readable weight when the whole sheet is in view.
     final fat = math.max(1.0, .72 / zoom);
-    final count = (ink.dashes.length ~/ 4 * drawn.value).floor() * 4;
+    final line = ink.line(drawn.value);
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    if (count > 0) {
-      final line = Float32List.sublistView(ink.dashes, 0, count);
-      canvas
-        ..drawRawPoints(
-          ui.PointMode.lines,
-          line,
-          pen
-            ..strokeWidth = 6.4 * fat
-            ..color = _paper.withValues(alpha: .8),
-        )
-        ..drawRawPoints(
-          ui.PointMode.lines,
-          line,
-          pen
-            ..strokeWidth = 2.9 * fat
-            ..color = night ? const Color(0xFFFF8A73) : const Color(0xFFB8322A),
-        );
-    }
+    canvas
+      ..drawPath(
+        line,
+        pen
+          ..strokeWidth = 6.4 * fat
+          ..color = _paper.withValues(alpha: .8),
+      )
+      ..drawPath(
+        line,
+        pen
+          ..strokeWidth = 2.9 * fat
+          ..color = night ? const Color(0xFFFF8A73) : const Color(0xFFB8322A),
+      );
     if (walked <= 0) return;
     final done = sketch.pathBetween(0, walked);
     canvas

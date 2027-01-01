@@ -172,40 +172,58 @@ class StarPainter extends CustomPainter {
   /// While the night is being turned, each of the brighter stars draws the arc
   /// it has just come along, as on a photograph with the shutter left open.
   void _trails(Canvas canvas, SkyView view, SkyMoment sky) {
-    const steps = 12;
     final trail = motion.trail;
-    final paint = Paint()..strokeCap = StrokeCap.butt;
-    final count = math.min(_brightest, starMap.count);
     final turns = [
-      for (var s = 0; s <= steps; s++) s == 0 ? sky.stars : motion.starsBefore(trail * s / steps),
+      for (var s = 0; s <= _steps; s++) s == 0 ? sky.stars : motion.starsBefore(trail * s / _steps),
     ];
-    final points = [for (final turn in turns) _line(view, turn, count)];
+    final points = [for (final turn in turns) _line(view, turn, _trailing)];
     final width = .9 * math.pow(motion.zoom, .3).toDouble();
     final strength = smoothstep(.5, 14, trail.abs()) * .5 * smoothstep(1, 4, sky.faintest);
-    for (var s = 0; s < steps; s++) {
-      final from = points[s], to = points[s + 1];
-      var n = 0;
-      for (var i = 0; i < count * 2; i += 2) {
-        if (from[i].isNaN || to[i].isNaN) continue;
-        _segments[n++] = from[i];
-        _segments[n++] = from[i + 1];
-        _segments[n++] = to[i];
-        _segments[n++] = to[i + 1];
+
+    // All of them in one piece: each is a ribbon, bright along its middle and
+    // clear at its edges, that gets finer and fainter the older it is.
+    var n = 0;
+    for (var i = 0; i < _trailing; i++) {
+      var at = Offset.zero, seen = false;
+      for (var s = 0; s <= _steps; s++) {
+        final x = points[s][i * 2], y = points[s][i * 2 + 1];
+        final shows = !x.isNaN;
+        if (shows) at = Offset(x, y);
+        final older = s < _steps ? points[s + 1] : points[s - 1];
+        var way = Offset(older[i * 2], older[i * 2 + 1]) - at;
+        if (s == _steps) way = -way;
+        final long = way.distance;
+        final left = 1 - s / _steps;
+        final side = long > 0 && long.isFinite
+            ? Offset(-way.dy, way.dx) / long * (width * (.5 + left * .7))
+            : Offset.zero;
+        final glow = shows && (seen || s == 0) ? strength * left * left : 0.0;
+        seen = shows;
+        for (final (edge, alpha) in [(at - side, 0.0), (at, glow), (at + side, 0.0)]) {
+          _ribbons[n * 2] = edge.dx;
+          _ribbons[n * 2 + 1] = edge.dy;
+          _glow[n++] = (alpha * 255).round() << 24 | 0xDDE6FF;
+        }
       }
-      final left = 1 - s / steps;
-      canvas.drawRawPoints(
-        ui.PointMode.lines,
-        Float32List.sublistView(_segments, 0, n),
-        paint
-          ..strokeWidth = width * (.5 + left * .7)
-          ..color = const Color(0xFFDDE6FF).withValues(alpha: strength * left * left),
-      );
     }
+    canvas.drawVertices(
+      ui.Vertices.raw(VertexMode.triangles, _ribbons, colors: _glow, indices: _mesh),
+      BlendMode.dst,
+      Paint(),
+    );
   }
 
-  /// How many stars leave a trail.
-  static const _brightest = 260;
-  static final _segments = Float32List(_brightest * 4);
+  /// How many of the brightest stars leave a trail, and of how many pieces.
+  static final _trailing = math.min(260, starMap.count);
+  static const _steps = 12;
+  static final _ribbons = Float32List(_trailing * (_steps + 1) * 3 * 2);
+  static final _glow = Int32List(_trailing * (_steps + 1) * 3);
+  static final _mesh = Uint16List.fromList([
+    for (var i = 0; i < _trailing; i++)
+      for (var s = 0; s < _steps; s++)
+        for (final side in const [0, 1])
+          for (final corner in const [0, 1, 3, 1, 4, 3]) (i * (_steps + 1) + s) * 3 + side + corner,
+  ]);
 
   static Float32List _line(SkyView view, Turn turn, int count) {
     final out = Float32List(count * 2);

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion/motion.dart';
 import '../scenery/noise.dart' show clamp01, lerp, smoothstep;
+import '../scenery/plates.dart';
 import '../theme/palette.dart';
 import '../theme/space.dart';
 import '../theme/type.dart';
@@ -201,6 +202,9 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
   Timer? _first;
   Offset _firstAt = Offset.zero;
   static const _maxZoom = 9.0;
+
+  /// Keeps the land while nobody moves it.
+  final _plates = Plates.onPhones();
 
   static const _whole = (Offset(indiaFrameWidth / 2, indiaFrameHeight / 2), 1.0);
 
@@ -408,6 +412,7 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
     _pulse.dispose();
     _pick.dispose();
     _camera.dispose();
+    _plates?.dispose();
     super.dispose();
   }
 
@@ -426,6 +431,7 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
             this,
             context.palette,
             MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+            MediaQuery.devicePixelRatioOf(context),
           ),
         );
         return RawGestureDetector(
@@ -507,12 +513,13 @@ class _Cluster {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.s, this.c, this.scaler)
-    : super(repaint: Listenable.merge([s._draw, s._camera, s._pulse, s._pick]));
+  _MapPainter(this.s, this.c, this.scaler, this.pixelRatio)
+    : super(repaint: Listenable.merge([s._draw, s._camera, s._pulse, s._pick, s._plates]));
 
   final _IndiaMapState s;
   final Palette c;
   final TextScaler scaler;
+  final double pixelRatio;
 
   /// Ranges, as little hand-drawn peaks: lat, lng, size.
   static const _ranges = [
@@ -545,10 +552,31 @@ class _MapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = s._draw.value;
+    final small = size.shortestSide < 190;
+    final colours = Object.hashAll([
+      ...IndiaGeometry.states.keys.map(_tone),
+      c.info,
+      c.line,
+      c.inkFaint,
+      c.inkSoft,
+      c.onSun,
+      c.night,
+    ]);
+    final look = (size, s._fit, s._camera.value, colours, scaler);
+    final isAtRest = (s._plates?.turnTo(look, pixelRatio) ?? false) && t == 1;
+    (isAtRest ? s._plates : null).keep(
+      canvas,
+      'land',
+      Offset.zero & size,
+      (canvas) => _land(canvas, size, t, small),
+    );
+    _pins(canvas, size, t, small);
+  }
+
+  void _land(Canvas canvas, Size size, double t, bool small) {
     final zoom = s._camera.value.$2;
     final k = s._fit * zoom;
     final origin = s._toScreen(Offset.zero);
-    final small = size.shortestSide < 190;
 
     canvas
       ..save()
@@ -608,7 +636,6 @@ class _MapPainter extends CustomPainter {
       _hills(canvas, smoothstep(.6, .9, t), k);
       if (zoom > 1.7) _names(canvas, size, smoothstep(1.7, 2.3, zoom) * fill, k);
     }
-    _pins(canvas, size, t, small);
   }
 
   Color _tone(String state) => switch (s.widget.heat[state]) {

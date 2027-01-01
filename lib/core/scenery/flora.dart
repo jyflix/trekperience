@@ -20,6 +20,12 @@ class Grove {
   final Path _trunk = Path();
   Color _bloomColor = Matter.buransh;
 
+  /// Where anything of it stands. Empty if nothing does.
+  Rect get bounds => [_trunk, _body, _light, _snow, _bloom].fold(Rect.zero, (all, path) {
+    final part = path.getBounds();
+    return part.isEmpty ? all : (all.isEmpty ? part : all.expandToInclude(part));
+  });
+
   void conifer(Offset foot, double h, Noise n) {
     final w = h * n.range(.34, .44);
     const tiers = 6;

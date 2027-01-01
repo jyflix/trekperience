@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/util/format.dart';
@@ -62,20 +61,18 @@ class MapStone {
 /// The parts of the trail that are worked out once.
 class TrailInk {
   TrailInk(this.sketch, {required double markEvery}) {
-    final lines = <double>[];
     for (final stroke in sketch.strokes) {
       var d = 0.0, from = stroke.first;
       var inked = true;
       for (var n = 1; n < stroke.length; n++) {
         d += (stroke[n] - stroke[n - 1]).distance;
         if (d < (inked ? 7 : 5.5)) continue;
-        if (inked) lines.addAll([from.dx, from.dy, stroke[n].dx, stroke[n].dy]);
+        if (inked) _dashes.add((from, stroke[n]));
         from = stroke[n];
         inked = !inked;
         d = 0;
       }
     }
-    dashes = Float32List.fromList(lines);
 
     for (var km = markEvery; km < sketch.plan.km - .01; km += markEvery) {
       final at = sketch.at(km);
@@ -99,8 +96,26 @@ class TrailInk {
   }
 
   final RouteSketch sketch;
-  late final Float32List dashes;
+  final _dashes = <(Offset, Offset)>[];
+  Path _line = Path();
+  int _drawn = 0;
   final marks = <({Offset at, String text})>[];
+
+  /// The line with [share] of it drawn. In one piece, for a phone draws loose
+  /// dashes one at a time.
+  Path line(double share) {
+    final count = (_dashes.length * share).floor();
+    if (count != _drawn) {
+      _drawn = count;
+      _line = Path();
+      for (final (from, to) in _dashes.take(count)) {
+        _line
+          ..moveTo(from.dx, from.dy)
+          ..lineTo(to.dx, to.dy);
+      }
+    }
+    return _line;
+  }
 
   /// A step that puts about eight marks on a walk of [km].
   static double stepFor(double km) {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/role.dart';
 import '../motion/motion.dart';
 import '../scenery/noise.dart' show clamp01;
+import '../scenery/plates.dart';
 import '../theme/palette.dart';
 import '../theme/space.dart';
 import '../theme/type.dart';
@@ -70,6 +71,7 @@ class _RoadStoneState extends State<RoadStone> with SingleTickerProviderStateMix
   );
   late Color _old = widget.cap;
   late bool _wasBare = widget.unpainted;
+  final _plates = Plates.onPhones();
 
   @override
   void didUpdateWidget(RoadStone was) {
@@ -84,6 +86,7 @@ class _RoadStoneState extends State<RoadStone> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _brush.dispose();
+    _plates?.dispose();
     super.dispose();
   }
 
@@ -106,6 +109,8 @@ class _RoadStoneState extends State<RoadStone> with SingleTickerProviderStateMix
           seed: widget.seed,
           night: context.palette.night,
           grass: grass,
+          plates: _plates,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
         ),
         child: Padding(
           padding: EdgeInsets.only(bottom: grass),
@@ -150,18 +155,34 @@ class _StonePainter extends CustomPainter {
     required this.seed,
     required this.night,
     required this.grass,
-  }) : super(repaint: brush);
+    required this.plates,
+    required this.pixelRatio,
+  }) : super(repaint: Listenable.merge([brush, plates]));
 
   final Color old, cap;
   final Animation<double> brush;
   final double capShare, grass;
   final bool bare, wasBare, planted, night;
   final int seed;
+  final Plates? plates;
+  final double pixelRatio;
 
   Color get _rock => night ? const Color(0xFF31434F) : const Color(0xFFC9D2D5);
 
   @override
   void paint(Canvas canvas, Size size) {
+    final look = (size, grass, cap, capShare, bare, planted, night, seed);
+    final isDry = (plates?.turnTo(look, pixelRatio) ?? false) && brush.value == 1;
+    final w = size.width;
+    (isDry ? plates : null).keep(
+      canvas,
+      'stone',
+      Rect.fromLTRB(-w * .2, -w * .05, w * 1.2, size.height + w * .15),
+      (canvas) => _stone(canvas, size),
+    );
+  }
+
+  void _stone(Canvas canvas, Size size) {
     final w = size.width, h = size.height - grass;
     final face = Rect.fromLTWH(0, 0, w, h);
     final shape = StoneBorder(foot: w * .05).getOuterPath(face);
@@ -316,7 +337,8 @@ class _StonePainter extends CustomPainter {
       o.bare != bare ||
       o.night != night ||
       o.capShare != capShare ||
-      o.wasBare != wasBare;
+      o.wasBare != wasBare ||
+      o.pixelRatio != pixelRatio;
 }
 
 /// A person. The band across the top is the cap of their milestone, so a role
@@ -483,37 +505,47 @@ class _PeaksPainter extends CustomPainter {
   final int level, of;
   final Color on, off;
 
+  /// Lists are full of them, and there are only a few sizes.
+  static final _cut = <(int, double), List<Path>>{};
+
+  /// What is to be seen of each peak, the lowest first. It ends a little short
+  /// of those before it, so they stay separate shapes on any background.
+  static List<Path> _peaks(int of, double height) => _cut[(of, height)] ??= () {
+    final seen = <Path>[];
+    final before = Path();
+    for (var i = 0; i < of; i++) {
+      final h = height * (.46 + .54 * (i + 1) / of);
+      final x = i * height * .62;
+      final w = height * 1.04;
+      final peak = Path()
+        ..moveTo(x, height)
+        ..lineTo(x + w * .42, height - h)
+        ..lineTo(x + w * .56, height - h * .72)
+        ..lineTo(x + w * .64, height - h * .76)
+        ..lineTo(x + w, height)
+        ..close();
+      seen.add(Path.combine(PathOperation.difference, peak, before));
+      for (var a = 0; a < 12; a++) {
+        before.addPath(peak, Offset.fromDirection(a * math.pi / 6, height * .08));
+      }
+    }
+    return seen;
+  }();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final step = size.height * .62;
-    // Each peak is cut out of the one behind, so they stay separate shapes on
-    // any background.
-    final cut = Paint()
-      ..blendMode = BlendMode.clear
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = size.height * .16;
-    canvas.saveLayer((Offset.zero & size).inflate(1), Paint());
-    for (var i = of - 1; i >= 0; i--) {
-      final h = size.height * (.46 + .54 * (i + 1) / of);
-      final x = i * step;
-      final w = size.height * 1.04;
-      final peak = Path()
-        ..moveTo(x, size.height)
-        ..lineTo(x + w * .42, size.height - h)
-        ..lineTo(x + w * .56, size.height - h * .72)
-        ..lineTo(x + w * .64, size.height - h * .76)
-        ..lineTo(x + w, size.height)
-        ..close();
-      canvas
-        ..drawPath(peak, cut)
-        ..drawPath(peak, Paint()..color = i < level ? on : off);
+    final lit = Path(), dim = Path();
+    for (final (i, peak) in _peaks(of, size.height).indexed) {
+      (i < level ? lit : dim).addPath(peak, Offset.zero);
     }
-    canvas.restore();
+    canvas
+      ..drawPath(dim, Paint()..color = off)
+      ..drawPath(lit, Paint()..color = on);
   }
 
   @override
-  bool shouldRepaint(_PeaksPainter old) => old.level != level || old.on != on || old.off != off;
+  bool shouldRepaint(_PeaksPainter old) =>
+      old.level != level || old.of != of || old.on != on || old.off != off;
 }
 
 /// The twelve months, with the good ones lit and the closed ones struck out.

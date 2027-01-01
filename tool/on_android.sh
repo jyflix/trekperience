@@ -13,10 +13,16 @@ mkdir -p build/phone
 failed=0
 
 # An emulator sometimes stops answering. Nothing here may wait for it for ever.
-within() { # minutes, and a command
-  if command -v timeout > /dev/null; then timeout -k 20 "$1m" "${@:2}"; else command "${@:2}"; fi
+within() { # seconds, and a command
+  if command -v timeout > /dev/null; then timeout -k 20 "$1" "${@:2}"; else command "${@:2}"; fi
 }
-adb() { within 3 adb "$@"; }
+adb() { within 60 adb "$@"; }
+
+# A phone of the usual size, whatever the number of its pixels.
+screen() { adb shell wm size "$1"; adb shell wm density "$2"; }
+
+# With everything allowed that it will ask for.
+install() { within 600 adb install -g "$apk" > /dev/null; }
 
 # On GitHub it also stands on the page of the run.
 tell() { # notice or error, title; the text comes in
@@ -28,10 +34,10 @@ tell() { # notice or error, title; the text comes in
 
 # Every page of the debug build, and what only a phone can answer.
 pages() {
-  # Installed here first, with everything allowed that it will ask for.
-  adb install -g "$apk" > /dev/null
+  screen 540x1170 240
+  install
   # Drawn without the graphics card that the machines of GitHub do not have.
-  if ! within 50 flutter drive --driver test_driver/phone.dart --use-application-binary "$apk" \
+  if ! within 3000 flutter drive --driver test_driver/phone.dart --use-application-binary "$apk" \
     --no-enable-impeller --enable-software-rendering 2>&1 | tee build/phone/drive.log; then
     failed=1
     tell error 'The end of the log' < build/phone/drive.log
@@ -40,15 +46,22 @@ pages() {
 
 said() { adb logcat -d -s flutter:I | grep -o 'SHIPPED .*'; }
 wait_for() { # a word, seconds
-  for ((n = 0; n < $2; n++)); do said | grep "$1" > /dev/null && return; sleep 1; done
-  echo "Waited $2 s for it to say $1"
+  local end=$((SECONDS + $2))
+  until said | grep "$1" > /dev/null; do
+    if ((SECONDS > end)); then echo "Waited $2 s for it to say $1"; return; fi
+    sleep 1
+  done
 }
 open() { adb shell am start -W -n "$app/.MainActivity" "$@" | grep TotalTime; }
 
 # Whether the build that throws away what seems unused still does everything.
 shipped() {
   local log=build/phone/release.log
-  adb install -g "$apk" > /dev/null
+  # It draws as on a real phone, and the processor has to stand in for the
+  # graphics card. So few pixels, and none that move.
+  screen 360x780 160
+  adb shell settings put global transition_animation_scale 0
+  install
   {
     open
     wait_for walking 600
@@ -71,15 +84,14 @@ shipped() {
     ! grep -q 'SHIPPED opened /sos for u-ananya' "$log"; then
     failed=1
     tell error 'The release build' < "$log"
+    adb logcat -d -t 400 | grep -i "flutter\|$app\|ANR\|lowmemory\|watchdog" |
+      tell error 'The end of its log'
   else
     tell notice 'The release build' < "$log"
   fi
 }
 
-# A phone of the usual size with few pixels, for they are all drawn by hand, and
-# somebody who walks up towards Triund and back with it.
-adb shell wm size 540x1170
-adb shell wm density 240
+# Somebody walks up towards Triund and back with it.
 adb shell svc power stayon true
 adb shell settings put secure location_mode 3
 walk() {

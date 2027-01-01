@@ -14,6 +14,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,6 +100,8 @@ void main() {
       }
       final watch = Stopwatch()..start();
       final tabs = tabsFor(role), paths = [...tabs, ...pagesFor(phone.read, role)];
+      final all = <double>[], slowest = <({String path, double ms})>[];
+      await phone.drawn();
       for (final path in paths) {
         // So that the log of a run that never ends says how far it came.
         debugPrint('${watch.elapsed.inSeconds} s: ${role.name} $path');
@@ -111,8 +114,16 @@ void main() {
           pictures['${role.name}$path'] = base64Encode(seen.png);
         }
         await phone.scrollDown();
+        final drawn = await phone.drawn();
+        all.addAll(drawn);
+        slowest.add((path: path, ms: _nineInTen(drawn)));
       }
-      notes.add('${role.name}: ${paths.length} pages in ${watch.elapsed.inSeconds} s');
+      slowest.sort((a, b) => b.ms.compareTo(a.ms));
+      notes.add(
+        '${role.name}: ${paths.length} pages in ${watch.elapsed.inSeconds} s. Nine frames in ten '
+        'are drawn within ${_nineInTen(all)} ms. Slowest: '
+        '${slowest.take(6).map((one) => '${one.path} ${one.ms}').join(', ')}',
+      );
     });
   }
 
@@ -174,9 +185,17 @@ void main() {
   });
 }
 
+double _nineInTen(List<double> times) {
+  final sorted = [...times]..sort();
+  return sorted.isEmpty ? 0 : (sorted[(sorted.length * .9).floor()] * 10).round() / 10;
+}
+
 /// The app as it runs on this phone.
 class _Phone {
-  _Phone(this.tester);
+  _Phone(this.tester) {
+    SchedulerBinding.instance.addTimingsCallback(_note);
+    addTearDown(() => SchedulerBinding.instance.removeTimingsCallback(_note));
+  }
 
   final WidgetTester tester;
   late ProviderContainer read;
@@ -186,6 +205,19 @@ class _Phone {
 
   GoRouter get router => read.read(routerProvider);
   String get at => router.state.uri.path;
+
+  final _drawn = <double>[];
+  void _note(List<ui.FrameTiming> frames) =>
+      _drawn.addAll([for (final one in frames) one.rasterDuration.inMicroseconds / 1000]);
+
+  /// How many milliseconds it took to draw each frame since the last call. They
+  /// come in lots, ten times a second.
+  Future<List<double>> drawn() async {
+    await tester.pump(const Duration(milliseconds: 150));
+    final drawn = [..._drawn];
+    _drawn.clear();
+    return drawn;
+  }
 
   void wentWrong(Object error) => troubles.add('$_where: ${'$error'.split('\n').first}');
   String _where = 'start';

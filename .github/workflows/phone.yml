@@ -1,8 +1,8 @@
 name: On a phone
 
 # Every page on an Android emulator and on an iPhone simulator, and the release
-# build on Android. Takes most of an hour, so it runs when something changes that
-# only a phone can answer, or when somebody starts it by hand.
+# build on Android. Takes a good quarter of an hour, and runs when something
+# changes that only a phone can answer, or when somebody starts it by hand.
 on:
   workflow_dispatch:
   push:
@@ -32,7 +32,7 @@ jobs:
   android:
     name: Android emulator, ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -88,7 +88,7 @@ jobs:
   iphone:
     name: iPhone simulator
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/flutter

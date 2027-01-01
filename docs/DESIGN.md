@@ -76,6 +76,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 
 - `RoadStone({cap, width, height, capShare, onCap, child, unpainted, planted})`: a painted stone. Changing `cap` brushes the new colour on.
 - `Avatar({initials, role, size})`, `AvatarStack(people:)`, and from `common/person.dart` `PersonAvatar(userId)` and `PersonRow(user:)`.
+- `StoneRoad({stops: [RoadStop(label, {done, detail, icon, onTap})], at, cap})` (`core/ui/stone_road.dart`): three to five steps as stones along a road. Done is painted, the sun stands behind the next one, and the road is walked up to it. Use it wherever something moves through stages, so that they look the same everywhere.
 - `Peaks({level, label})` for difficulty, `SeasonStrip({best, avoid, now, t})` for months.
 
 ### Treks (`common/`)
@@ -87,7 +88,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 - `SceneHero.page(trekId:, scene:, child:)` on the trek page, so the card's scene lands there.
 - `role.scene` (`common/role_scene.dart`), `showAccountSwitcher(context)`.
 - `Announcements({padding})`: admin banners, for home screens. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
-- `SnugText(text, style:)` (`core/ui/snug_text.dart`): one line that narrows its letters before cutting anything off. Use it for trek and place names in a fixed width.
+- `SnugText(text, style:)` (`core/ui/snug_text.dart`): narrows its letters before cutting anything off. Use it for trek and place names in a fixed width. With `lines: 2` words wrap but never split.
 - `TrailMark({height, t})` (`core/ui/trail_mark.dart`): the app's own mark. `t` paints it from nothing to done.
 
 ### Scenery and maps

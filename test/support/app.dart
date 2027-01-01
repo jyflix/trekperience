@@ -2,15 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' show ClientException;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/ridge_bar.dart';
 import 'package:trekperience/app/tabs.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/core/theme/theme.dart';
+import 'package:trekperience/data/live/position_source.dart';
 import 'package:trekperience/data/store/clock.dart';
 import 'package:trekperience/data/store/json_store.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/users.dart';
+import 'package:trekperience/data/weather/weather_provider.dart';
 
 import 'shot.dart';
 
@@ -26,7 +30,9 @@ final pushed = <String>[];
 /// the seeded demo world behind it. Anything it navigates to lands in [pushed].
 ///
 /// Pass [tab] (a tab's path) for a screen that lives under the ridge bar.
-/// Never follow with `pumpAndSettle`: the scenery never stops moving.
+/// There is no internet and no GPS unless [overrides] bring them, so weather
+/// shows the seasonal estimate. Never follow with `pumpAndSettle`: the scenery
+/// never stops moving.
 Future<ProviderContainer> pumpScreen(
   WidgetTester tester,
   Widget screen, {
@@ -51,6 +57,10 @@ Future<ProviderContainer> pumpScreen(
     overrides: [
       jsonStoreProvider.overrideWithValue(MemoryJsonStore()),
       clockProvider.overrideWithValue(() => at),
+      httpClientProvider.overrideWithValue(
+        MockClient((_) async => throw ClientException('No internet in tests')),
+      ),
+      positionSourceProvider.overrideWithValue(const NoGps()),
       ...overrides,
     ],
   );
@@ -104,6 +114,23 @@ Future<void> letSettle(WidgetTester tester, [int seconds = 2]) async {
   for (var i = 0; i < seconds * 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// A phone whose owner said no to location.
+class NoGps implements PositionSource {
+  const NoGps();
+
+  @override
+  Future<GpsTrouble?> prepare() async => GpsTrouble.denied;
+
+  @override
+  Stream<Fix> watch({required String title, required String text}) => const Stream.empty();
+
+  @override
+  Future<Fix?> current({bool ask = false}) async => null;
+
+  @override
+  Future<void> openSettings(GpsTrouble trouble) async {}
 }
 
 /// A tab's screen with the real navigation bar under it.

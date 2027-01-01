@@ -1,0 +1,182 @@
+{
+  "id": "kedarkantha",
+  "name": "Kedarkantha",
+  "devanagari": "केदारकांठा",
+  "region": "garhwal",
+  "state": "Uttarakhand",
+  "district": "Uttarkashi",
+  "base": {
+    "name": "Sankri",
+    "altitudeM": 1950,
+    "lat": 31.078,
+    "lng": 78.184
+  },
+  "high": {
+    "name": "Kedarkantha summit",
+    "altitudeM": 3810,
+    "lat": 31.0233,
+    "lng": 78.1713
+  },
+  "days": 5,
+  "distanceKm": 20,
+  "difficulty": "moderate",
+  "bestMonths": [
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "avoidMonths": [
+    7,
+    8
+  ],
+  "tagline": "Pine forest, then a frozen ridge climbed before sunrise",
+  "story": "The trail leaves Sankri through pine and oak, stops at the small pond of Juda Ka Talab and comes out on open slopes at base camp. From December to April much of it is on packed snow. On summit day you climb in the dark and watch the light reach Swargarohini, Bandarpoonch and Black Peak.",
+  "highlights": [
+    "Juda Ka Talab, a forest pond that freezes in winter",
+    "Open meadow camp at 3,430 m, just above the trees",
+    "Short, steep summit ridge in the last of the dark",
+    "Swargarohini, Bandarpoonch and Black Peak from the top"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Dehradun to Sankri",
+      "km": 0,
+      "hours": 9,
+      "fromM": 1950,
+      "toM": 1950,
+      "note": "About 200 km via Mussoorie, Purola and Mori. Forest papers are checked on the way. No ATM at Sankri, so carry cash."
+    },
+    {
+      "day": 2,
+      "title": "Sankri to Juda Ka Talab",
+      "km": 4.5,
+      "hours": 5,
+      "fromM": 1950,
+      "toM": 2800,
+      "note": "Steady climb through pine and oak. Fill bottles at the last stream, about 300 m below the pond."
+    },
+    {
+      "day": 3,
+      "title": "Juda Ka Talab to base camp",
+      "km": 3.5,
+      "hours": 4,
+      "fromM": 2800,
+      "toM": 3430,
+      "note": "Forest gives way to open meadow. Some groups camp lower, near 3,070 m, which adds 360 m to the summit climb."
+    },
+    {
+      "day": 4,
+      "title": "Summit, then down to Hargaon",
+      "km": 7,
+      "hours": 7,
+      "fromM": 3430,
+      "toM": 2700,
+      "note": "Pre-dawn start, often about 3 am, for the 3,810 m top. Hard snow, so wear micro-spikes. Then 1,100 m down to camp."
+    },
+    {
+      "day": 5,
+      "title": "Hargaon to Sankri",
+      "km": 5,
+      "hours": 4,
+      "fromM": 2700,
+      "toM": 1950,
+      "note": "Downhill through forest. Shaded bends stay icy after the open slopes have thawed. Drive out the next morning."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Sankri",
+      "km": 0,
+      "altitudeM": 1950,
+      "kind": "village"
+    },
+    {
+      "name": "Juda Ka Talab",
+      "km": 4.5,
+      "altitudeM": 2800,
+      "kind": "lake"
+    },
+    {
+      "name": "Lower base camp",
+      "km": 6,
+      "altitudeM": 3070,
+      "kind": "camp"
+    },
+    {
+      "name": "Kedarkantha base camp",
+      "km": 8,
+      "altitudeM": 3430,
+      "kind": "camp"
+    },
+    {
+      "name": "Kedarkantha summit",
+      "km": 9.5,
+      "altitudeM": 3810,
+      "kind": "summit"
+    },
+    {
+      "name": "Hargaon",
+      "km": 15,
+      "altitudeM": 2700,
+      "kind": "camp"
+    },
+    {
+      "name": "Sankri (return)",
+      "km": 20,
+      "altitudeM": 1950,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Govind Pashu Vihar (Govind Wildlife Sanctuary) entry permit",
+      "where": "Forest check posts at Naitwar and Sankri",
+      "note": "Guides report ₹150 for Indians and ₹600 for foreign nationals for three days. Carry photo ID. Operators usually arrange it."
+    }
+  ],
+  "flora": [
+    "Blue pine",
+    "Deodar",
+    "Kharsu (brown) oak",
+    "Rhododendron (burans)"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Koklass pheasant",
+    "Asiatic black bear"
+  ],
+  "gettingThere": "Railhead and airport: Dehradun (Jolly Grant). Early-morning buses leave from beside the railway station; shared jeeps change at Purola and Mori. About 200 km and 8 to 10 hours to Sankri.",
+  "signal": "Patchy at Sankri, nothing to rely on above it. Some trekkers report BSNL near the summit.",
+  "water": "Last stream is below Juda Ka Talab; higher ones freeze or vanish under snow. Carry 2 litres.",
+  "nightTempC": -10,
+  "amsRisk": "moderate",
+  "beginnerFriendly": false,
+  "safetyNote": "The summit push is on steep, frozen snow before sunrise. Wear micro-spikes, stay with your guide, and turn back if wind or fresh snow hides the trail.",
+  "access": "restricted",
+  "accessNote": "Reported closed in the last days of December 2026: the administration banned trekking in the high belt under a weather alert, and the Govind sanctuary withheld permits. The avalanche alert above 2,900 m ran to the evening of 30 December, but no notice of reopening was found by 1 January 2027. A group of 50 went up without permission, and a tourist from Punjab was reported missing on this trek on 29 December, with no further news when this was checked. Ring the forest office at Sankri before you travel. In normal times a sanctuary permit is compulsory. Online claims of a daily cap (25 or 100 trekkers) have no official notice behind them.",
+  "priceFromInr": 7000,
+  "confidence": "high",
+  "conflicts": [
+    "Summit altitude: 3,800 m (Wikipedia) or 3,810 m / 12,500 ft (most guides). Terrain data reads 3,803 to 3,807 m. Used 3,810 m.",
+    "Walking distance: 18.5 km on mapped trails, 20 km (state tourism site), up to 23 km (some operators). Used 20 km.",
+    "Two sites are called base camp, at about 3,070 m and 3,430 m. The itinerary uses the upper one.",
+    "Juda Ka Talab altitude: 2,773 to 2,820 m. Used 2,800 m.",
+    "Difficulty: most operators say easy to moderate. Filed as moderate because of the steep snow climb on summit day.",
+    "Winter night temperature: 0 to -17 °C across sources. Used -10 °C.",
+    "Review: access changed from permit-only to restricted. Trekking was reported banned and permits withheld in the last days of December 2026, and no reopening notice was found by 1 January 2027.",
+    "Review: The Hawk and ETV Bharat (quoting the Govind sanctuary's deputy director) place the missing Punjab tourist on Kedarkantha; an Amar Ujala headline says Dayara Bugyal. Kept here on two sources against one.",
+    "Review: no longer marked beginner-friendly, though it is widely sold as a first snow trek. The bed rises 630 m in one night to 3,430 m, and the summit is climbed in the dark on steep frozen snow."
+  ],
+  "sources": [
+    "https://uttarakhandtourism.gov.in/hi/node/2753",
+    "https://trekthehimalayas.com/kedarkantha-trek-guide-for-beginners",
+    "https://discoverwithdheeraj.com/kedarkantha-trek-comprehensive-guide/",
+    "https://www.wikiwand.com/en/articles/Kedarkantha",
+    "https://www.thehawk.in/news/local/uttarkashi/punjab-tourist-goes-missing-during-kedarkantha-trek-in-uttarakhand-search-operation-underway",
+    "https://www.etvbharat.com/hi/bharat/despite-ban-tourists-reached-dayara-bugyal-and-kedarkantha-trekker-from-punjab-missing-utn26123101479"
+  ],
+  "checkedOn": "2027-01-01"
+}

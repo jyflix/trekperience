@@ -1,0 +1,226 @@
+{
+  "id": "chadar",
+  "name": "Chadar",
+  "devanagari": "चादर",
+  "region": "ladakh",
+  "state": "Ladakh",
+  "district": "Leh",
+  "base": {
+    "name": "Shingra Koma",
+    "altitudeM": 3200,
+    "lat": 33.9275,
+    "lng": 77.1814
+  },
+  "high": {
+    "name": "Nerak",
+    "altitudeM": 3300,
+    "lat": 33.8908,
+    "lng": 76.9217
+  },
+  "days": 8,
+  "distanceKm": 62,
+  "difficulty": "difficult",
+  "bestMonths": [
+    1,
+    2
+  ],
+  "avoidMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "tagline": "Walking on the frozen Zanskar, in the years it freezes",
+  "story": "You walk on the river itself, shuffling in gumboots over ice that can be glass, slush or snow crust within one bend. Where it has broken you climb along the canyon wall or wait. The sun reaches the gorge floor for only a few hours, and the state of the ice decides how far you go each day.",
+  "highlights": [
+    "The frozen waterfall at Nerak",
+    "Ice that changes colour and sound from bend to bend",
+    "Tibb Cave, a natural shelter on the old winter route",
+    "Canyon walls on both sides, with a chance of bharal or ibex"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Arrive in Leh",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3500,
+      "toM": 3500,
+      "note": "Fly in and rest. Leh is higher than any camp on the river, so the altitude work is done here."
+    },
+    {
+      "day": 2,
+      "title": "Rest in Leh",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3500,
+      "toM": 3500,
+      "note": "Short walks only. Three nights in Leh are required before anyone is allowed on the ice."
+    },
+    {
+      "day": 3,
+      "title": "Medical check and permits in Leh",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3500,
+      "toM": 3500,
+      "note": "No medical certificate, no permit. A failed check ends the trip here."
+    },
+    {
+      "day": 4,
+      "title": "Drive to Shingra Koma, walk to Tsomo Paldar",
+      "km": 3,
+      "hours": 2,
+      "fromM": 3200,
+      "toM": 3215,
+      "note": "About 65 to 75 km by road, then the first steps on ice. Learn the flat-footed shuffle."
+    },
+    {
+      "day": 5,
+      "title": "Tsomo Paldar to Tibb Cave",
+      "km": 15,
+      "hours": 7,
+      "fromM": 3215,
+      "toM": 3250,
+      "note": "The longest stage on the way in. Expect detours over rock where the ice has opened."
+    },
+    {
+      "day": 6,
+      "title": "Tibb Cave to Nerak",
+      "km": 13,
+      "hours": 6,
+      "fromM": 3250,
+      "toM": 3300,
+      "note": "The frozen waterfall is near the camp. Nights below -30 °C are reported here."
+    },
+    {
+      "day": 7,
+      "title": "Nerak to Tibb Cave",
+      "km": 13,
+      "hours": 6,
+      "fromM": 3300,
+      "toM": 3250,
+      "note": "Same river, different surface. Ice crossed yesterday may be open water today."
+    },
+    {
+      "day": 8,
+      "title": "Tibb Cave to Shingra Koma, drive to Leh",
+      "km": 18,
+      "hours": 7,
+      "fromM": 3250,
+      "toM": 3200,
+      "note": "Start early and keep a spare day for blocked ice."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Shingra Koma",
+      "km": 0,
+      "altitudeM": 3200,
+      "kind": "camp"
+    },
+    {
+      "name": "Tsomo Paldar",
+      "km": 3,
+      "altitudeM": 3215,
+      "kind": "camp"
+    },
+    {
+      "name": "Tibb Cave",
+      "km": 18,
+      "altitudeM": 3250,
+      "kind": "camp"
+    },
+    {
+      "name": "Nerak",
+      "km": 31,
+      "altitudeM": 3300,
+      "kind": "camp"
+    },
+    {
+      "name": "Tibb Cave (return)",
+      "km": 44,
+      "altitudeM": 3250,
+      "kind": "camp"
+    },
+    {
+      "name": "Tsomo Paldar (return)",
+      "km": 59,
+      "altitudeM": 3215,
+      "kind": "camp"
+    },
+    {
+      "name": "Shingra Koma (return)",
+      "km": 62,
+      "altitudeM": 3200,
+      "kind": "camp"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Medical fitness certificate",
+      "where": "SNM Hospital, Leh, around day 3",
+      "note": "Required before the wildlife permit is issued. Three nights in Leh come first."
+    },
+    {
+      "name": "ALTOA NOC and Hill Council fees",
+      "where": "Tourist Information Centre, Leh, through a registered operator",
+      "note": "No independent trekking. All permits and fees together run to about ₹6,000 to ₹10,000 per person."
+    },
+    {
+      "name": "Wildlife permit and adventure insurance",
+      "where": "Leh, arranged with the NOC",
+      "note": "Insurance has to be bought first; the permit is not issued without it."
+    }
+  ],
+  "flora": [
+    "Juniper",
+    "Sea buckthorn"
+  ],
+  "fauna": [
+    "Bharal (blue sheep)",
+    "Himalayan ibex",
+    "Red fox",
+    "Snow leopard"
+  ],
+  "gettingThere": "Fly to Leh; the road passes into Ladakh are snowbound for much of the winter. The start is 65 to 75 km from Leh by road, past Nimmu and Chilling.",
+  "signal": "None on the river. In Leh, visitors need a postpaid SIM; BSNL is the most reliable.",
+  "water": "Taken from breaks in the ice and boiled. Carry it in an insulated flask or it freezes.",
+  "nightTempC": -25,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "Thin ice over fast water. Ice that held in the morning can flood or break by afternoon. Walk behind the guide, and accept turning back or being held in camp.",
+  "access": "closed",
+  "accessNote": "The 2026 season never opened: Leh's disaster authority suspended it in early January after the survey found too little ice. 2024 and 2025 ran on a route cut short by road blasting, about 12 to 28 km. Operators list 2027 batches from 9 January, but nothing is official until this winter's ice survey clears it.",
+  "priceFromInr": 20000,
+  "confidence": "low",
+  "conflicts": [
+    "Route: the itinerary is the classic walk to Nerak (62 km). The last seasons that ran were shorter: about 20 km (Tribune, 2025), 12 to 13 km (ETV Bharat, 2025) or 28 km (Trek The Himalayas), with Nerak reached only on Sundays and Wednesdays. Ask the operator which stretch is approved.",
+    "Nerak: operators print 11,100 to 11,150 ft (3,383 to 3,399 m). About 3,300 m is used, from a rafting operator's river heights (Nerak camp 3,286 m) and terrain models.",
+    "Length: Wikipedia and The Hindu give 105 km. That is the old winter route from Chilling to Padum, not the trekkers' return walk to Nerak.",
+    "2024 season: the Tribune reports a start on 13 January; a Columbia Climate School article says the river did not freeze at all that year.",
+    "2026 season: put on hold, then suspended by the Leh District Disaster Management Authority in early January after the route inspection, and never started (101Reporters, NewsGram, TrekUp and later reports). One photo feature (Open Press, June 2026) describes record numbers that winter; nothing else supports it.",
+    "Coordinates: Shingra Koma and Nerak are placed on the Zanskar river from OpenStreetMap and a terrain model. Nerak is the river camp by the bridge; the village itself is about 390 m higher, at 3,690 m.",
+    "Some years close early: one season was shut from 7 February when the ice melted.",
+    "Flora is for the wider Zanskar and Markha valleys; the gorge floor is almost bare in winter.",
+    "Changed in review: base moved 300 m from a slope at 3,386 m down to the river at Lower Shingra, 33.9275, 77.1814. Nerak moved 180 m to the river bridge at 33.8908, 76.9217. River level there reads about 3,210 m and 3,295 m, so the heights stand.",
+    "Changed in review: access note now names the authority that suspended 2026.",
+    "Distance check: the river measures 28.9 km one way on the map, 58 km return, against 62 km here. Detours over rock may explain the rest.",
+    "District: Ladakh has had seven districts since 2026 and Nerak is in Zanskar. The trek is entered under Leh, where the permits and medical check are done."
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Chadar_trek",
+    "https://101reporters.com/article/environment/How_Chadar_treks_cancellation_has_hit_Ladakhs_winter_economy",
+    "https://www.tribuneindia.com/news/j-k/truncated-chadar-trek-to-begin-on-jan-7/",
+    "https://trekthehimalayas.com/chadar-trek",
+    "https://discoverwithdheeraj.com/chadar-trek-2019-permits-rules-regulations/",
+    "https://aquaterra.in/zanskar-river-rafting-expedition-ladakh/"
+  ],
+  "checkedOn": "2027-01-01"
+}

@@ -1,0 +1,201 @@
+{
+  "id": "hampta-pass",
+  "name": "Hampta Pass",
+  "devanagari": "हम्पता पास",
+  "region": "himachal",
+  "state": "Himachal Pradesh",
+  "district": "Kullu",
+  "base": {
+    "name": "Jobra",
+    "altitudeM": 2790,
+    "lat": 32.2595,
+    "lng": 77.2412
+  },
+  "high": {
+    "name": "Hampta Pass",
+    "altitudeM": 4270,
+    "lat": 32.2695,
+    "lng": 77.347
+  },
+  "days": 4,
+  "distanceKm": 22,
+  "difficulty": "moderate",
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "tagline": "Green Kullu forest on one side, bare Lahaul rock on the other",
+  "story": "Pine and maple line the path above Jobra, then the valley opens into flower meadows and a flat of river sand at Balu Ka Ghera. From there snow patches and loose rock lead to a narrow notch in the ridge. Beyond it the green stops, and you come down over moraine and boulders to the road at Chatru.",
+  "highlights": [
+    "River-sand camp at Balu Ka Ghera, 3,600 m",
+    "Flower meadows around Jwara",
+    "Kullu green to Lahaul brown in one day of walking",
+    "Finish on the Chandra river at Chatru"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Manali to Jobra by road, walk to Chika",
+      "km": 3.5,
+      "hours": 2,
+      "fromM": 2790,
+      "toM": 3050,
+      "note": "16-18 km of road to Jobra; register at the Jobri Nala post. Then an easy path through pine and maple. Sleep a night in Manali first."
+    },
+    {
+      "day": 2,
+      "title": "Chika to Balu Ka Ghera",
+      "km": 5,
+      "hours": 6,
+      "fromM": 3050,
+      "toM": 3600,
+      "note": "A cold stream near the Jwara meadows is crossed by log bridge or on foot, depending on the year. Boulders after that."
+    },
+    {
+      "day": 3,
+      "title": "Balu Ka Ghera over Hampta Pass to Shea Goru",
+      "km": 8,
+      "hours": 10,
+      "fromM": 3600,
+      "toM": 3900,
+      "note": "Start early while the snow is firm. Steep loose rock to 4,270 m, then a sharp drop where poles help."
+    },
+    {
+      "day": 4,
+      "title": "Shea Goru to Chatru, drive out",
+      "km": 5.5,
+      "hours": 5,
+      "fromM": 3900,
+      "toM": 3350,
+      "note": "Knee-deep wade through an icy stream first thing, with slippery stones. Then moraine and boulders down to the road."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Jobra",
+      "km": 0,
+      "altitudeM": 2790,
+      "kind": "camp"
+    },
+    {
+      "name": "Chika",
+      "km": 3.5,
+      "altitudeM": 3050,
+      "kind": "camp"
+    },
+    {
+      "name": "Jwara",
+      "km": 5.8,
+      "altitudeM": 3350,
+      "kind": "meadow"
+    },
+    {
+      "name": "Balu Ka Ghera",
+      "km": 8.5,
+      "altitudeM": 3600,
+      "kind": "camp"
+    },
+    {
+      "name": "Hampta Pass",
+      "km": 13.2,
+      "altitudeM": 4270,
+      "kind": "pass"
+    },
+    {
+      "name": "Shea Goru",
+      "km": 16.5,
+      "altitudeM": 3900,
+      "kind": "camp"
+    },
+    {
+      "name": "Chatru",
+      "km": 22,
+      "altitudeM": 3350,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Kullu trek registration",
+      "where": "trekking.hp.gov.in, then the check post at Jobri Nala on the Jobra road",
+      "note": "Kullu allows no trek without registration on the state portal (order reported in 2022). The post charged Rs 50 a person in July 2022; current rate not confirmed. Carry photo ID."
+    },
+    {
+      "name": "Forest Department permission",
+      "where": "Divisional Forest Officer, Kullu; operators usually arrange it",
+      "note": "A 2022 Kullu order requires it for routes between 9,000 and 15,000 ft. One operator says none is needed. OpenStreetMap draws the trail from Jobra to about Balu Ka Ghera inside Inderkilla National Park, so ask about park entry too."
+    },
+    {
+      "name": "Lahaul-Spiti trek registration",
+      "where": "Officer authorised by the Lahaul-Spiti DDMA; helpline 1077",
+      "note": "Compulsory for every trek in the district since June 2026, and this walk ends there. Give route, team and emergency contacts."
+    },
+    {
+      "name": "Hamta road vehicle permit",
+      "where": "rohtangpermits.hp.gov.in/HamtaPass",
+      "note": "Issued per vehicle for a same-day return, 6 am to 6 pm. Normally the driver or operator handles it."
+    }
+  ],
+  "flora": [
+    "Blue pine",
+    "Maple",
+    "Himalayan birch (bhojpatra)",
+    "Rhododendron"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Himalayan black bear",
+    "Himalayan brown bear"
+  ],
+  "gettingThere": "Manali is about 310 km by road from Chandigarh, the nearest main railhead, and 50 km from Bhuntar airport. Jobra is 16-18 km above Manali. Chatru is 85 km back to Manali.",
+  "signal": "Jio and Airtel work as far as Jobra. Expect nothing from Chika until the Chatru roadhead.",
+  "water": "Streams at the camps; filter or boil. There are no shops on the trail.",
+  "nightTempC": -4,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "You reach 4,270 m on the third day from Manali, and past the pass there is no quick way out. Turn back before it with a bad headache, foul weather or a swollen stream.",
+  "access": "seasonal",
+  "accessNote": "Closed for winter as of 1 January 2027: snow shuts the pass from about mid-October to early June. Lahaul-Spiti, where the walk ends, was under a red avalanche alert on 29-30 December 2026 and advised against all trekking; no end date or lifting notice was found. Groups crossed again from June 2026, after floods had stopped trekking until 30 September 2025. In August 2025 a landslide near Koksar left trekkers stuck around Chatru for days, so keep a spare day and some cash. The Forest Department banned fixed camps in the Hamta area in 2022.",
+  "priceFromInr": 9000,
+  "confidence": "medium",
+  "conflicts": [
+    "Length: operators quote 24-35 km (Trek The Himalayas 24-26). Recorded tracks run 21.6 km (Wikiloc) and 22.4 km (AllTrails), and the trail on OpenStreetMap measures 21.5 km from the road end. Used 22 km, with the day legs taken from the mapped trail.",
+    "Pass altitude: 4,200 m (Bikat), 4,265-4,270 m (Wikiloc, Wikipedia, state portal), 4,287-4,300 m (other operators). Used 4,270 m; SRTM terrain data reads 4,266-4,271 m at the saddle.",
+    "Pass position: the coordinates on Wikipedia (31.963, 77.453) fall about 35 km away at 3,242 m. Used the saddle where the OpenStreetMap trail crosses.",
+    "Jobra altitude: 9,800 ft / 2,987 m in most guides, 2,743 m from Bikat. The mapped road ends at 2,785 m on terrain data, about 1 km from the hydro barrage published at 2,750 m. Used 2,790 m at the road end. The Jobri camp, 1.3 km further on, reads 2,830-2,850 m.",
+    "Chika altitude: 10,100-10,400 ft in most guides, 3,048 m from Bikat, 2,996 m on terrain data at the mapped camp. Used 3,050 m. Guides give 2-3 km for the first day; the map gives 3.5 km from the road end.",
+    "Days: sold as 5 because the last day is the drive from Chatru to Manali. Four are on foot.",
+    "Shea Goru is given as 3,700 to 4,300 m. Used 3,900 m.",
+    "Permits: sources range from none needed to a forest permit from Manali or Kullu. The Rs 50 check-post fee and the 9,000 ft rule both date from 2022.",
+    "Night temperature: -6 to 8 C depending on source and month. Used -4 C.",
+    "Some operators call it suitable for fit beginners. Marked otherwise because of the 9-10 hour pass day, the stream wade and the lack of an exit after the pass.",
+    "Fauna is the published list for Inderkilla National Park, which OpenStreetMap draws around the first 9 km or so of this trail.",
+    "Hindi spelling: trek blogs write हम्पता, local papers write हामटा.",
+    "Review: May added to the months to avoid, because this file's own access note has the pass under snow until early June.",
+    "Review: altitude risk raised from moderate to high. Sleeping height rises 550 m in one night and the 4,270 m pass comes on the third day from Manali at 2,050 m, with no easy descent beyond it.",
+    "Review: safety note rewritten around altitude and the lack of an exit; the Koksar landslide moved to the access note.",
+    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis).",
+    "Review: the access note gave 5 January 2027 as the end of the Lahaul-Spiti advice. None of the PTI, Outlook or DD News reports on the alert give an end date, so none is shown.",
+    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,000 m higher than the town."
+  ],
+  "sources": [
+    "https://trekthehimalayas.com/hampta-pass-trek",
+    "https://www.openstreetmap.org/way/63521811",
+    "https://www.tribuneindia.com/news/himachal/hamta-trekkers-to-pay-rs-50-at-check-post-414223",
+    "https://www.tribuneindia.com/news/himachal/permission-a-must-for-trekking-in-kullu-now-432782",
+    "https://newswav.com/article/trekkers-must-register-before-hitting-lahaul-spiti-trails-now-A2606_4IpvuN",
+    "https://www.trekupindia.com/hampta-pass-trek-suspension-september-2025"
+  ],
+  "checkedOn": "2027-01-01"
+}

@@ -1,0 +1,149 @@
+{
+  "id": "guru-shikhar",
+  "name": "Guru Shikhar",
+  "devanagari": "गुरु शिखर",
+  "region": "aravalli",
+  "state": "Rajasthan",
+  "district": "Sirohi",
+  "base": {
+    "name": "Guru Shikhar road head",
+    "altitudeM": 1650,
+    "lat": 24.6485,
+    "lng": 72.774
+  },
+  "high": {
+    "name": "Guru Shikhar summit",
+    "altitudeM": 1722,
+    "lat": 24.6499,
+    "lng": 72.7771
+  },
+  "days": 1,
+  "distanceKm": 1.5,
+  "difficulty": "easy",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "avoidMonths": [
+    7,
+    8
+  ],
+  "tagline": "300 stone steps to the highest point of the Aravallis",
+  "story": "The road stops just below the top. About 300 stone steps climb past tea stalls to a small white-domed shrine to Dattatreya, where visitors ring a bronze bell in the wind. The domes of the Mount Abu observatory stand on the next rise, and boulders and scrub forest fall away below.",
+  "highlights": [
+    "Highest point of the Aravalli range, 1,722 m",
+    "Dattatreya shrine and the bell visitors ring on arrival",
+    "Mount Abu Observatory domes on the next rise",
+    "Frost on the ground on the coldest winter mornings"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Road head to the summit and back",
+      "km": 1.5,
+      "hours": 1.5,
+      "fromM": 1650,
+      "toM": 1650,
+      "note": "Go when it opens or in late afternoon, and be down before dark. Weekends are busy. The 11 km Uttaraj forest loop needs a permit and guide."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Road head and parking",
+      "km": 0,
+      "altitudeM": 1650,
+      "kind": "village"
+    },
+    {
+      "name": "Foot of the steps",
+      "km": 0.15,
+      "altitudeM": 1670,
+      "kind": "village"
+    },
+    {
+      "name": "Tea stalls, view of the observatory",
+      "km": 0.35,
+      "altitudeM": 1685,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Dattatreya shrine",
+      "km": 0.6,
+      "altitudeM": 1705,
+      "kind": "monastery"
+    },
+    {
+      "name": "Summit bell",
+      "km": 0.7,
+      "altitudeM": 1715,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Guru Shikhar",
+      "km": 0.75,
+      "altitudeM": 1722,
+      "kind": "summit"
+    },
+    {
+      "name": "Road head (return)",
+      "km": 1.5,
+      "altitudeM": 1650,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Forest permission, sanctuary trails only",
+      "where": "Forest check-post on Delwara Road, Mount Abu",
+      "note": "Not needed for the steps, which are free. Operators quote ₹150 to ₹175 for the forest trails around the peak."
+    }
+  ],
+  "flora": [
+    "Bamboo",
+    "Wild orchids",
+    "Dry thorn scrub"
+  ],
+  "fauna": [
+    "Sloth bear",
+    "Leopard",
+    "Sambar",
+    "Green avadavat"
+  ],
+  "gettingThere": "Railhead: Abu Road, 28 km from Mount Abu town. The peak is 15 to 17 km beyond the town by taxi or hired two-wheeler. Nearest airport: Udaipur, about 180 km by road.",
+  "signal": "Not verified at the summit. Mount Abu town has coverage; expect gaps on the forest side.",
+  "water": "Stalls on the steps sell water and tea. Forest trails have nothing; carry 2 litres there.",
+  "nightTempC": -3,
+  "amsRisk": "none",
+  "beginnerFriendly": true,
+  "safetyNote": "Sloth bears and leopards live in the forest around the peak. Stay on the steps unless you have a guide, and do not walk the forest or the road after dark.",
+  "access": "open",
+  "accessNote": "As of 1 January 2027: open daily, no entry fee and no closure found. Listed hours are 8 am to 6.30 pm or sunrise to sunset. Heavy rain shut the hill road from Abu Road for three days in September 2025, so check the road in the rains. The state announced in February 2026 that Mount Abu would be renamed Aburaj; both names are in use.",
+  "priceFromInr": 600,
+  "confidence": "medium",
+  "conflicts": [
+    "Steps: 100, 250 and 300 are all quoted. Used 300 (Incredible India and two guides).",
+    "Length: 1.5 km return from the parking, or 3 km on one listing. The mapped path from the end of the road is shorter, about 0.4 km each way. Used 1.5 km.",
+    "Longer walks on the same hill, not used for the numbers here: an 11.2 km forest loop from the car park towards Uttaraj with 448 m of climb (GPS track, 4 h 35 min, January 2022); a 6 to 7 km ridge trail described by one blog; a two-day Shergaon trek of about 16 km at ₹3,500. They need forest permission and a guide, and their current status was not confirmed.",
+    "Height: 1,722 m in most sources; 1,727 m and 1,772 m also appear. Terrain data reads 1,715 m. Used 1,722 m.",
+    "Price: the steps cost nothing. ₹600 is what operators charge for a guided 3 to 4 hour forest walk near the peak (₹500 to ₹630).",
+    "Road-head altitude is read from two terrain models (1,646 to 1,651 m), and the km marks on the steps are estimates.",
+    "Night temperature: Mount Abu town recorded -3 °C in late December 2026 and -7 °C in January 2026. Used -3 °C.",
+    "Changed in review: the base point was on the observatory road, on the wrong side of the hill. Moved to the end of the public road south-west of the top, where the stalls and steps start; altitude 1,640 to 1,650 m.",
+    "Changed in review: the observatory domes do not stand beside the path. They are about 400 m away on the next rise, so the story and highlight were reworded.",
+    "Changed in review: the day note said 'go at sunrise', which clashed with the listed 8 am opening and with the advice to keep off the forest road in the dark. It now says go when it opens or in late afternoon.",
+    "Not confirmed by a second check: the opening hours, and that there is no closure in January 2027."
+  ],
+  "sources": [
+    "https://offbeatgypsies.com/guru-shikhar-peak-trail-mount-abu-hiking-guide/",
+    "https://www.wikiloc.com/hiking-trails/shergaon-partial-loop-mount-abu-guru-shikhar-92106008",
+    "https://en.wikipedia.org/wiki/Guru_Shikhar",
+    "https://www.incredibleindia.gov.in/en/rajasthan/mount-abu/guru-shikhar",
+    "https://deshgujarat.com/2026/12/28/mount-abu-at-minus-3c-ice-layers-on-vehicles-and-open-grounds/",
+    "https://www.downtoearth.org.in/news/waste/food-waste-from-hotels-attracting-sloth-bears-into-mt-abu-increasing-conflict-study-76022"
+  ],
+  "checkedOn": "2027-01-01"
+}

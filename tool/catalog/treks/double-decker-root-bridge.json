@@ -1,0 +1,157 @@
+{
+  "id": "double-decker-root-bridge",
+  "name": "Double Decker Root Bridge",
+  "devanagari": "डबल डेकर रूट ब्रिज",
+  "region": "northeast",
+  "state": "Meghalaya",
+  "district": "East Khasi Hills",
+  "base": {
+    "name": "Tyrna, top of the steps",
+    "altitudeM": 695,
+    "lat": 25.2417,
+    "lng": 91.6791
+  },
+  "high": {
+    "name": "Tyrna trailhead (the walk goes down)",
+    "altitudeM": 695,
+    "lat": 25.2417,
+    "lng": 91.6791
+  },
+  "days": 1,
+  "distanceKm": 6,
+  "difficulty": "moderate",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "avoidMonths": [
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "About 3,500 steps down to a bridge grown from fig roots",
+  "story": "Stone stairs drop nearly 400 m through forest and small Khasi villages to the river. At Nongriat, two walkways, one above the other, cross the Umshiang stream, trained from the living roots of fig trees. Every step you take down has to be climbed again on the way home.",
+  "highlights": [
+    "Umshiang Double Decker, two living bridges in one",
+    "Ritymmen, a single root bridge about 30 m long",
+    "Stone stairs linking Khasi villages",
+    "Optional: Blue Lagoon and Rainbow Falls past Nongriat"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Tyrna to the Double Decker bridge and back",
+      "km": 6,
+      "hours": 6,
+      "fromM": 695,
+      "toM": 695,
+      "note": "1.5 to 2 hours down, 2 to 3 hours back up. Start by 7 am. Do not plan it for a Sunday: the village closes the walk to visitors."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Tyrna, top of the steps",
+      "km": 0,
+      "altitudeM": 695,
+      "kind": "village"
+    },
+    {
+      "name": "Nongthymmai, turn-off for Ritymmen",
+      "km": 1.0,
+      "altitudeM": 390,
+      "kind": "village"
+    },
+    {
+      "name": "Ritymmen root bridge",
+      "km": 1.2,
+      "altitudeM": 395,
+      "kind": "bridge"
+    },
+    {
+      "name": "First wire footbridge",
+      "km": 1.9,
+      "altitudeM": 330,
+      "kind": "bridge"
+    },
+    {
+      "name": "Second wire footbridge",
+      "km": 2.5,
+      "altitudeM": 320,
+      "kind": "bridge"
+    },
+    {
+      "name": "Umshiang Double Decker bridge",
+      "km": 3,
+      "altitudeM": 383,
+      "kind": "bridge"
+    },
+    {
+      "name": "Tyrna (return)",
+      "km": 6,
+      "altitudeM": 695,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Registered local guide",
+      "where": "Hire in Sohra or at Tyrna",
+      "note": "Compulsory under a district order of 30 June 2025. Blogs quote ₹300 to ₹500 for the walk; no official rate was found."
+    },
+    {
+      "name": "Village entry fee",
+      "where": "Collected at Nongriat",
+      "note": "₹20 to ₹50 a person reported. Carry small notes."
+    }
+  ],
+  "flora": [
+    "Rubber fig (Ficus elastica), the tree the bridges grow from",
+    "Areca palm",
+    "Bay leaf trees"
+  ],
+  "fauna": [
+    "Giant wood spider (Nephila pilipes)",
+    "Butterflies"
+  ],
+  "gettingThere": "Railhead and airport: Guwahati, about 100 km from Shillong. Sohra (Cherrapunji) is about 55 km beyond Shillong. Tyrna is 12 to 18 km further, 30 to 45 minutes by taxi.",
+  "signal": "None in the valley. Make your calls at Tyrna before you start down.",
+  "water": "Buy water at Tyrna or from a Nongriat homestay. Carry 2 litres for the climb back.",
+  "nightTempC": 10,
+  "amsRisk": "none",
+  "beginnerFriendly": true,
+  "safetyNote": "The climb back is the hard half, and moss makes the steps slick in rain. Start early, use a stick and stay out of the river after heavy rain.",
+  "access": "open",
+  "accessNote": "As of 1 January 2027: open Monday to Saturday, roughly 6 am to 5 pm. The village has closed the walk to visitors on Sundays since January 2021, a September 2026 review says it still does, and two other listings agree. Since 30 June 2025 the district requires a registered local guide, after two visitor deaths in the area that spring; a 2026 trek guide says the rule still applies. Picnics and open cooking were banned in the Sohra area in July 2025. No order lifting these rules was found.",
+  "priceFromInr": 1500,
+  "confidence": "medium",
+  "conflicts": [
+    "Steps: 2,500 (Atlas Obscura), 2,600 (Lonely Planet), 3,000 to 3,500 (Meghalaya Tourism), 6,500 (Wikipedia) and 7,000 (blogs, probably counting both ways). Used 3,500 each way.",
+    "Distance: GPS tracks give 5.3 to 5.8 km return, guides say 6 km. Used 6 km. The km marks between Tyrna and Nongriat are estimates. Going on to Rainbow Falls makes it about 13.5 km return.",
+    "High point: this walk goes down, so the trailhead is also the highest point. The bridge is at about 383 m. The steps start where the road ends below Tyrna, at about 695 m; the village itself is higher, 725 to 735 m.",
+    "Sundays: the village notice of January 2021 and a September 2026 AllTrails review say closed; one 2025 blog says open, and one tour site says both. Used closed.",
+    "Fees: village entry ₹20 (Lonely Planet) to ₹50 (blogs); guide ₹300 to ₹500. Nothing official was found.",
+    "Season: most guides say October to April or May; AllTrails says June and July. Used October to March, because rain brings slick steps, leeches and high water.",
+    "Not confirmed by a search: the night temperature (estimated from altitude) and all plants and animals except the rubber fig.",
+    "World Heritage: the living root bridges are only nominated; UNESCO is due to decide in 2027.",
+    "Changed in review: Ritymmen bridge corrected from 316 to 395 m (two terrain models at the mapped bridge, 393 to 401 m). A second 'long root bridge before Nongriat' was removed: the map shows only one long bridge, which is Ritymmen. Two wire footbridges added.",
+    "Changed in review: the base point was in the village, 40 m above the stated altitude. Moved to the top of the steps, where the ground does read 690 to 700 m.",
+    "Changed in review: April removed from bestMonths and May added to avoidMonths. Sohra's long-term averages are roughly 900 mm of rain in April and 1,200 mm in May (general climate figures).",
+    "Changed in review: Shillong to Sohra corrected from 65 to about 55 km (the usual road distance; not re-searched).",
+    "Guide rule: Meghalaya Tourism's page only advises a guide and one listing says optional, but the district order and a 2026 guide say compulsory. Used compulsory."
+  ],
+  "sources": [
+    "https://www.meghalayatourism.in/explore/destinations/by-interest/living-root-bridges/nongriat/",
+    "https://www.alltrails.com/trail/india/meghalaya/nongriat-trek-double-decker-living-root-bridge",
+    "https://www.wikiloc.com/hiking-trails/double-decker-living-root-bridge-cherrapunjee-meghalaya-india-165963771",
+    "https://cherrapunjee.com/living-root-bridges/",
+    "https://meghalaya.gov.in/sites/default/files/announcement/Press_Release_DC_EKH_50.pdf",
+    "https://hubnetwork.in/unesco-to-decide-on-meghalayas-living-root-bridges-in-2027/"
+  ],
+  "checkedOn": "2027-01-01"
+}

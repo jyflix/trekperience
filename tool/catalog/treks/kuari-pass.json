@@ -1,0 +1,202 @@
+{
+  "id": "kuari-pass",
+  "name": "Kuari Pass",
+  "devanagari": "क्वारी पास",
+  "region": "garhwal",
+  "state": "Uttarakhand",
+  "district": "Chamoli",
+  "base": {
+    "name": "Dhak",
+    "altitudeM": 2060,
+    "lat": 30.499,
+    "lng": 79.611
+  },
+  "high": {
+    "name": "Ridge crest above Kuari Pass",
+    "altitudeM": 3815,
+    "lat": 30.445,
+    "lng": 79.576
+  },
+  "days": 5,
+  "distanceKm": 24,
+  "difficulty": "moderate",
+  "bestMonths": [
+    3,
+    4,
+    5,
+    10,
+    11
+  ],
+  "avoidMonths": [
+    7,
+    8
+  ],
+  "tagline": "Oak forest, then a high ridge facing Dronagiri and Nanda Devi",
+  "story": "From Dhak the path climbs past the fields of Karchi into oak and rhododendron forest and comes out at Khullara, a meadow facing Dronagiri. The next day is a ridge walk at about 3,800 m, on snow in winter, with Nanda Devi, Kamet and Hathi Parbat in view, before the trail drops to the pass itself.",
+  "highlights": [
+    "Camp at Khullara, directly across from Dronagiri",
+    "Ridge crest at 3,815 m, higher than the pass",
+    "Nanda Devi, Kamet and Hathi Parbat on a clear day",
+    "Rhododendrons in flower in spring"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Rishikesh to Jyotirmath",
+      "km": 0,
+      "hours": 10,
+      "fromM": 1890,
+      "toM": 1890,
+      "note": "About 255 km on the Badrinath highway. Get the forest permit here, from the Nanda Devi National Park office."
+    },
+    {
+      "day": 2,
+      "title": "Drive to Dhak, walk to Gulling",
+      "km": 5.5,
+      "hours": 5,
+      "fromM": 2060,
+      "toM": 2880,
+      "note": "About 11 km by road to Dhak. Steep past Karchi village, then shaded oak forest. A stream runs beside the camp."
+    },
+    {
+      "day": 3,
+      "title": "Gulling to Khullara",
+      "km": 3,
+      "hours": 3,
+      "fromM": 2880,
+      "toM": 3360,
+      "note": "Short climb through oak to an open meadow. In winter the water point is a walk from the tents."
+    },
+    {
+      "day": 4,
+      "title": "Kuari Pass and back to Khullara",
+      "km": 7.5,
+      "hours": 7,
+      "fromM": 3360,
+      "toM": 3360,
+      "note": "Up to the 3,815 m crest, down to the pass at about 3,660 m, then back over the crest. In snow you need micro-spikes and a guide."
+    },
+    {
+      "day": 5,
+      "title": "Khullara to Dhak",
+      "km": 8,
+      "hours": 5,
+      "fromM": 3360,
+      "toM": 2060,
+      "note": "Same trail, 1,300 m down. Some groups walk out to Auli over Gorson Bugyal instead, about 12.5 km from Khullara."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Dhak",
+      "km": 0,
+      "altitudeM": 2060,
+      "kind": "village"
+    },
+    {
+      "name": "Karchi",
+      "km": 3.3,
+      "altitudeM": 2280,
+      "kind": "village"
+    },
+    {
+      "name": "Gulling",
+      "km": 5.5,
+      "altitudeM": 2880,
+      "kind": "camp"
+    },
+    {
+      "name": "Khullara",
+      "km": 8.5,
+      "altitudeM": 3360,
+      "kind": "camp"
+    },
+    {
+      "name": "Ridge shoulder",
+      "km": 9.8,
+      "altitudeM": 3680,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Ridge crest",
+      "km": 10.9,
+      "altitudeM": 3815,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Kuari Pass",
+      "km": 12.2,
+      "altitudeM": 3660,
+      "kind": "pass"
+    },
+    {
+      "name": "Ridge crest (return)",
+      "km": 13.5,
+      "altitudeM": 3815,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Khullara (return)",
+      "km": 16,
+      "altitudeM": 3360,
+      "kind": "camp"
+    },
+    {
+      "name": "Dhak (return)",
+      "km": 24,
+      "altitudeM": 2060,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Nanda Devi National Park forest entry permit",
+      "where": "Park forest office, Jyotirmath (Joshimath)",
+      "note": "One guide site lists ₹100 for Indians and ₹200 for foreign nationals plus tent charges; others quote up to ₹200. Carry photo ID. Online registration was announced in May 2026, so confirm which system is in use."
+    }
+  ],
+  "flora": [
+    "Kharsu (brown) oak",
+    "Rhododendron (burans)",
+    "Silver fir",
+    "Walnut"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Himalayan langur",
+    "Asiatic black bear",
+    "Yellow-throated marten"
+  ],
+  "gettingThere": "Railhead: Rishikesh. Airport: Jolly Grant, Dehradun. About 255 km by road to Jyotirmath in 9 to 10 hours, then about 11 km to Dhak on the Niti valley road.",
+  "signal": "Weak and on-off at Gulling and the valley edge of Khullara, BSNL best. Expect none above.",
+  "water": "Stream beside Gulling camp. Khullara's is a walk away and can run short in winter.",
+  "nightTempC": -8,
+  "amsRisk": "moderate",
+  "beginnerFriendly": false,
+  "safetyNote": "A trekker lost here in December 2026 was found dead above Gulling camp. Snow and cloud hide the trail: keep a local guide in sight, and turn back if the slope is freshly loaded.",
+  "access": "restricted",
+  "accessNote": "As of 1 January 2027 the pass itself is off limits as far as can be established. The park shut the route until 28 December for an orange weather alert, then let visitors go only as far as Gulling and Akhrotghetta; anything above 2,900 m needs a fresh weather check. A trekker from Bhopal, missing since 21 December, was found dead about 400 m above Gulling camp, and his operator was barred from the park for going in without a permit. Permit checks are to get stricter. Ask the park office in Jyotirmath before you travel. The Jyotirmath to Auli ropeway has been shut since January 2023.",
+  "priceFromInr": 8000,
+  "confidence": "medium",
+  "conflicts": [
+    "High point: the crest walked just before the pass is 3,815 m (operators' 12,516 ft, and terrain data agrees). The pass saddle is lower, about 3,650 to 3,680 m. Other sites print 3,876, 4,070, 4,264 and 4,652 m. Used 3,815 m for the crest and 3,660 m for the pass.",
+    "Distance: 23 km (one operator; mapped trails give 22.7 km) to 32 to 35 km (others). Used 24 km for the out-and-back from Dhak.",
+    "Gulling to Khullara: 5 km in some itineraries, just over 2 km on the map. Used 3 km.",
+    "Route: some itineraries camp at Tali and finish at Auli. Used the return to Dhak.",
+    "Season: guides recommend both winter snow and autumn or spring. December to February are left out of the best months because of deep snow and weather closures above 2,900 m.",
+    "Night temperature: 4 °C down to -8 °C across sources for the cold months. Used -8 °C so that packing errs on the warm side.",
+    "Review: the missing trekker in the access note is now reported dead (The Tribune, The Hans India, Pioneer Edge). Access changed from permit-only to restricted, because visitors were being stopped below the pass.",
+    "Review: December removed from the best months. Trekkers went missing on this route in December 2025 and December 2026, and the park closed it for part of the month.",
+    "Review: the crest was added to the return leg, because going back the same way means climbing about 155 m from the pass.",
+    "Review: no longer marked beginner-friendly. Camps are at 3,360 m, the 3,815 m crest can hold snow into spring, and trekkers went missing here in December 2025 and December 2026, the second found dead."
+  ],
+  "sources": [
+    "https://www.trekkaro.com/article/kuari-pass-trek-distance-height",
+    "https://outdoorwhisperer.com/treks-expeditions/kuari-pass/",
+    "https://www.euttaranchal.com/tourism/kuari-pass-entry-fees-permits.php",
+    "https://www.tribuneindia.com/news/uttarakhand/body-of-missing-bhopal-trekker-recovered-on-kuari-pass-trail-in-uttarakhand",
+    "https://www.amarujala.com/uttarakhand/chamoli/imd-issues-orange-alert-kuari-pass-trek-closed-to-tourists-until-december-28-chamoli-uttarakhand-weather-news-2026-12-26",
+    "https://www.newsx.com/regionals/watch-video-avalanche-sweeps-down-snow-covered-mountain-near-chamolis-niti-valley-reaches-close-to-homestay-as-over-100-tourists-remain-stuck-nearby-301655/"
+  ],
+  "checkedOn": "2027-01-01"
+}

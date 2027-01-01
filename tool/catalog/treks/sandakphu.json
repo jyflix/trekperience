@@ -1,0 +1,216 @@
+{
+  "id": "sandakphu",
+  "name": "Sandakphu",
+  "devanagari": "संदकफू",
+  "region": "sikkim-darjeeling",
+  "state": "West Bengal",
+  "district": "Darjeeling",
+  "base": {
+    "name": "Manebhanjan",
+    "altitudeM": 1930,
+    "lat": 26.988,
+    "lng": 88.121
+  },
+  "high": {
+    "name": "Sandakphu",
+    "altitudeM": 3636,
+    "lat": 27.1036,
+    "lng": 87.9981
+  },
+  "days": 6,
+  "distanceKm": 46,
+  "difficulty": "moderate",
+  "bestMonths": [
+    3,
+    4,
+    5,
+    10,
+    11,
+    12
+  ],
+  "avoidMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "The Singalila ridge, with Everest and Kangchenjunga in view",
+  "story": "The route is an old Land Rover road along the India-Nepal border, with village lodges each night. Fog comes and goes all day. If it clears at Sandakphu, Kangchenjunga fills the north like a sleeping figure, and Everest, Lhotse and Makalu stand to the north-west. You leave by a forest path.",
+  "highlights": [
+    "Kangchenjunga as the Sleeping Buddha, at dawn",
+    "Everest, Lhotse and Makalu on the north-western skyline",
+    "Lodge beds and hot meals in ridge villages",
+    "Kalipokhri, a small dark pond ringed with prayer flags"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive to Manebhanjan",
+      "km": 0,
+      "hours": 0,
+      "fromM": 120,
+      "toM": 1930,
+      "note": "About an hour from Darjeeling, longer from New Jalpaiguri. Expect your health certificate to be checked here."
+    },
+    {
+      "day": 2,
+      "title": "Manebhanjan to Tumling",
+      "km": 11,
+      "hours": 6,
+      "fromM": 1930,
+      "toM": 2920,
+      "note": "Steep to Chitrey, then easier along the ridge. Starting at Chitrey saves about 2 km and 400 m of climb."
+    },
+    {
+      "day": 3,
+      "title": "Tumling to Kalipokhri",
+      "km": 12,
+      "hours": 6,
+      "fromM": 2920,
+      "toM": 3030,
+      "note": "The park gate is 1 km out. A long drop to Gairibas, then you climb it all back."
+    },
+    {
+      "day": 4,
+      "title": "Kalipokhri to Sandakphu",
+      "km": 6,
+      "hours": 3.5,
+      "fromM": 3030,
+      "toM": 3636,
+      "note": "600 m of climb, steepest near the end. Go slowly; this is where the altitude starts to tell."
+    },
+    {
+      "day": 5,
+      "title": "Sandakphu to Timburey",
+      "km": 14,
+      "hours": 6,
+      "fromM": 3636,
+      "toM": 2080,
+      "note": "Off the road and down through forest. You lose 1,550 m in a day, which is hard on the knees."
+    },
+    {
+      "day": 6,
+      "title": "Timburey to Srikhola, drive out",
+      "km": 3,
+      "hours": 1,
+      "fromM": 2080,
+      "toM": 1900,
+      "note": "A short walk down the valley to the road, then a long drive to Darjeeling or New Jalpaiguri."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Manebhanjan",
+      "km": 0,
+      "altitudeM": 1930,
+      "kind": "village"
+    },
+    {
+      "name": "Chitrey",
+      "km": 2,
+      "altitudeM": 2350,
+      "kind": "village"
+    },
+    {
+      "name": "Tumling",
+      "km": 11,
+      "altitudeM": 2920,
+      "kind": "village"
+    },
+    {
+      "name": "Gairibas",
+      "km": 17.5,
+      "altitudeM": 2600,
+      "kind": "village"
+    },
+    {
+      "name": "Kalipokhri",
+      "km": 23,
+      "altitudeM": 3030,
+      "kind": "lake"
+    },
+    {
+      "name": "Sandakphu",
+      "km": 29,
+      "altitudeM": 3636,
+      "kind": "summit"
+    },
+    {
+      "name": "Timburey",
+      "km": 43,
+      "altitudeM": 2080,
+      "kind": "village"
+    },
+    {
+      "name": "Srikhola",
+      "km": 46,
+      "altitudeM": 1900,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Health fitness certificate",
+      "where": "Your own doctor, or the sub-health centre at Manebhanjan",
+      "note": "Compulsory for walkers and Land Rover passengers. One report says it must be under two months old and cover heart, blood pressure and diabetes. Without one you are examined at Manebhanjan before starting."
+    },
+    {
+      "name": "Singalila National Park entry",
+      "where": "Park gate, about 1 km past Tumling",
+      "note": "About ₹120 for Indians in recent listings. A registered guide or porter is required beyond Tumling."
+    }
+  ],
+  "flora": [
+    "Rhododendron",
+    "Magnolia",
+    "Oak",
+    "Bamboo"
+  ],
+  "fauna": [
+    "Red panda",
+    "Himalayan black bear",
+    "Satyr tragopan",
+    "Yellow-throated marten"
+  ],
+  "gettingThere": "New Jalpaiguri is the railhead and Bagdogra the airport. Manebhanjan is about an hour by road from Darjeeling. The walk ends at the Srikhola roadhead, with a long drive back.",
+  "signal": "Airtel and Jio come and go on the ridge. Expect long gaps from Kalipokhri up.",
+  "water": "From the lodges. The ridge has few streams, so fill up each morning and treat it.",
+  "nightTempC": -5,
+  "amsRisk": "moderate",
+  "beginnerFriendly": false,
+  "safetyNote": "Visitors have died here of suspected altitude sickness, and the nearest hospital is 39 km off at Sukhiapokhri. Take three days to the top; go down if breathless at rest.",
+  "access": "seasonal",
+  "accessNote": "Singalila National Park shuts each year from 15 or 16 June to 15 September. A health certificate is compulsory: the Gorkhaland Territorial Administration made it a rule in late 2026 after two deaths in three weeks. A 2024 Darjeeling police advisory also bars under-13s and over-70s; ask whether it still applies before booking.",
+  "priceFromInr": 13500,
+  "confidence": "medium",
+  "conflicts": [
+    "Kalipokhri: 3,030 m (Himalaya Trekker) is used and fits both the 606 m climb to Sandakphu and a terrain model (3,026 m). Other pages print 3,170 to 3,186 m.",
+    "Tumling: 2,920 m (Himalaya Trekker) is used; others say 2,880 to 2,970 m.",
+    "Manebhanjan: 1,928 m in one source, 2,134 m in another. Terrain models give 1,930 to 1,970 m.",
+    "Distance: about 45 km from Chitrey to Srikhola (Himalaya Trekker); 46 km here from Manebhanjan. Himalayan Holidays prints 30 to 32 km for Manebhanjan to Sandakphu; the day legs here add up to 29 km.",
+    "Descent: 14 km to Timburey and 3 km to Srikhola, from Trek The Himalayas.",
+    "Gairibas and Chitrey heights are read from a terrain model. Gairibas's distance is measured on the mapped road, about 6.3 km past Tumling.",
+    "Longer version: on to Phalut (3,600 m, 21 km) and down by Gorkhey, 64 to 75 km over 6 to 7 days.",
+    "Health rule: reported by The CSR Journal, apparently in late October 2026; the exact date was not confirmed. An older Millennium Post report says an earlier version was not being enforced.",
+    "Age limits (13 to 70): in a Darjeeling police advisory of November 2024. No 2026 document was found that repeats or withdraws them.",
+    "Closing date: 15 June in some sources, 16 June in others. All agree on 15 September.",
+    "Entry fee: ₹120 for Indians (one page says per day); ₹200 or ₹500 for foreigners. No official 2026 rate was found.",
+    "Guide: most sources say compulsory in the park, which starts just past Tumling.",
+    "Foreign nationals: some pages ask for a restricted area permit, others only a valid visa.",
+    "December nights at the top: 0 °C to -10 °C in different sources; -5 °C is used.",
+    "Price: from ₹13,500 (Himalaya Trekker, winter 2026-27) to ₹15,750 (Trek The Himalayas), both plus 5% GST.",
+    "Changed in review: Chitrey from 2.5 km and 2,500 m to 2 km and 2,350 m, measured on the map and terrain model. Starting there saves about 400 m of climb, not 570 m.",
+    "Changed in review: beginnerFriendly set to false. The path is a jeep road with lodges, but the sleeping height jumps 600 m to 3,636 m on day 4, visitors have died of suspected altitude sickness and the nearest hospital is 39 km away.",
+    "Distance check: the mapped path from Sandakphu to Srikhola is about 11 km, against 17 km in the printed day legs. The printed figure is kept, as the safer one to plan with.",
+    "Position check: 27.1036, 87.9981 is the highest ground in the terrain model; the OpenStreetMap peak is 250 m further east."
+  ],
+  "sources": [
+    "https://himalayatrekker.com/tours/sandakphu-trek/",
+    "https://trekthehimalayas.com/sandakphu-trek",
+    "https://thecsrjournal.in/gta-makes-health-fitness-certificates-mandatory-sandakphu-tourists-after-two-deaths",
+    "https://www.millenniumpost.in/bengal/yet-another-tourist-dies-in-sandakphu-raises-questions-on-safety-589376",
+    "https://darjeelingpolice.wb.gov.in/tenancy/assets/uploads/2024112998.pdf",
+    "https://en.wikipedia.org/wiki/Singalila_National_Park"
+  ],
+  "checkedOn": "2027-01-01"
+}

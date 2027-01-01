@@ -1,0 +1,170 @@
+{
+  "id": "dzukou-valley",
+  "name": "Dzukou Valley",
+  "devanagari": "जुकू घाटी",
+  "region": "northeast",
+  "state": "Nagaland",
+  "district": "Kohima",
+  "base": {
+    "name": "Viswema road end",
+    "altitudeM": 2370,
+    "lat": 25.5428,
+    "lng": 94.0993
+  },
+  "high": {
+    "name": "Ridge above Dzukou Valley, Jakhama side",
+    "altitudeM": 2725,
+    "lat": 25.5577,
+    "lng": 94.0876
+  },
+  "days": 2,
+  "distanceKm": 17,
+  "difficulty": "moderate",
+  "bestMonths": [
+    6,
+    7,
+    10,
+    11
+  ],
+  "avoidMonths": [
+    1,
+    2
+  ],
+  "tagline": "Stone steps, then a level bamboo trail to a high open valley",
+  "story": "The first hour is about 1,200 stone steps through wet forest. Then the path runs almost level along a hillside of dwarf bamboo to a rest house on the valley rim. Below it, streams wind between rounded bamboo hills. In June and July, in full monsoon, the Dzukou lily flowers; it is known only from these hills.",
+  "highlights": [
+    "About 1,200 stone steps through forest in the first hour",
+    "Near-level trail along hillsides of dwarf bamboo",
+    "Dzukou lily in June and July, known only from these hills",
+    "Rest house on the rim, with no power or phone signal"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Viswema road end to the rest house",
+      "km": 6,
+      "hours": 4,
+      "fromM": 2370,
+      "toM": 2660,
+      "note": "Jeep to the road end, an hour of stone steps, then bamboo hillside. Entry stops at 3 pm (Oct to Mar) or 4 pm (Apr to Sep)."
+    },
+    {
+      "day": 2,
+      "title": "Valley floor, then down to Jakhama",
+      "km": 11,
+      "hours": 7,
+      "fromM": 2660,
+      "toM": 1620,
+      "note": "200 m down to the streams and back up, then over the ridge and 1,100 m down steep steps. In rain or fog, go back by Viswema instead."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Viswema road end",
+      "km": 0,
+      "altitudeM": 2370,
+      "kind": "village"
+    },
+    {
+      "name": "Top of the stone steps",
+      "km": 1.2,
+      "altitudeM": 2720,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Jakhama path junction",
+      "km": 4.8,
+      "altitudeM": 2640,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Dzukou rest house",
+      "km": 6,
+      "altitudeM": 2660,
+      "kind": "camp"
+    },
+    {
+      "name": "Valley floor stream",
+      "km": 8.2,
+      "altitudeM": 2455,
+      "kind": "meadow"
+    },
+    {
+      "name": "Dzukou rest house (return)",
+      "km": 10.4,
+      "altitudeM": 2660,
+      "kind": "camp"
+    },
+    {
+      "name": "Ridge above the valley, Jakhama side",
+      "km": 11.8,
+      "altitudeM": 2725,
+      "kind": "pass"
+    },
+    {
+      "name": "Jakhama gate",
+      "km": 17,
+      "altitudeM": 1620,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Nagaland Inner Line Permit (ILP)",
+      "where": "ilp.nagaland.gov.in, before you travel",
+      "note": "₹200 for Indian tourists, valid 30 days. Upload a photo and one ID and name a local contact; allow about four working hours. Dimapur needs it too. Foreign nationals pay ₹500 and have separate Protected Area Permit rules."
+    },
+    {
+      "name": "Entry ticket and registered guide (SAYO)",
+      "where": "Viswema or Jakhama counter",
+      "note": "The Southern Angami Youth Organisation has made a registered local guide compulsory since 1 October 2025. Reported rates: entry ₹30 to ₹150, guide ₹500 to ₹2,500 a day, plus a refundable deposit on plastic bottles. Carry cash."
+    }
+  ],
+  "flora": [
+    "Dzukou lily (Lilium chitrangadae)",
+    "Dwarf bamboo",
+    "Tree rhododendron (Rhododendron arboreum)",
+    "Naga aconite (Aconitum nagarum)"
+  ],
+  "fauna": [
+    "Blyth's tragopan",
+    "Asiatic black bear",
+    "Hoolock gibbon",
+    "Serow"
+  ],
+  "gettingThere": "Railhead and airport: Dimapur, about 74 km from Kohima. Viswema is 22 to 25 km south of Kohima by taxi or shared sumo. A jeep covers the last 8 km to the road end.",
+  "signal": "No network and no electricity at the rest house. Make your calls from Viswema.",
+  "water": "No running water at the rest house. Valley streams part-freeze in winter; treat them. Carry 2 L.",
+  "nightTempC": -3,
+  "amsRisk": "low",
+  "beginnerFriendly": true,
+  "safetyNote": "Fog hides the side paths in the bamboo, and people without a guide get lost. Start early, stay with your guide and light no fires: dry bamboo here has burned for weeks.",
+  "access": "permit-only",
+  "accessNote": "As of 1 January 2027: no current closure found, but this is the fire season. You need an Inner Line Permit and a registered local guide. Entry is only from Viswema and Jakhama, and stops at 3 pm (October to March) or 4 pm (April to September). Last winter trekking was suspended for a wildfire on 12 December 2025; a second fire in late January 2026 forced the evacuation of more than 30 trekkers, and the valley reopened on 19 February 2026. Check for a fire notice on the day you travel. Camping in the valley or its caves is not allowed, only at the rest house. The Manipur (Mao) side is disputed land, was not confirmed open, and needs Manipur's own permit.",
+  "priceFromInr": 6000,
+  "confidence": "medium",
+  "conflicts": [
+    "Altitude: 2,438 to 2,452 m is quoted almost everywhere, but that is the valley floor. The rest house stands at about 2,660 m and GPS tracks top out at 2,715 to 2,729 m on the ridge path. Used 2,725 m as the high point.",
+    "Distance: guides give 13 km by Viswema and 10 km by Jakhama, or 20 to 25 km in all; some count the 7.5 to 9 km jeep road. GPS tracks give 5.5 to 7 km from the road end to the rest house and 5.6 to 6.6 km from there to Jakhama; the mapped path is shorter, 4.6 and 6.1 km. Used 17 km, which includes a walk down to the valley floor.",
+    "Steps: about 1,200 on the Viswema climb; one source says more than 8,000 for the whole Jakhama route. Used 1,200 for Viswema only.",
+    "Fees: entry of ₹30, ₹50, ₹100 and ₹150 is reported, and guides from ₹500 to ₹2,500 a day. No official rate card was found.",
+    "ILP: the state portal says ₹200 and 30 days; blogs say ₹50 to ₹250 and another state page says 15 days. Used the portal.",
+    "Night temperature: -2 to -6 °C in trek guides, 0 to 10 °C on one travel site. Used -3 °C.",
+    "Season: most guides put the lily between June and September, at its peak in late June and July. October, November and March to May are suggested for drier paths. January and February are marked as months to avoid because wildfire kept the valley shut until 1 February 2021 and again until 19 February 2026.",
+    "Boundary: Nagaland and Manipur both claim parts of the valley. Filed under Nagaland because the open routes start there.",
+    "Devanagari: Hindi spellings vary and none was confirmed on an official page. Used जुकू घाटी.",
+    "Changed in review: December removed from bestMonths. Large fires started there on 29 December 2020 and 12 December 2025 and trekking was suspended, so it should not be recommended, although the Hornbill Festival makes it busy.",
+    "Changed in review: the 2,725 m ridge was shown on day 1 at km 5. The mapped Viswema path tops out at the head of the stone steps (about 2,720 m) and never crosses that ridge; it lies on the Jakhama descent. Waypoints, day 2 and the total (17.5 to 17 km) redrawn.",
+    "Changed in review: road end 2,350 to 2,370 m (two terrain models read 2,369 to 2,394 m). The rest house at 2,660 m was confirmed (mapped building, 2,659 m).",
+    "Changed in review: 'here and nowhere else' softened to 'known only from these hills'. The absolute claim could not be confirmed."
+  ],
+  "sources": [
+    "https://www.easternmirrornagaland.com/sayo-reopens-dzkou-valley-trekking-with-mandatory-guide-rule",
+    "https://www.outlooktraveller.com/destinations/india/guide-to-dzukou-valley-things-to-do-what-to-see-best-time-to-visit-and-more",
+    "https://ilp.nagaland.gov.in/faq",
+    "https://www.wikiloc.com/hiking-trails/dzukou-valley-hike-132103559",
+    "https://www.gaiagps.com/hike/608370/dzukou-valley-viewpoint-via-dzukou-valley-trek/",
+    "https://india.mongabay.com/2021/02/the-rolling-ashes-from-dzukou-hills-write-back/"
+  ],
+  "checkedOn": "2027-01-01"
+}

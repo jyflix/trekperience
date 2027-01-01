@@ -109,8 +109,8 @@ SeedBatches seedBatches(Moments when, List<Trek> treks) {
 ///
 /// Best is a proper Himalayan trek in its season that anyone may simply go on.
 /// Short of that, one with more paperwork, then anywhere in season, then
-/// anything with a second day. Another trek than [besides] wins as long as it
-/// is in season.
+/// anything with a second day. Among equally good ones it is not [besides]
+/// again, but leaders do walk the same trail twice running in winter.
 Trek _leadTrek(List<Trek> treks, int month, {String? besides}) {
   final meeras = _beats[DemoAccounts.organiser]!;
   int inOrder(Trek a, Trek b) {
@@ -130,9 +130,10 @@ Trek _leadTrek(List<Trek> treks, int month, {String? besides}) {
   final ranked = [
     for (final access in const [Access.open, Access.seasonal, Access.permitOnly])
       ...himalayan.where((trek) => trek.access == access),
-    ...inSeason,
   ];
-  return [...ranked.where((trek) => trek.id != besides), ...ranked, ...multiDay, ...treks].first;
+  Iterable<Trek> otherFirst(Iterable<Trek> choices) =>
+      choices.where((trek) => trek.id != besides).followedBy(choices);
+  return [...otherFirst(ranked), ...otherFirst(inSeason), ...multiDay, ...treks].first;
 }
 
 /// A trek's departures over the next five months, in its good months only.

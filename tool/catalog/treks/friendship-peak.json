@@ -1,0 +1,240 @@
+{
+  "id": "friendship-peak",
+  "name": "Friendship Peak",
+  "devanagari": "फ्रेंडशिप पीक",
+  "region": "himachal",
+  "state": "Himachal Pradesh",
+  "district": "Kullu",
+  "base": {
+    "name": "Dhundi",
+    "altitudeM": 2850,
+    "lat": 32.355,
+    "lng": 77.128
+  },
+  "high": {
+    "name": "Friendship Peak",
+    "altitudeM": 5289,
+    "lat": 32.3967,
+    "lng": 77.1093
+  },
+  "days": 7,
+  "distanceKm": 22,
+  "difficulty": "expert",
+  "bestMonths": [
+    5,
+    6,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    7,
+    8
+  ],
+  "tagline": "A roped snow climb to 5,289 m above the Solang valley",
+  "story": "From the road at Dhundi you walk up the Beas valley to Bakarthach, then climb moraine to the camp called Lady Leg and spend a day learning crampons, ice axe and rope. Summit day starts early from about 4,450 m and goes up long snow slopes. In May 2026 a guided team turned back at a col at 4,900 m.",
+  "highlights": [
+    "Ice axe, crampon and rope training at 3,850 m",
+    "Hanuman Tibba, Deo Tibba and Indrasan from the top",
+    "Glacier streams and moraine above the Beas valley",
+    "Summit day of 10-12 hours with an early start"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Manali to Dhundi by road, walk to Bakarthach",
+      "km": 4,
+      "hours": 4,
+      "fromM": 2850,
+      "toM": 3300,
+      "note": "21 km by road, then a stony riverside path with streams to cross, up to a wide meadow camp. Sleep at least one night in Manali first."
+    },
+    {
+      "day": 2,
+      "title": "Bakarthach to Lady Leg",
+      "km": 2.5,
+      "hours": 3,
+      "fromM": 3300,
+      "toM": 3850,
+      "note": "Short, steep and tiring with a load, over moraine."
+    },
+    {
+      "day": 3,
+      "title": "Training day at Lady Leg",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3850,
+      "toM": 3850,
+      "note": "Crampon walking, self-arrest with an ice axe, and fixed-rope practice on the snow above camp."
+    },
+    {
+      "day": 4,
+      "title": "Lady Leg to summit camp",
+      "km": 2.3,
+      "hours": 3,
+      "fromM": 3850,
+      "toM": 4450,
+      "note": "Steep snow or moraine to a small high camp. Eat, drink and lie down early."
+    },
+    {
+      "day": 5,
+      "title": "Summit, then down to Lady Leg",
+      "km": 6.7,
+      "hours": 11,
+      "fromM": 4450,
+      "toM": 3850,
+      "note": "Snow slopes of 30-40 degrees to a col at 4,900 m, then the summit ridge. Keep to the turnaround time the leader sets."
+    },
+    {
+      "day": 6,
+      "title": "Reserve day at Lady Leg",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3850,
+      "toM": 3850,
+      "note": "Kept for bad weather or unsafe snow. Groups that do not need it walk out today."
+    },
+    {
+      "day": 7,
+      "title": "Lady Leg to Dhundi, drive to Manali",
+      "km": 6.5,
+      "hours": 5,
+      "fromM": 3850,
+      "toM": 2850,
+      "note": "1,000 m down over moraine, meadow and river path to the road."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Dhundi",
+      "km": 0,
+      "altitudeM": 2850,
+      "kind": "village"
+    },
+    {
+      "name": "Bakarthach",
+      "km": 4,
+      "altitudeM": 3300,
+      "kind": "meadow"
+    },
+    {
+      "name": "Lady Leg",
+      "km": 6.5,
+      "altitudeM": 3850,
+      "kind": "camp"
+    },
+    {
+      "name": "Summit camp",
+      "km": 8.8,
+      "altitudeM": 4450,
+      "kind": "camp"
+    },
+    {
+      "name": "Col below the summit ridge",
+      "km": 10.2,
+      "altitudeM": 4900,
+      "kind": "pass"
+    },
+    {
+      "name": "Friendship Peak",
+      "km": 11,
+      "altitudeM": 5289,
+      "kind": "summit"
+    },
+    {
+      "name": "Summit camp (return)",
+      "km": 13.2,
+      "altitudeM": 4450,
+      "kind": "camp"
+    },
+    {
+      "name": "Lady Leg (return)",
+      "km": 15.5,
+      "altitudeM": 3850,
+      "kind": "camp"
+    },
+    {
+      "name": "Bakarthach (return)",
+      "km": 18,
+      "altitudeM": 3300,
+      "kind": "meadow"
+    },
+    {
+      "name": "Dhundi (return)",
+      "km": 22,
+      "altitudeM": 2850,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Permission above 15,000 ft",
+      "where": "Divisional Forest Officer, Kullu, with the ABVIMAS director in Manali informed",
+      "note": "Set by a 2022 Kullu order. Operators disagree on whether the Indian Mountaineering Foundation must also clear Indian climbers, so get the answer in writing."
+    },
+    {
+      "name": "IMF permit (foreign climbers)",
+      "where": "Indian Mountaineering Foundation, New Delhi",
+      "note": "Quoted fees run from US$200 to US$500 a team. Apply about 90 days ahead."
+    },
+    {
+      "name": "Kullu trek registration",
+      "where": "trekking.hp.gov.in",
+      "note": "Filed by the operator, which must itself be registered with Himachal Pradesh Tourism."
+    },
+    {
+      "name": "Forest entry and camping",
+      "where": "Dhundi / Solang check post",
+      "note": "Operators report Rs 150-300 entry and Rs 200 a tent per night. Not confirmed officially."
+    }
+  ],
+  "flora": [
+    "Himalayan birch (bhojpatra)",
+    "Blue pine",
+    "Walnut"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Himalayan black bear",
+    "Musk deer"
+  ],
+  "gettingThere": "Dhundi is 21 km (about 1.5 hours) by road from Manali, past Solang. Manali is about 310 km from Chandigarh railhead and 50 km from Bhuntar airport.",
+  "signal": "Jio and Airtel near Dhundi, fading by Bakarthach. Treat everything above as offline.",
+  "water": "Streams on the way to Lady Leg; filter or boil. Ask your team about water at the summit camp.",
+  "nightTempC": -10,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "Avalanche and soft snow are the main danger. A climber from Shimla was lost in an avalanche here in November 2022, and guided teams in April and May 2026 both turned back.",
+  "access": "permit-only",
+  "accessNote": "This is a mountaineering climb. Go only with a Himachal-registered operator and qualified guides, and with crampons, ice axe, harness, helmet and rope. A September 2022 state letter asked districts to restrict treks above 15,000 ft from 15 September and gave 1 May - 15 September as the right season, so autumn dates need clear approval. No closure order for Kullu was found this winter, but a red avalanche alert covered neighbouring Lahaul-Spiti on 29-30 December 2026.",
+  "priceFromInr": 27500,
+  "confidence": "medium",
+  "conflicts": [
+    "Altitude: 5,289 m in most sources, 5,287 m / 17,346 ft on Wikipedia and Trek The Himalayas. Used 5,289 m; SRTM terrain data reads 5,239 m there, which smooths off a sharp top.",
+    "Summit position: Wikipedia gives 32.396, 77.103 and OpenStreetMap 32.397, 77.109, two tops about 630 m apart on one ridge. The climbing track on OpenStreetMap crosses the 4,900 m col and heads for the second, so that point is used.",
+    "Length: operators quote 24-34 km. AllTrails lists 22.0 km return with 2,406 m of climb, and the route on OpenStreetMap measures about 11 km one way. Used 22 km and fitted the day legs to the mapped route.",
+    "Summit camp: 4,030 to 5,000 m depending on operator. Used 4,450 m (Himalayan High); White Expeditions uses 4,500 m.",
+    "First camp: Lohali at 3,300-3,350 m (Trek The Himalayas, Bikat) or Bakarthach at 3,050-3,300 m (others). Treated as the same stage at 3,300 m.",
+    "Permits: Wikipedia says peaks of this class need no IMF permit or royalty. Operators variously name the IMF, the state government through the Kullu forest office, or ABVIMAS Manali.",
+    "Days: 6 to 9 in listings, some counting arrival in Manali. Used six working days plus the reserve day most operators keep.",
+    "Difficulty: some sellers call it non-technical and fit for beginners. Marked expert because it needs crampons, ice axe and rope on avalanche-prone snow.",
+    "Slope: 30-40 degrees in one operator guide, 50 degrees in a blog. Used the first.",
+    "Fauna is the published list for Manali Wildlife Sanctuary, the nearest protected area with one.",
+    "Review: October removed from the best months. The 2022 state letter gives 1 May to 15 September as the right season above 15,000 ft, so autumn dates need written approval first.",
+    "Review: the name 'Only Col' was found in one operator's notes only, so the waypoint is now described instead of named.",
+    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis).",
+    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,250 m higher than the town."
+  ],
+  "sources": [
+    "https://www.himalayanhigh.in/friendship-peak-climbing-expedition",
+    "https://www.openstreetmap.org/node/7991896983",
+    "https://www.alltrails.com/poi/india/himachal-pradesh/manali/lady-leg-camp",
+    "https://www.whiteexpeditions.com/feeds/friendship-peak-2026-second-expedition",
+    "https://www.tribuneindia.com/news/himachal/no-trace-of-shimla-trekker-rescue-operation-called-off-457114",
+    "https://www.tribuneindia.com/news/himachal/permission-a-must-for-trekking-in-kullu-now-432782"
+  ],
+  "checkedOn": "2027-01-01"
+}

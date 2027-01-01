@@ -1,0 +1,174 @@
+{
+  "id": "dayara-bugyal",
+  "name": "Dayara Bugyal",
+  "devanagari": "दयारा बुग्याल",
+  "region": "garhwal",
+  "state": "Uttarakhand",
+  "district": "Uttarkashi",
+  "base": {
+    "name": "Raithal",
+    "altitudeM": 2150,
+    "lat": 30.818,
+    "lng": 78.601
+  },
+  "high": {
+    "name": "Dayara Top",
+    "altitudeM": 3651,
+    "lat": 30.836,
+    "lng": 78.544
+  },
+  "days": 4,
+  "distanceKm": 20,
+  "difficulty": "easy",
+  "bestMonths": [
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+  ],
+  "avoidMonths": [
+    7,
+    8
+  ],
+  "tagline": "A wide rolling meadow above oak forest, facing Bandarpoonch",
+  "story": "From Raithal the path goes up through oak and rhododendron to the clearing at Gui, then out on to a meadow that rolls on to the skyline. It is grass from May and snow from late December. From Dayara Top you look across at Bandarpoonch and Srikanth. Once you leave the trees there is no shade and no shelter.",
+  "highlights": [
+    "Open meadow from Chilapada all the way to Dayara Top",
+    "Bandarpoonch and Srikanth across the valley",
+    "Forest camp in a clearing at Gui, 2,950 m",
+    "Butter Festival on the meadow in mid-August"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Dehradun to Raithal",
+      "km": 0,
+      "hours": 8,
+      "fromM": 2150,
+      "toM": 2150,
+      "note": "About 180 km via Uttarkashi and Bhatwari. Permits are checked at the Raithal or Barsu forest post."
+    },
+    {
+      "day": 2,
+      "title": "Raithal to Gui",
+      "km": 4.5,
+      "hours": 5,
+      "fromM": 2150,
+      "toM": 2950,
+      "note": "About 800 m of climb through oak and rhododendron. Start with 2 litres; water is scarce in the forest."
+    },
+    {
+      "day": 3,
+      "title": "Gui to Dayara Top and back",
+      "km": 11,
+      "hours": 8,
+      "fromM": 2950,
+      "toM": 2950,
+      "note": "Past Chilapada on to the meadow, then along the crest to 3,651 m. Strong groups go on to Bakaria Top, 3,804 m."
+    },
+    {
+      "day": 4,
+      "title": "Gui to Raithal",
+      "km": 4.5,
+      "hours": 3,
+      "fromM": 2950,
+      "toM": 2150,
+      "note": "Back down the same forest path. The other way out, from the meadow past Barnala Tal to Barsu, is about 7 km."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Raithal",
+      "km": 0,
+      "altitudeM": 2150,
+      "kind": "village"
+    },
+    {
+      "name": "Gui",
+      "km": 4.5,
+      "altitudeM": 2950,
+      "kind": "camp"
+    },
+    {
+      "name": "Chilapada",
+      "km": 6.4,
+      "altitudeM": 3200,
+      "kind": "meadow"
+    },
+    {
+      "name": "Dayara Bugyal, lower edge",
+      "km": 7.7,
+      "altitudeM": 3360,
+      "kind": "meadow"
+    },
+    {
+      "name": "Dayara Top",
+      "km": 10,
+      "altitudeM": 3651,
+      "kind": "summit"
+    },
+    {
+      "name": "Gui (return)",
+      "km": 15.5,
+      "altitudeM": 2950,
+      "kind": "camp"
+    },
+    {
+      "name": "Raithal (return)",
+      "km": 20,
+      "altitudeM": 2150,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Uttarkashi Forest Division trekking permit",
+      "where": "Online through the SWS portal; checked at Raithal or Barsu",
+      "note": "Operators quote ₹126 for Indians and ₹349 for foreign nationals; others say ₹150 to ₹200. Carry photo ID. Entry is stopped during weather alerts."
+    }
+  ],
+  "flora": [
+    "Kharsu (brown) oak",
+    "Moru (green) oak",
+    "Rhododendron (burans)"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Yellow-billed blue magpie",
+    "Asiatic black bear"
+  ],
+  "gettingThere": "Railheads: Dehradun or Rishikesh. Airport: Jolly Grant. About 180 km by road from Dehradun to Raithal via Uttarkashi and Bhatwari, 7 to 8 hours.",
+  "signal": "No dependable reports above Raithal. Plan for none from Gui to the top and back.",
+  "water": "Scarce in the forest above Raithal and Barsu. Start with 2 litres and refill at camp.",
+  "nightTempC": -5,
+  "amsRisk": "low",
+  "beginnerFriendly": true,
+  "safetyNote": "In fog or snow the open meadow has no landmarks; a trekker went missing here in May 2026. Keep the guide in sight and drop back to the trees if cloud comes in.",
+  "access": "restricted",
+  "accessNote": "Reported closed in the last days of December 2026, when the administration banned trekking in the high belt under a weather alert. Three youths from Dehradun who went up from Barsu without permits on 29 December had to be rescued, and a case was registered. The avalanche alert above 2,900 m ran to the evening of 30 December, but no notice of reopening was found by 1 January 2027, so check with the Uttarkashi Forest Division before you travel. In normal times a forest permit is compulsory. The route also closed in 2026 after a trekker vanished from a camp here in May, and again for autumn snow. The Supreme Court set aside the 2018 ban on overnight stays in bugyals on 20 July 2026, but no local order naming Dayara camps was found.",
+  "priceFromInr": 6500,
+  "confidence": "medium",
+  "conflicts": [
+    "High point: Dayara Top is given as 3,606, 3,639, 3,700 and 3,749 m. The mapped top is 3,651 m and terrain data agrees, so that is used. Bakaria Top, about 1.5 km further on the same ridge, is mapped at 3,804 m; several operators print Dayara Top's height for it.",
+    "Raithal altitude: 1,800 to 2,250 m in guides; terrain data gives 2,140 to 2,170 m. Used 2,150 m.",
+    "Summit day from Gui and back: 7, 10 or 11 km in different itineraries. Used 11 km.",
+    "Trek total: mostly 20 to 22 km, one outlier at 29 km. Used 20 km.",
+    "Plan: four days with one camp at Gui, or five to six days with a second camp at Chilapada or Nayata (state tourism version). Used the four-day plan.",
+    "Season: December to March is the snow season and is heavily sold, but the forest department stops entry in bad weather. Listed as neither best nor avoid.",
+    "Night temperature: about -4 °C in November, -5 to -15 °C in deep winter. Used -5 °C for the best months.",
+    "Review: access changed from permit-only to restricted. Trekking was reported banned in the last days of December 2026 and no reopening notice was found by 1 January 2027.",
+    "Review: fauna entry 'Blue magpie' named in full as yellow-billed blue magpie, the species of these forests."
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Dayara_Bugyal",
+    "https://uttarakhandtourism.gov.in/treks-details/Dayara%20Bugyal%20winter%20trek",
+    "https://trekupindia.com/trek/dayara-bugyal",
+    "https://www.etvbharat.com/en/state/trekker-from-punjab-goes-missing-in-uttarakhand-three-rescued-from-dayara-bugyal-enn26123102845",
+    "https://www.amarujala.com/uttarakhand/uttarkashi/uttarkashi-trekker-from-punjab-goes-missing-after-heading-to-dayara-bugyal-despite-ban-due-to-bad-weather-2026-12-31",
+    "https://www.amarujala.com/dehradun/ban-on-overnight-stays-in-high-altitude-bugyals-lifted-after-8-years-supreme-court-order-2026-07-28"
+  ],
+  "checkedOn": "2027-01-01"
+}

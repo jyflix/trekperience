@@ -1,0 +1,178 @@
+{
+  "id": "saddle-peak",
+  "name": "Saddle Peak",
+  "devanagari": "सैडल पीक",
+  "region": "islands",
+  "state": "Andaman and Nicobar Islands",
+  "district": "North and Middle Andaman",
+  "base": {
+    "name": "Lamiya Bay check-post",
+    "altitudeM": 10,
+    "lat": 13.203,
+    "lng": 93.0406
+  },
+  "high": {
+    "name": "Saddle Peak",
+    "altitudeM": 732,
+    "lat": 13.1588,
+    "lng": 93.0057
+  },
+  "days": 1,
+  "distanceKm": 18,
+  "difficulty": "difficult",
+  "bestMonths": [
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "avoidMonths": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "tagline": "From beach level to 732 m, the highest point of the Andamans",
+  "story": "The path starts beside Lamiya Bay and stays almost level through rainforest for the first hour and a half, wading several warm streams. Then it climbs steeply over roots and mud. Trees hem in the summit, so stop at the lookouts on the way for the bays and Craggy Island.",
+  "highlights": [
+    "Forest path that starts beside the sea at Lamiya Bay",
+    "Up to five stream crossings each way",
+    "East coast lookout over the bays and Craggy Island",
+    "Turtle nesting at Kalipur beach, mid-December to April"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Lamiya Bay to Saddle Peak and back",
+      "km": 18,
+      "hours": 9,
+      "fromM": 10,
+      "toM": 10,
+      "note": "Reach the check-post by 7 am. Level for nearly 5 km, then steep and rooty. Turn back by noon; be out of the forest by 4.30 pm."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Lamiya Bay check-post",
+      "km": 0,
+      "altitudeM": 10,
+      "kind": "beach"
+    },
+    {
+      "name": "Signboard, peak 6 km",
+      "km": 2,
+      "altitudeM": 25,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Signboard, peak 5 km",
+      "km": 3,
+      "altitudeM": 20,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Last stream, foot of the climb",
+      "km": 4.8,
+      "altitudeM": 35,
+      "kind": "water"
+    },
+    {
+      "name": "First viewpoint",
+      "km": 5.9,
+      "altitudeM": 240,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Craggy Island lookout",
+      "km": 7.1,
+      "altitudeM": 515,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Smith and Ross islands lookout",
+      "km": 7.5,
+      "altitudeM": 580,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "False summit",
+      "km": 8.1,
+      "altitudeM": 704,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Saddle Peak",
+      "km": 9,
+      "altitudeM": 732,
+      "kind": "summit"
+    },
+    {
+      "name": "Lamiya Bay (return)",
+      "km": 18,
+      "altitudeM": 10,
+      "kind": "beach"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Saddle Peak National Park entry permit",
+      "where": "Forest check-post at Lamiya Bay, or the Diglipur forest office",
+      "note": "Same-day permit, desk listed as 6 am to 2 pm; one source says closed on Sundays. ₹50 for Indians and ₹500 for foreign nationals (July 2026). Carry photo ID."
+    },
+    {
+      "name": "Local guide",
+      "where": "Diglipur or Kalipur",
+      "note": "Sources disagree on whether a guide is compulsory. Plan to take one: there is no signal or rescue post on the trail. Confirm with the forest office the day before. About ₹1,000 to ₹1,200 a day."
+    }
+  ],
+  "flora": [
+    "Moist evergreen rainforest",
+    "Cleistanthus robustus",
+    "Scolopia pusilla"
+  ],
+  "fauna": [
+    "Andaman wild pig",
+    "Andaman wood pigeon",
+    "Water monitor",
+    "Saltwater crocodile"
+  ],
+  "gettingThere": "Fly to Port Blair (Sri Vijaya Puram). Diglipur is 8 to 12 hours by road, with a convoy through the Jarawa reserve, or 8 to 9 hours by ferry. Lamiya Bay is about 20 km beyond the town.",
+  "signal": "Not verified. Assume none in the forest and tell the check-post when you expect to be back.",
+  "water": "Streams low down; treat the water. Keep out of creek mouths (crocodiles). Carry 3 to 4 litres.",
+  "nightTempC": 23,
+  "amsRisk": "none",
+  "beginnerFriendly": false,
+  "safetyNote": "It is 18 km in heat and humidity, and the forest gets dark early. Start by 7 am, turn back by noon, and do not cross the streams when they are brown and rising.",
+  "access": "permit-only",
+  "accessNote": "As of 1 January 2027: no official closure notice was found. Entry needs a forest permit, and walkers must be out by about 4.30 pm. Tour guides say the forest trails shut from May to October, while AllTrails lists the trail as open all year; treat it as closed in those months. Whether a guide is compulsory is disputed: an official Andaman page asks for one with foreign visitors, one 2026 tour guide says everyone needs one, and two others say nobody does. Saltwater crocodiles live in the creeks and on this coast, so ask at the check-post before you swim at Lamiya Bay and never wade at a creek mouth.",
+  "priceFromInr": 1200,
+  "confidence": "medium",
+  "conflicts": [
+    "Distance: signboards say 8 km one way, GPS tracks 8.5 km, the mapped path 8.9 km, one blog 9 km, and AllTrails 18.7 km return with a reviewer adding an extra kilometre to the summit. Used 9 km one way.",
+    "Height: 732 m on the summit board and most sources; 731 m and 737 m also appear. Terrain data reads 738 m with the tree canopy. Used 732 m.",
+    "Time: 6 to 10 hours return. Used 9.",
+    "Guide: compulsory (Tajmahal Tours 2026, an older Go2Andaman page) or optional (Go2Andaman 2026, Twins on Toes, Gonautika). Listed as something to confirm with the forest office.",
+    "Permit fee: ₹50 and ₹500 (AndamanTourism.org, July 2026); ₹25 and ₹250 (Go2Andaman, 2019). Used the newer figures.",
+    "Season: shut from May to October according to tour guides, open all year on AllTrails. Used the tour guides.",
+    "Altitudes between the beach and the summit are read from two terrain models along the mapped path; the first viewpoint's km mark is an estimate.",
+    "Price: no packaged trek price was found. ₹1,200 is the top of one quoted range for hiring a local guide.",
+    "Night temperature is a general figure for the Andaman coast, not a reading from Diglipur.",
+    "Changed in review: distance 17 to 18 km return. The mapped path is 8.9 km one way, with about 800 m of climb going up and about 100 m more coming back.",
+    "Changed in review: viewpoints moved to their mapped positions (515 m at km 7.1, 580 m at km 7.5). A false summit at 704 m was added because the path dips before the real top, about 800 m further on.",
+    "Changed in review: November removed from bestMonths. It is still in the north-east monsoon and cyclone season in the Andamans, and the climb is roots and mud.",
+    "Changed in review: crocodile warning added. The file listed saltwater crocodile as wildlife but gave no advice, on a walk that starts on a bay and wades streams.",
+    "Not confirmed by a second check: that there is no closure on 1 January 2027, the May to October closure, and the guide rule. Ring the Diglipur forest office before travelling."
+  ],
+  "sources": [
+    "https://indiahikes.com/documented-trek/saddle-peak-trek",
+    "https://www.alltrails.com/trail/india/andaman-and-nicobar-islands/saddle-peak-trail",
+    "https://www.wikiloc.com/hiking-trails/saddle-peak-ascent-132108054",
+    "https://go2andaman.com/see/saddle-peak",
+    "https://northmiddle.andaman.nic.in/trekking-sites/",
+    "https://www.andamantourism.org/blogs/places-to-visit-in-diglipur/"
+  ],
+  "checkedOn": "2027-01-01"
+}

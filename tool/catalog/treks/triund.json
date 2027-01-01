@@ -1,0 +1,159 @@
+{
+  "id": "triund",
+  "name": "Triund",
+  "devanagari": "त्रियुंड",
+  "region": "himachal",
+  "state": "Himachal Pradesh",
+  "district": "Kangra",
+  "base": {
+    "name": "Gallu Devi temple",
+    "altitudeM": 2100,
+    "lat": 32.255,
+    "lng": 76.3258
+  },
+  "high": {
+    "name": "Triund ridge",
+    "altitudeM": 2828,
+    "lat": 32.2617,
+    "lng": 76.3544
+  },
+  "days": 1,
+  "distanceKm": 11,
+  "difficulty": "easy",
+  "bestMonths": [
+    4,
+    5,
+    6,
+    9,
+    10
+  ],
+  "avoidMonths": [
+    12,
+    1,
+    2,
+    7,
+    8
+  ],
+  "tagline": "A half-day climb to a grass ridge facing the Dhauladhar wall",
+  "story": "From the Gallu Devi temple a stony path climbs through oak and rhododendron, gently at first. After Magic View cafe, about halfway, it steepens, and the last kilometre is a run of tight bends over boulders. It ends on a grass ridge with the Dhauladhar range in front and the Kangra valley behind.",
+  "highlights": [
+    "Dhauladhar range straight ahead from the ridge",
+    "Oak and rhododendron forest for most of the climb",
+    "Tea stop at Magic View cafe, about halfway",
+    "Kangra valley in view on the way down"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Gallu Devi temple to Triund and back",
+      "km": 11,
+      "hours": 7,
+      "fromM": 2100,
+      "toM": 2100,
+      "note": "4-5 hours up, about 3 down. Start at sunrise: under the winter order you must be off the hill by sunset."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Gallu Devi temple",
+      "km": 0,
+      "altitudeM": 2100,
+      "kind": "village"
+    },
+    {
+      "name": "Magic View cafe",
+      "km": 3,
+      "altitudeM": 2400,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Foot of the 22 bends",
+      "km": 4.5,
+      "altitudeM": 2600,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Triund ridge",
+      "km": 5.5,
+      "altitudeM": 2828,
+      "kind": "meadow"
+    },
+    {
+      "name": "Magic View cafe (return)",
+      "km": 8,
+      "altitudeM": 2400,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Gallu Devi temple (return)",
+      "km": 11,
+      "altitudeM": 2100,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Triund entry slip",
+      "where": "Forest Department check post at Gallu Devi",
+      "note": "Rs 100 a person for a day visit; photo ID is recorded. Slips stop at 1,000 people a day (October 2026)."
+    },
+    {
+      "name": "Licensed guide and trip details",
+      "where": "Kangra district administration, Dharamshala",
+      "note": "Needed under the winter order, relaxed about 24 December 2026. Give route, group size, guide, and departure and return times."
+    },
+    {
+      "name": "Camping permission",
+      "where": "Forest Department check post at Gallu Devi",
+      "note": "Rs 275 a person (October 2026). The winter order allows trekking only between sunrise and sunset, so do not plan a night stay now."
+    }
+  ],
+  "flora": [
+    "Oak",
+    "Rhododendron",
+    "Deodar",
+    "Pine"
+  ],
+  "fauna": [
+    "Himalayan griffon",
+    "Bearded vulture",
+    "Langur",
+    "Himalayan black bear"
+  ],
+  "gettingThere": "Kangra (Gaggal) airport is 15-20 km and Pathankot railhead about 90 km from McLeod Ganj. Taxis go up to Gallu Devi temple; on foot it is 1.8 km from Dharamkot.",
+  "signal": "Patchy on the climb and mostly gone on the ridge. Send your message from Gallu.",
+  "water": "No natural source on the upper half. Carry 2 litres from Gallu; the cafes may be shut in winter.",
+  "nightTempC": 2,
+  "amsRisk": "low",
+  "beginnerFriendly": true,
+  "safetyNote": "People have died of cold after snowfall in the hills above Dharamshala. The last kilometre is steep and icy after snow. Turn back if it starts to snow, and be down before dark.",
+  "access": "restricted",
+  "accessNote": "Kangra district has banned trekking at 2,500 m and above since 20 December 2026, until further orders. Triund, Kareri and Adi Himani Chamunda are exempt only for groups with a licensed guide, between sunrise and sunset. Solo and night trekking are prohibited, breaches can be prosecuted, and unregistered or off-route parties may be billed for their rescue. Last winter's order cancelled every permission as soon as the weather office issued an alert, so check on the morning you go. A review is expected around February 2027.",
+  "priceFromInr": 1500,
+  "confidence": "high",
+  "conflicts": [
+    "Distance from Gallu: 5.45 km (Indiahikes), 6-7 km (most guides), about 4.8 km (Wikiloc track, after taking off the Dharamkot section) and 5.0 km on the OpenStreetMap trail. Used 5.5 km each way.",
+    "Ridge altitude: 2,800 to 2,975 m in print. Used 2,828 m / 9,278 ft; SRTM terrain data reads 2,826 m.",
+    "Gallu Devi altitude: 1,770 m, 1,860 m, 2,100 m and 2,130 m in print. Used 2,100 m; terrain data reads 2,098 m at the OpenStreetMap position.",
+    "Magic View altitude: 2,450 m in one guide, about 2,400 m on terrain data at the mapped position. Used 2,400 m.",
+    "Position: the coordinates on Wikipedia fall well below the ridge, at about 2,010 m. Used the Indiahikes GPS point for the ridge and OpenStreetMap for the temple.",
+    "Daily cap: reports from 2023-24 say 400 people and 20 tents; October 2026 reports say 1,000 a day. Used the newer figure.",
+    "Permission: the order of 10 December 2026 asked for permission from the Kangra police chief. The Tribune and ETV Bharat report that this was withdrawn about 24 December in favour of a licensed guide.",
+    "Camping is not mentioned in reports of the relaxed order. Treated as not possible while trekking is limited to daylight.",
+    "Duration: usually sold as a 2-day camping trip. Listed as 1 day because of the daylight-only rule.",
+    "Safety note: the deaths come from a Tribune headline about two teenagers caught by snowfall and killed by hypothermia in the Dharamshala mountains; the trail and year were not confirmed, so the note gives no number.",
+    "Price: budget overnight packages run Rs 1,000-1,500 and small-group ones Rs 4,000-5,500. No rupee price was found for a guided day walk under the new rule.",
+    "Review: December added to the months to avoid. The 2026 district order took effect on 20 December and snow is usual by then.",
+    "Review: the relaxed rules rest on the Tribune and ETV Bharat reports in the sources list. They could not be confirmed a second way; the 10 December order reported by UNI asks for police approval first.",
+    "Review: access note now warns that a weather alert can cancel permission, as it did under the January 2026 order."
+  ],
+  "sources": [
+    "https://www.tribuneindia.com/news/himachal/winter-tourism-push-kangra-admn-relaxes-trekking-ban-on-3-key-routes/",
+    "https://www.etvbharat.com/hi/state/kangra-trekking-rules-partial-relaxation-kareri-triund-and-adi-himani-chamunda-trekking-routes-hps26122404204",
+    "https://www.uniindia.com/north-india/himachal-kangra-trekking-ban/273362",
+    "https://www.thenorthnews.in/triund-tourist-entry-capped-at-1000-per-day-after-long-weekend-rush/",
+    "https://indiahikes.com/documented-trek/triund-trek",
+    "https://www.openstreetmap.org/node/2386626704"
+  ],
+  "checkedOn": "2027-01-01"
+}

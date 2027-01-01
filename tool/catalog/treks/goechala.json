@@ -1,0 +1,255 @@
+{
+  "id": "goechala",
+  "name": "Goechala",
+  "devanagari": "गोएचा ला",
+  "region": "sikkim-darjeeling",
+  "state": "Sikkim",
+  "district": "Gyalshing",
+  "base": {
+    "name": "Yuksom",
+    "altitudeM": 1720,
+    "lat": 27.3692,
+    "lng": 88.2222
+  },
+  "high": {
+    "name": "Goechala Viewpoint 1",
+    "altitudeM": 4600,
+    "lat": 27.5752,
+    "lng": 88.1885
+  },
+  "days": 9,
+  "distanceKm": 84,
+  "difficulty": "difficult",
+  "bestMonths": [
+    4,
+    5,
+    10,
+    11
+  ],
+  "avoidMonths": [
+    1,
+    2,
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "Eight days on foot for one sunrise on Kangchenjunga",
+  "story": "The trail climbs from Yuksom through wet oak and rhododendron forest, over swaying bridges, to the yak pasture at Dzongri. From Lamuney you leave long before dawn, pass Samiti Lake in the dark and stand on a moraine at 4,600 m for sunrise. That is as far as trekkers may go; the pass beyond is closed to them.",
+  "highlights": [
+    "Sunrise on Kangchenjunga from Viewpoint 1",
+    "Samiti Lake at 4,300 m, below the moraine",
+    "Dzongri Top at 4,170 m, a ring of peaks at dawn",
+    "Rhododendron forest between Tshoka and Phedang"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive New Jalpaiguri to Yuksom",
+      "km": 0,
+      "hours": 0,
+      "fromM": 120,
+      "toM": 1720,
+      "note": "About 150 km and 7 hours. Permits are checked at the SDM office and police post in Yuksom."
+    },
+    {
+      "day": 2,
+      "title": "Yuksom to Sachen",
+      "km": 8,
+      "hours": 5,
+      "fromM": 1720,
+      "toM": 2200,
+      "note": "Forest path with suspension bridges over side streams. Leeches if it has rained."
+    },
+    {
+      "day": 3,
+      "title": "Sachen to Tshoka",
+      "km": 7,
+      "hours": 5,
+      "fromM": 2200,
+      "toM": 2950,
+      "note": "Down to the Prek river, then a steep climb by Bakhim to Tshoka, the last settlement."
+    },
+    {
+      "day": 4,
+      "title": "Tshoka to Dzongri",
+      "km": 9,
+      "hours": 7,
+      "fromM": 2950,
+      "toM": 3965,
+      "note": "The hardest climb of the trek, by Phedang. You sleep 1,000 m higher, twice the advised gain, which is why day 5 is a rest day."
+    },
+    {
+      "day": 5,
+      "title": "Rest at Dzongri, walk up Dzongri Top",
+      "km": 2,
+      "hours": 2,
+      "fromM": 3965,
+      "toM": 3965,
+      "note": "Dawn walk to 4,170 m and back. Do not skip this day; it is the acclimatisation."
+    },
+    {
+      "day": 6,
+      "title": "Dzongri to Lamuney",
+      "km": 12,
+      "hours": 7.5,
+      "fromM": 3965,
+      "toM": 4150,
+      "note": "Drop to Kokchurang on the Prek, then up the open valley through Thansing."
+    },
+    {
+      "day": 7,
+      "title": "Lamuney to Viewpoint 1, back to Kokchurang",
+      "km": 15,
+      "hours": 10,
+      "fromM": 4150,
+      "toM": 3690,
+      "note": "Start by torchlight, pass Samiti Lake, top out at 4,600 m for sunrise, then a long way down."
+    },
+    {
+      "day": 8,
+      "title": "Kokchurang to Tshoka",
+      "km": 16,
+      "hours": 7,
+      "fromM": 3690,
+      "toM": 2950,
+      "note": "A forest path straight to Phedang avoids climbing back to Dzongri."
+    },
+    {
+      "day": 9,
+      "title": "Tshoka to Yuksom",
+      "km": 15,
+      "hours": 6,
+      "fromM": 2950,
+      "toM": 1720,
+      "note": "Long descent. The drive out to New Jalpaiguri is the next morning."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Yuksom",
+      "km": 0,
+      "altitudeM": 1720,
+      "kind": "village"
+    },
+    {
+      "name": "Sachen",
+      "km": 8,
+      "altitudeM": 2200,
+      "kind": "camp"
+    },
+    {
+      "name": "Tshoka",
+      "km": 15,
+      "altitudeM": 2950,
+      "kind": "village"
+    },
+    {
+      "name": "Phedang",
+      "km": 20,
+      "altitudeM": 3690,
+      "kind": "meadow"
+    },
+    {
+      "name": "Dzongri",
+      "km": 24,
+      "altitudeM": 3965,
+      "kind": "camp"
+    },
+    {
+      "name": "Dzongri Top",
+      "km": 25,
+      "altitudeM": 4170,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Kokchurang",
+      "km": 32,
+      "altitudeM": 3690,
+      "kind": "camp"
+    },
+    {
+      "name": "Thansing",
+      "km": 34,
+      "altitudeM": 3930,
+      "kind": "meadow"
+    },
+    {
+      "name": "Lamuney",
+      "km": 38,
+      "altitudeM": 4150,
+      "kind": "camp"
+    },
+    {
+      "name": "Samiti Lake",
+      "km": 39.5,
+      "altitudeM": 4300,
+      "kind": "lake"
+    },
+    {
+      "name": "Goechala Viewpoint 1",
+      "km": 42,
+      "altitudeM": 4600,
+      "kind": "viewpoint"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Khangchendzonga National Park trekking permit",
+      "where": "SDM office and police post, Yuksom",
+      "note": "Photo ID with address proof and two passport photos. A local guide is compulsory; no one may trek alone."
+    },
+    {
+      "name": "Restricted and Protected Area Permits",
+      "where": "Through a registered Sikkim operator",
+      "note": "Foreign nationals only, in groups of at least two."
+    }
+  ],
+  "flora": [
+    "Rhododendron",
+    "Oak",
+    "Fir",
+    "Birch"
+  ],
+  "fauna": [
+    "Red panda",
+    "Bharal (blue sheep)",
+    "Alpine musk deer",
+    "Blood pheasant"
+  ],
+  "gettingThere": "New Jalpaiguri is the railhead and Bagdogra the airport. Yuksom is about 150 km and 7 hours from either by shared or hired jeep.",
+  "signal": "Lost soon after Yuksom. Treat the whole trail as out of range.",
+  "water": "Streams near the camps and the Prek river from Kokchurang up. Boil or treat it.",
+  "nightTempC": -5,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "Altitude. Tshoka to Dzongri lifts you 1,000 m in a day, so never skip the rest day there. On viewpoint night you climb from 4,150 to 4,600 m in the dark. Report a headache early.",
+  "access": "permit-only",
+  "accessNote": "Trekkers must stop at Viewpoint 1. Operators cite a national park notice, enforced since spring 2017. Viewpoint 2 and the Goecha La pass (4,940 m) are off limits, and camping at Samiti Lake is banned. No sign of this being lifted for 2026 or 2027.",
+  "priceFromInr": 21000,
+  "confidence": "medium",
+  "conflicts": [
+    "High point: Goecha La, 4,940 m, is often advertised but is not permitted. Viewpoint 1 is listed at 4,600 m (15,100 ft) by several operators; a GPS reading gives 4,623 m and one diary 4,800 m. A terrain model shows the moraine at 4,590 to 4,630 m.",
+    "Start of the rule: operators say spring 2017. An older ban on camping at Samiti Lake goes back to at least 2015. No official notice was seen, only operators quoting it.",
+    "Yuksom: Wikipedia and TrekUp give 1,770 to 1,780 m. GeoNames, Himalaya Trekker and terrain models give 1,710 to 1,725 m, so 1,720 m is used.",
+    "Dzongri: 3,960 to 3,965 m in three sources, 4,020 to 4,050 m in others.",
+    "Distance: 81 to 90 km in print. Day legs follow Himalaya Trekker and add up to 84 km. Terrain lines come out about a third shorter, so the printed distances may be generous.",
+    "Days: 9 from Yuksom arrival to return. Operators count 10 or 11 with the drive out or an extra night.",
+    "Park fee: listings range from ₹100 to ₹500 per Indian for the first week, none official.",
+    "Independent trekking: a 2013 magazine says Indians may enter alone. Current operators say a local guide is compulsory for everyone.",
+    "Price: ₹20,978 (TrekUp), ₹22,000 (Trek The Himalayas, 2027) and ₹24,000 (Himalaya Trekker, 2027), all plus GST. The jeep from New Jalpaiguri is about ₹2,500 more.",
+    "Season: operators also run March and September. Both are left out here because of snow and monsoon rain.",
+    "Changed in review: Viewpoint 1 pin moved about 250 m west onto the trail mapped as Lamuney to Viewpoint 1, at the first moraine crest (27.5752, 88.1885). Terrain there reads about 4,580 m; the published 4,600 m is kept.",
+    "Changed in review: safety note now also names the 1,000 m jump from Tshoka to Dzongri, twice the usual limit of 500 m a night above 3,000 m.",
+    "Height check: every camp height was compared with a terrain model at the mapped place, and all agree within about 30 m."
+  ],
+  "sources": [
+    "https://himalayatrekker.com/tours/goecha-la-trek/",
+    "https://himalayatrekker.com/ask-ht-trek-qa/can-indians-or-foreigners-trek-goechala-self%E2%80%91supported-or-independent-diy-trek/",
+    "https://trekupindia.com/trek/goechala",
+    "https://en.wikipedia.org/wiki/Goecha_La",
+    "https://en.wikipedia.org/wiki/Khangchendzonga_National_Park",
+    "https://www.komoot.com/highlight/1030718"
+  ],
+  "checkedOn": "2027-01-01"
+}

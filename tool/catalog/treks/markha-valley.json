@@ -1,0 +1,221 @@
+{
+  "id": "markha-valley",
+  "name": "Markha Valley",
+  "devanagari": "मरखा घाटी",
+  "region": "ladakh",
+  "state": "Ladakh",
+  "district": "Leh",
+  "base": {
+    "name": "Skiu",
+    "altitudeM": 3350,
+    "lat": 33.9794,
+    "lng": 77.2613
+  },
+  "high": {
+    "name": "Kongmaru La",
+    "altitudeM": 5260,
+    "lat": 33.7903,
+    "lng": 77.6172
+  },
+  "days": 7,
+  "distanceKm": 56,
+  "difficulty": "difficult",
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "tagline": "Village to village, then over a 5,260 m pass",
+  "story": "The first two days follow the Markha river, now on or beside a new dirt road, past poplars, fields and homestays. Above Hankar the valley opens into grazing ground under Kang Yatse, with marmots and thin air. The last day climbs to Kongmaru La and drops through a narrow gorge of stream crossings.",
+  "highlights": [
+    "Homestay nights in Markha and Hankar",
+    "Kang Yatse, 6,400 m, above the Nimaling pasture",
+    "Kongmaru La at 5,260 m, with the Indus side below",
+    "The gorge and stream crossings on the way to Chokdo"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Arrive in Leh",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3500,
+      "toM": 3500,
+      "note": "Rest. At 3,500 m, Leh is a little higher than the first village on the trail."
+    },
+    {
+      "day": 2,
+      "title": "Acclimatise in Leh",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3500,
+      "toM": 3500,
+      "note": "Walk up to a monastery, sleep, drink water. Many guides advise a third night."
+    },
+    {
+      "day": 3,
+      "title": "Drive to Skiu, walk to Sara",
+      "km": 12,
+      "hours": 4,
+      "fromM": 3350,
+      "toM": 3570,
+      "note": "70 to 75 km by road. Much of this stage is on the new road, so many groups drive part of it."
+    },
+    {
+      "day": 4,
+      "title": "Sara to Markha",
+      "km": 9,
+      "hours": 4,
+      "fromM": 3570,
+      "toM": 3770,
+      "note": "Dust and loose rock where the road is being cut. Wait for falling stones to stop, then pass quickly."
+    },
+    {
+      "day": 5,
+      "title": "Markha to Hankar",
+      "km": 11,
+      "hours": 4.5,
+      "fromM": 3770,
+      "toM": 3990,
+      "note": "Past Umlung, with a stream crossing or two and Kang Yatse showing ahead."
+    },
+    {
+      "day": 6,
+      "title": "Hankar to Nimaling",
+      "km": 11,
+      "hours": 7,
+      "fromM": 3990,
+      "toM": 4840,
+      "note": "You sleep 850 m higher, against an advised 500 m. A night at Thochungtse (4,240 m) splits the climb. Tented camp, no village."
+    },
+    {
+      "day": 7,
+      "title": "Nimaling to Chokdo over Kongmaru La, drive to Leh",
+      "km": 13,
+      "hours": 8,
+      "fromM": 4840,
+      "toM": 3930,
+      "note": "Start early. 420 m up, then 1,330 m down a gorge that crosses the stream many times."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Skiu",
+      "km": 0,
+      "altitudeM": 3350,
+      "kind": "village"
+    },
+    {
+      "name": "Sara",
+      "km": 12,
+      "altitudeM": 3570,
+      "kind": "camp"
+    },
+    {
+      "name": "Markha",
+      "km": 21,
+      "altitudeM": 3770,
+      "kind": "village"
+    },
+    {
+      "name": "Umlung",
+      "km": 26,
+      "altitudeM": 3865,
+      "kind": "village"
+    },
+    {
+      "name": "Hankar",
+      "km": 32,
+      "altitudeM": 3990,
+      "kind": "village"
+    },
+    {
+      "name": "Thochungtse",
+      "km": 36,
+      "altitudeM": 4240,
+      "kind": "camp"
+    },
+    {
+      "name": "Nimaling",
+      "km": 43,
+      "altitudeM": 4840,
+      "kind": "camp"
+    },
+    {
+      "name": "Kongmaru La",
+      "km": 46,
+      "altitudeM": 5260,
+      "kind": "pass"
+    },
+    {
+      "name": "Chokdo",
+      "km": 56,
+      "altitudeM": 3930,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Hemis National Park entry",
+      "where": "Park check points on the trail, or the Wildlife Office in Leh",
+      "note": "Most listings give ₹20 for Indians, one says ₹300. Confirm the rate in Leh. Carry photo ID."
+    }
+  ],
+  "flora": [
+    "Poplar",
+    "Sea buckthorn",
+    "Wild rose",
+    "Juniper"
+  ],
+  "fauna": [
+    "Bharal (blue sheep)",
+    "Himalayan marmot",
+    "Snow leopard",
+    "Bearded vulture"
+  ],
+  "gettingThere": "Fly to Leh, or come by road from Manali or Srinagar. Skiu is 70 to 75 km and 2 to 3 hours from Leh through Nimmu and Chilling. Chokdo, the finish, is about 60 km from Leh.",
+  "signal": "Weak BSNL at Skiu, Markha and Hankar; none at Thochungtse or Nimaling. Postpaid SIM only.",
+  "water": "River and side streams; treat it. Homestays give boiled or filtered water.",
+  "nightTempC": -5,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "Altitude. You sleep 850 m higher at Nimaling (4,840 m) and cross 5,260 m next morning. Split the climb with a night at Thochungtse. Heavy rain can flood the valley, as in 2015.",
+  "access": "seasonal",
+  "accessNote": "No closure found for 2025 or 2026. The Chilling to Hankar road (39.85 km) is being built through the valley; a July 2026 walker met dirt road as far as Markha, and many groups now start 9 to 10 km past Skiu. Ask the operator where the walking begins.",
+  "priceFromInr": 18500,
+  "confidence": "medium",
+  "conflicts": [
+    "Kongmaru La: published from 5,100 to 5,276 m. 5,260 m (Ju-Leh, a July 2026 walker) is used; two terrain models give 5,263 to 5,271 m at the published coordinates. Trek The Himalayas and TrekUp round it to about 5,200 m.",
+    "Distance: 53 km (Trek The Himalayas, TrekUp) when groups drive part of the first stage, 56 km from Skiu to Chokdo here, 78 km from Chilling to Hemis (Ju-Leh), 113 km from Spituk.",
+    "Start: older guides start at Chilling or Spituk. Since the road came, groups start at Skiu or at a gate about 9 to 10 km beyond it, near Sara.",
+    "Hankar: 3,990 m (2026 walker; terrain model agrees) is used. Trek The Himalayas prints 4,100 m.",
+    "Nimaling: 4,700 to 4,848 m in different sources. About 4,840 m is used; terrain models agree.",
+    "Finish: Chokdo is listed from 3,660 to 3,960 m. Terrain at the village reads 3,930 to 3,970 m, so 3,930 m is used. Some groups walk 4 km further to Shang Sumdo.",
+    "Hemis National Park fee: ₹20 in most listings, ₹300 in one. None is clearly dated 2026.",
+    "District: Ladakh was split into more districts in April 2026. Skiu-Markha is still listed under Leh.",
+    "Signal: one 2022 comment reports 4G on top of Kongmaru La; guides say there is none.",
+    "Changed in review: base moved from 33.97, 77.27 to 33.9794, 77.2613 and from 3,400 to 3,350 m. The old point was on a mountainside at 3,906 m, about 1.3 km from the village.",
+    "Changed in review: Skiu to Sara 10 to 12 km and Sara to Markha 11 to 9 km, after measuring the mapped trail (11.8 and 9.0 km). The total stays 56 km. Sara is now 3,570 m, Umlung 3,865 m, Thochungtse 4,240 m and Chokdo 3,930 m, from terrain heights at the mapped places.",
+    "Changed in review: grade raised from moderate to difficult. The route sleeps at 4,840 m, crosses 5,260 m and gains 850 m of sleeping height in one day.",
+    "Changed in review: safety note now leads with the 850 m jump to Nimaling, which breaks the usual limit of 500 m a night above 3,000 m.",
+    "Changed in review: confidence lowered from high to medium, because the place where walking begins moves as the new road advances."
+  ],
+  "sources": [
+    "https://www.ju-lehadventure.com/trekking-ladakh/markha-valley-from-chilling",
+    "https://trekthehimalayas.com/markha-valley-trek",
+    "https://phoenixtrails.home.blog/2026/08/25/markha-valley-trek-ladakh/",
+    "https://hiddenroutes.in/trek/markha-valley-trek",
+    "https://ladakh.gov.in/baseer-ul-haq-choudhary-stresses-timely-completion-of-markha-valley-road-project/",
+    "https://beyondwildplaces.com/guide-to-hiking-markha-valley-trek/"
+  ],
+  "checkedOn": "2027-01-01"
+}

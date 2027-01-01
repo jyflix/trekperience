@@ -1,0 +1,227 @@
+{
+  "id": "pin-bhaba-pass",
+  "name": "Pin Bhaba Pass",
+  "devanagari": "पिन भाबा दर्रा",
+  "region": "himachal",
+  "state": "Himachal Pradesh",
+  "district": "Kinnaur",
+  "base": {
+    "name": "Kafnu",
+    "altitudeM": 2400,
+    "lat": 31.6173,
+    "lng": 78.023
+  },
+  "high": {
+    "name": "Pin Bhaba Pass",
+    "altitudeM": 4890,
+    "lat": 31.7813,
+    "lng": 77.9968
+  },
+  "days": 7,
+  "distanceKm": 50,
+  "difficulty": "difficult",
+  "bestMonths": [
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "tagline": "Kinnaur forest to Spiti desert over a 4,890 m pass",
+  "story": "Two days of forest and wide pasture lead up the Bhaba valley from Kafnu. Above Kara the grass gives way to mud, scree and moraine, and the pass day runs past ten hours over boulders and old snow. On the Spiti side the green stops, and the trail follows bare slopes down the Pin valley to Mudh.",
+  "highlights": [
+    "Kara, a wide grass meadow at 3,560 m",
+    "Green Bhaba valley behind, bare Pin valley ahead",
+    "Ibex and snow leopard country on the Spiti side",
+    "Finish at Mudh, a Spiti village at 3,800 m"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Shimla to Kafnu by road",
+      "km": 0,
+      "hours": 8,
+      "fromM": 2200,
+      "toM": 2400,
+      "note": "About 205 km and 7-8 hours of mountain road. Register at the Kafnu forest check post and keep photo ID handy."
+    },
+    {
+      "day": 2,
+      "title": "Kafnu to Mulling",
+      "km": 11,
+      "hours": 7,
+      "fromM": 2400,
+      "toM": 3250,
+      "note": "Thick forest beside the river, then a grass camp on its bank. The biggest single climb of the trek at 850 m."
+    },
+    {
+      "day": 3,
+      "title": "Mulling to Kara",
+      "km": 6,
+      "hours": 5,
+      "fromM": 3250,
+      "toM": 3560,
+      "note": "Rocky ground, then meadow and a steep pull into camp. Expect a knee-deep wade through an icy side stream; carry sandals."
+    },
+    {
+      "day": 4,
+      "title": "Rest day at Kara",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3560,
+      "toM": 3560,
+      "note": "Acclimatisation day before the high camp. Walk up a little in the morning and come back down to sleep."
+    },
+    {
+      "day": 5,
+      "title": "Kara to Phustirang",
+      "km": 5,
+      "hours": 5,
+      "fromM": 3560,
+      "toM": 4110,
+      "note": "Steep, on loose mud and stone with a narrow scree traverse. From here on the path is poorly marked; stay with the guide."
+    },
+    {
+      "day": 6,
+      "title": "Phustirang over the pass to Mangrungse",
+      "km": 12,
+      "hours": 11,
+      "fromM": 4110,
+      "toM": 4100,
+      "note": "780 m up over boulders, scree and old snow to 4,890 m, then a long descent into Spiti. Rockfall is known on this stretch."
+    },
+    {
+      "day": 7,
+      "title": "Mangrungse to Mudh, drive to Kaza",
+      "km": 16,
+      "hours": 8,
+      "fromM": 4100,
+      "toM": 3800,
+      "note": "A long dry walk down the Pin valley to the first village and road since Kafnu."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Kafnu",
+      "km": 0,
+      "altitudeM": 2400,
+      "kind": "village"
+    },
+    {
+      "name": "Mulling",
+      "km": 11,
+      "altitudeM": 3250,
+      "kind": "camp"
+    },
+    {
+      "name": "Kara",
+      "km": 17,
+      "altitudeM": 3560,
+      "kind": "meadow"
+    },
+    {
+      "name": "Phustirang",
+      "km": 22,
+      "altitudeM": 4110,
+      "kind": "camp"
+    },
+    {
+      "name": "Pin Bhaba Pass",
+      "km": 26,
+      "altitudeM": 4890,
+      "kind": "pass"
+    },
+    {
+      "name": "Mangrungse",
+      "km": 34,
+      "altitudeM": 4100,
+      "kind": "camp"
+    },
+    {
+      "name": "Mudh",
+      "km": 50,
+      "altitudeM": 3800,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Kafnu registration",
+      "where": "Forest check post, Kafnu (Rupi Bhaba Wildlife Sanctuary)",
+      "note": "Photo ID needed. An Outlook guide says permission comes from the Chief Wildlife Warden, Kinnaur, with registration at Katgaon and advance booking. No current fee is published."
+    },
+    {
+      "name": "Pin Valley National Park entry",
+      "where": "Forest and wildlife staff on the Spiti side; DFO Kaza",
+      "note": "Rs 150 a day for Indians and Rs 500 for foreigners since June 2025. Older blogs say Rs 50 and Rs 200."
+    },
+    {
+      "name": "Lahaul-Spiti trek registration",
+      "where": "Officer authorised by the Lahaul-Spiti DDMA; helpline 1077",
+      "note": "Compulsory for every trek in the district since June 2026. Give route, team and emergency contacts."
+    },
+    {
+      "name": "Inner Line Permit (foreign nationals)",
+      "where": "SDM office, Kaza or Reckong Peo",
+      "note": "Indians do not need one. Foreign trekkers should confirm with the SDM before travelling."
+    }
+  ],
+  "flora": [
+    "Himalayan birch (bhojpatra)",
+    "Kharsu oak",
+    "Fir",
+    "Pine"
+  ],
+  "fauna": [
+    "Siberian ibex",
+    "Snow leopard",
+    "Blue sheep (bharal)",
+    "Himalayan monal"
+  ],
+  "gettingThere": "Kalka-Shimla railway to Shimla, then about 205 km (7-8 hours) by road to Kafnu. The walk ends at Mudh, with a road to Kaza and on to Manali in summer.",
+  "signal": "Patchy 4G reported at Kafnu and BSNL at Mudh. Nothing at the camps in between.",
+  "water": "River or stream water near each camp; filter or boil it.",
+  "nightTempC": -5,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "No village, road or easy exit lies between Kafnu and Mudh. Bad weather held a group at Mulling for four days in 2023. Carry spare food; past Kara the path is poorly marked.",
+  "access": "seasonal",
+  "accessNote": "Closed for winter as of 1 January 2027. Groups cross from about July to mid-September; snow shuts the pass from about October to June. Lahaul-Spiti, where the walk ends, was under a red avalanche alert on 29-30 December 2026 and advised against all trekking; no end date or lifting notice was found. In recent winters the district has banned trekking outright. Groups ran to schedule in July-September 2026. A September 2022 state letter asked districts to restrict treks above 15,000 ft (this pass is about 16,000 ft) from 15 September and gave 1 May - 15 September as the right season.",
+  "priceFromInr": 18500,
+  "confidence": "medium",
+  "conflicts": [
+    "Length: 47.2 km (Outdooractive), 49.2 km (AllTrails), 49.2 km on the OpenStreetMap trail, 50-51 km (most guides) and up to 60-65 km. Used 50 km.",
+    "Pass altitude: 4,850 to 4,915 m in print, 4,865 m on the district website. Used 4,890 m (Wikipedia); SRTM terrain data reads 4,886 m where the mapped trail crosses.",
+    "Pass position: two saddles lie close together. Used the point named Bhaba pass on OpenStreetMap, where the trail crosses. The coordinates on Wikipedia are about 600 m further north.",
+    "Camp altitudes vary: Mulling 3,100-3,280 m, Kara 3,200-4,100 m, Phustirang 3,950-4,400 m, Mangrungse 3,900-4,150 m, Mudh 3,700-3,810 m. Used published values that match terrain data on the mapped trail at these distances.",
+    "Pass day: most itineraries end it at Mangrungse. A Trek The Himalayas batch in 2026 went from Phustirang to Bwaldar instead.",
+    "Rest day: Trek The Himalayas batches took it at Kara in 2026; its own guide and Hidden Routes place it at Phustirang.",
+    "Kafnu altitude: 2,086 to 2,408 m in print. Terrain data reads about 2,420 m by the village road. Used 2,400 m.",
+    "Registration: most guides say the forest check post at Kafnu; an Outlook guide says Katgaon, with advance booking.",
+    "Inner Line Permit: one guide says parts of the route need it; most say Indians do not.",
+    "Rockfall: a landslide just above Phustirang blocked the pass in August 2019. No blockage was found for 2026.",
+    "Pin Valley fee: Rs 150 / 500 from June 2025 press reports, against Rs 50 / 200 in older blogs.",
+    "Night temperature: 0 to 7 C in July-August and down to -1 C later, in guides. Used -5 C for a cold September night at 4,100 m.",
+    "Review: October added to the months to avoid. This file's own access note has snow shutting the pass from October, and the 2022 state letter restricts treks above 15,000 ft (4,572 m) from 15 September.",
+    "Review: night temperature lowered from -1 C to -5 C. Camps at 4,100 m are unlikely to be warmer than the Hampta camps at 3,900 m, listed at -4 C.",
+    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis).",
+    "Review: the access note gave 5 January 2027 as the end of the Lahaul-Spiti advice. None of the PTI, Outlook or DD News reports on the alert give an end date, so none is shown."
+  ],
+  "sources": [
+    "https://trekthehimalayas.com/pin-bhabha-pass-trek-guide",
+    "https://en.wikipedia.org/wiki/Bhaba_Pass",
+    "https://www.openstreetmap.org/node/8209594717",
+    "https://discoverwithdheeraj.com/pin-bhabha-pass-trek-2026-kafnu-to-mudh/",
+    "https://www.tribuneindia.com/news/himachal/forest-dept-imposes-entry-activity-fee-in-spitis-eco-sensitive-zones/",
+    "https://newswav.com/article/trekkers-must-register-before-hitting-lahaul-spiti-trails-now-A2606_4IpvuN"
+  ],
+  "checkedOn": "2027-01-01"
+}

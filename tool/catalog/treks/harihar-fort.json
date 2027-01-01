@@ -1,0 +1,168 @@
+{
+  "id": "harihar-fort",
+  "name": "Harihar Fort",
+  "devanagari": "हरिहर किल्ला",
+  "region": "sahyadri",
+  "state": "Maharashtra",
+  "district": "Nashik",
+  "base": {
+    "name": "Nirgudpada",
+    "altitudeM": 636,
+    "lat": 19.8968,
+    "lng": 73.4536
+  },
+  "high": {
+    "name": "Harihar Fort top",
+    "altitudeM": 1120,
+    "lat": 19.9061,
+    "lng": 73.4722
+  },
+  "days": 1,
+  "distanceKm": 7,
+  "difficulty": "difficult",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2
+  ],
+  "avoidMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "A stair cut into a cliff, so steep you climb it with your hands",
+  "story": "Paddy fields and a forest ridge lead to the foot of a bare cliff. Here 117 steps rise at about 75 to 80 degrees, with grooves cut in the rock for your fingers. Past the first gate a narrower stair goes up through a rock chimney to a windy top with a small temple and a pond.",
+  "highlights": [
+    "117 steps cut into rock at about 75 to 80 degrees",
+    "A second stair through a narrow rock chimney",
+    "Hanuman and Shiva shrine beside a stone pond",
+    "Bhaskargad and Utwad hills across the valley"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Nirgudpada to the fort top and back",
+      "km": 7,
+      "hours": 6,
+      "fromM": 636,
+      "toM": 1120,
+      "note": "About 1.5 hours to the cliff, then 30 to 45 minutes on the steps. Enter well before 2 pm. Coming down takes as long as going up."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Nirgudpada",
+      "km": 0,
+      "altitudeM": 636,
+      "kind": "village"
+    },
+    {
+      "name": "Kotamwadi fork",
+      "km": 0.7,
+      "altitudeM": 625,
+      "kind": "village"
+    },
+    {
+      "name": "End of the paddy fields",
+      "km": 1.5,
+      "altitudeM": 660,
+      "kind": "meadow"
+    },
+    {
+      "name": "Ridge shoulder",
+      "km": 2.4,
+      "altitudeM": 840,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Plateau below the cliff",
+      "km": 2.9,
+      "altitudeM": 905,
+      "kind": "pass"
+    },
+    {
+      "name": "Foot of the rock steps",
+      "km": 3.1,
+      "altitudeM": 940,
+      "kind": "fort"
+    },
+    {
+      "name": "First gate",
+      "km": 3.2,
+      "altitudeM": 1000,
+      "kind": "fort"
+    },
+    {
+      "name": "Temple and pond",
+      "km": 3.4,
+      "altitudeM": 1100,
+      "kind": "water"
+    },
+    {
+      "name": "Harihar Fort top",
+      "km": 3.5,
+      "altitudeM": 1120,
+      "kind": "summit"
+    },
+    {
+      "name": "Nirgudpada (return)",
+      "km": 7,
+      "altitudeM": 636,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Forest Department entry permission",
+      "where": "Joint Forest Management Committee at the base; Nashik West Forest Division",
+      "note": "June 2026 order: groups over 20 register 72 hours ahead on 9420352395. Entry fee amount not confirmed; one guide says ₹30."
+    }
+  ],
+  "flora": [
+    "Karvi (Strobilanthes callosa)",
+    "Karvand",
+    "Jamun"
+  ],
+  "fauna": [
+    "Monkeys that snatch food on the steps",
+    "Long-billed vulture, in the Trimbak hills"
+  ],
+  "gettingThere": "Nirgudpada is 18 km by road from Trimbakeshwar and about 45 km from Nashik. From Mumbai, take a local to Kasara and hire a jeep via Khodala.",
+  "signal": "Airtel and Jio work best; patchy above the plateau.",
+  "water": "Carry 2 to 3 L from the village. Treat water from the summit pond or cisterns before drinking.",
+  "nightTempC": 8,
+  "amsRisk": "none",
+  "beginnerFriendly": false,
+  "safetyNote": "A trekker died slipping on the way down. Go on a weekday, come down facing the rock, leave a gap between people, and do not go up if the steps are wet or packed.",
+  "access": "restricted",
+  "accessNote": "Do not count on getting in: ring Nashik West Forest Division first. A Trimbakeshwar range order dated 19 August (year not confirmed) closed the fort to tourists until further notice because of crowding on the narrow steps and bad weather, and no reopening notice was found. Separately, the division's June 2026 order, repeated in July, allows 300 visitors a day with prior permission and no entry after 2 pm; alcohol is banned. A tour operator adds that camping is not allowed. The curbs were tied to the rains and to the Simhastha Kumbh Mela. Which of them applies in January 2027 is not confirmed.",
+  "priceFromInr": 1200,
+  "confidence": "low",
+  "conflicts": [
+    "Height: 1,120 m (3,676 ft) chosen, as in Wikipedia, Indiahikes and operator pages. Others give 1,016, 1,050, 1,067 and 1,093 m; OpenStreetMap has 1,109 m.",
+    "Step count: 117 chosen (operators, Navbharat). Others count about 90 on the first stair, or about 200 with the second.",
+    "Distance: 7 km return from Nirgudpada chosen (3.5 km one way by operators and on the map). GPS tracks run 7.4 to 8.4 km. Harshewadi, on the other side, is about 2 to 2.5 km one way and easier.",
+    "Entry fee: one guide says ₹30, others say free, and the 2026 order mentions a fee without an amount.",
+    "Visitor cap: older guides say no permit is needed; the June 2026 order says 300 a day with permission, and a 2025 report says enforcement was weak.",
+    "Grade: listed anywhere from easy to moderate-to-difficult. Difficult is chosen for the exposed steps, not the distance.",
+    "Road distance: 18 km from Trimbakeshwar is measured on the map. One guide gives 13 km, which fits Harshewadi, and 40 km from Nashik.",
+    "Waypoint heights above the foot of the steps are estimates, because the terrain model has gaps on the cliff.",
+    "Flora and the vulture entry are general knowledge of the Trimbak hills; only the monkeys are confirmed by trek reports.",
+    "Changed in review: an order dated 19 August that closed the fort 'until further notice' (Free Press Journal) was missing and has been added. It followed a rush over Independence Day and the Sunday after, which fits both 2025 and 2026. No reopening notice was found, so the note now leads with the closure.",
+    "Checked in review: start point and the 3.5 km route agree with the map. The height could not be checked, because both terrain models smooth over the rock (they read under 1,000 m on the top).",
+    "Changed in review: the walk back was added to the waypoints, so the height profile covers the full 7 km and not only the way up.",
+    "Changed in review: overall confidence lowered from medium to low, because published heights range from 1,016 to 1,120 m and the fort may still be closed."
+  ],
+  "sources": [
+    "https://indiahikes.com/documented-trek/harihar-fort-trek",
+    "https://en.wikipedia.org/wiki/Harihar_fort",
+    "https://www.treksandtrails.org/tours/harihar-fort-trek",
+    "https://www.freepressjournal.in/pune/nashik-restrictions-at-tourist-spots-following-heavy-rain-harihar-fort-limited-to-300-visitors-daily-heres-all-you-need-to-know",
+    "https://www.freepressjournal.in/pune/nashik-28-year-old-trekker-dies-after-slipping-at-harihar-fort",
+    "https://www.freepressjournal.in/pune/nashik-harihar-fort-shut-until-further-notice-due-to-adverse-weather-safety-risks"
+  ],
+  "checkedOn": "2027-01-01"
+}

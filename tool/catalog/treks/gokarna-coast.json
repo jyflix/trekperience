@@ -1,0 +1,173 @@
+{
+  "id": "gokarna-coast",
+  "name": "Gokarna Coastal Trek",
+  "devanagari": "गोकर्ण",
+  "region": "western-ghats",
+  "state": "Karnataka",
+  "district": "Uttara Kannada",
+  "base": {
+    "name": "Gokarna Main Beach",
+    "altitudeM": 4,
+    "lat": 14.5437,
+    "lng": 74.314
+  },
+  "high": {
+    "name": "Kudle–Om headland",
+    "altitudeM": 54,
+    "lat": 14.5215,
+    "lng": 74.3163
+  },
+  "days": 1,
+  "distanceKm": 8,
+  "difficulty": "moderate",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "avoidMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "Six beaches in a row, joined by laterite headlands",
+  "story": "You walk on sand, climb a headland and drop to sand again, five times between Gokarna town and Belekan. The paths between are red laterite and loose stone, with little shade and no rail on the seaward side. Between Om and Belekan there are few shops, no lifeguards and no road to the sand.",
+  "highlights": [
+    "Rama temple and its spring, just above Main Beach",
+    "Om Beach, its twin curves seen whole from above",
+    "Half Moon and Paradise, reached on foot or by boat",
+    "Kudle–Om headland, the high point at about 54 m"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Gokarna town to Belekan",
+      "km": 8,
+      "hours": 5,
+      "fromM": 4,
+      "toM": 10,
+      "note": "Start by 7 am. Past Om the path is narrow and rocky with few signs; from Paradise to Belekan it is faint and overgrown in places."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Gokarna Main Beach",
+      "km": 0,
+      "altitudeM": 4,
+      "kind": "beach"
+    },
+    {
+      "name": "Rama temple spring",
+      "km": 0.9,
+      "altitudeM": 15,
+      "kind": "water"
+    },
+    {
+      "name": "Clifftop path",
+      "km": 1.5,
+      "altitudeM": 45,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Kudle Beach",
+      "km": 2.2,
+      "altitudeM": 5,
+      "kind": "beach"
+    },
+    {
+      "name": "Kudle–Om headland",
+      "km": 3.4,
+      "altitudeM": 54,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Om Beach",
+      "km": 3.9,
+      "altitudeM": 5,
+      "kind": "beach"
+    },
+    {
+      "name": "Om–Half Moon cliff path",
+      "km": 5.1,
+      "altitudeM": 39,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Half Moon Beach",
+      "km": 5.7,
+      "altitudeM": 6,
+      "kind": "beach"
+    },
+    {
+      "name": "Paradise Beach",
+      "km": 6.6,
+      "altitudeM": 6,
+      "kind": "beach"
+    },
+    {
+      "name": "Paradise ridge",
+      "km": 6.8,
+      "altitudeM": 37,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Belekan Beach",
+      "km": 7.7,
+      "altitudeM": 5,
+      "kind": "beach"
+    },
+    {
+      "name": "Belekan bus stop",
+      "km": 8,
+      "altitudeM": 10,
+      "kind": "village"
+    }
+  ],
+  "permits": [],
+  "flora": [
+    "Coconut palm",
+    "Screw pine (Pandanus)",
+    "Casuarina"
+  ],
+  "fauna": [
+    "Indian Ocean humpback dolphin",
+    "White-bellied sea eagle",
+    "Brahminy kite"
+  ],
+  "gettingThere": "Gokarna Road station (Konkan Railway) is about 10 km from town. Nearest airports: Goa Dabolim and Hubballi, each about 150 km by road. From Belekan, an auto covers the 6 km back to town.",
+  "signal": "Good in town and at Kudle and Om; expect gaps at Half Moon and Paradise.",
+  "water": "Rama temple spring, then cafes as far as Om. Little beyond; carry 2 L each.",
+  "nightTempC": 19,
+  "amsRisk": "none",
+  "beginnerFriendly": true,
+  "safetyNote": "Strong currents: three visitors drowned near Gokarna on 1 November 2026, and Half Moon and Paradise have no lifeguards. Do not swim there; leave the cliff path before dark.",
+  "access": "open",
+  "accessNote": "No permit needed and no trek closure found. The district banned water sports and adventure activities from 1 June to 31 August 2026 and stops sea entry on rough-sea alerts. Night camping on the beaches is not reliably allowed; ask the Gokarna police first.",
+  "priceFromInr": 4000,
+  "confidence": "medium",
+  "conflicts": [
+    "Distance: 8 km one way chosen. Guides say 8 to 10 km, walkers report 7 to 8.5 km, and the mapped line is 7.2 km before allowing for rough ground.",
+    "Main Beach to Kudle: one guide says there is no direct trail. OpenStreetMap shows a clifftop path with steps past the Rama temple, which is used here.",
+    "High point: 54 m is read from a terrain model, accurate to about 10 m; no published figure found. The Kudle Beach viewpoint on the road is higher, about 107 m, but off this route.",
+    "Grade: listed from easy to moderate. Moderate is used: the distance and height are easy, but Om to Paradise is a narrow path above the sea with loose stone and no rail.",
+    "Price is for two-day weekend trips from Bengaluru with transport. Walking the coast on your own costs nothing.",
+    "1 November 2026 drownings: News Karnataka reports three deaths; an early report had two dead and one missing. The beach was Dubbanshashi, near but not on this route.",
+    "Flora and fauna: general knowledge of this coast. Trek guides mention only a Dolphin Point between Om and Half Moon.",
+    "Changed in review: grade raised from easy to moderate, because 'easy' could lead families on to the unfenced cliff path between Om and Paradise.",
+    "Checked in review: the 54 m high point was confirmed on the mapped headland path (two terrain models, 52 and 54 m). The mapped legs add up to about 7.4 km by the coast, or 8.0 km if you leave Paradise by the inland path, which climbs to about 80 m. 8 km kept.",
+    "Changed in review: a warning was added that the path from Paradise to Belekan is faint. Walkers report it barely visible or overgrown in places; the file had named only Om to Paradise as rough."
+  ],
+  "sources": [
+    "https://www.karnataka.com/gokarna/gokarna-beach-trek/",
+    "https://www.outlooktraveller.com/destinations/india/your-complete-guide-to-the-gokarna-beach-trek",
+    "https://www.wikiloc.com/hiking-trails/gokarna-beach-trekking-69565017",
+    "https://newskarnataka.com/mangaluru/three-bengaluru-tourists-die-in-gokarna-beach-tragedy/03112026/",
+    "https://newsable.asianetnews.com/karnataka-news/uttara-kannada-bans-water-sports-adventure-activities-monsoon-season-articleshow-2zxiurg",
+    "https://backpackersunited.in/tour/gokarna-beach-trek"
+  ],
+  "checkedOn": "2027-01-01"
+}

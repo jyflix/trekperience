@@ -1,0 +1,219 @@
+{
+  "id": "har-ki-dun",
+  "name": "Har Ki Dun",
+  "devanagari": "हर की दून",
+  "region": "garhwal",
+  "state": "Uttarakhand",
+  "district": "Uttarkashi",
+  "base": {
+    "name": "Taluka",
+    "altitudeM": 2110,
+    "lat": 31.078,
+    "lng": 78.246
+  },
+  "high": {
+    "name": "Har Ki Dun",
+    "altitudeM": 3566,
+    "lat": 31.1501,
+    "lng": 78.439
+  },
+  "days": 6,
+  "distanceKm": 45,
+  "difficulty": "moderate",
+  "bestMonths": [
+    4,
+    5,
+    6,
+    9,
+    10,
+    11
+  ],
+  "avoidMonths": [
+    12,
+    1,
+    2,
+    7,
+    8
+  ],
+  "tagline": "An old village path up the Supin to a valley under Swargarohini",
+  "story": "A well-worn village path follows the Supin river from Taluka past Gangad and below Osla, where wooden houses stand around an old carved temple. Above the last fields it crosses a grassy ridge and enters a flat-floored valley with Swargarohini at its head. You camp below the meadow and walk in for the day.",
+  "highlights": [
+    "Gangad and Osla, villages of carved wooden houses",
+    "Swargarohini closing the head of the valley",
+    "A day visit to the Har Ki Dun meadow at 3,566 m",
+    "Side walk to Maninda Tal, 5 to 6 km more, if time allows"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Dehradun to Sankri",
+      "km": 0,
+      "hours": 9,
+      "fromM": 1950,
+      "toM": 1950,
+      "note": "About 200 km via Mussoorie, Purola and Mori. Permits are checked at Naitwar. No ATM at Sankri, so carry cash."
+    },
+    {
+      "day": 2,
+      "title": "Jeep to Taluka, walk to Seema",
+      "km": 12,
+      "hours": 7,
+      "fromM": 2110,
+      "toM": 2620,
+      "note": "11 to 12 km of rough jeep track first, then a riverside path past Gangad. Seema has basic lodging, opposite Osla village."
+    },
+    {
+      "day": 3,
+      "title": "Seema to Boslo",
+      "km": 7.5,
+      "hours": 6,
+      "fromM": 2620,
+      "toM": 3200,
+      "note": "Past terraced fields to Kalkattiyadhar, over a grassy ridge at about 3,270 m, then slightly down to camp."
+    },
+    {
+      "day": 4,
+      "title": "Har Ki Dun and back to Boslo",
+      "km": 6,
+      "hours": 5,
+      "fromM": 3200,
+      "toM": 3200,
+      "note": "Day visit to the meadow at 3,566 m. Camping in the meadow is not allowed, so keep time for the walk back."
+    },
+    {
+      "day": 5,
+      "title": "Boslo to Seema",
+      "km": 7.5,
+      "hours": 5,
+      "fromM": 3200,
+      "toM": 2620,
+      "note": "Same trail down. A short detour crosses the river to Osla and its wooden temple; ask before taking photographs."
+    },
+    {
+      "day": 6,
+      "title": "Seema to Taluka, jeep to Sankri",
+      "km": 12,
+      "hours": 6,
+      "fromM": 2620,
+      "toM": 2110,
+      "note": "Mostly downhill beside the river. Fix the jeep pick-up before you start; do not count on a signal at Taluka."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Taluka",
+      "km": 0,
+      "altitudeM": 2110,
+      "kind": "village"
+    },
+    {
+      "name": "Gangad",
+      "km": 8.4,
+      "altitudeM": 2380,
+      "kind": "village"
+    },
+    {
+      "name": "Puani Garaat",
+      "km": 9.8,
+      "altitudeM": 2440,
+      "kind": "camp"
+    },
+    {
+      "name": "Seema",
+      "km": 12,
+      "altitudeM": 2620,
+      "kind": "village"
+    },
+    {
+      "name": "Kalkattiyadhar",
+      "km": 16,
+      "altitudeM": 3050,
+      "kind": "camp"
+    },
+    {
+      "name": "Ridge above Kalkattiyadhar",
+      "km": 17.8,
+      "altitudeM": 3270,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Boslo",
+      "km": 19.5,
+      "altitudeM": 3200,
+      "kind": "camp"
+    },
+    {
+      "name": "Har Ki Dun",
+      "km": 22.5,
+      "altitudeM": 3566,
+      "kind": "meadow"
+    },
+    {
+      "name": "Boslo (return)",
+      "km": 25.5,
+      "altitudeM": 3200,
+      "kind": "camp"
+    },
+    {
+      "name": "Seema (return)",
+      "km": 33,
+      "altitudeM": 2620,
+      "kind": "village"
+    },
+    {
+      "name": "Taluka (return)",
+      "km": 45,
+      "altitudeM": 2110,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Govind Pashu Vihar (Govind Wildlife Sanctuary) entry permit",
+      "where": "Forest check post at Naitwar, or the forest office at Sankri",
+      "note": "Guides report ₹150 for Indians and ₹600 for foreign nationals for three days, then ₹50 a day for Indians; tents are extra. A registered local guide is expected with each group."
+    }
+  ],
+  "flora": [
+    "Deodar",
+    "Blue pine",
+    "Himalayan birch (bhojpatra)",
+    "Rhododendron (burans)"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Asiatic black bear",
+    "Bharal (blue sheep)",
+    "Snow leopard (rarely seen)"
+  ],
+  "gettingThere": "Railhead and airport: Dehradun (Jolly Grant). About 200 km by bus or shared jeep to Sankri in 8 to 10 hours via Purola and Mori, then 11 to 12 km of rough jeep track to Taluka.",
+  "signal": "Weak at Sankri and nothing dependable beyond it. Plan to be offline for five days.",
+  "water": "Springs or side streams at most camps, and the river beside the path. Treat it before drinking.",
+  "nightTempC": -5,
+  "amsRisk": "moderate",
+  "beginnerFriendly": true,
+  "safetyNote": "Rain brings landslips and swollen streams between Taluka and Seema; the new road here was washed out in July 2026. Ask at Sankri about the track before you start.",
+  "access": "seasonal",
+  "accessNote": "Closed for winter as of 1 January 2027. Operators report that no permits are issued from December to February, to protect the winter range of wildlife (the rule dates from 2016; no 2026-27 notice was found, so confirm). Trekking in the high belt was also reported banned under the late-December weather alert. At other times a forest permit is compulsory. Tents have been barred from the Har Ki Dun meadow since September 2018; camps are at Boslo, Simatra or Kalkattiyadhar. The Supreme Court set aside the 2018 order on bugyals on 20 July 2026, but no sanctuary notice letting tents back in was found. A motor road beyond Taluka is under construction and was washed out in July 2026, so the starting point may shift.",
+  "priceFromInr": 10000,
+  "confidence": "medium",
+  "conflicts": [
+    "Har Ki Dun altitude: 3,500 to 3,566 m across guides. Terrain data puts the bridge and camp at about 3,480 to 3,500 m and the far end of the meadow at about 3,620 m. Used 3,566 m, the most quoted figure.",
+    "Return distance: 34 to 52 km, with 47 km most common. Mapped trails measure 43 to 44 km. Used 45 km.",
+    "Winter: one operator says no permits from December to February, others list winter departures. Treated as closed.",
+    "Boslo camp altitude: 3,150 m in guides, about 3,210 m in terrain data. Used 3,200 m.",
+    "Entry fee for Indians: ₹150 in most guides, ₹200 in one. No official rate card was found.",
+    "Night temperature: 2 to -5 °C in season. Used -5 °C.",
+    "Review: map point moved about 1.4 km up the valley. The old one sat beside the stream at 3,471 m on terrain data; the new one is on the mapped path through the meadow at 3,565 m.",
+    "Review: access note now records the July 2026 Supreme Court ruling on bugyal camping and the trekking ban reported in late December 2026."
+  ],
+  "sources": [
+    "https://himalayatrekker.com/tours/har-ki-dun-trek/",
+    "https://himalayatrekker.com/trek-permits-regulations/uttarakhand-trekking-permits-regulations/",
+    "https://www.trekkaro.com/article/har-ki-dun-trek-distance-height",
+    "https://en.wikipedia.org/wiki/Har_Ki_Doon",
+    "https://www.amarujala.com/uttarakhand/uttarkashi/osla-motor-road-washed-away-at-several-places-due-to-heavy-rain-uttarkashi-news-c-54-1-uki1010-121246-2026-07-23",
+    "https://www.keybiodiversityareas.org/site/factsheet/18446"
+  ],
+  "checkedOn": "2027-01-01"
+}

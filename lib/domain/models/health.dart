@@ -28,6 +28,10 @@ class LakeLouise {
 
   bool get hasAms => headache >= 1 && total >= 3;
 
+  /// One symptom at its worst calls for more care than a low total suggests.
+  /// This is the app's own rule, not the paper's.
+  bool get hasSevereSymptom => headache == 3 || stomach == 3 || fatigue == 3 || dizziness == 3;
+
   AmsSeverity get severity => switch (total) {
     _ when !hasAms => AmsSeverity.none,
     <= 5 => AmsSeverity.mild,
@@ -37,22 +41,23 @@ class LakeLouise {
 
   String get advice => switch (severity) {
     AmsSeverity.none when total == 0 =>
-      'No symptoms. Keep a slow pace, drink water and check again tonight.',
+      'No symptoms. Keep to the height rule and check again this evening.',
     AmsSeverity.none when total >= 3 =>
-      'This does not score as altitude sickness, but you are not well. Rest, '
-          'tell your leader and check again in a few hours.',
+      'Not altitude sickness by this score, because there is no headache, but '
+          'you are unwell. Tell your leader now, do not stay alone and do not '
+          'go higher. If any symptom is severe, or you get worse, go down. '
+          'Check again in a few hours.',
     AmsSeverity.none =>
-      'Not altitude sickness by this score. Rest, eat, drink and check again '
+      'Below the mark for altitude sickness. Rest, eat and drink, and tell '
+          'your leader. Do not sleep higher until you feel well. Check again '
           'in a few hours.',
-    AmsSeverity.mild =>
-      'Stop climbing. Rest at this height, tell your leader, and go higher '
-          'only when the symptoms are gone.',
-    AmsSeverity.moderate =>
-      'Do not go any higher. Tell your leader now. If you are not clearly '
-          'better in a few hours, go down.',
-    AmsSeverity.severe =>
-      'Go down now, with someone beside you. Do not wait for morning. Tell '
-          'your leader and get medical help.',
+    AmsSeverity.mild when !hasSevereSymptom =>
+      'Do not go higher. Rest here, eat, drink, and tell your leader. Go up '
+          'only when all symptoms have gone. If they get worse, go down.',
+    AmsSeverity.mild || AmsSeverity.moderate =>
+      'Do not go higher. Tell your leader now and do not stay alone. Go down '
+          'if you are worse at any time or no better after a night.',
+    AmsSeverity.severe => 'Go down now, with someone beside you. Call 112.',
   };
 
   /// Worth showing under any result: these mean swelling of the brain or

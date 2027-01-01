@@ -80,13 +80,14 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 
 ### Treks (`common/`)
 
-- `TrekStone({trek, width, height, note, noteTone})`: the signature card. Opening it grows the scene into the trek page.
-- `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin. `noteFor` is `(Trek) => ({String text, Tone tone})?`, for example `(t) => (text: '3 seats left', tone: Tone.care)`.
+- `TrekStone({trek, width, height, note, noteTone})`: the signature card. Opening it grows the scene into the trek page. A closed trek says so by itself when there is no other `note`.
+- `StoneRail({treks, noteFor})`: a horizontal road of stones with parallax. Full width: put it in `slivers` or undo the margin. `noteFor` is `(Trek) => ({String text, Tone tone})?`, for example `(t) => (text: '3 seats left', tone: Tone.warn)`.
 - `TrekLine({trek, onTap, trailing, detail})`: one line, for results and pickers.
 - `TrekFacts(trek:)`, `AltitudeFigure(metres)`, `SaveButton(trekId:)`, `pickTrek(context, {title, where})`.
 - `SceneHero.page(trekId:, scene:, child:)` on the trek page, so the card's scene lands there.
 - `role.scene` (`common/role_scene.dart`), `showAccountSwitcher(context)`.
 - `Announcements({padding})`: admin banners, for home screens. `WeatherGlyph(kind, {size, night, alive})`: moving weather.
+- `SnugText(text, style:)` (`core/ui/snug_text.dart`): one line that narrows its letters before cutting anything off. Use it for trek and place names in a fixed width.
 - `TrailMark({height, t})` (`core/ui/trail_mark.dart`): the app's own mark. `t` paints it from nothing to done.
 
 ### Scenery and maps

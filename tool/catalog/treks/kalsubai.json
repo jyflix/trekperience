@@ -1,0 +1,161 @@
+{
+  "id": "kalsubai",
+  "name": "Kalsubai",
+  "devanagari": "कळसूबाई",
+  "region": "sahyadri",
+  "state": "Maharashtra",
+  "district": "Ahilyanagar",
+  "base": {
+    "name": "Bari, end of the village road",
+    "altitudeM": 825,
+    "lat": 19.6089,
+    "lng": 73.7301
+  },
+  "high": {
+    "name": "Kalsubai summit",
+    "altitudeM": 1646,
+    "lat": 19.6012,
+    "lng": 73.7092
+  },
+  "days": 1,
+  "distanceKm": 7.6,
+  "difficulty": "moderate",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2
+  ],
+  "avoidMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "Steps, rock and iron ladders to the top of Maharashtra",
+  "story": "The path leaves Bari through fields, passes a Hanuman temple and goes straight up a rocky spur. Narrow iron ladders and railings carry you over the steep bands, with queues at weekends. On top is a small temple to the goddess Kalsubai, open to the wind on every side.",
+  "highlights": [
+    "Highest ground in Maharashtra, 1,646 m",
+    "Iron ladders fixed to the rock, one person at a time",
+    "Summit temple with prayers on Tuesdays and Thursdays",
+    "Navratri fair, when villagers climb with brass lamps"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Bari to Kalsubai and back",
+      "km": 7.6,
+      "hours": 6.5,
+      "fromM": 825,
+      "toM": 825,
+      "note": "3.5 hours up, 2.5 to 3 down. Be at Bari by 6 am: the ladders take one person at a time and jam by mid-morning at weekends."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Bari",
+      "km": 0,
+      "altitudeM": 825,
+      "kind": "village"
+    },
+    {
+      "name": "Hanuman temple",
+      "km": 0.7,
+      "altitudeM": 890,
+      "kind": "monastery"
+    },
+    {
+      "name": "First steps",
+      "km": 2.2,
+      "altitudeM": 1175,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "First ladder",
+      "km": 2.3,
+      "altitudeM": 1195,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Second ladder",
+      "km": 2.5,
+      "altitudeM": 1263,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Third ladder",
+      "km": 2.7,
+      "altitudeM": 1302,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Steps below the last ladder",
+      "km": 3.6,
+      "altitudeM": 1568,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Kalsubai summit temple",
+      "km": 3.8,
+      "altitudeM": 1646,
+      "kind": "summit"
+    },
+    {
+      "name": "Bari (return)",
+      "km": 7.6,
+      "altitudeM": 825,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Village entry fee",
+      "where": "Bari, at the start of the path",
+      "note": "About ₹50 in most guides; Indiahikes says there is no ticket and asks walkers to report to the sarpanch. Carry cash and ID."
+    }
+  ],
+  "flora": [
+    "Hirda (Terminalia chebula)",
+    "Siras",
+    "Parjambhul"
+  ],
+  "fauna": [
+    "Leopard",
+    "Barking deer",
+    "Indian giant squirrel (shekru)",
+    "Sambar"
+  ],
+  "gettingThere": "Railheads: Kasara or Igatpuri (about 40 km). By road, leave the Mumbai-Nashik highway at Ghoti and follow the Bhandardara road to Bari. Private jeeps run from Kasara.",
+  "signal": "Patchy. A few bars of Airtel low down; do not count on it above the ladders.",
+  "water": "No dependable source above Bari. Stalls open mostly at weekends. Carry 3 litres.",
+  "nightTempC": 8,
+  "amsRisk": "none",
+  "beginnerFriendly": true,
+  "safetyNote": "The iron ladders are narrow, steep and slick when wet. Go one at a time, keep three points of contact, and wait for a clear ladder instead of pushing past.",
+  "access": "seasonal",
+  "accessNote": "As of 1 January 2027: no current closure found. The forest department shut the whole Kalsubai-Harishchandragad sanctuary to visitors in early July 2026 on heavy-rain alerts, first until 31 July, and a later report says through the monsoon. In 2025 the ban ran from 25 June to 10 August. Expect the same each year and check before a June to September trip. A drive taking 60 disabled trekkers up from Bari over the New Year was reported on 31 December 2026, so the route is in use. One guide says tents are not allowed on the summit, though operators still sell camping there.",
+  "priceFromInr": 1400,
+  "confidence": "high",
+  "conflicts": [
+    "Distance: 6.6 km return (Wikipedia), 7.1 km (AllTrails), 7.7 to 8.7 km (Wikiloc tracks), 8 to 10 km in some guides; the mapped path is 6.1 km return from the end of the road and 8.1 km from the village centre. Used 7.6 km, twice the 3.8 km that Indiahikes gives one way.",
+    "Bari altitude: about 730 m (Indiahikes), against 840 m in the village centre and 823 to 825 m at the end of the road (two terrain models). Used 825 m, which gives the usual 800 to 820 m of climb.",
+    "Ladders: three in most guides, four on one GPS track. All four are marked here; km marks are estimates.",
+    "Entry fee: about ₹50 at Bari in three guides; Indiahikes says no ticket is needed.",
+    "Price: ₹499 to ₹799 from Bari, ₹999 to ₹1,199 from Kasara, ₹1,350 to ₹1,599 with transport from Mumbai or Pune. Used ₹1,400.",
+    "Night temperature is an estimate for the exposed summit in December and January; no reading was found.",
+    "Location: Ahmednagar district was renamed Ahilyanagar, and older pages use the old name. One map site files Bari under Igatpuri in Nashik district. Used Ahilyanagar.",
+    "Changed in review: the base point was the village centre (840 m), but the waypoint distances only fit the ground when measured from the end of the village road, where the path starts. Base moved there and set to 825 m.",
+    "Changed in review: June and September added to avoidMonths. The sanctuary ban began on 25 June in 2025 and was reported to run through the whole monsoon in 2026, and the ladders are slick in rain.",
+    "Checked in review: the animals listed appear on published lists for the sanctuary, and a report on the Forest Department's wildlife census names the giant squirrel. The plants were not re-checked."
+  ],
+  "sources": [
+    "https://indiahikes.com/documented-trek/kalsubai-peak-trek",
+    "https://www.wikiloc.com/hiking-trails/bari-kalsubai-18845558",
+    "https://www.alltrails.com/trail/india/maharashtra/kalsubai-peak-trail",
+    "https://en.wikipedia.org/wiki/Kalsubai",
+    "https://deshdoot.com/brakes-put-on-tourist-rowdiness-for-safety-trekking-points-and-waterfalls-in-nashik-and-ahilyanagar-districts-closed-until-further-orders/",
+    "https://www.freepressjournal.in/pune/nashik-forest-department-imposes-strict-curbs-at-harihar-fort-waterfalls-after-tourist-attack-near-bhavli-dam"
+  ],
+  "checkedOn": "2027-01-01"
+}

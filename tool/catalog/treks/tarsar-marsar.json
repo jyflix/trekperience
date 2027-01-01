@@ -1,0 +1,223 @@
+{
+  "id": "tarsar-marsar",
+  "name": "Tarsar Marsar",
+  "devanagari": "तारसर मारसर",
+  "region": "kashmir",
+  "state": "Jammu and Kashmir",
+  "district": "Anantnag",
+  "base": {
+    "name": "Aru",
+    "altitudeM": 2414,
+    "lat": 34.0908,
+    "lng": 75.2633
+  },
+  "high": {
+    "name": "Marsar ridge",
+    "altitudeM": 4024,
+    "lat": 34.1519,
+    "lng": 75.1112
+  },
+  "days": 7,
+  "distanceKm": 48,
+  "difficulty": "moderate",
+  "bestMonths": [
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "tagline": "Two lakes above Aru, one of them often lost in mist",
+  "story": "From Aru the path follows the river through pine and fir to Lidderwat, then climbs past the last trees to open meadow. You sleep beside Tarsar, cross a pass of loose scree to Sundarsar, and look down on Marsar from a ridge. Some mornings the mist never lifts off it.",
+  "highlights": [
+    "Camping near Tarsar at 3,795 m",
+    "Looking down on Marsar from a 4,024 m ridge",
+    "Sundarsar, a small high lake with flat grass to camp on",
+    "Birch and fir forest on the walk in to Lidderwat"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Srinagar to Aru",
+      "km": 0,
+      "hours": 0,
+      "fromM": 1585,
+      "toM": 2414,
+      "note": "About 105 km and 3 to 4 hours through Pahalgam. Aru is the last village with a road."
+    },
+    {
+      "day": 2,
+      "title": "Aru to Lidderwat",
+      "km": 10,
+      "hours": 5,
+      "fromM": 2414,
+      "toM": 2789,
+      "note": "An easy forest path above the river. Forest and wildlife staff check IDs at Aru."
+    },
+    {
+      "day": 3,
+      "title": "Lidderwat to Shekwas",
+      "km": 6,
+      "hours": 4,
+      "fromM": 2789,
+      "toM": 3353,
+      "note": "Short day. The trees thin out and the trail climbs to grazing ground."
+    },
+    {
+      "day": 4,
+      "title": "Shekwas to Tarsar",
+      "km": 5,
+      "hours": 5,
+      "fromM": 3353,
+      "toM": 3795,
+      "note": "A steady climb on grass, mostly gradual. Camp is within a short walk of the lake."
+    },
+    {
+      "day": 5,
+      "title": "Tarsar to Sundarsar over Tarsar Pass",
+      "km": 5,
+      "hours": 5,
+      "fromM": 3795,
+      "toM": 3932,
+      "note": "The pass is about 4,000 m. The far side is loose scree; take short steps and spread out."
+    },
+    {
+      "day": 6,
+      "title": "Sundarsar, Marsar ridge, Homwas",
+      "km": 9,
+      "hours": 7,
+      "fromM": 3932,
+      "toM": 3200,
+      "note": "Up to the 4,024 m ridge for Marsar, back to camp, then down past boulders and meadow."
+    },
+    {
+      "day": 7,
+      "title": "Homwas to Aru, drive to Srinagar",
+      "km": 13,
+      "hours": 6,
+      "fromM": 3200,
+      "toM": 2414,
+      "note": "A long descent by the river, back through Lidderwat."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Aru",
+      "km": 0,
+      "altitudeM": 2414,
+      "kind": "village"
+    },
+    {
+      "name": "Lidderwat",
+      "km": 10,
+      "altitudeM": 2789,
+      "kind": "meadow"
+    },
+    {
+      "name": "Shekwas",
+      "km": 16,
+      "altitudeM": 3353,
+      "kind": "camp"
+    },
+    {
+      "name": "Tarsar Lake",
+      "km": 21,
+      "altitudeM": 3795,
+      "kind": "lake"
+    },
+    {
+      "name": "Tarsar Pass",
+      "km": 23,
+      "altitudeM": 4005,
+      "kind": "pass"
+    },
+    {
+      "name": "Sundarsar",
+      "km": 26,
+      "altitudeM": 3932,
+      "kind": "lake"
+    },
+    {
+      "name": "Marsar ridge",
+      "km": 27,
+      "altitudeM": 4024,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Homwas",
+      "km": 35,
+      "altitudeM": 3200,
+      "kind": "camp"
+    },
+    {
+      "name": "Aru (return)",
+      "km": 48,
+      "altitudeM": 2414,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Overa-Aru Wildlife Sanctuary entry",
+      "where": "Forest and wildlife check post, Aru",
+      "note": "Not being issued to trekkers while the area is closed. In open years a photo ID is checked here."
+    }
+  ],
+  "flora": [
+    "Blue pine",
+    "Silver fir",
+    "Himalayan birch",
+    "Dwarf rhododendron"
+  ],
+  "fauna": [
+    "Kashmir musk deer",
+    "Long-tailed marmot",
+    "Kashmir flycatcher",
+    "Leopard"
+  ],
+  "gettingThere": "Srinagar has the nearest airport and railway station. Aru is about 105 km and 3 to 4 hours by road, 12 km beyond Pahalgam.",
+  "signal": "Patchy at Aru, none beyond it. Visitors to Jammu and Kashmir need a postpaid SIM.",
+  "water": "Streams on every stage and the lakes themselves. Boil or treat it.",
+  "nightTempC": 0,
+  "amsRisk": "moderate",
+  "beginnerFriendly": false,
+  "safetyNote": "The descent from Tarsar Pass is loose scree and the way to Marsar crosses a narrow col. Skip both if it is raining or the mist is down; the lake is invisible then anyway.",
+  "access": "closed",
+  "accessNote": "Closed to trekkers. One operator says entry was stopped on 11 July 2024 after a rescue accident. The area has been shut since the April 2025 Pahalgam attack. Indiahikes called off its 2026 season, and no reopening date had been announced by 1 January 2027.",
+  "priceFromInr": 16000,
+  "confidence": "medium",
+  "conflicts": [
+    "High point: 4,024 m (Bikat, 13,201 ft) is used; two terrain models put the col to Marsar at 4,011 m. Claims of 13,498 ft, 13,500 ft and 13,789 ft are higher than any ground the trail crosses.",
+    "Tarsar Pass: published from 13,100 to 13,780 ft; about 4,005 m on terrain models.",
+    "Total distance: 46 km (Bikat) to 48 km (Trek The Himalayas, TrekUp). The day legs here add up to 48 km.",
+    "Homwas camp: terrain models give about 3,200 m; Bikat prints 11,500 ft (3,505 m).",
+    "Marsar lies inside Dachigam National Park. The route looks down on it from the ridge and returns to Sundarsar; it does not camp there.",
+    "Some groups skip Tarsar Pass and go round by Shekwas, which adds 3 to 4 hours.",
+    "District: Aru is in Anantnag. Wikipedia places Tarsar in Pulwama district and Marsar in Srinagar district.",
+    "Walking hours for days 2, 5, 6 and 7 are estimated from distance and climb, since operators differ.",
+    "Night temperature is taken from Kashmir Great Lakes reports for the same height and months.",
+    "Access: some sellers list 2026-27 and 2027 departures. No government order reopening this route was found in a search on 1 January 2027.",
+    "Changed in review: Marsar ridge pin moved about 180 m east to the crest at 34.1519, 75.1112, where the terrain model reads 4,023 m. The 4,024 m height is confirmed.",
+    "Changed in review: marmot corrected from Himalayan to long-tailed (Marmota caudata), the species of the Kashmir side. From general reference, not searched again; many guide pages print Himalayan marmot.",
+    "Changed in review: June added to the months to avoid. One operator says the passes on this and the Great Lakes route are usually clear of snow from about 1 July.",
+    "Changed in review: access note now says Indiahikes called off 2026. One travel site quotes the Director of Tourism in July 2026 saying all trekking routes stay closed until further orders. Other sellers still list dates; a listed date does not mean the route is open.",
+    "Height check: the mapped trail crosses Tarsar Pass at about 3,990 m, so 4,005 m is kept as within error."
+  ],
+  "sources": [
+    "https://indiahikes.com/trek/tarsar-marsar",
+    "https://indiahikes.com/blog/how-difficult-is-the-tarsar-marsar-trek",
+    "https://bikatadventures.com/Home/Itinerary/tarsar-marsar-trek",
+    "https://www.trekupindia.com/tarsar-marsar-trek-temporarily-suspended",
+    "https://kashmirobserver.net/2026/09/03/kashmirs-trekking-ban-left-a-legal-fight-in-its-wake/",
+    "https://en.wikipedia.org/wiki/Tarsar_Lake"
+  ],
+  "checkedOn": "2027-01-01"
+}

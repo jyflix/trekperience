@@ -14,6 +14,7 @@ import '../core/theme/type.dart';
 import '../core/ui/controls.dart';
 import '../core/ui/layout.dart';
 import '../core/ui/milestone.dart';
+import '../core/ui/snug_text.dart';
 import '../core/util/format.dart';
 import '../data/store/treks.dart';
 import '../domain/domain.dart';
@@ -72,6 +73,10 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
     final trek = widget.trek;
     final height = widget.height ?? widget.width * 1.5;
     final saved = ref.watch(savedTreksProvider.select((ids) => ids.contains(trek.id)));
+    // A closed trek says so wherever it turns up, unless the screen has
+    // something more pressing to say about it.
+    final note = widget.note ?? (trek.isClosed ? trek.access.label : null);
+    final noteTone = widget.note == null ? Tone.warn : widget.noteTone;
     return SizedBox(
       width: widget.width,
       height: height,
@@ -83,7 +88,7 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
             focusRadius: BorderRadius.circular(18),
             label:
                 '${trek.name}, ${trek.region.label}, ${ref.altitude(trek.high.altitudeM)}, '
-                '${Format.days(trek.days)}, ${trek.difficulty.label}${widget.note == null ? '' : ', ${widget.note}'}',
+                '${Format.days(trek.days)}, ${trek.difficulty.label}${note == null ? '' : ', $note'}',
             child: DecoratedBox(
               position: DecorationPosition.foreground,
               decoration: ShapeDecoration(
@@ -110,12 +115,8 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
                                 shift: widget.shift,
                               ),
                             ),
-                            if (widget.note case final note?)
-                              Positioned(
-                                left: 12,
-                                bottom: 11,
-                                child: Tag(note, tone: widget.noteTone),
-                              ),
+                            if (note != null)
+                              Positioned(left: 12, bottom: 11, child: Tag(note, tone: noteTone)),
                           ],
                         ),
                       ),
@@ -132,10 +133,8 @@ class _TrekStoneState extends ConsumerState<TrekStone> {
                                 overflow: TextOverflow.ellipsis,
                                 style: Type.hindi(13.5).soft(context),
                               ),
-                              Text(
+                              SnugText(
                                 trek.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: Type.title.copyWith(color: c.ink, fontSize: 19),
                               ),
                               const SizedBox(height: 9),
@@ -305,6 +304,10 @@ class _TrekLineState extends ConsumerState<TrekLine> {
                       Peaks(level: trek.difficulty.index + 1, height: 12),
                       const SizedBox(width: 7),
                       Text(trek.difficulty.label, style: Type.caption.soft(context)),
+                      if (trek.isClosed) ...[
+                        const SizedBox(width: 9),
+                        Flexible(child: Tag(trek.access.label, tone: Tone.warn)),
+                      ],
                     ],
                   ),
                 ],

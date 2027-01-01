@@ -1,0 +1,201 @@
+{
+  "id": "valley-of-flowers",
+  "name": "Valley of Flowers",
+  "devanagari": "फूलों की घाटी",
+  "region": "garhwal",
+  "state": "Uttarakhand",
+  "district": "Chamoli",
+  "base": {
+    "name": "Pulna (road head above Govindghat)",
+    "altitudeM": 2100,
+    "lat": 30.639,
+    "lng": 79.575
+  },
+  "high": {
+    "name": "Hemkund Sahib",
+    "altitudeM": 4170,
+    "lat": 30.7,
+    "lng": 79.616
+  },
+  "days": 5,
+  "distanceKm": 40,
+  "difficulty": "moderate",
+  "bestMonths": [
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "tagline": "Monsoon meadows one day, the climb to Hemkund lake the next",
+  "story": "A paved path follows the river from Pulna to Ghangaria, the last village, shared with pilgrims and ponies. One day goes into the valley, wet and green, with flowers on both sides of a narrow trail. The next is a 1,100 m climb to the gurdwara and lake at Hemkund Sahib. Nights are usually in a lodge, not a tent.",
+  "highlights": [
+    "Blue poppies and alpine meadows in July and August",
+    "Hemkund Sahib gurdwara and its lake at 4,170 m",
+    "Hot khichdi and tea at the Hemkund langar",
+    "Brahma kamal along the upper Hemkund path"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Rishikesh to Govindghat",
+      "km": 0,
+      "hours": 10,
+      "fromM": 1830,
+      "toM": 1830,
+      "note": "About 270 km on the Badrinath highway. Landslides often hold up traffic in the rains, so keep a spare day."
+    },
+    {
+      "day": 2,
+      "title": "Pulna to Ghangaria",
+      "km": 9,
+      "hours": 6,
+      "fromM": 2100,
+      "toM": 3050,
+      "note": "Shared jeep for 4 km to Pulna, then a paved path. The steepest part is the last 3.5 km, after the river bridge."
+    },
+    {
+      "day": 3,
+      "title": "Valley of Flowers and back",
+      "km": 10,
+      "hours": 7,
+      "fromM": 3050,
+      "toM": 3050,
+      "note": "Gate opens at 7 am, last entry 2 pm, out by 5 pm. No shops or camping inside: carry lunch, water and rain cover."
+    },
+    {
+      "day": 4,
+      "title": "Hemkund Sahib and back",
+      "km": 12,
+      "hours": 8,
+      "fromM": 3050,
+      "toM": 3050,
+      "note": "1,100 m up to 4,170 m on a zigzag pony path. Start by 6 am and leave by 2 pm; no lodging. Skip this day if you have a headache."
+    },
+    {
+      "day": 5,
+      "title": "Ghangaria to Pulna",
+      "km": 9,
+      "hours": 4,
+      "fromM": 3050,
+      "toM": 2100,
+      "note": "Downhill on wet stone, hard on the knees. Shared jeeps run from Pulna to the highway at Govindghat."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Pulna",
+      "km": 0,
+      "altitudeM": 2100,
+      "kind": "village"
+    },
+    {
+      "name": "Bhyundar village",
+      "km": 5,
+      "altitudeM": 2550,
+      "kind": "village"
+    },
+    {
+      "name": "Ghangaria",
+      "km": 9,
+      "altitudeM": 3050,
+      "kind": "village"
+    },
+    {
+      "name": "Pushpawati bridge",
+      "km": 10.3,
+      "altitudeM": 3280,
+      "kind": "bridge"
+    },
+    {
+      "name": "Valley of Flowers",
+      "km": 14,
+      "altitudeM": 3530,
+      "kind": "meadow"
+    },
+    {
+      "name": "Ghangaria (after the valley)",
+      "km": 19,
+      "altitudeM": 3050,
+      "kind": "village"
+    },
+    {
+      "name": "Hemkund Sahib",
+      "km": 25,
+      "altitudeM": 4170,
+      "kind": "lake"
+    },
+    {
+      "name": "Ghangaria (after Hemkund)",
+      "km": 31,
+      "altitudeM": 3050,
+      "kind": "village"
+    },
+    {
+      "name": "Pulna (return)",
+      "km": 40,
+      "altitudeM": 2100,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Valley of Flowers National Park entry permit",
+      "where": "valleyofflower.uk.gov.in, or the forest check post at Ghangaria",
+      "note": "2026 fee reported as ₹200 for Indians and ₹800 for foreign nationals; some guides still print ₹150 and ₹600. Valid up to three days. No drones, no overnight stay, no picking flowers."
+    },
+    {
+      "name": "Hemkund Sahib yatra registration",
+      "where": "registrationandtouristcare.uk.gov.in, or state registration counters",
+      "note": "Free. Reported as compulsory in the 2026 season, on the same system as the Char Dham yatra. Carry Aadhaar or other photo ID."
+    }
+  ],
+  "flora": [
+    "Blue poppy (Meconopsis aculeata)",
+    "Brahma kamal (Saussurea obvallata)",
+    "Cobra lily (Arisaema)"
+  ],
+  "fauna": [
+    "Asiatic black bear",
+    "Himalayan musk deer",
+    "Himalayan tahr",
+    "Red fox"
+  ],
+  "gettingThere": "Railhead: Rishikesh. Airport: Jolly Grant, Dehradun. About 270 km by road to Govindghat in 10 to 11 hours via Jyotirmath, then a shared jeep for 4 km to Pulna.",
+  "signal": "BSNL and Jio come and go at Ghangaria, worse in rain. Expect none in the valley or at Hemkund.",
+  "water": "Dhabas refill bottles up to Ghangaria and towards Hemkund. In the park, only streams; treat it.",
+  "nightTempC": 5,
+  "amsRisk": "moderate",
+  "beginnerFriendly": true,
+  "safetyNote": "Hemkund is 1,100 m above your bed. Climb slowly and turn round with headache or vomiting. In the rains, landslides can shut the road below Govindghat for hours or days.",
+  "access": "seasonal",
+  "accessNote": "Closed for winter as of 1 January 2027. The park opens from 1 June to 31 October; the 2026 season ended on 31 October with 35,261 visitors. Hemkund Sahib opened on 23 May and closed on 10 October 2026, so a late-October trip misses it. No 2027 opening dates had been found by then. The valley is day entry only from the Ghangaria gate. A cap of about 300 visitors a day is widely quoted, but no official notice was found.",
+  "priceFromInr": 10000,
+  "confidence": "high",
+  "conflicts": [
+    "Hemkund Sahib altitude: 4,329 m in most trek guides, 4,572 m on Wikipedia, 4,632 m on state tourism pages. Peer-reviewed papers give 4,170 m and terrain data reads 4,171 m at the gurdwara. Used 4,170 m.",
+    "Park fee: ₹150/₹600 (Outlook Traveller and others) or ₹200/₹800 (Esquire India, and a forest officer quoted in the press). Reported 2026 revenue is more than ₹150/₹600 could have raised from the reported visitors, so ₹200/₹800 is used.",
+    "Pulna to Ghangaria: 9 to 10 km in guides, 8.9 km on the map. Used 9 km. Hemkund: 5.5 to 6 km one way; the pony path maps at 5.8 km. Used 6 km.",
+    "Trek total: 37 to 50 km depending on how far people walk into the valley and whether the 4 km Govindghat to Pulna road is counted. Used 40 km from Pulna.",
+    "Pulna altitude: 2,050 to 2,100 m; terrain data gives 2,124 m where the road ends. Used 2,100 m. Ghangaria: 3,049 m in guides, about 3,095 m in terrain data. Used 3,050 m.",
+    "Permit validity: three days (Outlook Traveller, Wikipedia) or one day (EaseMyTrip). Last entry: 2 pm in most guides, 12 noon in one. Used three days and 2 pm.",
+    "Night temperature: about 7 °C in July and August, colder in September. Used 5 °C.",
+    "Review: day 4 note now says to skip Hemkund with a headache. It is a 1,100 m climb from bed on the third day above 3,000 m, and the valley itself does not depend on it."
+  ],
+  "sources": [
+    "https://www.outlooktraveller.com/News/valley-of-flowers-national-park-opens-for-2026-season-in-uttarakhand",
+    "https://hindi.theprint.in/india/uttarakhand-valley-of-flowers-national-park-closed-for-tourists/1052414/",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9325733/",
+    "https://theprint.in/india/uttarakhand-doors-of-hemkund-sahib-closed-for-winter-over-3-84-lakh-pilgrims-visited-this-year/3068040/",
+    "https://www.esquireindia.co.in/lifestyle/travel/valley-of-flowers-opens-for-2026-season-entry-fees-best-time-to-visit-and-travel-guide",
+    "https://chamoli.gov.in/?p=25696"
+  ],
+  "checkedOn": "2027-01-01"
+}

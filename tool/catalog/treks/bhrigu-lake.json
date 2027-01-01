@@ -1,0 +1,191 @@
+{
+  "id": "bhrigu-lake",
+  "name": "Bhrigu Lake",
+  "devanagari": "भृगु झील",
+  "region": "himachal",
+  "state": "Himachal Pradesh",
+  "district": "Kullu",
+  "base": {
+    "name": "Gulaba, 14th bend",
+    "altitudeM": 3000,
+    "lat": 32.3191,
+    "lng": 77.2037
+  },
+  "high": {
+    "name": "Bhrigu Lake",
+    "altitudeM": 4200,
+    "lat": 32.2934,
+    "lng": 77.2425
+  },
+  "days": 4,
+  "distanceKm": 14,
+  "difficulty": "moderate",
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "tagline": "High meadows above Manali and a lake in a rock hollow",
+  "story": "The path leaves a bend in the Rohtang road through oak and birch and within the hour reaches open grazing land with shepherds' camps. Above Rola Kholi it turns steep and stony until the lake appears in a hollow, often still ringed with ice in June. When cloud comes in, the grass gives you nothing to steer by.",
+  "highlights": [
+    "Meadow camps at 3,150 m and 3,810 m",
+    "Hanuman Tibba and Deo Tibba on the skyline",
+    "Solang valley straight below Rola Kholi camp",
+    "Ice on the lake in early summer"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Manali to Gulaba by road, walk to the meadow camp",
+      "km": 0.6,
+      "hours": 1,
+      "fromM": 3000,
+      "toM": 3150,
+      "note": "21 km up the Rohtang road, then 20-30 minutes on foot from the 14th bend. Sleep a night in Manali first: this camp is 1,100 m higher."
+    },
+    {
+      "day": 2,
+      "title": "Gulaba Meadows to Rola Kholi",
+      "km": 3.4,
+      "hours": 4,
+      "fromM": 3150,
+      "toM": 3810,
+      "note": "Trees thin out to open grass. This is a 660 m jump in sleeping height, so go slowly and watch for headache."
+    },
+    {
+      "day": 3,
+      "title": "Rola Kholi to Bhrigu Lake and back",
+      "km": 6,
+      "hours": 7,
+      "fromM": 3810,
+      "toM": 3810,
+      "note": "Steep stony ridge, a short level stretch, then a last climb to the lake at 4,200 m. Turn back if cloud covers the slope."
+    },
+    {
+      "day": 4,
+      "title": "Rola Kholi to Gulaba, drive to Manali",
+      "km": 4,
+      "hours": 3,
+      "fromM": 3810,
+      "toM": 3000,
+      "note": "810 m of descent in one go, grass first and forest at the end. Poles save the knees."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Gulaba, 14th bend",
+      "km": 0,
+      "altitudeM": 3000,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Gulaba Meadows",
+      "km": 0.6,
+      "altitudeM": 3150,
+      "kind": "camp"
+    },
+    {
+      "name": "Rola Kholi",
+      "km": 4,
+      "altitudeM": 3810,
+      "kind": "camp"
+    },
+    {
+      "name": "Bhrigu Lake",
+      "km": 7,
+      "altitudeM": 4200,
+      "kind": "lake"
+    },
+    {
+      "name": "Rola Kholi (return)",
+      "km": 10,
+      "altitudeM": 3810,
+      "kind": "camp"
+    },
+    {
+      "name": "Gulaba Meadows (return)",
+      "km": 13.4,
+      "altitudeM": 3150,
+      "kind": "camp"
+    },
+    {
+      "name": "Gulaba, 14th bend (return)",
+      "km": 14,
+      "altitudeM": 3000,
+      "kind": "viewpoint"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Kullu trek registration",
+      "where": "trekking.hp.gov.in",
+      "note": "Kullu allows no trek without registration on the state portal (order reported in 2022)."
+    },
+    {
+      "name": "Forest Department permission",
+      "where": "Divisional Forest Officer, Kullu, or the forest check post at Gulaba",
+      "note": "Required between 9,000 and 15,000 ft under a 2022 order. Guides disagree: some report Rs 50-100 at Gulaba, one 2026 guide says nothing is needed on foot."
+    },
+    {
+      "name": "Rohtang vehicle permit",
+      "where": "rohtangpermits.hp.gov.in",
+      "note": "For vehicles going past the Gulaba barrier. Guides say a taxi drop at Gulaba is exempt, but the walk starts about 4 km beyond the barrier, so ask your driver first."
+    }
+  ],
+  "flora": [
+    "Oak",
+    "Himalayan birch (bhojpatra)",
+    "Deodar",
+    "Rhododendron"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Kalij pheasant",
+    "Red fox",
+    "Himalayan black bear"
+  ],
+  "gettingThere": "Gulaba is about 21 km up the Rohtang road from Manali; private cars cannot be left at the trailhead. Manali is about 310 km from Chandigarh railhead and 50 km from Bhuntar airport.",
+  "signal": "No network after Gulaba village, including Rola Kholi and the lake.",
+  "water": "Carry at least 2 litres from Rola Kholi for the lake day. Filter or boil any stream water.",
+  "nightTempC": -4,
+  "amsRisk": "high",
+  "beginnerFriendly": false,
+  "safetyNote": "The height comes fast: 2,050 m at Manali to 4,200 m in three days. Headache with vomiting means go down at once. In cloud, turn back; the open slope has few markers.",
+  "access": "seasonal",
+  "accessNote": "Closed for winter as of 1 January 2027. Walkable from about June to early October. From November to April the camps are under snow and the road is often shut below Gulaba. Groups ran to schedule in July and August 2026 and no closure order for the season was found. A Forest Department committee set up in 2022 acts against illegal camps in the Hamta and Bhrigu areas.",
+  "priceFromInr": 7000,
+  "confidence": "medium",
+  "conflicts": [
+    "Length: operators quote 20-29 km (Trek The Himalayas 24-25). Recorded tracks measure 13.0, 14.2, 14.8 and 15.1 km return with 1,290-1,370 m of climb (AllTrails, Fastest Known Time), and the OpenStreetMap trail from the 14th bend measures 13.8 km. One AllTrails page lists 27.2 km, which fits a longer route. Used 14 km and split the daily legs to match, so they are shorter than operator figures.",
+    "Trailhead: most guides only say Gulaba. Several place the start at the 14th bend (Chaudah Mod), 4-5 km up the road from the Gulaba check post, which is where the trail leaves the road on OpenStreetMap. Used that point.",
+    "Lake altitude: 4,300 m is quoted most, with 4,269 m from Indiahikes, 4,235 m on Wikipedia and 4,200 m from Trek The Himalayas. A GPS report gives 4,182 m and SRTM terrain data 4,155 m. Used 4,200 m, the published figure nearest the measurements.",
+    "Trailhead altitude: Gulaba is given as 2,600 to 3,100 m in print. Trek The Himalayas says 3,000 m, and terrain data reads 3,004 m at the 14th bend and 2,863 m at the barrier. Used 3,000 m.",
+    "First camp: Gulaba Meadows at 3,170-3,400 m (Trek The Himalayas pages) or Jonker Thatch at 3,150 m (others). The camp mapped there reads 3,145 m. Treated as the same stage at 3,150 m.",
+    "Difficulty: easy on the state trekking portal, moderate in most guides, and often sold to beginners. Used moderate.",
+    "Night temperature: -5 to 7 C depending on source and month. Used -4 C.",
+    "One guide says an unnamed operator had permit trouble here in early 2026; no other source confirms it.",
+    "Accident: The Tribune reports a Delhi trekker who fell to his death, thought to be coming down from the lake towards Jogni Fall in the dark. The date was not confirmed.",
+    "Review: no longer marked beginner-friendly. The sleeping height jumps 660 m to 3,810 m on the second night, so the altitude risk is high for anyone who has not slept high before.",
+    "Review: night temperature lowered from -2 C to -4 C, to match Hampta Pass camps at the same height in the same months.",
+    "Review: silver birch is a European tree. The birch here is Himalayan birch (Betula utilis).",
+    "Review: day 1 note now asks for a night in Manali first, because the first camp is 1,100 m higher than the town."
+  ],
+  "sources": [
+    "https://trekthehimalayas.com/bhrigu-lake-trek",
+    "https://www.alltrails.com/trail/india/himachal-pradesh/bhrigu-lake-trek-via-gulaba",
+    "https://fastestknowntime.com/route/brighu-lake-trail-india",
+    "https://www.openstreetmap.org/way/512910187",
+    "https://trekking.hp.gov.in/trekdetail/119",
+    "https://discoverwithdheeraj.com/bhrigu-lake-trek-2026-guide/"
+  ],
+  "checkedOn": "2027-01-01"
+}

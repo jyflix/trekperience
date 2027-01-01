@@ -1,0 +1,171 @@
+{
+  "id": "harishchandragad",
+  "name": "Harishchandragad",
+  "devanagari": "हरिश्चंद्रगड",
+  "region": "sahyadri",
+  "state": "Maharashtra",
+  "district": "Ahilyanagar",
+  "base": {
+    "name": "Pachnai",
+    "altitudeM": 860,
+    "lat": 19.4139,
+    "lng": 73.7822
+  },
+  "high": {
+    "name": "Taramati",
+    "altitudeM": 1424,
+    "lat": 19.3865,
+    "lng": 73.7768
+  },
+  "days": 2,
+  "distanceKm": 11,
+  "difficulty": "moderate",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2
+  ],
+  "avoidMonths": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "An old hill fort with a cliff that curls over the Konkan",
+  "story": "From Pachnai the trail climbs beside a long rock wall with steel railings, then follows a stream on to the plateau and its old stone temple. In Kedareshwar cave a tall lingam stands in cold water. Late in the day people walk to Konkan Kada to watch the sun drop behind the Konkan plain.",
+  "highlights": [
+    "Konkan Kada, a curved cliff facing west",
+    "Kedareshwar cave, a lingam standing in cold water",
+    "Harishchandreshwar temple and rock-cut caves",
+    "Sunrise from Taramati, the top of the fort"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Pachnai to the temple and Konkan Kada",
+      "km": 6,
+      "hours": 5,
+      "fromM": 860,
+      "toM": 1225,
+      "note": "Two to three hours up to the temple, then 30 minutes each way to the cliff for sunset. Sleep near the temple, out of the wind."
+    },
+    {
+      "day": 2,
+      "title": "Taramati, then back to Pachnai",
+      "km": 5,
+      "hours": 4,
+      "fromM": 1225,
+      "toM": 860,
+      "note": "A steep path climbs about 200 m from the temple to the top for sunrise. Back for breakfast, then down the same trail to Pachnai."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Pachnai",
+      "km": 0,
+      "altitudeM": 860,
+      "kind": "village"
+    },
+    {
+      "name": "Foot of the rock wall",
+      "km": 1.5,
+      "altitudeM": 980,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Plateau edge and stream",
+      "km": 2.6,
+      "altitudeM": 1160,
+      "kind": "water"
+    },
+    {
+      "name": "Harishchandreshwar temple",
+      "km": 3.2,
+      "altitudeM": 1225,
+      "kind": "monastery"
+    },
+    {
+      "name": "Konkan Kada",
+      "km": 4.6,
+      "altitudeM": 1218,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Temple (night halt)",
+      "km": 6,
+      "altitudeM": 1225,
+      "kind": "camp"
+    },
+    {
+      "name": "Taramati",
+      "km": 6.9,
+      "altitudeM": 1424,
+      "kind": "summit"
+    },
+    {
+      "name": "Temple (return)",
+      "km": 7.8,
+      "altitudeM": 1225,
+      "kind": "monastery"
+    },
+    {
+      "name": "Pachnai (return)",
+      "km": 11,
+      "altitudeM": 860,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Kalsubai-Harishchandragad sanctuary entry",
+      "where": "Forest counter at Pachnai",
+      "note": "₹30 or ₹50 in two guides, nothing in a third. Carry cash and ID, and ask there whether camping on the plateau is allowed that week."
+    }
+  ],
+  "flora": [
+    "Hirda (Terminalia chebula)",
+    "Siras",
+    "Parjambhul"
+  ],
+  "fauna": [
+    "Leopard",
+    "Jungle cat",
+    "Palm civet",
+    "Indian giant squirrel (shekru)"
+  ],
+  "gettingThere": "Pachnai is about 170 to 180 km by road from Mumbai and 170 to 240 km from Pune, through Rajur. By rail, get down at Kasara and go on by hired jeep.",
+  "signal": "Not verified. Assume no network on the plateau and at Konkan Kada.",
+  "water": "Stream and rock tanks near the caves; treat it. The Saptatirtha tank is fouled. Carry 2 litres.",
+  "nightTempC": 8,
+  "amsRisk": "none",
+  "beginnerFriendly": true,
+  "safetyNote": "Konkan Kada is an overhanging cliff. Stay several metres back from the edge, above all in fog, wind or dark, and keep to the marked path when cloud covers the plateau.",
+  "access": "seasonal",
+  "accessNote": "As of 1 January 2027: no current closure found. The forest department shut the whole Kalsubai-Harishchandragad sanctuary to visitors in early July 2026 on heavy-rain alerts, until 31 July or further orders; in 2025 the ban ran from 25 June to 10 August. Expect the same each monsoon. A rockfall near Konkan Kada injured four people in July 2026. Camping rules are unclear: operators sell nights near the temple, while one trek site says the forest department has banned them. Nalichi Vaat is a technical gully, not a walking route.",
+  "priceFromInr": 1500,
+  "confidence": "medium",
+  "conflicts": [
+    "Height: 1,422 m (Wikipedia), 1,424 m (district site), 1,429 to 1,435 m (trek guides). Terrain data reads 1,403 m, which smooths sharp tops. Used 1,424 m.",
+    "Distance from Pachnai to the temple: 3 km (Indiahikes), 3.75 km on a GPS track, 5 km (operators). Used 3.2 km. AllTrails gives 9 to 10 km return; the 11 km here adds Konkan Kada and Taramati.",
+    "Route: Pachnai is used because most guides call it the easiest. Khireshwar by Tolar Khind is 6 to 9 km one way with a rock patch and no reliable water.",
+    "Entry fee: ₹30 at Pachnai (StayVista), ₹50 at Bari or Khireshwar (Hidden Routes), or none. No official rate was found.",
+    "Camping: allowed near the temple according to operators and Indiahikes, banned according to one trek site.",
+    "Price: ₹699 to ₹999 from the base village, ₹1,399 to ₹1,599 with transport from Pune or Mumbai, up to ₹1,999 with one club. Used ₹1,500.",
+    "Location: maps place Pachnai in Murbad or Junnar taluka; the district site lists the fort under Akole. Ahmednagar district is now Ahilyanagar.",
+    "Night temperature is an estimate for the open plateau; climate pages give lows of 10 to 11 °C for the area in December and January.",
+    "Changed in review: night halt raised from 1,210 to 1,225 m and Konkan Kada from 1,205 to 1,218 m (two terrain models agree within 5 m). The mapped legs add up to about 11 km, which confirms the distance.",
+    "Changed in review: June and September added to avoidMonths, to match the sanctuary's monsoon closures and because fog and rain hide the cliff edge.",
+    "Checked in review: the animals listed appear on published lists for the sanctuary, and a report on the Forest Department's wildlife census names the giant squirrel. The plants were not re-checked."
+  ],
+  "sources": [
+    "https://www.indiahikes.com/documented-trek/harishchandragad-trek",
+    "https://www.alltrails.com/trail/india/maharashtra/harishchandragad-via-pachnai-village",
+    "https://ahmednagar.nic.in/en/tourist-place/harishchandragad/",
+    "https://www.stayvista.com/blog/harishchandragad-trek/",
+    "https://deshdoot.com/brakes-put-on-tourist-rowdiness-for-safety-trekking-points-and-waterfalls-in-nashik-and-ahilyanagar-districts-closed-until-further-orders/",
+    "https://www.punekarnews.in/a-fun-trek-turned-into-a-nightmare-rockfall-injures-four-at-harishchandragad/"
+  ],
+  "checkedOn": "2027-01-01"
+}

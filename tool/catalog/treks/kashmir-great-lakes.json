@@ -1,0 +1,255 @@
+{
+  "id": "kashmir-great-lakes",
+  "name": "Kashmir Great Lakes",
+  "devanagari": "कश्मीर ग्रेट लेक्स",
+  "region": "kashmir",
+  "state": "Jammu and Kashmir",
+  "district": "Ganderbal",
+  "base": {
+    "name": "Shitkadi, near Sonamarg",
+    "altitudeM": 2640,
+    "lat": 34.3026,
+    "lng": 75.2616
+  },
+  "high": {
+    "name": "Gadsar Pass",
+    "altitudeM": 4190,
+    "lat": 34.4048,
+    "lng": 75.0955
+  },
+  "days": 8,
+  "distanceKm": 75,
+  "difficulty": "difficult",
+  "bestMonths": [
+    7,
+    8,
+    9
+  ],
+  "avoidMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "tagline": "Three passes and a chain of lakes, Sonamarg to Naranag",
+  "story": "The path leaves the Sindh river through birch and maple, then stays on open meadow for most of a week. Three passes of about 4,100 m separate the lakes, and from the last two you look straight down on water. The last day drops 1,300 m to Naranag through pine forest and is hard on the knees.",
+  "highlights": [
+    "Vishansar and Krishansar seen together from Gadsar Pass",
+    "Gadsar Pass at 4,190 m, the top of the route",
+    "Satsar, a scatter of small lakes among boulders",
+    "Camping by Gangabal, at 3,570 m"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Srinagar to Shitkadi",
+      "km": 0,
+      "hours": 0,
+      "fromM": 1585,
+      "toM": 2640,
+      "note": "About 76 km and 3 to 4 hours by road. The trail starts 3 to 4 km before Sonamarg; ID papers are sorted out in the town."
+    },
+    {
+      "day": 2,
+      "title": "Shitkadi to Nichnai",
+      "km": 11.6,
+      "hours": 6.5,
+      "fromM": 2640,
+      "toM": 3540,
+      "note": "Steep start above the Sindh, then birch, maple and a stony valley. You gain 900 m in one day, so report any headache at camp."
+    },
+    {
+      "day": 3,
+      "title": "Nichnai to Vishansar over Nichnai Pass",
+      "km": 13.5,
+      "hours": 7,
+      "fromM": 3540,
+      "toM": 3665,
+      "note": "First pass at 4,080 m, then a long, nearly level meadow walk to the lake."
+    },
+    {
+      "day": 4,
+      "title": "Rest day at Vishansar",
+      "km": 0,
+      "hours": 0,
+      "fromM": 3665,
+      "toM": 3665,
+      "note": "Krishansar is a short side walk, 150 m higher. Use the day to get used to the height."
+    },
+    {
+      "day": 5,
+      "title": "Vishansar to Gadsar over Gadsar Pass",
+      "km": 16,
+      "hours": 7,
+      "fromM": 3665,
+      "toM": 3270,
+      "note": "Steep switchbacks to 4,190 m, then a long drop past Gadsar Lake to camp."
+    },
+    {
+      "day": 6,
+      "title": "Gadsar to Satsar",
+      "km": 11.5,
+      "hours": 4.5,
+      "fromM": 3270,
+      "toM": 3650,
+      "note": "An army camp checks and records IDs near Gadsar. Keep the originals in your daypack."
+    },
+    {
+      "day": 7,
+      "title": "Satsar to Gangabal over Zajibal Pass",
+      "km": 9,
+      "hours": 6,
+      "fromM": 3650,
+      "toM": 3570,
+      "note": "Boulders early, then the third pass at about 4,080 m with both lakes below."
+    },
+    {
+      "day": 8,
+      "title": "Gangabal to Naranag, drive to Srinagar",
+      "km": 13,
+      "hours": 6,
+      "fromM": 3570,
+      "toM": 2275,
+      "note": "A 1,300 m descent, steepest through the pines above Naranag."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Shitkadi",
+      "km": 0,
+      "altitudeM": 2640,
+      "kind": "village"
+    },
+    {
+      "name": "Nichnai camp",
+      "km": 11.6,
+      "altitudeM": 3540,
+      "kind": "camp"
+    },
+    {
+      "name": "Nichnai Pass",
+      "km": 16,
+      "altitudeM": 4080,
+      "kind": "pass"
+    },
+    {
+      "name": "Vishansar Lake",
+      "km": 25.1,
+      "altitudeM": 3665,
+      "kind": "lake"
+    },
+    {
+      "name": "Krishansar Lake",
+      "km": 27,
+      "altitudeM": 3820,
+      "kind": "lake"
+    },
+    {
+      "name": "Gadsar Pass",
+      "km": 29,
+      "altitudeM": 4190,
+      "kind": "pass"
+    },
+    {
+      "name": "Gadsar Lake",
+      "km": 34,
+      "altitudeM": 3570,
+      "kind": "lake"
+    },
+    {
+      "name": "Gadsar camp",
+      "km": 41.1,
+      "altitudeM": 3270,
+      "kind": "camp"
+    },
+    {
+      "name": "Satsar",
+      "km": 52.6,
+      "altitudeM": 3650,
+      "kind": "lake"
+    },
+    {
+      "name": "Zajibal Pass",
+      "km": 56.5,
+      "altitudeM": 4080,
+      "kind": "pass"
+    },
+    {
+      "name": "Gangabal Lake",
+      "km": 61.6,
+      "altitudeM": 3570,
+      "kind": "lake"
+    },
+    {
+      "name": "Naranag",
+      "km": 74.6,
+      "altitudeM": 2275,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Trek permission and ID registration",
+      "where": "Tourist Officer and police, Sonamarg",
+      "note": "Not being issued while the circuit is closed. In open years: original photo ID plus two photocopies."
+    },
+    {
+      "name": "Army ID check",
+      "where": "Army camp near Gadsar",
+      "note": "IDs are checked and recorded on the trail before you may pass."
+    }
+  ],
+  "flora": [
+    "Himalayan birch",
+    "Maple",
+    "Juniper",
+    "Blue pine"
+  ],
+  "fauna": [
+    "Long-tailed marmot",
+    "Himalayan ibex",
+    "Himalayan brown bear",
+    "Kashmir musk deer"
+  ],
+  "gettingThere": "Srinagar has the nearest airport and railway station. Shitkadi is about 76 km and 3 to 4 hours by road, 3 to 4 km before Sonamarg. The walk ends at Naranag, with a separate drive back to Srinagar.",
+  "signal": "Sonamarg has network; beyond it, one BSNL patch at Nichnai Pass. Visitors need a postpaid SIM.",
+  "water": "Streams and lakes at every camp. Boil or treat it, because flocks graze along the route.",
+  "nightTempC": 0,
+  "amsRisk": "moderate",
+  "beginnerFriendly": false,
+  "safetyNote": "The middle of the route is two to three days from a road. Grass, boulders and the pass descents turn slick in rain, so wait in camp when cloud sits on Gadsar or Zajibal Pass.",
+  "access": "closed",
+  "accessNote": "Closed to trekkers since the April 2025 Pahalgam attack, through the 2026 season. A newspaper reported an order of 31 August 2026 reopening Naranag to Gangabal, but a later request to go there was reported refused. Treat the whole route as closed until an official order is published; none was found by 1 January 2027.",
+  "priceFromInr": 16000,
+  "confidence": "medium",
+  "conflicts": [
+    "Gadsar Pass: 4,190 m (Wikipedia 13,750 ft) is used. GPS tracks give 4,185 to 4,202 m and two terrain models 4,181 to 4,194 m. Indiahikes prints 13,715 ft; 4,206, 4,213 and 4,300 m also appear.",
+    "Total distance: 74.6 km is the sum of the Indiahikes day legs. Wikipedia gives 68 km, Bikat 69 km, a full Wikiloc track 71.2 km, Trek The Himalayas 72 km.",
+    "Base: Sonamarg town (about 2,670 m on terrain models, often printed as 7,800 ft or 2,400 m) is not the trailhead. Operator pages give Shitkadi 2,719 to 2,743 m; the mapped start of the trail is at about 2,640 m. Indiahikes now uses a base camp at Gagangir.",
+    "Gadsar camp: 3,270 m (GPS 10,706 ft) is used. Some operators print 12,200 ft or 3,810 m, which is higher than the lake above it.",
+    "Krishansar Lake: about 3,820 m on two terrain models. Wikipedia's 3,710 m does not fit the lake's known position above Vishansar.",
+    "Naranag: terrain models and Bikat give about 2,275 m at the road head; Wikipedia gives 2,128 m for the village.",
+    "Grade: published as moderate to difficult. Rounded up because of three high passes and the distance from any road.",
+    "Access: one operator page opened 2026 bookings, but Indiahikes, Kashmir Observer (September 2026) and The Wire (November 2026) all report the circuit closed.",
+    "Changed in review: base moved from 34.30, 75.31 to 34.3026, 75.2616 and from 2,700 to 2,640 m. The old point was east of Sonamarg. The trail mapped on OpenStreetMap starts about 3 km west of the market, beside the east mouth of the Sonamarg tunnel, which Wikipedia places at Shetkari village. A travel guide gives Srinagar to Shitkadi as 76 km, short of Sonamarg's 80 km, which agrees. The directions said 5 km past Sonamarg and now say 3 to 4 km before it.",
+    "Changed in review: Nichnai Pass 4,075 to 4,080 m and Zajibal Pass 4,060 to 4,080 m, from terrain heights where the mapped trail crosses. The Gadsar Pass pin moved about 300 m onto the trail; its 4,190 m stands (saddle 4,177 m, trail 4,202 m).",
+    "Changed in review: June added to the months to avoid. One operator says the passes are usually clear of snow from about 1 July, and the season runs July to September.",
+    "Changed in review: the Naranag to Gangabal reopening is now attributed to the newspaper that reported it. A travel tracker repeats it, but no official order was found, and two reports describe permission being refused, one in late September 2026 and one by the Army, police and civil administration. The Director of Tourism is quoted in July 2026 saying all trekking routes stay closed until further orders. The Harmukh-Gangabal yatra of 18 September 2026 was a pilgrimage, not an opening for trekkers. The Naranag temple site did reopen to visitors in June 2026.",
+    "Changed in review: marmot corrected from Himalayan to long-tailed (Marmota caudata), the species of the Kashmir side. From general reference, not searched again; many guide pages print Himalayan marmot.",
+    "Changed in review: confidence lowered from high to medium because the trailhead was wrong and the access news rests on few sources.",
+    "Distance check: the route mapped on OpenStreetMap measures about 62 km against 74.6 km of printed day legs. The longer figure is kept, as the safer one to plan with."
+  ],
+  "sources": [
+    "https://indiahikes.com/kashmir-great-lakes",
+    "https://en.wikipedia.org/wiki/Great_Lakes_Trek",
+    "https://www.loc.wiki/hiking-trails/kgl-2022-kashmir-great-lakes-6-days-trek-full-trail-merged-114951131",
+    "https://kashmirobserver.net/2026/09/03/kashmirs-trekking-ban-left-a-legal-fight-in-its-wake/",
+    "https://kashmiralmanac.com/kashmir-closed-tourist-places/",
+    "https://bikatadventures.com/Home/Itinerary/kashmir-great-lakes-trek"
+  ],
+  "checkedOn": "2027-01-01"
+}

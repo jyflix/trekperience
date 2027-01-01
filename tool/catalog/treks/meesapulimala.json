@@ -1,0 +1,168 @@
+{
+  "id": "meesapulimala",
+  "name": "Meesapulimala",
+  "devanagari": "मीशपुलिमला",
+  "region": "western-ghats",
+  "state": "Kerala",
+  "district": "Idukki",
+  "base": {
+    "name": "KFDC Base Camp, Silent Valley",
+    "altitudeM": 2070,
+    "lat": 10.092,
+    "lng": 77.169
+  },
+  "high": {
+    "name": "Meesapulimala summit",
+    "altitudeM": 2640,
+    "lat": 10.0876,
+    "lng": 77.2044
+  },
+  "days": 2,
+  "distanceKm": 14,
+  "difficulty": "moderate",
+  "bestMonths": [
+    11,
+    12,
+    1,
+    2
+  ],
+  "avoidMonths": [
+    6,
+    7,
+    8
+  ],
+  "tagline": "Grass ridge above Munnar's tea, walked with a KFDC guide",
+  "story": "Tea rows give way to a rough jeep track that climbs to Rhodo Mansion among rhododendron trees. From there the guide leads you over one grassy hill after another, losing and regaining height, with the Tamil Nadu plains to the east. On clear winter mornings there is frost on the grass.",
+  "highlights": [
+    "Rhododendron trees around Rhodo Mansion, 2,450 m",
+    "Sunrise viewpoint on the first hill, about 2,520 m",
+    "Ridge of grassy hills to 2,640 m",
+    "Winter frost, with -1 °C recorded in November 2026"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Base Camp to Rhodo Mansion",
+      "km": 4.5,
+      "hours": 2.5,
+      "fromM": 2070,
+      "toM": 2450,
+      "note": "Report to KFDC in Munnar, then 24 km by road to Base Camp. The jeep track beyond can be walked or driven. Check-in from 2 pm."
+    },
+    {
+      "day": 2,
+      "title": "Summit, then down to Base Camp",
+      "km": 10,
+      "hours": 6,
+      "fromM": 2450,
+      "toM": 2070,
+      "note": "2.7 km of ups and downs to 2,640 m with the KFDC guide, the same way back to Rhodo Mansion, then 4.5 km down the track."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "KFDC Base Camp",
+      "km": 0,
+      "altitudeM": 2070,
+      "kind": "camp"
+    },
+    {
+      "name": "Stream beside the track",
+      "km": 3.7,
+      "altitudeM": 2430,
+      "kind": "water"
+    },
+    {
+      "name": "Rhodo Mansion",
+      "km": 4.5,
+      "altitudeM": 2450,
+      "kind": "camp"
+    },
+    {
+      "name": "Sunrise viewpoint, first hill",
+      "km": 4.9,
+      "altitudeM": 2520,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Stream in the dip",
+      "km": 5.4,
+      "altitudeM": 2460,
+      "kind": "water"
+    },
+    {
+      "name": "Grass ridge",
+      "km": 6.3,
+      "altitudeM": 2505,
+      "kind": "meadow"
+    },
+    {
+      "name": "Meesapulimala summit",
+      "km": 7.2,
+      "altitudeM": 2640,
+      "kind": "summit"
+    },
+    {
+      "name": "Rhodo Mansion",
+      "km": 9.9,
+      "altitudeM": 2450,
+      "kind": "camp"
+    },
+    {
+      "name": "KFDC Base Camp",
+      "km": 14.4,
+      "altitudeM": 2070,
+      "kind": "camp"
+    }
+  ],
+  "permits": [
+    {
+      "name": "KFDC trek booking with guide",
+      "where": "kfdcecotourism.com, or KFDC Ecotourism, Munnar, +91 4865 230332",
+      "note": "Compulsory. Day trip ₹1,000 per person without jeep. Rhodo Mansion about ₹3,200 to ₹3,500 per person. Jeep ₹2,000 to ₹3,500 extra."
+    }
+  ],
+  "flora": [
+    "Rhododendron arboreum (Nilgiri form)",
+    "Neelakurinji (Strobilanthes kunthiana)",
+    "Shola forest in the folds"
+  ],
+  "fauna": [
+    "Nilgiri tahr",
+    "Gaur",
+    "Sambar",
+    "Dhole (wild dog)"
+  ],
+  "gettingThere": "Munnar to Base Camp is 24 km via Mattupetty and Aruvikkad estate, by jeep hired separately. Kochi airport and Aluva railway station are about 4 hours from Munnar by road.",
+  "signal": "Patchy past Mattupetty, little or none at the camps, sometimes 4G on the summit.",
+  "water": "Fill up at Base Camp and Rhodo Mansion. No reliable source on the ridge; carry 2 L.",
+  "nightTempC": -1,
+  "amsRisk": "low",
+  "beginnerFriendly": true,
+  "safetyNote": "Gaur graze the ridge and can charge, so stay behind the guide. Fog comes in fast, storms bring lightning to the open grass, and nights can drop below freezing from late November.",
+  "access": "permit-only",
+  "accessNote": "Only with KFDC and its guide. No closure found as of 1 January 2027. Ask KFDC about fire closures between February and April: a grass fire at Kurangani, on the Tamil Nadu side of these hills, killed more than 20 trekkers in March 2018. The Kolukkumalai approach is reported closed or highly restricted, so do not plan on it. The October 2026 Neelakurinji package (750 people a day) was for that bloom. A 2026 carrying-capacity study for KFDC may bring new daily limits.",
+  "priceFromInr": 3500,
+  "confidence": "medium",
+  "conflicts": [
+    "Height: 2,640 m (8,661 ft) chosen, as used by KFDC. One KFDC page says 2,663 m, others 8,000 or 8,790 ft; OpenStreetMap has 2,636 m. Terrain data reads about 2,630 m at the trek's summit and 2,645 m on a second top 1 km to the north, which the trek does not reach.",
+    "Base Camp altitude: 2,070 m from a terrain model at the mapped camp. Kerala Tourism says about 6,000 ft (1,830 m).",
+    "Distance: 14 km on foot from Base Camp chosen (mapped 14.5 km, a club report 14.1 km). With the jeep to Rhodo Mansion, sources give 8 to 12.4 km. KFDC's study lists a 6.2 km trail, and a Malayalam news report says 7.5 km one way from Base Camp.",
+    "Grade: most sources say moderate; Kerala Tourism says hard.",
+    "Price: KFDC's stay page works out to about ₹3,200 per person on weekdays with tax; Onmanorama says ₹3,540 with meals and guide; older listings are lower.",
+    "Name in Devanagari is a transliteration from Malayalam, and spellings vary.",
+    "Changed in review: October removed from bestMonths. It is the peak of the north-east monsoon in Idukki, with afternoon lightning on an open grass ridge.",
+    "Changed in review: lightning and the 2018 Kurangani fire added. Neither was mentioned, and both bear directly on this ridge. The death toll is from general knowledge; a News Minute headline confirms that Kerala banned trekking for a time after that fire.",
+    "Checked in review: Base Camp (2,065 to 2,070 m), Rhodo Mansion (2,449 m) and the 7.2 km one-way route agree with the map and two terrain models.",
+    "Not confirmed by a second check: that there is no closure on 1 January 2027, and the KFDC prices. Ring KFDC before travelling."
+  ],
+  "sources": [
+    "https://munnar.kfdcecotourism.com/Home/DayTripAtMunnar",
+    "https://munnar.kfdcecotourism.com/Home/StayDetails/4",
+    "https://www.keralatourism.org/ecotourism/trekking-programs/trekking-munnar/36",
+    "https://kfdcecotourism.com/storage/newspdf/6a9803646dedb.pdf",
+    "https://www.onmanorama.com/travel/travel-news/2026/11/24/meesapulimala-temperature-minus-one.html",
+    "https://www.alltrails.com/trail/india/kerala/meesapulimala-via-rhodo-valley"
+  ],
+  "checkedOn": "2027-01-01"
+}

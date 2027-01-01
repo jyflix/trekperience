@@ -1,0 +1,165 @@
+{
+  "id": "kumara-parvatha",
+  "name": "Kumara Parvatha",
+  "devanagari": "कुमार पर्वत",
+  "region": "western-ghats",
+  "state": "Karnataka",
+  "district": "Kodagu",
+  "base": {
+    "name": "Beedahalli, Somwarpet side",
+    "altitudeM": 1060,
+    "lat": 12.6689,
+    "lng": 75.7071
+  },
+  "high": {
+    "name": "Kumara Parvatha summit",
+    "altitudeM": 1712,
+    "lat": 12.6621,
+    "lng": 75.6865
+  },
+  "days": 1,
+  "distanceKm": 12,
+  "difficulty": "moderate",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1
+  ],
+  "avoidMonths": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "tagline": "A long forest path, then a steep pull to 1,712 m",
+  "story": "From Beedahalli you pass a forest check post, cross a footbridge and walk under evergreen canopy, gently uphill for the first 4 km. The last 2 km gains about 440 m on steep forest ground. The top has a small Shiva shrine, and the slope to the south-west falls about 650 m in the first kilometre.",
+  "highlights": [
+    "Footbridge just past the forest check post",
+    "Evergreen canopy for the first 4 km",
+    "About 440 m of climb in the last 2 km",
+    "Shanta Mallikarjuna shrine on the 1,712 m summit"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Beedahalli to the summit and back",
+      "km": 12,
+      "hours": 7,
+      "fromM": 1060,
+      "toM": 1712,
+      "note": "Enter between 6 and 9 am and be out by 5 pm; no overnight stay. Fill bottles at the check post, where bags are checked for plastic."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Beedahalli trailhead",
+      "km": 0,
+      "altitudeM": 1060,
+      "kind": "village"
+    },
+    {
+      "name": "Forest check post",
+      "km": 1.1,
+      "altitudeM": 1095,
+      "kind": "water"
+    },
+    {
+      "name": "Footbridge",
+      "km": 1.2,
+      "altitudeM": 1090,
+      "kind": "bridge"
+    },
+    {
+      "name": "Lower seasonal stream",
+      "km": 3.5,
+      "altitudeM": 1200,
+      "kind": "water"
+    },
+    {
+      "name": "Viewpoint",
+      "km": 4.4,
+      "altitudeM": 1360,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Upper seasonal stream",
+      "km": 4.7,
+      "altitudeM": 1415,
+      "kind": "water"
+    },
+    {
+      "name": "Kumara Parvatha summit",
+      "km": 6,
+      "altitudeM": 1712,
+      "kind": "summit"
+    },
+    {
+      "name": "Beedahalli (return)",
+      "km": 12,
+      "altitudeM": 1060,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Aranya Vihaara trek permit, Beedahalli to Beedahalli",
+      "where": "aranyavihaara.karnataka.gov.in (online only)",
+      "note": "300 a day; up to 3 people per booking; 1 to 30 days ahead. The fee shows at checkout; older pages say ₹350 to ₹500."
+    },
+    {
+      "name": "Forest Department nature guide",
+      "where": "Beedahalli check post",
+      "note": "Required under the April 2026 state rules, one guide per 10 trekkers. Fee not confirmed."
+    }
+  ],
+  "flora": [
+    "Nagkesar (Mesua ferrea)",
+    "White cedar (Dysoxylum malabaricum)",
+    "Monkey jack (Artocarpus lakoocha)"
+  ],
+  "fauna": [
+    "Asian elephant",
+    "Gaur",
+    "Sambar",
+    "Malabar trogon"
+  ],
+  "gettingThere": "Beedahalli is roughly 25 km by road from Somwarpet in Kodagu, which has buses from Bengaluru. Kannur and Mangaluru are the nearest airports; Sakleshpur and Hassan have railway stations.",
+  "signal": "Patchy or none on the trail; share your plan before leaving Somwarpet.",
+  "water": "Drinking water at the check post, 1.1 km in. Streams higher up are seasonal. Carry 2 to 3 L.",
+  "nightTempC": 12,
+  "amsRisk": "none",
+  "beginnerFriendly": false,
+  "safetyNote": "The last 2 km is steep, slick after rain and harder on the way down. Start at 6 am and turn back by 1 pm to clear the gate by 5 pm.",
+  "access": "permit-only",
+  "accessNote": "The Beedahalli side has been open since 18 October 2026 on portal permits only. A tracker on 1 January 2027 showed January dates on sale almost only from Friday to Sunday. The Kukke (Devaragadde) side was cleared to start on 5 December 2026, but its permit ends at Shesha Parvatha, about 1 km short of the summit. Overnight stays are banned. Usually shut from March to September. It can shut earlier: in 2024 it closed from 1 February because of crowding, and fire risk can do the same, so check before a February trip. Elephants use this forest: keep with the guide.",
+  "priceFromInr": 4300,
+  "confidence": "medium",
+  "conflicts": [
+    "Route: most guides describe a two-day climb from Kukke Subrahmanya with a camp at Girigadde. Overnight stays are now banned and the Kukke permit stops at Shesha Parvatha, so this file uses Beedahalli, the side whose permit reaches the summit.",
+    "Kukke side status: Udayavani reports a start on 5 December 2026 and a tracker lists permits on some dates; other trackers still call it closed.",
+    "Distance: 12 km return chosen (a Forest Department figure quoted by a guide; mapped path 11.7 km). Another operator says 14 km. From Kukke, sources range from 20 to 28 km return.",
+    "Daily cap: 300 for Beedahalli. The Forest Minister's March 2026 figure of 150 is for the Kukke side, where a tracker shows 200.",
+    "Height: 1,712 m chosen; one page gives 1,750 m.",
+    "Permit fee: not confirmed for 2026-27; older pages say ₹350, ₹355 or ₹500.",
+    "Price: taken from one operator's ₹4,299 package for the Kukke side. No 2026-27 package price for Beedahalli was found.",
+    "Season: Karnataka Tourism says October to May; booking guides say the Beedahalli side shuts from 1 March to 30 September, which is used here.",
+    "Changed in review: Shesha Parvatha is 1.0 km from the summit on the mapped path, not 2 km.",
+    "Changed in review: February removed from bestMonths. In 2024 the trail was shut from 1 February because of crowding, and in January 2026 a neighbouring forest division closed its trails for fire risk.",
+    "Checked in review: start, summit and route agree with the map and two terrain models (11.7 km return, about 800 m of climb in all).",
+    "Changed in review: the walk back was added to the waypoints, so the height profile covers the full 12 km and not only the way up.",
+    "Second check: no news on January 2027 was found either way. The portal dates were not re-checked."
+  ],
+  "sources": [
+    "https://www.goweekender.in/blogs/kumara-parvatha-trek",
+    "https://tripunder.com/blog/kumara-parvatha-trek-booking/",
+    "https://daijiworld.com/news/newsDisplay?newsID=1331710",
+    "https://udayavani.com/karnataka/kumar-parvatha-trek-to-begin-via-devaragadde-route-from-december-5-885462?lang=en",
+    "https://elneeru.in/tools/trek-availability/",
+    "https://elneeru.in/kukke-subramanya-shesha-parvatha-trek-open-or-closed/"
+  ],
+  "checkedOn": "2027-01-01"
+}

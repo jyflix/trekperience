@@ -8,7 +8,7 @@ void main() {
       expect(score.total, 9);
       expect(score.hasAms, isFalse);
       expect(score.severity, AmsSeverity.none);
-      expect(score.advice, contains('tell your leader'));
+      expect(score.advice, contains('Tell your leader now'));
     });
 
     test('a headache alone is not enough until the total is three', () {
@@ -43,6 +43,17 @@ void main() {
       const score = LakeLouise(headache: 3, stomach: 3, fatigue: 3, dizziness: 1);
       expect(score.severity, AmsSeverity.severe);
       expect(score.advice, startsWith('Go down now'));
+    });
+
+    test('never lets one severe symptom pass as mild', () {
+      const plain = LakeLouise(headache: 1, fatigue: 2);
+      const severe = LakeLouise(headache: 1, fatigue: 3);
+      const moderate = LakeLouise(headache: 2, stomach: 2, fatigue: 2);
+      expect([plain.severity, severe.severity], everyElement(AmsSeverity.mild));
+      expect(plain.hasSevereSymptom, isFalse);
+      expect(severe.hasSevereSymptom, isTrue);
+      expect(severe.advice, isNot(plain.advice));
+      expect(severe.advice, moderate.advice);
     });
   });
 

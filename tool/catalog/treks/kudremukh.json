@@ -1,0 +1,175 @@
+{
+  "id": "kudremukh",
+  "name": "Kudremukh",
+  "devanagari": "कुद्रेमुख",
+  "region": "western-ghats",
+  "state": "Karnataka",
+  "district": "Chikkamagaluru",
+  "base": {
+    "name": "Mullodi forest office",
+    "altitudeM": 1080,
+    "lat": 13.1544,
+    "lng": 75.3045
+  },
+  "high": {
+    "name": "Kudremukh peak",
+    "altitudeM": 1894,
+    "lat": 13.1262,
+    "lng": 75.2722
+  },
+  "days": 1,
+  "distanceKm": 18,
+  "difficulty": "difficult",
+  "bestMonths": [
+    10,
+    11,
+    12
+  ],
+  "avoidMonths": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "tagline": "Shola, open grassland and a ridge shaped like a horse's face",
+  "story": "The first 4 km from Mullodi roll through shola and grass and cross a stream. Then the track climbs almost 700 m, past Ontimara, a lone tree, and along an open ridge with no shade. The top is a broad grassy edge, often inside cloud, with the coastal plain far below.",
+  "highlights": [
+    "Ontimara, the lone tree on the open slope",
+    "Shola pockets tucked into folds of grassland",
+    "Grass ridge to 1,894 m above the coastal plain",
+    "Gaur and sambar in Kudremukh National Park"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Mullodi to the summit and back",
+      "km": 18,
+      "hours": 8,
+      "fromM": 1080,
+      "toM": 1894,
+      "note": "Gate entry is 6 to 11 am with your portal permit and original photo ID. Start at 6 and plan to be out by 5 pm. A guide is compulsory."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Mullodi forest office",
+      "km": 0,
+      "altitudeM": 1080,
+      "kind": "village"
+    },
+    {
+      "name": "Somavathi Falls",
+      "km": 0.2,
+      "altitudeM": 1085,
+      "kind": "water"
+    },
+    {
+      "name": "Stream crossing in the shola",
+      "km": 1.5,
+      "altitudeM": 1160,
+      "kind": "water"
+    },
+    {
+      "name": "Grass bench",
+      "km": 3.2,
+      "altitudeM": 1200,
+      "kind": "meadow"
+    },
+    {
+      "name": "Ontimara, the lone tree",
+      "km": 5,
+      "altitudeM": 1365,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Open ridge",
+      "km": 6.5,
+      "altitudeM": 1530,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Upper grassland",
+      "km": 7.8,
+      "altitudeM": 1750,
+      "kind": "meadow"
+    },
+    {
+      "name": "Spring below the top",
+      "km": 8.6,
+      "altitudeM": 1820,
+      "kind": "water"
+    },
+    {
+      "name": "Kudremukh peak",
+      "km": 9,
+      "altitudeM": 1894,
+      "kind": "summit"
+    },
+    {
+      "name": "Mullodi (return)",
+      "km": 18,
+      "altitudeM": 1080,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Aranya Vihaara trek permit, Kudremukh",
+      "where": "aranyavihaara.karnataka.gov.in (online only, no walk-in)",
+      "note": "₹575 per person; 300 a day; up to 3 people per booking; 1 to 30 days ahead. Half refunded if cancelled 8 or more days before."
+    },
+    {
+      "name": "Forest Department nature guide",
+      "where": "Mullodi forest office",
+      "note": "Compulsory, one guide per 10 trekkers, about ₹1,000 per group."
+    }
+  ],
+  "flora": [
+    "Shola evergreen forest",
+    "Montane grassland"
+  ],
+  "fauna": [
+    "Gaur",
+    "Sambar",
+    "Lion-tailed macaque"
+  ],
+  "gettingThere": "Balgal is on the Kalasa–Kudremukh road, 10 km from Kalasa. A 4x4 jeep covers the last 6 km to Mullodi. Mangaluru has the nearest airport and main railhead.",
+  "signal": "Jio and Airtel at Balgal junction, patchy BSNL at Mullodi, almost nothing on the trail.",
+  "water": "Springs at Mullodi and a shola stream lower down, to be filtered. The grassland is dry; carry 2.5 L.",
+  "nightTempC": 12,
+  "amsRisk": "none",
+  "beginnerFriendly": false,
+  "safetyNote": "The upper 5 km has no shade or shelter and cloud can hide the edge near the top. Stay with the guide, carry 2.5 L and turn back in time to reach Mullodi by 5 pm.",
+  "access": "permit-only",
+  "accessNote": "Open as of 1 January 2027: a portal tracker showed 1 to 3 January full and most dates from 4 January free. Do not book far ahead: a fire-season closure can follow at short notice. In 2026 the portal blocked 5 January to 31 May, the ban order took effect on 14 January, and trekking resumed on 1 June. Heavy rain also brings short closures, with refunds in 2026.",
+  "priceFromInr": 4000,
+  "confidence": "high",
+  "conflicts": [
+    "Distance: 18 km return chosen, as listed on the booking portal. A GPS track shows 17.2 km, the mapped path 17.1 km, and operators say 16 to 22 km.",
+    "Height: 1,894 m (Wikipedia and most guides) chosen; others give 1,892, 1,891 or 1,867 m.",
+    "Daily cap: 300 chosen (Deccan Herald and guides that checked the portal); other pages say 50 or 25.",
+    "Permit fee: ₹575 chosen; others say ₹500 or ₹600.",
+    "Water: a 2026 guide calls the grassland dry, while OpenStreetMap marks a spring just below the top. Plan on none.",
+    "Summit position: OpenStreetMap's peak node sits on the cliff face, so these coordinates are for the ridge top above the marked end of the trek, where two terrain models read 1,850 to 1,880 m. The highest ground, about 1,890 m, is 800 m further west, beyond the trek's end.",
+    "Exit time: one guide gives 5 pm under forest rules; the portal listing shows only the 6 to 11 am entry slot.",
+    "Price: one operator lists ₹3,950 plus GST for a three-day trip; a commercial guide estimates ₹4,700 to ₹8,300 for two days from Bengaluru.",
+    "Flora: vegetation types are from a park survey; no species list for this trail was found.",
+    "Changed in review: grade raised from moderate to difficult. Most guides say moderate, but it is 17 to 18 km with roughly 1,000 m of climbing in all in one day, with a fixed exit time and no shelter, shade or signal on the ridge.",
+    "Changed in review: January removed from bestMonths, because in 2026 the gate shut for fire risk in the first half of January. June added to avoidMonths, when the heavy monsoon sets in.",
+    "Changed in review: the high point sat on the cliff face (terrain 1,724 m); moved 180 m west on to the ridge. The climb after 4 km is almost 700 m, not 650 m.",
+    "Changed in review: the walk back was added to the waypoints, so the height profile covers the full 18 km and not only the way up.",
+    "Second check: no closure order for January 2027 was found, and the fire ban of 14 January 2026 was confirmed. The portal dates were not re-checked."
+  ],
+  "sources": [
+    "https://www.goweekender.in/blogs/kudremukh-trek",
+    "https://tripunder.com/blog/kudremukh-trek-booking/",
+    "https://www.deccanherald.com/india/karnataka/trekking-temporarily-banned-in-kudremukh-wildlife-division-to-prevent-forest-fires-3862929",
+    "https://elneeru.in/tools/trek-availability/",
+    "https://www.wikiloc.com/hiking-trails/india-kudremukha-peak-hike-151295339",
+    "https://en.wikipedia.org/wiki/Kudremukha"
+  ],
+  "checkedOn": "2027-01-01"
+}

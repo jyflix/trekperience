@@ -1,0 +1,201 @@
+{
+  "id": "brahmatal",
+  "name": "Brahmatal",
+  "devanagari": "ब्रह्मताल",
+  "region": "garhwal",
+  "state": "Uttarakhand",
+  "district": "Chamoli",
+  "base": {
+    "name": "Lohajung",
+    "altitudeM": 2330,
+    "lat": 30.128,
+    "lng": 79.619
+  },
+  "high": {
+    "name": "Brahmatal Top",
+    "altitudeM": 3734,
+    "lat": 30.194,
+    "lng": 79.587
+  },
+  "days": 5,
+  "distanceKm": 24,
+  "difficulty": "moderate",
+  "bestMonths": [
+    12,
+    1,
+    2,
+    3
+  ],
+  "avoidMonths": [
+    7,
+    8
+  ],
+  "tagline": "Two small lakes and a snow ridge facing Trishul",
+  "story": "From Lohajung the trail climbs through oak and rhododendron to Bekaltal, a lake ringed by forest, then comes out on an open ridge with Trishul and Nanda Ghunti straight ahead. Brahmatal is a small lake below that ridge, iced over in mid-winter. The last climb is a broad snow slope to 3,734 m.",
+  "highlights": [
+    "Bekaltal and Brahmatal, two lakes on one trail",
+    "Trishul and Nanda Ghunti from the open ridge",
+    "Usually walkable through January and February",
+    "Broad snow slope to the top at 3,734 m"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Drive Rishikesh to Lohajung",
+      "km": 0,
+      "hours": 11,
+      "fromM": 2330,
+      "toM": 2330,
+      "note": "About 260 km via Karnaprayag and Tharali. Signal fades after Dewal and picks up again at Lohajung."
+    },
+    {
+      "day": 2,
+      "title": "Lohajung to Bekaltal",
+      "km": 6,
+      "hours": 5,
+      "fromM": 2330,
+      "toM": 3030,
+      "note": "First stream is at a wooden bridge about two hours up. After that, a steady pull through oak forest to the lake."
+    },
+    {
+      "day": 3,
+      "title": "Bekaltal to Brahmatal",
+      "km": 5,
+      "hours": 5,
+      "fromM": 3030,
+      "toM": 3230,
+      "note": "Up to Tilandi, along the open ridge at about 3,360 m, then down to the lake. Wind on the ridge is the hard part."
+    },
+    {
+      "day": 4,
+      "title": "Brahmatal Top and back",
+      "km": 5,
+      "hours": 5,
+      "fromM": 3230,
+      "toM": 3230,
+      "note": "About 500 m up on snow to 3,734 m. The ridge keeps rising towards Jatropani; most groups turn back at the top."
+    },
+    {
+      "day": 5,
+      "title": "Brahmatal to Lohajung",
+      "km": 8,
+      "hours": 7,
+      "fromM": 3230,
+      "toM": 2330,
+      "note": "First 130 m back up to the open ridge, then over 1,000 m down, icy in shade. Some groups camp at Daldum on the way instead."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Lohajung",
+      "km": 0,
+      "altitudeM": 2330,
+      "kind": "village"
+    },
+    {
+      "name": "Gujreni",
+      "km": 4.5,
+      "altitudeM": 2800,
+      "kind": "camp"
+    },
+    {
+      "name": "Bekaltal",
+      "km": 6,
+      "altitudeM": 3030,
+      "kind": "lake"
+    },
+    {
+      "name": "Tilandi",
+      "km": 7,
+      "altitudeM": 3200,
+      "kind": "camp"
+    },
+    {
+      "name": "Jhandi Top",
+      "km": 8.8,
+      "altitudeM": 3360,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Brahmatal",
+      "km": 11,
+      "altitudeM": 3230,
+      "kind": "lake"
+    },
+    {
+      "name": "Brahmatal Top",
+      "km": 13.5,
+      "altitudeM": 3734,
+      "kind": "summit"
+    },
+    {
+      "name": "Brahmatal camp (return)",
+      "km": 16,
+      "altitudeM": 3230,
+      "kind": "camp"
+    },
+    {
+      "name": "Jhandi Top (return)",
+      "km": 18.1,
+      "altitudeM": 3360,
+      "kind": "viewpoint"
+    },
+    {
+      "name": "Lohajung (return)",
+      "km": 24,
+      "altitudeM": 2330,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Forest entry permit",
+      "where": "Forest check post, Lohajung",
+      "note": "Issued against photo ID and usually arranged by the operator. One guide quotes ₹150 for Indians and ₹600 for foreign nationals plus a tent charge; no official rate was found."
+    }
+  ],
+  "flora": [
+    "Kharsu (brown) oak",
+    "Banj oak",
+    "Rhododendron (burans)"
+  ],
+  "fauna": [
+    "Himalayan monal",
+    "Koklass pheasant",
+    "Himalayan griffon",
+    "Yellow-throated marten"
+  ],
+  "gettingThere": "Railheads: Kathgodam (about 220 km, 8 hours) or Rishikesh (about 260 km, 9 to 12 hours). Shared jeeps change at Karnaprayag, Tharali and Dewal for Lohajung.",
+  "signal": "Jio and Airtel work at Lohajung. Coverage drops once the trail climbs; expect none at the camps.",
+  "water": "First stream is about 2 hours up, at a wooden bridge. Little on the ridge: carry 2 litres, treat it.",
+  "nightTempC": -10,
+  "amsRisk": "moderate",
+  "beginnerFriendly": false,
+  "safetyNote": "The ridge above Tilandi has no shelter in wind or whiteout, and the way out crosses it again. Carry micro-spikes and a spare day; snow sent over 60 trekkers down in December 2026.",
+  "access": "permit-only",
+  "accessNote": "A forest permit is needed, checked at Lohajung. No closure naming this trek was found by 1 January 2027: more than 200 trekkers set out on 29 December 2026, while the nearby Wan to Bedni route was shut for snow. But an avalanche alert for Chamoli above 2,900 m, which takes in every camp on this trek, ran to the evening of 30 December; an avalanche fell in the Niti valley of the same district on the 29th; and trekking in the state's high belt was reported banned in those days. Ask at the Lohajung check post before you go up. The Supreme Court set aside the 2018 ban on overnight stays in bugyals on 20 July 2026; the camps here sit at or below the treeline, so it had little effect.",
+  "priceFromInr": 8500,
+  "confidence": "medium",
+  "conflicts": [
+    "Top altitude: 12,250 ft (3,734 m) in most guides, 12,150 to 12,557 ft in others. It is a point on a ridge that keeps rising to about 4,020 m at Jatropani, so it depends on where the group stops. Used 3,734 m; terrain data agrees.",
+    "Brahmatal camp altitude: 3,106 to 3,430 m in guides; terrain data gives 3,230 m at the lake. Used 3,230 m.",
+    "Walking distance: 22 to 29 km, with 24 km most common and 23.9 km on mapped trails. Used 24 km.",
+    "Permit: one guide says it is issued at Lohajung, another says none is needed. Reports on the July 2026 Supreme Court ruling say forest permits still apply, so it is treated as needed.",
+    "Night temperature in January and February: 0 to -15 °C across sources, mostly -5 to -10 °C. Used -10 °C.",
+    "Season: shown as a winter trek because that is when operators run it most; autumn and spring departures also exist.",
+    "Review: access changed from open to permit-only. A forest permit is needed, and the late-December 2026 avalanche alert covered every camp on the route.",
+    "Review: one travel site says the Badrinath forest division stopped meadow camping again in September 2026. No second source was found, so it is left out of the access note.",
+    "Review: tagline no longer calls Brahmatal a forest lake. It lies in an open hollow at the treeline; only Bekaltal is in forest.",
+    "Review: the last day is not all downhill. The mapped trail climbs from the lake at 3,230 m back over the ridge at about 3,370 m, so a waypoint was added and the day 5 and safety notes now say so.",
+    "Review: no longer marked beginner-friendly. The best months are all snow months, nights are near -10 °C, and the way in and the way out both cross a bare ridge with no shelter."
+  ],
+  "sources": [
+    "https://indiahikes.com/trek/brahmatal-trek",
+    "https://www.shikhar.com/blog/brahmatal-trek-complete-guide/",
+    "https://discoverwithdheeraj.com/brahmatal-trek-2026-complete-guide/",
+    "https://www.himalayanhigh.in/how-to-reach-lohajung",
+    "https://www.amarujala.com/uttarakhand/chamoli/wan-bedni-trek-closed-due-to-snowfall-karnpryag-news-c-48-1-sdrn1013-128860-2026-12-29",
+    "https://www.etvbharat.com/hi/state/supreme-court-has-given-a-major-relief-to-uttarakhand-government-regarding-high-himalayan-bugyal-uts26072806283"
+  ],
+  "checkedOn": "2027-01-01"
+}

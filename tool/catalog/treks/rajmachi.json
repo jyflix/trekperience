@@ -1,0 +1,179 @@
+{
+  "id": "rajmachi",
+  "name": "Rajmachi",
+  "devanagari": "राजमाची",
+  "region": "sahyadri",
+  "state": "Maharashtra",
+  "district": "Pune",
+  "base": {
+    "name": "Tungarli Dam, Lonavala",
+    "altitudeM": 690,
+    "lat": 18.7742,
+    "lng": 73.4092
+  },
+  "high": {
+    "name": "Shrivardhan fort",
+    "altitudeM": 826,
+    "lat": 18.8275,
+    "lng": 73.4
+  },
+  "days": 2,
+  "distanceKm": 21,
+  "difficulty": "moderate",
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2
+  ],
+  "avoidMonths": [
+    7,
+    8
+  ],
+  "tagline": "Twin forts, a plateau village and rock-cut Buddhist caves",
+  "story": "A broad dirt track runs 12 km through forest from Tungarli Dam to Udhewadi, a village of about 60 households below two hill forts. Next morning you climb Shrivardhan and Manaranjan, then drop 560 m on loose stone, past Kondhane Caves, to Kondivade on the Karjat side.",
+  "highlights": [
+    "Shrivardhan, 826 m, with Shirota lake to the east",
+    "A night in a village home at Udhewadi",
+    "Kondhane Caves, a Buddhist monastery cut into rock",
+    "Kataldhar waterfall, which runs mainly in the rains"
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Tungarli Dam to Udhewadi",
+      "km": 12,
+      "hours": 5,
+      "fromM": 690,
+      "toM": 640,
+      "note": "Nearly level dirt track, dipping to about 580 m. The forest booth at 5 km may charge an entry fee; keep the receipt for Udhewadi."
+    },
+    {
+      "day": 2,
+      "title": "Two forts, then down to Kondivade",
+      "km": 9,
+      "hours": 7,
+      "fromM": 640,
+      "toM": 80,
+      "note": "About 3 hours for both forts, then 3 more for the stony, forked descent. Start down before 3.30 pm, with a local guide."
+    }
+  ],
+  "waypoints": [
+    {
+      "name": "Tungarli Dam",
+      "km": 0,
+      "altitudeM": 690,
+      "kind": "lake"
+    },
+    {
+      "name": "Thakurwadi",
+      "km": 1,
+      "altitudeM": 695,
+      "kind": "village"
+    },
+    {
+      "name": "Forest booth, Kataldhar fork",
+      "km": 5,
+      "altitudeM": 585,
+      "kind": "water"
+    },
+    {
+      "name": "Stream crossing",
+      "km": 8.3,
+      "altitudeM": 595,
+      "kind": "water"
+    },
+    {
+      "name": "Udhewadi",
+      "km": 12,
+      "altitudeM": 640,
+      "kind": "village"
+    },
+    {
+      "name": "Bhairavnath temple saddle",
+      "km": 12.5,
+      "altitudeM": 685,
+      "kind": "pass"
+    },
+    {
+      "name": "Shrivardhan fort",
+      "km": 13.4,
+      "altitudeM": 826,
+      "kind": "fort"
+    },
+    {
+      "name": "Manaranjan fort",
+      "km": 14.9,
+      "altitudeM": 780,
+      "kind": "fort"
+    },
+    {
+      "name": "Udhewadi",
+      "km": 15.8,
+      "altitudeM": 640,
+      "kind": "village"
+    },
+    {
+      "name": "Kondhane Caves",
+      "km": 18.8,
+      "altitudeM": 240,
+      "kind": "monastery"
+    },
+    {
+      "name": "Kondivade",
+      "km": 21,
+      "altitudeM": 80,
+      "kind": "village"
+    }
+  ],
+  "permits": [
+    {
+      "name": "Forest booth entry fee",
+      "where": "Forest Department booth near the Kataldhar fork, 5 km from Tungarli Dam",
+      "note": "Reports differ: one walker paid ₹100 and had the receipt checked at Udhewadi, while several guides say entry is free. Carry cash."
+    }
+  ],
+  "flora": [
+    "Karvi (Strobilanthes callosa)",
+    "Jamun",
+    "Anjani (Memecylon)"
+  ],
+  "fauna": [
+    "Fireflies, in the weeks before the rains",
+    "Hanuman langur",
+    "Malabar whistling thrush"
+  ],
+  "gettingThere": "Lonavala station, on the Mumbai–Pune line, is 3 km from Tungarli Dam. The walk ends at Kondivade, roughly 12 km by road from Karjat station; fix an auto or jeep beforehand.",
+  "signal": "Good near Lonavala and Kondivade, weak at Udhewadi, usually back on top of Shrivardhan.",
+  "water": "Udhewadi is the one sure source. Filter water from the fort cisterns. Carry 2 to 3 L.",
+  "nightTempC": 12,
+  "amsRisk": "none",
+  "beginnerFriendly": true,
+  "safetyNote": "The descent to Kondivade is steep, loose and full of forks. Take a village guide, keep 3 hours of daylight for it, and walk back to Tungarli instead if it is raining.",
+  "access": "open",
+  "accessNote": "No closure found for January 2027. A landslide near Kataldhar cut the Lonavala–Rajmachi road in early July 2026; it was later cleared. In the rains the forest division and the Pune collector restrict Lonavala-area sites at short notice. An older police rule barred trekking from midnight to 4 am; its current status is not confirmed.",
+  "priceFromInr": 1600,
+  "confidence": "high",
+  "conflicts": [
+    "Shrivardhan height: 826 m (2,710 ft, Indiahikes and a mountaineering club) chosen. Others give 838, 843, 900 and 914 m; a terrain model tops out near 805 m, which rules out 900 m and above.",
+    "Lonavala to Udhewadi: sources give 15 to 19 km from the station. This file starts at Tungarli Dam: 12 km, matching Indiahikes (24 km return) and the mapped track (11.6 km).",
+    "Kondhane Caves altitude: 240 m from a terrain model and a published 250 m; one GPS track shows 380 m.",
+    "Entry fee: several guides say free, one walker reports ₹100 at the forest booth, and OpenStreetMap marks a Forest Department toll booth there.",
+    "Grade: operators call the Lonavala side easy, while GPS sites rate the Karjat side hard. Moderate is chosen for the two-day traverse.",
+    "Flora and fauna: no source for this trail was found. The species listed are common in the Lonavala hills (general knowledge).",
+    "Changed in review: Manaranjan raised from 765 to 780 m (779 m on OpenStreetMap, 781 m on a terrain model). All mapped legs agree with the distances given here to within 0.5 km.",
+    "Changed in review: Karjat station is 8.7 km from the finish in a straight line, so 'about 10 km by road' was raised to roughly 12 km (estimate).",
+    "End point: trek guides say Kondivade; the map names the village below the caves Kondane (Kondhane). The distance and altitude fit that village.",
+    "Not confirmed by a second check: that there is no closure in January 2027."
+  ],
+  "sources": [
+    "https://indiahikes.com/documented-trek/rajmachi-trek",
+    "https://en.wikipedia.org/wiki/Rajmachi",
+    "https://hiddenroutes.in/trek/rajmachi-fort-trek",
+    "https://www.wikiloc.com/hiking-trails/kondane-karjat-kondana-caves-manranjan-rajmachi-udhewadi-kathaldhaar-waterfall-thakurwadi-lonavla-227233439",
+    "https://www.freepressjournal.in/mumbai/heavy-rainfall-triggers-landslide-on-lonavalarajmachi-route-rescue-efforts-road-clearance-underway-video",
+    "https://www.punekarnews.in/?p=239121"
+  ],
+  "checkedOn": "2027-01-01"
+}

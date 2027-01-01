@@ -11,7 +11,7 @@ while true; do
   sleep 5
   n=$(wc -l < $log) now=$(date +%s)
   if [ "$n" -gt "$last" ]; then last=$n heard=$now; fi
-  if [ $((now - heard)) -gt 100 ]; then
+  if [ $((now - heard)) -gt 100 ] || { [ "$COPY" = drill ] && [ "$n" -gt 400 ]; }; then
     qemu=$(pgrep -f qemu-system | head -1)
     timeout 90 sudo gdb -p "$qemu" -batch -ex 'thread apply all bt 14' > $out/gdb.txt 2>&1
     pid=$(timeout 20 adb shell pidof -s $app | tr -d '\r')

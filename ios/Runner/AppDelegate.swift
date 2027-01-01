@@ -109,7 +109,10 @@ private final class EarthField: NSObject, FlutterStreamHandler {
     eventSink events: @escaping FlutterEventSink
   ) -> FlutterError? {
     guard motion.isDeviceMotionAvailable, motion.isMagnetometerAvailable else {
-      return FlutterError(code: "NO_SENSOR", message: "This phone has no compass", details: nil)
+      // As an event, so that the page hears of it. What this function returns as
+      // an error only ends up in Flutter's log.
+      events(FlutterError(code: "NO_SENSOR", message: "This phone has no compass", details: nil))
+      return nil
     }
     motion.deviceMotionUpdateInterval = 1.0 / 30
     // Only a frame that knows north keeps the magnetometer running.

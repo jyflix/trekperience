@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# Tries the app on an Android emulator that is running: every page of the debug
-# build, then the release build as it would ship. Wipes what the app has saved
-# there. `.github/workflows/phone.yml` builds the two and runs this.
+# Tries the app on an Android emulator that is running. Wipes what the app has
+# saved there. `.github/workflows/phone.yml` builds the app and runs this.
 #
-#   tool/on_android.sh <debug.apk> <release.apk>
+#   tool/on_android.sh pages <debug.apk>      every page, for everybody
+#   tool/on_android.sh shipped <release.apk>  the release build, as it would ship
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-debug=$1 release=$2 app=com.trekperience.trekperience
+what=${1:-} apk=${2:-} app=com.trekperience.trekperience
+if [[ ! $what =~ ^(pages|shipped)$ || ! -f $apk ]]; then sed -n '2,6p' "$0"; exit 2; fi
 mkdir -p build/phone
 failed=0
+
+# An emulator sometimes stops answering. Nothing here may wait for it for ever.
+within() { # minutes, and a command
+  if command -v timeout > /dev/null; then timeout -k 20 "$1m" "${@:2}"; else command "${@:2}"; fi
+}
+adb() { within 3 adb "$@"; }
 
 # On GitHub it also stands on the page of the run.
 tell() { # notice or error, title; the text comes in
@@ -19,64 +26,74 @@ tell() { # notice or error, title; the text comes in
   printf '::%s title=%s::%s\n' "$1" "$2" "$text"
 }
 
-# A phone of the usual size, and somebody who walks up to Triund and back with it.
-adb shell wm size 720x1560
-adb shell wm density 320
+# Every page of the debug build, and what only a phone can answer.
+pages() {
+  # Installed here first, with everything allowed that it will ask for.
+  adb install -g "$apk" > /dev/null
+  # Drawn without the graphics card that the machines of GitHub do not have.
+  if ! within 50 flutter drive --driver test_driver/phone.dart --use-application-binary "$apk" \
+    --no-enable-impeller --enable-software-rendering 2>&1 | tee build/phone/drive.log; then
+    failed=1
+    tell error 'The end of the log' < build/phone/drive.log
+  fi
+}
+
+said() { adb logcat -d -s flutter:I | grep -o 'SHIPPED .*'; }
+wait_for() { # a word, seconds
+  for ((n = 0; n < $2; n++)); do said | grep "$1" > /dev/null && return; sleep 1; done
+  echo "Waited $2 s for it to say $1"
+}
+open() { adb shell am start -W -n "$app/.MainActivity" "$@" | grep TotalTime; }
+
+# Whether the build that throws away what seems unused still does everything.
+shipped() {
+  local log=build/phone/release.log
+  adb install -g "$apk" > /dev/null
+  {
+    open
+    wait_for walking 600
+    adb exec-out screencap -p > build/phone/release.png
+    echo "Its notice while walking: $(adb shell dumpsys activity services "$app" | grep -o 'isForeground=true' | head -n 1)"
+    wait_for done 240
+    said
+    echo "Alarms: $(adb shell dumpsys alarm | grep -c "tag=.*$app")"
+    echo "Shortcuts: $(adb shell dumpsys shortcut | grep -A 400 "Package: $app" | grep -o 'shortLabel=[^,]*' | sort -u | tr '\n' ' ')"
+
+    # Swept away, and opened again with the first of them.
+    adb shell am force-stop "$app"
+    adb logcat -c
+    open -a android.intent.action.RUN --es "'some unique action key'" /sos
+    wait_for done 180
+    said
+  } > "$log"
+  if grep -q 'FAILED\|Waited' "$log" ||
+    ! grep -q 'isForeground=true' "$log" ||
+    ! grep -q 'SHIPPED opened /sos for u-ananya' "$log"; then
+    failed=1
+    tell error 'The release build' < "$log"
+  else
+    tell notice 'The release build' < "$log"
+  fi
+}
+
+# A phone of the usual size with few pixels, for they are all drawn by hand, and
+# somebody who walks up towards Triund and back with it.
+adb shell wm size 540x1170
+adb shell wm density 240
 adb shell svc power stayon true
 adb shell settings put secure location_mode 3
 walk() {
   for ((i = 0; ; i++)); do
     adb emu geo fix 76.3327 "$(awk -v i=$i 'BEGIN { i %= 1200; if (i > 600) i = 1200 - i
-      printf "%.6f", 32.2457 + i * 0.0000225 }')" 1800 > /dev/null 2>&1
+      printf "%.6f", 32.2457 + i * 0.0000225 }')" 1800
     sleep 1
   done
 }
-walk & walker=$!
+walk > /dev/null 2>&1 & walker=$!
 trap 'kill $walker' EXIT
 
 adb logcat -c
-# Installed here first, with everything allowed that it will ask for.
-adb install -g "$debug" > /dev/null
-if ! flutter drive --driver test_driver/phone.dart --use-application-binary "$debug" \
-  2>&1 | tee build/phone/drive.log; then
-  failed=1
-  tell error 'The end of the log' < build/phone/drive.log
-fi
-
-adb uninstall "$app" > /dev/null
-adb install -g "$release" > /dev/null
-said() { adb logcat -d -s flutter:I | grep -o 'SHIPPED .*'; }
-wait_for() { # a word, seconds
-  for ((n = 0; n < $2; n++)); do said | grep -q "$1" && return; sleep 1; done
-  echo "Waited $2 s for it to say $1"
-}
-open() { adb shell am start -W -n "$app/.MainActivity" "$@" | grep TotalTime; }
-{
-  adb logcat -c
-  open
-  wait_for walking 240
-  adb exec-out screencap -p > build/phone/release.png
-  echo "Its notice while walking: $(adb shell dumpsys activity services "$app" | grep -o 'isForeground=true' | head -n 1)"
-  wait_for done 90
-  said
-  echo "Alarms: $(adb shell dumpsys alarm | grep -c "tag=.*$app")"
-  echo "Shortcuts: $(adb shell dumpsys shortcut | grep -A 400 "Package: $app" | grep -o 'shortLabel=[^,]*' | sort -u | tr '\n' ' ')"
-
-  # Swept away, and opened again with the first of them.
-  adb shell am force-stop "$app"
-  adb logcat -c
-  open -a android.intent.action.RUN --es "'some unique action key'" /sos
-  wait_for done 60
-  said
-} > build/phone/release.log
-if grep -q 'FAILED\|Waited' build/phone/release.log ||
-  ! grep -q 'isForeground=true' build/phone/release.log ||
-  ! grep -q 'SHIPPED opened /sos for u-ananya' build/phone/release.log; then
-  failed=1
-  tell error 'The release build' < build/phone/release.log
-else
-  tell notice 'The release build' < build/phone/release.log
-fi
+"$what"
 
 crashes=$(adb logcat -b crash -d | grep -A 30 "$app")
 if [[ -n $crashes ]]; then

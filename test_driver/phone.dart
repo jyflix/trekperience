@@ -11,7 +11,7 @@ import 'package:integration_test/common.dart';
 Future<void> main() async {
   final phone = await FlutterDriver.connect();
   final answer = Response.fromJson(
-    await phone.requestData(null, timeout: const Duration(minutes: 60)),
+    await phone.requestData(null, timeout: const Duration(minutes: 45)),
   );
   await phone.close();
 

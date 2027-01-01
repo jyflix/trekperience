@@ -32,6 +32,7 @@ import 'package:trekperience/data/reminders/reminder_board.dart';
 import 'package:trekperience/data/reminders/reminders.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/data/weather/weather.dart';
 import 'package:trekperience/data/weather/weather_provider.dart';
 import 'package:trekperience/domain/role.dart';
@@ -47,6 +48,10 @@ const _walks = bool.fromEnvironment('WALKS');
 /// `--dart-define=REMINDS=true` when it has been told to let reminders through.
 /// Otherwise it asks, and waits for a finger.
 const _reminds = bool.fromEnvironment('REMINDS');
+
+/// `--dart-define=SLOW=true` where no graphics card helps. Every frame takes long
+/// there, so only the pages of a member move.
+const _slow = bool.fromEnvironment('SLOW');
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
@@ -87,9 +92,16 @@ void main() {
 
   for (final role in Role.values) {
     story('opens every page, ${role.name}', as: accountOf(role), (phone) async {
+      if (_slow) {
+        phone.read
+            .read(settingsProvider.notifier)
+            .change((settings) => settings.copyWith(reduceMotion: role != Role.member));
+      }
       final watch = Stopwatch()..start();
       final tabs = tabsFor(role), paths = [...tabs, ...pagesFor(phone.read, role)];
       for (final path in paths) {
+        // So that the log of a run that never ends says how far it came.
+        debugPrint('${watch.elapsed.inSeconds} s: ${role.name} $path');
         await phone.go(path);
         final seen = await phone.look();
         if (seen.colours < 12) phone.wentWrong('Only ${seen.colours} colours');

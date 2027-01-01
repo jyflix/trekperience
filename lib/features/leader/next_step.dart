@@ -110,8 +110,9 @@ class LeaderMoment {
   bool get isLastDay => (day?.number ?? batch.days) >= batch.days;
 }
 
-/// Decides it by who needs help, then by the hour: people first, whoever is
-/// missing before whoever is unwell, then the round, then the count, then the walk.
+/// Decides it by who needs help, then by the hour. People come first, whoever is
+/// missing before whoever is unwell. In the morning that is followed by the
+/// round, the count and the walk, and in camp by the count and then the round.
 NextStep nextStep(LeaderMoment m) {
   final now = m.now, batch = m.batch;
   if (m.unanswered.isNotEmpty) {

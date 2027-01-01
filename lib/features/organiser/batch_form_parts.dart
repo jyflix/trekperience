@@ -55,6 +55,9 @@ class TrekChoice extends ConsumerWidget {
           trek,
     ];
     final offered = [...own, ...soon].take(math.max(_atMost, own.length)).toList();
+    // So wide that a piece of the next one shows on every phone.
+    final width = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3).scale(146);
+    final height = width + 90;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,7 +72,7 @@ class TrekChoice extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 264,
+          height: height,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: Space.pageOf(context),
@@ -77,7 +80,8 @@ class TrekChoice extends ConsumerWidget {
             separatorBuilder: (_, _) => const SizedBox(width: 14),
             itemBuilder: (context, i) => TrekStone(
               trek: offered[i],
-              width: 174,
+              width: width,
+              height: height,
               alive: false,
               canSave: false,
               note: switch (offered[i].access) {

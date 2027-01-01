@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,22 +7,54 @@ import 'light.dart';
 import 'scene.dart';
 import 'scene_spec.dart';
 
+typedef _Place = (SceneSpec, int, int);
+
 /// Recently built scenes, shared by every [Diorama] so a card and the page it
 /// opens into do not both pay for the same mountains.
 abstract final class SceneCache {
-  // Map literals keep insertion order, which makes this a tiny LRU.
-  static final _scenes = <(SceneSpec, int, int), Scene>{};
-  static const _limit = 18;
+  // Map literals keep insertion order, which makes this a tiny LRU. It holds
+  // every stone beside the road of Explore, so that the way back costs nothing.
+  static final _scenes = <_Place, Scene>{};
+  static const _limit = 40;
+
+  static final _waiting = <_Place, Size>{};
+  static bool _asked = false;
+
+  static _Place _place(SceneSpec spec, Size size) =>
+      (spec, size.width.round(), size.height.round());
+
+  @visibleForTesting
+  static bool has(SceneSpec spec, Size size) => _scenes.containsKey(_place(spec, size));
 
   static Scene get(SceneSpec spec, Size size) {
-    final key = (spec, size.width.round(), size.height.round());
-    final hit = _scenes.remove(key);
-    final scene = hit ?? Scene(spec, size);
-    _scenes[key] = scene;
+    final place = _place(spec, size);
+    _waiting.remove(place);
+    final scene = _scenes.remove(place) ?? Scene(spec, size);
+    _scenes[place] = scene;
     while (_scenes.length > _limit) {
       _scenes.remove(_scenes.keys.first);
     }
     return scene;
+  }
+
+  /// Builds a scene after this frame or one of the next, one after each. A list
+  /// knows the size of a row well before anybody sees it, and the frame that
+  /// shows the row should not have to wait for its mountains.
+  static void getReady(SceneSpec spec, Size size) {
+    final place = _place(spec, size);
+    if (size.isEmpty || _scenes.containsKey(place)) return;
+    _waiting[place] = size;
+    _ask();
+  }
+
+  static void _ask() {
+    if (_asked) return;
+    _asked = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _asked = false;
+      if (_waiting.entries.firstOrNull case final next?) get(next.key.$1, next.value);
+      if (_waiting.isNotEmpty) _ask();
+    });
   }
 }
 
@@ -105,7 +138,7 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: RepaintBoundary(
-      child: CustomPaint(
+      child: _Canvas(
         isComplex: true,
         willChange: widget.alive,
         size: Size.infinite,
@@ -120,6 +153,34 @@ class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
       ),
     ),
   );
+}
+
+/// Has the scene built as soon as its size is known.
+class _Canvas extends CustomPaint {
+  const _Canvas({
+    required _DioramaPainter super.painter,
+    super.size,
+    super.isComplex,
+    super.willChange,
+  });
+
+  @override
+  RenderCustomPaint createRenderObject(BuildContext context) => _RenderCanvas(
+    painter: painter,
+    preferredSize: size,
+    isComplex: isComplex,
+    willChange: willChange,
+  );
+}
+
+class _RenderCanvas extends RenderCustomPaint {
+  _RenderCanvas({super.painter, super.preferredSize, super.isComplex, super.willChange});
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (painter case final _DioramaPainter scenery) SceneCache.getReady(scenery.spec, size);
+  }
 }
 
 class _DioramaPainter extends CustomPainter {

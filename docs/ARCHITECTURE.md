@@ -19,7 +19,12 @@ test/
   app/        navigation, and every page for every role
   data/ domain/ core/ features/
   shots/      draw screens into build/shots, to look at
-tool/         research in JSON and what turns it into the catalogue; icon drawing
+integration_test/
+              every page on a real phone or an emulator, and what only a phone can
+              answer: where it is, reminders, the forecast, the release build
+test_driver/  takes the pictures and the notes of that run
+tool/         research in JSON and what turns it into the catalogue; icon drawing;
+              what GitHub runs on its emulator and its simulator
 ```
 
 Rules that keep it simple:
@@ -37,7 +42,7 @@ Rules that keep it simple:
 
 | Role | Milestone cap | What they do |
 | --- | --- | --- |
-| Explorer | orange | New user. Browses, takes the quiz and lessons, completes four Trail-ready steps to become a member |
+| Explorer | orange | New user. Browses, takes the quiz and lessons, completes four trail-ready steps to become a member |
 | Member | yellow | Books, packs, trains, tracks live, raises SOS, posts, collects stamps |
 | Trek leader | green | Roster, QR check-in, health rounds, headcounts, briefings, batch incidents |
 | Organiser | blue | Treks, batches, bookings, leader assignment, payouts |

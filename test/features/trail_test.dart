@@ -228,7 +228,7 @@ void main() {
     test('reads the worst answers as a reason to go down', () {
       final bad = scoreOf({for (final question in Question.values) question: 3});
       expect(headlineOf(bad), 'Go down now');
-      expect(isUnwell(bad), isTrue);
+      expect(bad.isUnwell, isTrue);
       expect(headlineOf(scoreOf({})), 'No symptoms');
     });
   });

@@ -91,15 +91,13 @@ class _DeskRow extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                incident.reporterName,
-                style: (waiting ? Type.title : Type.heading).ink(context),
-              ),
+              Text(incident.who, style: (waiting ? Type.title : Type.heading).ink(context)),
               const SizedBox(height: 3),
               Text(
                 [
                   incident.placeOf(trek, feet: ref.feet),
                   if (!incident.hasPosition) 'no position',
+                  if (incident.isAboutOthers) 'raised by ${incident.reporterName}',
                 ].join(', '),
                 style: Type.small.ink(context),
               ),
@@ -146,8 +144,7 @@ class ClosedRows extends ConsumerWidget {
     children: [
       for (final incident in closed)
         TrailRow(
-          title:
-              '${incident.isDrill ? 'Drill: ' : ''}${incident.kind.label}, ${incident.reporterName}',
+          title: '${incident.isDrill ? 'Drill: ' : ''}${incident.kind.label}, ${incident.who}',
           detail: [
             if (incident.trekId case final id?)
               ref.watch(trekByIdProvider(id))?.name ?? 'Trek gone',

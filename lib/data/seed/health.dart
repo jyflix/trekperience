@@ -57,9 +57,9 @@ class TrailHealth {
   }
 
   /// Who is unwell.
-  List<String> patientIds(List<Booking> bookings) => [
+  List<Participant> patients(List<Booking> bookings) => [
     for (final (:person, :isPatient) in _walkers(bookings))
-      if (isPatient) person.id,
+      if (isPatient) person,
   ];
 
   /// Everyone in at camp last evening, before the round.

@@ -15,6 +15,7 @@ import '../../domain/domain.dart';
 import 'booking_draft.dart';
 import 'fare_lines.dart';
 import 'step_frame.dart';
+import 'trip_words.dart';
 
 /// Third stop: what to have carried, driven or lent. Everything here is for
 /// everyone on the booking, because that is how the fare works.
@@ -69,7 +70,10 @@ class ExtrasStep extends ConsumerWidget {
               ),
             _ExtraRow(
               title: 'Shared transport',
-              detail: 'A seat in the group\'s vehicle to ${_start(batch)} and back.',
+              detail:
+                  'A seat in the group’s vehicle '
+                  '${trek.driveFrom == null ? '' : 'from ${trek.driveFrom} '}'
+                  'to ${shortPlaceName(trek.base.name)} and back.',
               price: Fare.transportInr * heads,
               note: '$all, both ways',
               picked: extras.transport,
@@ -107,10 +111,6 @@ class ExtrasStep extends ConsumerWidget {
       ],
     );
   }
-
-  /// "the trailhead", by the name people know.
-  static String _start(Batch batch) =>
-      batch.meetingPoint.replaceFirst(RegExp('^Base office, '), '');
 }
 
 class _Group extends StatelessWidget {

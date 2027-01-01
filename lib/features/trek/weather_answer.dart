@@ -48,14 +48,14 @@ class WeatherAnswer extends ConsumerWidget {
     final c = context.palette;
     final now = ref.read(clockProvider)();
     final window = trekWindow(report, trek, on: day);
-    final colour = switch (window.verdict) {
+    final (:words, :verdict) = verdictInWords(report, trek, window);
+    final colour = switch (verdict) {
       Verdict.good => c.good,
       Verdict.care => c.warn,
       Verdict.avoid => c.danger,
     };
     // The unit stays with its number.
     final height = ref.altitude(heightOf(report, trek)).replaceAll(' ', '\u00a0');
-    final words = verdictInWords(report, trek, window.verdict);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 0),
       child: Column(

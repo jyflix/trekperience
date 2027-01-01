@@ -12,15 +12,16 @@ import 'world.dart';
 /// Every health check, newest first. Screens want [batchHealthProvider].
 final healthProvider = NotifierProvider<HealthNotifier, List<HealthReading>>(HealthNotifier.new);
 
-/// The checks on one batch, newest first. Empty for people who may not see its
-/// roster.
-final batchHealthProvider = Provider.family<List<HealthReading>, String>(
-  (ref, batchId) => [
-    if (ref.watch(canViewRosterProvider(batchId)))
-      for (final reading in ref.watch(healthProvider))
-        if (reading.batchId == batchId) reading,
-  ],
-);
+/// The checks on one batch, newest first, each [HealthReading.among] the others.
+/// Empty for people who may not see its roster.
+final batchHealthProvider = Provider.family<List<HealthReading>, String>((ref, batchId) {
+  if (!ref.watch(canViewRosterProvider(batchId))) return const [];
+  final readings = [
+    for (final reading in ref.watch(healthProvider))
+      if (reading.batchId == batchId) reading,
+  ];
+  return [for (final reading in readings) reading.among(readings)];
+});
 
 class HealthNotifier extends PersistedList<HealthReading> with SeededState {
   @override
@@ -77,6 +78,6 @@ class HealthNotifier extends PersistedList<HealthReading> with SeededState {
       note: note.trim(),
     );
     state = [reading, ...state];
-    return reading;
+    return reading.among(state.where((other) => other.batchId == batchId));
   }
 }

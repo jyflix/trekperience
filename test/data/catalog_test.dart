@@ -27,4 +27,37 @@ void main() {
       expect(list, everyElement(isNotEmpty));
     });
   }
+
+  test('a trek that begins with a drive knows the town it leaves from', () {
+    final towns = {for (final trek in catalogTreks) trek.id: ?trek.driveFrom};
+    expect(towns, {
+      'kedarkantha': 'Dehradun',
+      'har-ki-dun': 'Dehradun',
+      'valley-of-flowers': 'Rishikesh',
+      'brahmatal': 'Rishikesh',
+      'kuari-pass': 'Rishikesh',
+      'dayara-bugyal': 'Dehradun',
+      'pin-bhaba-pass': 'Shimla',
+      'kashmir-great-lakes': 'Srinagar',
+      'tarsar-marsar': 'Srinagar',
+      'chadar': 'Leh',
+      'markha-valley': 'Leh',
+      'goechala': 'New Jalpaiguri',
+    });
+    for (final trek in catalogTreks.where((trek) => trek.itinerary.first.km > 0)) {
+      expect(trek.driveFrom, isNull, reason: '${trek.id} is on foot from the first day');
+    }
+  });
+
+  test('a walk that comes out somewhere else knows where', () {
+    final ends = {
+      for (final trek in catalogTreks)
+        if (trek.wayOut case final end?) trek.id: end.name.split(RegExp(r'\s*[,(]')).first,
+    };
+    expect(ends.keys, hasLength(8));
+    expect(ends['hampta-pass'], 'Chatru');
+    expect(ends['rajmachi'], 'Kondivade');
+    // Its waypoints stop at the viewpoint, from where people walk back.
+    expect(ends.keys, isNot(contains('goechala')));
+  });
 }

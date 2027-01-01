@@ -70,6 +70,10 @@ class Palette extends ThemeExtension<Palette> {
   final Color warn;
   final Color warnWash;
 
+  /// Signal red for calling help, the same by day and by night, so that it is
+  /// known at a glance. Always carries white letters.
+  static const sos = Color(0xFFC21E3A);
+
   static const day = Palette(
     night: false,
     ground: Color(0xFFF2F5F7),

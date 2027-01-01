@@ -154,12 +154,9 @@ final List<_Line> _lines = [
     fits: (trek, around, month) => _rains(trek, around, month) && trek.has(WaypointKind.fort),
   ),
 
-  // Dry ground
-  (
-    condition: TrailCondition.clear,
-    text: 'Dry and clear all the way to {camp}. Water at the usual places.',
-    fits: _dry,
-  ),
+  // Dry ground. Nothing about water: where it can be had is in the catalogue,
+  // and a made-up line might say otherwise.
+  (condition: TrailCondition.clear, text: 'Dry and clear all the way to {camp}.', fits: _dry),
   (
     condition: TrailCondition.clear,
     text: 'Clear to {high}. Windy on top, so carry a shell.',
@@ -167,7 +164,7 @@ final List<_Line> _lines = [
   ),
   (
     condition: TrailCondition.clear,
-    text: 'Streams are low. Fill up at {base}, there is nothing for the first two hours.',
+    text: 'Loose stones on the steep parts below {high}. Slow on the way down.',
     fits: _dry,
   ),
   (

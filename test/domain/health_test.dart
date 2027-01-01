@@ -78,13 +78,90 @@ void main() {
       expect(reading(spo2: 79).needsAttention, isTrue);
       expect(reading(pulse: 110).needsAttention, isFalse);
       expect(reading(pulse: 111).needsAttention, isTrue);
-      expect(reading(score: const LakeLouise(fatigue: 3)).needsAttention, isFalse);
+      expect(reading(score: const LakeLouise(fatigue: 2)).needsAttention, isFalse);
       expect(reading(score: const LakeLouise(headache: 1, fatigue: 2)).needsAttention, isTrue);
     });
 
-    test('expects more oxygen lower down', () {
+    test('never waits for a headache', () {
+      for (final score in const [
+        LakeLouise(fatigue: 3),
+        LakeLouise(stomach: 3, fatigue: 3),
+        LakeLouise(stomach: 1, fatigue: 1, dizziness: 1),
+      ]) {
+        expect(score.hasAms, isFalse);
+        expect(reading(score: score).needsAttention, isTrue);
+      }
+    });
+
+    test('expects more oxygen lower down, without a step', () {
       expect(reading(spo2: 88, at: 1500).needsAttention, isTrue);
       expect(reading(spo2: 90, at: 1500).needsAttention, isFalse);
+      expect(reading(spo2: 82, at: 2600).needsAttention, isTrue);
+      expect(reading(spo2: 82, at: 3030).needsAttention, isTrue);
+      expect(reading(spo2: 82, at: 3500).needsAttention, isFalse);
+      for (var at = 0; at < 6000; at += 50) {
+        final here = HealthReading.lowOxygenAt(at), higher = HealthReading.lowOxygenAt(at + 50);
+        expect(higher, inInclusiveRange(here - 1, here), reason: 'from $at m');
+      }
+    });
+  });
+
+  group('beside the others', () {
+    final evening = DateTime(2027, 1, 9, 18);
+    HealthReading one(String who, int spo2, {DateTime? when, int at = 3600}) => HealthReading(
+      id: '$who ${when ?? evening}',
+      batchId: 'ba',
+      participantId: who,
+      participantName: who,
+      spo2: spo2,
+      pulse: 80,
+      altitudeM: at,
+      at: when ?? evening,
+      byId: 'u-stanzin',
+    );
+    final group = [one('a', 88), one('b', 90), one('c', 89), one('d', 90)];
+
+    test('far below the group asks for a second look', () {
+      final low = one('e', 82), fine = one('e', 85);
+      expect(low.needsAttention, isFalse, reason: 'on its own 82% is not low up here');
+      expect(low.among([...group, low]).isFarBelowOthers, isTrue);
+      expect(low.among([...group, low]).needsAttention, isTrue);
+      expect(fine.among([...group, fine]).needsAttention, isFalse);
+      // Nobody is compared with themselves.
+      expect(low.among([...group, low]).others, 90);
+    });
+
+    test('two others, another camp or another day are no group', () {
+      final low = one('e', 82);
+      expect(low.among(group.take(2)).others, isNull);
+      expect(
+        low.among([for (final o in group) one(o.participantId, o.spo2, at: 2900)]).others,
+        isNull,
+      );
+      final yesterday = evening.subtract(const Duration(days: 1));
+      expect(
+        low.among([for (final o in group) one(o.participantId, o.spo2, when: yesterday)]).others,
+        isNull,
+      );
+    });
+
+    test('a fall at the same camp asks for a second look, the climb to the next does not', () {
+      final noon = evening.subtract(const Duration(hours: 5));
+      final now = one('e', 84);
+      expect(now.among([one('e', 91, when: noon)]).hasFallen, isTrue);
+      expect(now.among([one('e', 91, when: noon)]).needsAttention, isTrue);
+      expect(now.among([one('e', 88, when: noon)]).hasFallen, isFalse);
+      expect(now.among([one('e', 93, when: noon, at: 2900)]).hasFallen, isFalse);
+      // The newest one counts, and never one from later on.
+      final older = one('e', 92, when: evening.subtract(const Duration(hours: 24)));
+      final later = one('e', 95, when: evening.add(const Duration(hours: 1)));
+      expect(now.among([older, one('e', 86, when: noon), later]).last, 86);
+    });
+
+    test('what it is compared with is not stored', () {
+      final low = one('e', 82).among(group);
+      expect(low.others, isNotNull);
+      expect(HealthReading.fromJson(low.toJson()).others, isNull);
     });
   });
 }

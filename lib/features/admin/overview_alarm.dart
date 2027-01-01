@@ -118,10 +118,13 @@ class _First extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Text(incident.reporterName, style: Type.display.tint(ink)),
+                      Text(incident.who, style: Type.display.tint(ink)),
                       const SizedBox(height: 5),
                       Text(
-                        incident.placeOf(trek, feet: ref.feet),
+                        [
+                          incident.placeOf(trek, feet: ref.feet),
+                          if (incident.isAboutOthers) 'raised by ${incident.reporterName}',
+                        ].join(', '),
                         style: Type.bodyStrong.tint(ink),
                       ),
                       if (incident.note.isNotEmpty) ...[
@@ -207,7 +210,7 @@ class _Another extends ConsumerWidget {
                 children: [
                   Text(
                     '${incident.isDrill ? 'Drill: ' : ''}${incident.kind.label}, '
-                    '${incident.reporterName}',
+                    '${incident.who}',
                     style: Type.bodyStrong.copyWith(color: c.ink, height: 1.25),
                   ),
                   const SizedBox(height: 3),

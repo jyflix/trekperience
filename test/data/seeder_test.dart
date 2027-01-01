@@ -290,6 +290,17 @@ void _check(SeedWorld world, DateTime now, List<Trek> catalog) {
     ]),
   );
 
+  // Nobody is told to be at a trailhead at the hour when the drive to it leaves.
+  for (final batch in world.batches) {
+    final trek = treks[batch.trekId]!;
+    if (trek.driveFrom case final town?) {
+      expect(batch.meetingPlace, town, reason: batch.id);
+      if (trek.itinerary.first.hours >= 8) expect(batch.reportsAt.hour, 6, reason: batch.id);
+    } else {
+      expect(trek.base.name, startsWith(batch.meetingPlace), reason: batch.id);
+    }
+  }
+
   // The batch on the trail
   final trail = world.batches.singleWhere((batch) => batch.status == BatchStatus.onTrail);
   final onTrail = [
@@ -353,7 +364,7 @@ void _check(SeedWorld world, DateTime now, List<Trek> catalog) {
   expect(world.health.map((reading) => now.daysUntil(reading.at)).toSet(), {0, -1});
   expect({
     for (final reading in world.health)
-      if (reading.needsAttention) reading.participantId,
+      if (reading.among(world.health).needsAttention) reading.participantId,
   }, hasLength(1));
 
   expect(world.headcounts.single.batchId, trail.id);

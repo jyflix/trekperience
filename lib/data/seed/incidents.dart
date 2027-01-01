@@ -33,7 +33,7 @@ List<Incident> seedIncidents(
   ].first;
   return [
     _sos(when, pen, elsewhere),
-    _unwell(pen, health, batches.onTrail, trail, health.patientIds(bookings)),
+    _unwell(pen, health, batches.onTrail, trail, health.patients(bookings)),
     for (final (index, story) in _stories.indexed) _past(when, pen, story, batches, treks, index),
   ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 }
@@ -59,7 +59,7 @@ Incident _sos(Moments when, _Pen pen, Trek trek) {
   );
 }
 
-Incident _unwell(_Pen pen, TrailHealth health, Batch batch, Trek trek, List<String> aboutIds) {
+Incident _unwell(_Pen pen, TrailHealth health, Batch batch, Trek trek, List<Participant> about) {
   return pen.incident(
     id: batchIncidentId,
     kind: health.isAltitude ? IncidentKind.altitude : IncidentKind.other,
@@ -67,7 +67,7 @@ Incident _unwell(_Pen pen, TrailHealth health, Batch batch, Trek trek, List<Stri
     by: DemoAccounts.leader,
     trek: trek,
     batch: batch,
-    aboutIds: aboutIds,
+    about: about,
     share: .3,
     events: [
       pen.event(
@@ -232,7 +232,7 @@ class _Pen {
     required String by,
     required Trek trek,
     Batch? batch,
-    List<String> aboutIds = const [],
+    List<Participant> about = const [],
     required double share,
     required List<IncidentEvent> events,
   }) {
@@ -250,7 +250,8 @@ class _Pen {
       lng: between(base.lng, high.lng),
       altitudeM: between(base.altitudeM, high.altitudeM).round(),
       note: events.first.text,
-      aboutIds: aboutIds,
+      aboutIds: [for (final person in about) person.id],
+      aboutNames: [for (final person in about) person.name],
       status: events.map((event) => event.status).nonNulls.last,
       events: events,
       createdAt: events.first.at,

@@ -34,8 +34,9 @@ class BatchDraft {
       days: trek.days,
       capacity: same?.capacity ?? before.firstOrNull?.capacity ?? 12,
       priceInr: same?.priceInr ?? trek.priceFromInr,
-      meetingPoint: same?.meetingPoint ?? trek.base.name,
-      reportAt: same?.reportAt ?? '06:30',
+      // People meet where the drive to the trailhead leaves, if there is one.
+      meetingPoint: same?.meetingPoint ?? trek.driveFrom ?? trek.base.name,
+      reportAt: same?.reportAt ?? (trek.driveFrom == null ? '06:30' : '06:00'),
       note: same?.note ?? '',
     );
   }

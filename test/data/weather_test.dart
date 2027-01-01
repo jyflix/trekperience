@@ -62,6 +62,7 @@ final _winter = DateTime(2027, 1, 9, 7, 40);
 final _trek = catalogTreks.firstWhere((trek) => trek.region == TrekRegion.garhwal);
 
 WeatherDay _day({
+  DateTime? date,
   WeatherKind kind = WeatherKind.clear,
   double minC = 2,
   double maxC = 12,
@@ -70,7 +71,7 @@ WeatherDay _day({
   double? rain,
   double? snow,
 }) => WeatherDay(
-  date: DateTime(2027, 1, 9),
+  date: date ?? DateTime(2027, 1, 9),
   kind: kind,
   minC: minC,
   maxC: maxC,
@@ -399,6 +400,54 @@ void main() {
       expect(window.verdict, Verdict.avoid);
       expect(window.reasons.first, startsWith('Thunderstorms'));
       expect(window.reasons, hasLength(3));
+    });
+
+    test('a clear day does not make a month to stay away from a good one', () {
+      for (final trek in catalogTreks) {
+        for (var month = 1; month <= 12; month++) {
+          final at = DateTime(2027, month, 12, 9);
+          final day = _day(date: at.dateOnly);
+          final window = trekWindow(
+            WeatherReport(now: day.at(at), days: [day], source: WeatherSource.live, fetchedAt: at),
+            trek,
+          );
+          final reason = '${trek.id} in month $month';
+          expect(window.sky, Verdict.good, reason: reason);
+          if (trek.avoidMonths.contains(month)) {
+            expect(window.verdict, Verdict.avoid, reason: reason);
+            expect(window.reasons.single, contains('stay away'), reason: reason);
+          } else if (trek.isInSeason(month)) {
+            expect(window.verdict, Verdict.good, reason: reason);
+            expect(window.reasons, isEmpty, reason: reason);
+          } else {
+            expect(window.verdict, Verdict.care, reason: reason);
+            expect(window.reasons.single, contains('outside the best season'), reason: reason);
+          }
+        }
+      }
+    });
+
+    test('a month out of season comes after a storm and before a stiff wind', () {
+      final trek = catalogTreks.firstWhere(
+        (trek) => !trek.isInSeason(1) && !trek.avoidMonths.contains(1),
+      );
+      TrekWindow on(WeatherDay day) => trekWindow(
+        WeatherReport(
+          now: day.at(_winter),
+          days: [day],
+          source: WeatherSource.live,
+          fetchedAt: _winter,
+        ),
+        trek,
+      );
+      final storm = on(_day(kind: WeatherKind.thunder));
+      expect(storm.verdict, Verdict.avoid);
+      expect(storm.reasons.first, startsWith('Thunderstorms'));
+      expect(storm.reasons.last, contains('outside the best season'));
+      final wind = on(_day(wind: 35));
+      expect(wind.verdict, Verdict.care);
+      expect(wind.reasons.first, contains('outside the best season'));
+      expect(wind.reasons.last, startsWith('Wind'));
     });
 
     test('a season is never called a forecast', () {

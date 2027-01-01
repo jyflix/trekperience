@@ -231,7 +231,7 @@ const List<GearItem> gearCatalog = [
     name: 'ORS sachets, 6',
     category: GearCategory.eat,
     grams: 130,
-    why: 'One sachet to one litre, no more and no less.',
+    why: 'Mix it with exactly the water printed on the sachet, usually one litre.',
   ),
 
   // Safety
@@ -256,7 +256,7 @@ const List<GearItem> gearCatalog = [
     name: 'Foil emergency blanket',
     category: GearCategory.safety,
     grams: 60,
-    why: 'Sixty grams that can hold someone through a night.',
+    why: 'Keeps somebody warmer while you wait for help. It is no sleeping bag.',
   ),
   GearItem(
     id: 'headlamp',

@@ -107,11 +107,13 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
 
     final open = kind == IncidentKind.sos ? peek(mySosProvider) : null;
     if (open != null) {
+      final about = _onBatch(open.batchId, {...open.aboutIds, ...aboutIds});
       final updated = open.copyWith(
         lat: lat,
         lng: lng,
         altitudeM: altitudeM,
-        aboutIds: {...open.aboutIds, ..._onBatch(open.batchId, aboutIds)}.toList(),
+        aboutIds: [for (final person in about) person.id],
+        aboutNames: [for (final person in about) person.name],
         events: [
           ...open.events,
           _event(['Still needs help.', if (note.trim().isNotEmpty) note.trim()].join(' ')),
@@ -127,6 +129,7 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
         : reporter == null
         ? null
         : _walkingWith(reporter.id);
+    final about = _onBatch(batch?.id, aboutIds);
     final incident = Incident(
       id: ids.next('in'),
       kind: kind,
@@ -139,7 +142,8 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       lng: lng,
       altitudeM: altitudeM,
       note: note.trim(),
-      aboutIds: _onBatch(batch?.id, aboutIds),
+      aboutIds: [for (final person in about) person.id],
+      aboutNames: [for (final person in about) person.name],
       events: [
         _event(
           note.trim().isEmpty ? '${kind.label} raised' : note.trim(),
@@ -150,7 +154,7 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
       isDrill: peek(flagsProvider).sosDrill,
     );
     state = [incident, ...state];
-    _alert(incident, '${kind.label}: $name');
+    _alert(incident, '${kind.label}: ${incident.who}');
     return incident;
   }
 
@@ -183,10 +187,8 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
         route: Routes.incident(id),
       );
     }
-    peek(auditProvider.notifier).record(
-      'Marked ${incident.kind.label} from ${incident.reporterName} as '
-      '"${status.label}"',
-    );
+    peek(auditProvider.notifier)
+        .record('Marked ${incident.kind.label}, ${incident.who}, as "${status.label}"');
   }
 
   /// Adds to the log without moving the incident on. For the person who raised
@@ -241,12 +243,12 @@ class IncidentsNotifier extends PersistedList<Incident> with SeededState {
   }
 
   /// Those of [ids] who have a seat on the batch.
-  List<String> _onBatch(String? batchId, Iterable<String> ids) {
+  List<Participant> _onBatch(String? batchId, Iterable<String> ids) {
     if (batchId == null || ids.isEmpty) return const [];
     return [
       for (final booking in peek(batchBookingsProvider(batchId)))
         for (final person in booking.people)
-          if (ids.contains(person.id)) person.id,
+          if (ids.contains(person.id)) person,
     ];
   }
 

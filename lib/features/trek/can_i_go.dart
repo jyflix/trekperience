@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/longest_walk.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
@@ -43,7 +44,10 @@ class CanIGo extends ConsumerWidget {
           _Season(trek: trek, month: month),
           if (me != null && me.role == Role.member) ...[
             const SizedBox(height: 26),
-            _Readiness(score: ReadinessScore.forTrek(me, trek)),
+            _Readiness(
+              score: ReadinessScore.forTrek(me, trek),
+              isGuess: me.fitness.longestWalkKm == 0,
+            ),
           ],
         ],
       ),
@@ -96,16 +100,19 @@ String seasonNow(Trek trek, int month) {
 
 /// How far a member's legs and lungs are from this trek, and what to work on.
 class _Readiness extends StatelessWidget {
-  const _Readiness({required this.score});
+  const _Readiness({required this.score, required this.isGuess});
 
   final ReadinessScore score;
+
+  /// They never said how far they have walked. That comes before any training.
+  final bool isGuess;
 
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
     final weakest = score.parts.reduce((a, b) => b.score < a.score ? b : a);
     return Panel(
-      onTap: () => context.push(Routes.training),
+      onTap: () => isGuess ? askLongestWalk(context) : context.push(Routes.training),
       child: GlyphAndWords(
         glyph: RingGauge(
           value: score.score / 100,

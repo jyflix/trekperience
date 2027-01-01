@@ -15,9 +15,6 @@ import '../../domain/domain.dart';
 class SosButton extends StatelessWidget {
   const SosButton({super.key});
 
-  /// Signal red, whatever the theme: it floats over scenery.
-  static const color = Color(0xFFC21E3A);
-
   @override
   Widget build(BuildContext context) => Pressable(
     onTap: () => context.push(Routes.sos),
@@ -28,7 +25,7 @@ class SosButton extends StatelessWidget {
       height: 46,
       constraints: const BoxConstraints(minWidth: 58),
       padding: const EdgeInsets.symmetric(horizontal: 13),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(23)),
+      decoration: BoxDecoration(color: Palette.sos, borderRadius: BorderRadius.circular(23)),
       child: Center(
         widthFactor: 1,
         child: Text(

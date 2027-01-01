@@ -159,6 +159,7 @@ class _RoundState extends ConsumerState<_Round> {
   Widget build(BuildContext context) {
     final batch = widget.batch, now = widget.now;
     final round = ref.round(batch.id);
+    final readings = ref.watch(batchHealthProvider(batch.id));
     final drafts = ref.watch(checkDraftsProvider);
     final here = ref.whereabouts(batch);
     final planned = here?.where.altitudeM ?? widget.trek.base.altitudeM;
@@ -202,6 +203,7 @@ class _RoundState extends ConsumerState<_Round> {
                     altitudeM: altitudeM,
                     counts: counts,
                     now: now,
+                    others: readings,
                     height: RoundHeight(
                       altitudeM: altitudeM,
                       source: _picked != null

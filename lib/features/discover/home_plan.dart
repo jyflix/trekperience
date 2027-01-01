@@ -166,7 +166,3 @@ double sceneHour(DateTime now, {required DateTime sunrise, required DateTime sun
   if (hour < down) return rise + (hour - up) / (down - up) * (set - rise);
   return set + (hour - down) / (24 - down) * (24 - set);
 }
-
-/// The last part of "Base office, Lohajung": the place itself, which is what
-/// fits on a milestone.
-String placeOf(String meetingPoint) => meetingPoint.split(',').last.trim();

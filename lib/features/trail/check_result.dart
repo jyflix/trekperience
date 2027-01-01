@@ -52,7 +52,7 @@ class CheckResult extends ConsumerWidget {
           liveRegion: true,
           header: true,
           child: Text(
-            check.isEarly && isUnwell(score) && !isUrgent
+            check.isEarly && score.isUnwell && !isUrgent
                 ? 'Too early to be sure'
                 : headlineOf(score),
             style: Type.display.ink(context),
@@ -94,10 +94,10 @@ class CheckResult extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 10),
-        if (isUnwell(score)) _Told(score),
+        if (score.isUnwell) _Told(score),
         _Numbers(check),
         const _LeaderRow(),
-        if (!isUnwell(score)) _HeightRules(trek),
+        if (!score.isUnwell) _HeightRules(trek),
         if (checks.length > 1) _Earlier(checks.skip(1).take(5).toList(), now),
         const SizedBox(height: 22),
         Align(
@@ -141,7 +141,7 @@ class ResultButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final check = ref.watch(symptomChecksProvider.select((checks) => checks.firstOrNull));
     final leader = ref.watch(myLeaderProvider);
-    if (check == null || leader == null || !isUnwell(check.score)) {
+    if (check == null || leader == null || !check.score.isUnwell) {
       return SunButton(label: 'Done', onPressed: onDone);
     }
     final note = noteOf(check.score);

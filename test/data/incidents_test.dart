@@ -51,6 +51,41 @@ void main() {
     expect(Incident.fromJson(injury.toJson()..remove('aboutIds')).aboutIds, isEmpty);
   });
 
+  test('everyone hears the name of who needs help, not of who raised it', () {
+    final (leader, _, batch) = walking();
+    final zara = phone.read(bookingsProvider).firstWhere((b) => b.batchId == batch.id).people.first;
+    phone.as(leader.id);
+    final injury = incidents.raise(
+      kind: IncidentKind.injury,
+      batchId: batch.id,
+      note: 'Ankle.',
+      aboutIds: [zara.id],
+    );
+    expect(injury.who, 'Zara Ansari');
+    expect(injury.isAboutOthers, isTrue);
+    expect(Incident.fromJson(injury.toJson()).who, 'Zara Ansari');
+    phone.as(DemoAccounts.admin);
+    expect(phone.read(myNoticesProvider).first.title, 'Injury: Zara Ansari');
+    incidents.advance(injury.id, IncidentStatus.acknowledged);
+    expect(phone.read(auditProvider).first.text, 'Marked Injury, Zara Ansari, as "Seen"');
+  });
+
+  test('a longer list is counted, and without one it is whoever raised it', () {
+    Incident about(List<String> names) => Incident(
+      id: 'i',
+      kind: IncidentKind.lost,
+      severity: Severity.high,
+      reporterId: 'l',
+      reporterName: 'Bikram Rai',
+      aboutNames: names,
+      createdAt: DateTime(2027),
+    );
+    expect(about(const []).who, 'Bikram Rai');
+    expect(about(const []).isAboutOthers, isFalse);
+    expect(about(const ['Zara', 'Karthik']).who, 'Zara and Karthik');
+    expect(about(const ['Zara', 'Karthik', 'Anil']).who, 'Zara and 2 others');
+  });
+
   test('an SOS from the trail reaches the leader, the organiser and the safety desk', () {
     final (leader, member, batch) = walking();
     final sos = incidents.raise(kind: IncidentKind.sos, lat: 31.1, lng: 78.1, altitudeM: 3100);
@@ -87,7 +122,7 @@ void main() {
     incidents.advance(sos.id, IncidentStatus.acknowledged);
     phone.as(DemoAccounts.admin);
     incidents.advance(sos.id, IncidentStatus.responding, 'Team of four left Sankri.');
-    expect(phone.read(auditProvider).first.text, contains('SOS from Zara Ansari'));
+    expect(phone.read(auditProvider).first.text, contains('SOS, Zara Ansari'));
     expect(() => incidents.advance(sos.id, IncidentStatus.acknowledged), refuses(Refusal.tooLate));
 
     phone.as(member.id);

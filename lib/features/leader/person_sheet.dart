@@ -169,7 +169,7 @@ class _Health extends ConsumerWidget {
                   value: '${last.spo2}',
                   unit: '%',
                   label: 'Oxygen',
-                  color: last.lowOxygen ? c.danger : null,
+                  color: last.oxygenAsks ? c.danger : null,
                 ),
               ),
               Expanded(

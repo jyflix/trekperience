@@ -48,30 +48,40 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
   final _timers = <Timer>[];
 
   @override
-  void initState() {
-    super.initState();
-    _timers
-      ..add(
-        Timer(const Duration(milliseconds: 950), () {
-          if (!mounted) return;
-          setState(() => _cap = ref.read(roleProvider));
-          Haptics.tap();
-        }),
-      )
-      ..add(
-        Timer(const Duration(milliseconds: 1900), () {
-          if (!mounted) return;
-          setState(() => _painted = true);
-          Haptics.strike();
-        }),
-      );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_painted) return;
+    if (Motion.reduced(context)) {
+      // Nothing is painted over, so there is nothing to wait for.
+      _stop();
+      _cap = ref.read(roleProvider);
+      _painted = true;
+    } else if (_timers.isEmpty) {
+      _timers
+        ..add(
+          Timer(const Duration(milliseconds: 950), () {
+            setState(() => _cap = ref.read(roleProvider));
+            Haptics.tap();
+          }),
+        )
+        ..add(
+          Timer(const Duration(milliseconds: 1900), () {
+            setState(() => _painted = true);
+            Haptics.strike();
+          }),
+        );
+    }
+  }
+
+  void _stop() {
+    for (final timer in _timers) {
+      timer.cancel();
+    }
   }
 
   @override
   void dispose() {
-    for (final t in _timers) {
-      t.cancel();
-    }
+    _stop();
     super.dispose();
   }
 
@@ -97,8 +107,14 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
                 builder: (_, tilt) => Diorama(scene: role.scene, shift: tilt),
               ),
             ),
-            if (_painted)
-              Positioned(top: 0, left: 0, right: 0, child: PrayerFlags(height: size.height * .2)),
+            // Always in its place: a child that comes in between makes a Stack
+            // build everything after it anew, and the stone would rise twice.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: _painted ? PrayerFlags(height: size.height * .2) : const SizedBox.shrink(),
+            ),
             Positioned(
               top: view - RidgeEdge.height + 2,
               left: 0,

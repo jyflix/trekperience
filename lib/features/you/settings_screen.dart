@@ -132,10 +132,8 @@ class _Feel extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final change = ref.read(settingsProvider.notifier).change;
     // The phone's own wish counts as well, and cannot be overruled here.
-    final phoneIsStill = View.of(context)
-        .platformDispatcher
-        .accessibilityFeatures
-        .disableAnimations;
+    final phone = View.of(context).platformDispatcher.accessibilityFeatures;
+    final phoneIsStill = phone.disableAnimations || phone.reduceMotion;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

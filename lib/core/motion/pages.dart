@@ -57,6 +57,23 @@ class _TrailRoute<T> extends PageRoute<T> {
   Widget buildPage(BuildContext context, Animation<double> a, Animation<double> b) =>
       Semantics(scopesRoute: true, explicitChildNodes: true, child: _page.child);
 
+  /// The curve the page moves along now, and which way it was going when last
+  /// seen.
+  Curve _curve = Motion.ascend;
+  AnimationStatus _seen = AnimationStatus.dismissed;
+
+  /// A page that is turned round half-way goes back along the curve it came on.
+  /// On the other one it would be somewhere else from one frame to the next.
+  Curve _curveOf(AnimationStatus now) {
+    if (now == AnimationStatus.forward && _seen != AnimationStatus.reverse) {
+      _curve = Motion.ascend;
+    } else if (now == AnimationStatus.reverse && _seen != AnimationStatus.forward) {
+      _curve = Motion.descend;
+    }
+    _seen = now;
+    return _curve;
+  }
+
   // Called on every tick of either animation, so values are read directly
   // rather than wrapped in curved animations that would need disposing.
   @override
@@ -70,10 +87,10 @@ class _TrailRoute<T> extends PageRoute<T> {
     if (Motion.reduced(context)) return FadeTransition(opacity: a, child: page);
 
     final under = Motion.ascend.transform(clamp01(b.value));
+    final curve = _curveOf(a.status);
     if (popGestureInProgress) return _held(context, a.value, b.value, page);
 
-    final leaving = a.status == AnimationStatus.reverse;
-    final t = (leaving ? Motion.descend : Motion.ascend).transform(clamp01(a.value));
+    final t = curve.transform(clamp01(a.value));
     if (_page._fog) {
       return Opacity(
         opacity: clamp01((t - .15) / .7),

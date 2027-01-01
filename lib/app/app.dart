@@ -83,7 +83,9 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
           value: TrailTheme.bars(context.palette),
           child: MediaQuery(
             data: media.copyWith(
-              disableAnimations: media.disableAnimations || settings.reduceMotion,
+              // Android and iOS each have a wish of their own for this.
+              disableAnimations:
+                  media.disableAnimations || media.reduceMotion || settings.reduceMotion,
               textScaler: media.textScaler.clamp(maxScaleFactor: 1.6),
             ),
             child: child!,

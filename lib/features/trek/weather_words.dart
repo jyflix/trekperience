@@ -14,25 +14,36 @@ String weatherSource(WeatherReport report, DateTime now) => report.isLive
     ? 'Open-Meteo, ${Format.ago(report.fetchedAt, now)}'
     : 'Typical for ${Format.month(report.today.date.month)}. Not a forecast.';
 
-/// Whether it will be good up there, in two or three words.
+/// Whether it will be good up there, in two or three words, and how good the
+/// words are.
 ///
 /// On a trail that is shut it speaks of the weather only. "Good to go" next to
 /// "closed" would be read by someone in a hurry.
-String verdictInWords(WeatherReport report, Trek trek, Verdict verdict) {
+({String words, Verdict verdict}) verdictInWords(
+  WeatherReport report,
+  Trek trek,
+  TrekWindow window,
+) {
   final isBlocked = trek.access == Access.closed || trek.access == Access.restricted;
   if (!report.isLive) {
-    return switch (verdict) {
-      Verdict.good => 'Usually good',
-      Verdict.care => 'Not the best month',
-      Verdict.avoid => 'Better not',
-    };
+    return (
+      words: switch (window.verdict) {
+        Verdict.good => 'Usually good',
+        Verdict.care => 'Not the best month',
+        Verdict.avoid => 'Better not',
+      },
+      verdict: window.verdict,
+    );
   }
-  if (!isBlocked) return verdict.label;
-  return switch (verdict) {
-    Verdict.good => 'Fair weather',
-    Verdict.care => 'Mixed weather',
-    Verdict.avoid => 'Bad weather',
-  };
+  if (!isBlocked) return (words: window.verdict.label, verdict: window.verdict);
+  return (
+    words: switch (window.sky) {
+      Verdict.good => 'Fair weather',
+      Verdict.care => 'Mixed weather',
+      Verdict.avoid => 'Bad weather',
+    },
+    verdict: window.sky,
+  );
 }
 
 /// "Today", "Tomorrow", "Tue, 12 Jan".

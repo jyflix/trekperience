@@ -12,22 +12,48 @@ enum Verdict {
   final String label;
 }
 
-/// Whether the weather on one day is fit for a trek, and why.
+/// Whether one day is fit for a trek, by its month and its weather, and why.
 ///
-/// It is about the weather and nothing else: a closed trek can have a perfect
-/// sky, so show its access first. It never outranks the leader or an official
-/// warning.
+/// It knows nothing of access: a closed trek can have a perfect sky, so show
+/// that first. It never outranks the leader or an official warning.
 class TrekWindow {
-  const TrekWindow(this.verdict, this.reasons);
+  const TrekWindow(this.verdict, this.reasons, {Verdict? sky}) : sky = sky ?? verdict;
 
+  /// The month and the sky, whichever is worse. A clear day does not make a
+  /// month to stay away from a good one.
   final Verdict verdict;
+
+  /// The sky alone.
+  final Verdict sky;
 
   /// Most serious first, each a full sentence. Empty when nothing stands out.
   final List<String> reasons;
 }
 
-TrekWindow trekWindow(WeatherReport report, Trek trek, {WeatherDay? on}) =>
-    report.isLive ? _fromForecast(on ?? report.today) : _fromSeason(trek, report.today);
+TrekWindow trekWindow(WeatherReport report, Trek trek, {WeatherDay? on}) {
+  if (!report.isLive) return _fromSeason(trek, report.today);
+  final day = on ?? report.today;
+  final sky = _fromForecast(day);
+  final (season, why) = _month(trek, day.date.month);
+  if (season == Verdict.good) return sky;
+  return TrekWindow(
+    season.index > sky.verdict.index ? season : sky.verdict,
+    // Most serious first, and of two that weigh the same the month.
+    season.index < sky.verdict.index ? [...sky.reasons, why] : [why, ...sky.reasons],
+    sky: sky.verdict,
+  );
+}
+
+/// What the month says before anybody has looked at the sky.
+(Verdict, String) _month(Trek trek, int month) {
+  final name = Format.month(month);
+  if (trek.avoidMonths.contains(month)) {
+    return (Verdict.avoid, '$name is a month to stay away from this trek.');
+  }
+  return trek.isInSeason(month)
+      ? (Verdict.good, '$name is in season here.')
+      : (Verdict.care, '$name is outside the best season.');
+}
 
 TrekWindow _fromForecast(WeatherDay day) {
   final avoid = <String>[], care = <String>[];
@@ -85,20 +111,12 @@ TrekWindow _fromForecast(WeatherDay day) {
 }
 
 TrekWindow _fromSeason(Trek trek, WeatherDay typical) {
-  final month = typical.date.month;
-  final name = Format.month(month);
+  final (verdict, why) = _month(trek, typical.date.month);
   final wetDays = (typical.rainPct / 10).round();
-  final wet =
-      '$name usually has ${typical.maxC <= 2 ? 'snow' : 'rain'} on about '
-      '$wetDays days in 10.';
-  if (trek.avoidMonths.contains(month)) {
-    return TrekWindow(Verdict.avoid, [
-      '$name is a month to stay away from this trek.',
-      if (wetDays >= 3) wet,
-    ]);
-  }
-  if (trek.isInSeason(month)) {
-    return TrekWindow(Verdict.good, ['$name is in season here.', if (wetDays >= 3) wet]);
-  }
-  return TrekWindow(Verdict.care, ['$name is outside the best season.', if (wetDays >= 3) wet]);
+  return TrekWindow(verdict, [
+    why,
+    if (wetDays >= 3)
+      '${Format.month(typical.date.month)} usually has ${typical.maxC <= 2 ? 'snow' : 'rain'} '
+          'on about $wetDays days in 10.',
+  ]);
 }

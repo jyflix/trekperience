@@ -11,6 +11,9 @@ abstract final class DemoAccounts {
   static const admin = 'u-kabir';
 
   static const all = [explorer, member, leader, organiser, admin];
+
+  /// For a seat on a trek. Everybody else gets one by chance.
+  static const ages = {explorer: 24, member: 29, leader: 34, organiser: 41, admin: 45};
 }
 
 /// The rest of the cast that other seeds refer to by name.

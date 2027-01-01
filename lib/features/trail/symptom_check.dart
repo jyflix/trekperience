@@ -75,9 +75,6 @@ String headlineOf(LakeLouise score) => switch (score.severity) {
   AmsSeverity.severe => 'Go down now',
 };
 
-/// Somebody has to know about this one.
-bool isUnwell(LakeLouise score) => score.hasAms || score.total >= 3 || score.hasSevereSymptom;
-
 /// One check, kept so that the next can say whether it is getting worse.
 class SymptomCheck {
   const SymptomCheck({

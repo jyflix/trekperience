@@ -191,7 +191,7 @@ class _Desk {
       Participant(
         id: '$id-1',
         name: user.name,
-        age: Dice('age $userId').between(23, 52),
+        age: DemoAccounts.ages[userId] ?? Dice('age $userId').between(23, 52),
         phone: user.phone,
         bloodGroup: user.bloodGroup,
         isSelf: true,

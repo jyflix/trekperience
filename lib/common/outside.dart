@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/ui/layout.dart';
 import '../data/seed/people.dart' show isSampleNumber;
+import '../domain/domain.dart';
 
 /// Said beside a number that belongs to a made-up person, so that nobody counts
 /// on it.
@@ -45,6 +46,31 @@ abstract final class Outside {
     Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '$lat,$lng'}),
     '${label ?? 'The place'} is at ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}.',
   );
+
+  /// Opens where [batch] meets. That is often a town, where the drive to the
+  /// trailhead leaves, so the map looks it up by its name.
+  static Future<void> meetingPlace(BuildContext context, Batch batch, Trek trek) =>
+      meetsAtTrailhead(batch, trek)
+      ? map(context, trek.base.lat, trek.base.lng, trek.base.name)
+      : _open(
+          context,
+          Uri.https('www.google.com', '/maps/search/', {
+            'api': '1',
+            'query': '${batch.meetingPlace}, India',
+          }),
+          'You meet at ${batch.meetingPoint}.',
+        );
+
+  /// "Opens Rishikesh in your maps app."
+  static String opensMeetingPlace(Batch batch, Trek trek) =>
+      'Opens ${meetsAtTrailhead(batch, trek) ? _short(trek.base.name) : batch.meetingPlace} '
+      'in your maps app.';
+
+  static bool meetsAtTrailhead(Batch batch, Trek trek) =>
+      batch.meetingPoint.contains(_short(trek.base.name));
+
+  /// "Lohajung" for "Lohajung, 2,300 m".
+  static String _short(String name) => name.split(RegExp(r'\s*[,(]')).first;
 
   static Future<void> web(BuildContext context, String url) =>
       _open(context, Uri.parse(url), 'Could not open $url');

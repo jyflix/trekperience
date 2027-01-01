@@ -52,6 +52,10 @@ class Batch {
   final String reportAt;
   final String note;
 
+  /// The place in "Base office, Lohajung", which is what fits on a milestone
+  /// and what a map can find.
+  String get meetingPlace => meetingPoint.split(',').last.trim();
+
   /// The last day on the trail.
   DateTime get end => start.plusDays(days - 1);
 

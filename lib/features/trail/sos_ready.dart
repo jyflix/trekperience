@@ -9,7 +9,6 @@ import '../../common/outside.dart';
 import '../../core/motion/confirm.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
-import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -112,45 +111,37 @@ class SosHold extends StatefulWidget {
   State<SosHold> createState() => _SosHoldState();
 }
 
-enum _Grip { none, holding, letGo }
-
-class _SosHoldState extends State<SosHold> with SingleTickerProviderStateMixin {
+class _SosHoldState extends State<SosHold> {
   static const _seconds = 3;
 
-  /// Runs beside the ring, which keeps its own time, to count the seconds.
-  late final _count = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: _seconds),
-    reverseDuration: Motion.settle,
-  );
   final _ring = GlobalKey();
-  var _grip = _Grip.none;
-  bool _sent = false;
-
-  void _down() {
-    _sent = false;
-    _count.forward(from: 0);
-    setState(() => _grip = _Grip.holding);
-  }
-
-  void _up() {
-    if (!mounted) return;
-    _count.reverse();
-    if (!_sent) setState(() => _grip = _Grip.letGo);
-  }
+  Hold? _hold;
 
   void _held() {
-    _sent = true;
-    _count.value = 0;
-    setState(() => _grip = _Grip.none);
     final ring = _ring.currentContext!.findRenderObject()! as RenderBox;
     widget.onHeld(ring.localToGlobal(ring.size.center(Offset.zero)));
   }
 
-  @override
-  void dispose() {
-    _count.dispose();
-    super.dispose();
+  /// In place of the three seconds, for somebody who uses a screen reader.
+  Future<void> _ask() async {
+    final sure = await showTrailSheet<bool>(
+      context,
+      title: 'Send an SOS?',
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SunButton(
+            label: 'Send it now',
+            icon: Icons.sos_rounded,
+            danger: true,
+            onPressed: () => Navigator.pop(context, true),
+          ),
+          const SizedBox(height: 10),
+          QuietButton(label: 'Do not send', onPressed: () => Navigator.pop(context, false)),
+        ],
+      ),
+    );
+    if (sure == true && mounted) _held();
   }
 
   static const _askWords = 'Hold for three seconds to call for help';
@@ -168,14 +159,16 @@ class _SosHoldState extends State<SosHold> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final words = switch (_grip) {
-      _Grip.none => _askWords,
-      _Grip.holding => 'Keep holding',
-      _Grip.letGo => 'You let go. Nothing was sent.',
+    final words = switch (_hold) {
+      null || Hold.done => _askWords,
+      Hold.begun => 'Keep holding',
+      Hold.givenUp => 'You let go. Nothing was sent.',
     };
     return Column(
       children: [
         Semantics(
+          // Apart from the button, which would be read in one breath with it.
+          container: true,
           liveRegion: true,
           label: words,
           excludeSemantics: true,
@@ -194,32 +187,22 @@ class _SosHoldState extends State<SosHold> with SingleTickerProviderStateMixin {
           ),
         ),
         const SizedBox(height: 10),
-        Listener(
+        HoldToConfirm(
           key: _ring,
-          onPointerDown: (_) => _down(),
-          onPointerUp: (_) => _up(),
-          onPointerCancel: (_) => _up(),
-          child: HoldToConfirm(
-            size: widget.size,
-            semanticsLabel: 'Send an SOS. Sighted people hold this for three seconds',
-            onConfirmed: _held,
-            child: AnimatedBuilder(
-              animation: _count,
-              builder: (context, _) {
-                final left = (_seconds * (1 - _count.value)).ceil();
-                final holding = _count.value > 0 && _count.status == AnimationStatus.forward;
-                final white = context.palette.night ? context.palette.ground : Colors.white;
-                return Text(
-                  holding ? '${math.max(1, left)}' : 'SOS',
-                  textScaler: TextScaler.noScaling,
-                  style: Type.figure(
-                    widget.size * (holding ? .40 : .24),
-                    weight: 740,
-                    width: holding ? 78 : 100,
-                  ).copyWith(color: white),
-                );
-              },
-            ),
+          size: widget.size,
+          hold: const Duration(seconds: _seconds),
+          semanticsLabel: 'Send an SOS. You are asked once more',
+          onHold: (hold) => setState(() => _hold = hold),
+          onConfirmed: _held,
+          onAsked: _ask,
+          builder: (context, held) => Text(
+            held == null ? 'SOS' : '${math.max(1, (_seconds * (1 - held)).ceil())}',
+            textScaler: TextScaler.noScaling,
+            style: Type.figure(
+              widget.size * (held == null ? .24 : .40),
+              weight: 740,
+              width: held == null ? 100 : 78,
+            ).copyWith(color: Colors.white),
           ),
         ),
       ],

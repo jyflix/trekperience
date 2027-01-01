@@ -290,8 +290,7 @@ class _Name extends StatelessWidget {
   static final _first = Type.smallStrong;
   static final _second = Type.caption.vary(width: 88);
 
-  static String _text(Incident incident) =>
-      '${incident.isDrill ? 'Drill: ' : ''}${incident.reporterName}';
+  static String _text(Incident incident) => '${incident.isDrill ? 'Drill: ' : ''}${incident.who}';
 
   /// Room for both lines. The clock is measured at its widest, so that the
   /// line does not twitch every second.

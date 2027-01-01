@@ -27,6 +27,7 @@ class CheckupPage extends ConsumerStatefulWidget {
     required this.height,
     required this.counts,
     required this.now,
+    required this.others,
     required this.onChanged,
     required this.onAgain,
     required this.onRaise,
@@ -46,6 +47,9 @@ class CheckupPage extends ConsumerStatefulWidget {
   /// Whether the four answers can be called altitude sickness yet.
   final bool counts;
   final DateTime now;
+
+  /// Every check on this batch, to compare this one with.
+  final List<HealthReading> others;
 
   /// Hands on what to change rather than the changed draft: two thumbs can push
   /// two stones in the same frame.
@@ -100,7 +104,9 @@ class CheckupPageState extends ConsumerState<CheckupPage> {
     final saved = widget.measuring ? null : widget.one.now;
     final spo2 = saved?.spo2 ?? draft.spo2, pulse = saved?.pulse ?? draft.pulse;
     final score = saved?.score;
-    final reading = saved ?? draft.preview(person, altitudeM: widget.altitudeM, at: widget.now);
+    final reading =
+        saved ??
+        draft.preview(person, altitudeM: widget.altitudeM, at: widget.now, others: widget.others);
     final worry = last != null && last.needsAttention;
 
     bool asks(int value, {required bool oxygen}) {
@@ -108,6 +114,7 @@ class CheckupPageState extends ConsumerState<CheckupPage> {
         person,
         altitudeM: saved?.altitudeM ?? widget.altitudeM,
         at: widget.now,
+        others: widget.others,
       );
       return tried.needsAttention;
     }

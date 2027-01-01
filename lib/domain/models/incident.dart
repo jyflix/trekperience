@@ -85,6 +85,7 @@ class Incident {
     this.altitudeM,
     this.note = '',
     this.aboutIds = const [],
+    this.aboutNames = const [],
     this.status = IncidentStatus.raised,
     this.events = const [],
     required this.createdAt,
@@ -109,6 +110,10 @@ class Incident {
   /// The participants it is about, when whoever raised it said so. Empty when
   /// nobody did: then the note is all there is to go by.
   final List<String> aboutIds;
+
+  /// Their names, kept like [reporterName], so that everyone who hears of it
+  /// reads the same one.
+  final List<String> aboutNames;
   final IncidentStatus status;
 
   /// Oldest first.
@@ -117,6 +122,18 @@ class Incident {
 
   /// Raised while the admin had drills switched on.
   final bool isDrill;
+
+  /// Who needs help: the people it is about, or whoever raised it when they
+  /// said nobody else.
+  String get who => switch (aboutNames) {
+    [] => reporterName,
+    [final one] => one,
+    [final one, final other] => '$one and $other',
+    [final one, ...final others] => '$one and ${others.length} others',
+  };
+
+  /// Whether somebody raised it about other people.
+  bool get isAboutOthers => who != reporterName;
 
   bool get isOpen => status != IncidentStatus.resolved;
 
@@ -132,6 +149,7 @@ class Incident {
     int? altitudeM,
     String? note,
     List<String>? aboutIds,
+    List<String>? aboutNames,
     IncidentStatus? status,
     List<IncidentEvent>? events,
   }) => Incident(
@@ -147,6 +165,7 @@ class Incident {
     altitudeM: altitudeM ?? this.altitudeM,
     note: note ?? this.note,
     aboutIds: aboutIds ?? this.aboutIds,
+    aboutNames: aboutNames ?? this.aboutNames,
     status: status ?? this.status,
     events: events ?? this.events,
     createdAt: createdAt,
@@ -166,6 +185,7 @@ class Incident {
     'altitudeM': altitudeM,
     'note': note,
     'aboutIds': aboutIds,
+    'aboutNames': aboutNames,
     'status': status.name,
     'events': [for (final event in events) event.toJson()],
     'createdAt': writeInstant(createdAt),
@@ -185,6 +205,7 @@ class Incident {
     altitudeM: j.wholeOrNull('altitudeM'),
     note: j.text('note'),
     aboutIds: j.texts('aboutIds'),
+    aboutNames: j.texts('aboutNames'),
     // An unreadable status stays on the desk until someone looks at it.
     status: enumNamed(IncidentStatus.values, j['status'], IncidentStatus.raised),
     events: j.objects('events', IncidentEvent.fromJson),

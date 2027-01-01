@@ -212,8 +212,8 @@ Batch _batch(Trek trek, DateTime start, Dice dice, {String? organiserId}) {
     days: trek.days,
     capacity: dice.between(5, 10) * 2,
     priceInr: (price / step).ceil() * step,
-    meetingPoint: 'Base office, ${shortPlace(trek.base.name)}',
-    reportAt: trek.days <= 2 ? '06:30' : dice.pick(const ['09:00', '11:00']),
+    meetingPoint: 'Base office, ${trek.driveFrom ?? shortPlace(trek.base.name)}',
+    reportAt: _reportAt(trek, dice),
     note: dice.pick(const [
       'Tents are shared by two. Women travelling alone share with women.',
       'Vegetarian kitchen. Tell us about allergies when you book.',
@@ -221,6 +221,15 @@ Batch _batch(Trek trek, DateTime start, Dice dice, {String? organiserId}) {
       '',
     ]),
   );
+}
+
+/// A long drive leaves at first light. Who arrives by air comes later.
+String _reportAt(Trek trek, Dice dice) {
+  // Falls for every batch, so that what comes after it stays the same.
+  final later = dice.pick(const ['09:00', '11:00']);
+  if (trek.days <= 2) return '06:30';
+  if (trek.driveFrom == null) return later;
+  return trek.itinerary.first.title.startsWith('Arrive') ? '11:00' : '06:00';
 }
 
 String _organiserFor(TrekRegion region) =>

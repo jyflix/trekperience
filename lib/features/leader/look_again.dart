@@ -32,7 +32,7 @@ class LookAgain extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.palette;
     final score = reading.score;
-    final unwell = score?.hasAms ?? false;
+    final unwell = score?.isUnwell ?? false;
     return Semantics(
       liveRegion: true,
       container: true,
@@ -60,12 +60,12 @@ class LookAgain extends StatelessWidget {
             const SizedBox(height: 4),
             Text(score!.advice, style: Type.body.ink(context)),
             // Too early for a name is not too early to take care.
-            if (!scoreCounts) ...[
+            if (!scoreCounts && score.hasAms) ...[
               const SizedBox(height: 10),
               Text(Safety.waitBeforeScoring, style: Type.small.soft(context)),
             ],
           ],
-          if (reading.lowOxygen || reading.fastPulse) ...[
+          if (reading.oxygenAsks || reading.fastPulse) ...[
             const SizedBox(height: 14),
             Text('Measure once more', style: Type.label.ink(context)),
             const SizedBox(height: 4),

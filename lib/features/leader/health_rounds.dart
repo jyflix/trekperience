@@ -106,17 +106,24 @@ List<String> flagsOf(HealthReading reading, {bool scoreCounts = true}) => [
     scoreCounts
         ? 'A headache, and ${score.total} points in all. From 3 points with a headache it counts '
               'as altitude sickness.'
-        : 'A headache, and ${score.total} points in all.',
+        : 'A headache, and ${score.total} points in all.'
+  else if (reading.score case final score? when score.isUnwell)
+    'No headache, but ${score.total} points in all. By the score that is not altitude sickness. '
+        'They are unwell all the same.',
   if (reading.lowOxygen)
-    'Oxygen ${reading.spo2}% is under ${reading.altitudeM < 2500 ? 90 : 80}%, which is low at '
-        'this height.',
+    'Oxygen ${reading.spo2}% is under ${HealthReading.lowOxygenAt(reading.altitudeM)}%, which is '
+        'low at this height.',
+  if (reading.isFarBelowOthers)
+    'Oxygen ${reading.spo2}% is far below the others at this camp. Most are near '
+        '${reading.others}%.',
+  if (reading.hasFallen) 'Oxygen has fallen here, from ${reading.last}% to ${reading.spo2}%.',
   if (reading.fastPulse) 'Pulse ${reading.pulse} is fast for someone at rest.',
 ];
 
 /// The same in a few words, for a line in a list.
 String flagsInShort(HealthReading reading) => [
-  if (reading.score case final score? when score.hasAms) 'symptoms ${score.total} of 12',
-  if (reading.lowOxygen) 'oxygen ${reading.spo2}%',
+  if (reading.score case final score? when score.isUnwell) 'symptoms ${score.total} of 12',
+  if (reading.oxygenAsks) 'oxygen ${reading.spo2}%',
   if (reading.fastPulse) 'pulse ${reading.pulse}',
 ].join(', ');
 

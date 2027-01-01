@@ -124,15 +124,10 @@ class _Delegate extends SliverPersistentHeaderDelegate {
     final light = Light.at(h.hour ?? h.scene.hour, h.scene.air);
     final white = light.wantsWhiteText;
     final ink = white ? Colors.white : const Color(0xFF0E1D26);
+    final shade = white ? const Color(0xFF071C2E) : Colors.white;
     final glow = [
-      Shadow(
-        color: (white ? const Color(0xFF071C2E) : Colors.white).withValues(alpha: .55),
-        blurRadius: 14,
-      ),
-      Shadow(
-        color: (white ? const Color(0xFF071C2E) : Colors.white).withValues(alpha: .35),
-        blurRadius: 3,
-      ),
+      Shadow(color: shade.withValues(alpha: .6), blurRadius: 10),
+      Shadow(color: shade.withValues(alpha: .75), blurRadius: 4),
     ];
     final left = Space.gutter + (onBack == null ? 0 : 58);
     // The title sits high, in the sky, and slides into the bar.
@@ -163,31 +158,16 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 height: maxExtent,
                 child: h.wrapScene?.call(diorama) ?? diorama,
               ),
-              // Keeps text readable over any sky, and turns the closed bar into
-              // a strip of that sky.
+              // Turns the closed bar into a strip of this sky.
               Positioned.fill(
                 child: _arriving(
                   IgnorePointer(
-                    child: DecoratedBox(
-                      position: DecorationPosition.foreground,
-                      decoration: BoxDecoration(
-                        // Only behind the words: a wash over the whole sky would
-                        // take the sunrise out of it.
-                        gradient: RadialGradient(
-                          center: const Alignment(-.85, -.62),
-                          radius: .95,
-                          colors: [
-                            (white ? const Color(0xFF06182A) : Colors.white).withValues(
-                              alpha: lerp(.42, .12, t),
-                            ),
-                            (white ? const Color(0xFF06182A) : Colors.white).withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                      child: ColoredBox(
-                        color: light.skyTop.withValues(alpha: clamp01(t * 1.15 - .15) * .92),
-                        child: const SizedBox.expand(),
-                      ),
+                    child: ColoredBox(
+                      color: _behind(
+                        ink,
+                        light.skyTop,
+                        shade,
+                      ).withValues(alpha: clamp01(t * 1.15 - .15) * .94),
                     ),
                   ),
                 ),
@@ -220,53 +200,60 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 right: Space.gutter + (onBack == null ? beside : beside * t),
                 top: titleY,
                 child: _arriving(
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (h.kicker case final kicker?)
-                        ClipRect(
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            heightFactor: 1 - t,
-                            child: Opacity(
-                              opacity: clamp01(1 - t * 2.4),
-                              child: DefaultTextStyle.merge(
-                                style: Type.smallStrong.copyWith(color: ink, shadows: glow),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 3),
-                                  child: kicker,
+                  CustomPaint(
+                    painter: _DeeperSky(
+                      Color.lerp(light.skyTop, shade, .5)!,
+                      above: titleY,
+                      strength: lerp(.53, 0, clamp01(t * 1.4)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (h.kicker case final kicker?)
+                          ClipRect(
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              heightFactor: 1 - t,
+                              child: Opacity(
+                                opacity: clamp01(1 - t * 2.4),
+                                child: DefaultTextStyle.merge(
+                                  style: Type.smallStrong.copyWith(color: ink, shadows: glow),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
+                                    child: kicker,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      Semantics(
-                        header: true,
-                        child: SnugText(
-                          h.title,
-                          lines: t > .55 ? 1 : 2,
-                          style: Type.display.copyWith(
-                            color: ink,
-                            fontSize: lerp(30, 18, t),
-                            shadows: glow,
-                          ),
-                        ),
-                      ),
-                      if (h.detail case final detail?)
-                        Opacity(
-                          opacity: clamp01(1 - t * 2.4),
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Text(
-                              detail,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
+                        Semantics(
+                          header: true,
+                          child: SnugText(
+                            h.title,
+                            lines: t > .55 ? 1 : 2,
+                            style: Type.display.copyWith(
+                              color: ink,
+                              fontSize: lerp(30, 18, t),
+                              shadows: glow,
                             ),
                           ),
                         ),
-                    ],
+                        if (h.detail case final detail?)
+                          Opacity(
+                            opacity: clamp01(1 - t * 2.4),
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: Text(
+                                detail,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -299,8 +286,60 @@ class _Delegate extends SliverPersistentHeaderDelegate {
 
   Widget _arriving(Widget child) => FadeTransition(opacity: landed, child: child);
 
+  /// [sky], moved towards [shade] until words in [ink] can be read on it.
+  static Color _behind(Color ink, Color sky, Color shade) {
+    final inkShine = ink.computeLuminance() + .05;
+    for (var k = 0.0; k < 1; k += .05) {
+      final colour = Color.lerp(sky, shade, k)!;
+      final shine = colour.computeLuminance() + .05;
+      if (math.max(shine, inkShine) / math.min(shine, inkShine) > 4.7) return colour;
+    }
+    return shade;
+  }
+
   @override
   bool shouldRebuild(_Delegate old) => true;
+}
+
+/// Deepens the sky from the top down to just below the words, the way a
+/// polarising filter does. It is painted from behind the words, because only
+/// they know how many lines they take.
+class _DeeperSky extends CustomPainter {
+  _DeeperSky(this.color, {required this.above, required this.strength});
+
+  final Color color;
+
+  /// How far below the top of the scene the words begin.
+  final double above;
+  final double strength;
+
+  /// What it takes to fade out again.
+  static const _fade = 84.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (strength == 0) return;
+    // Wider than any screen; the header clips it.
+    final sky = Rect.fromLTRB(-200, -above, 3000, size.height + _fade);
+    final words = (above + size.height) / sky.height;
+    canvas.drawRect(
+      sky,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0, above / sky.height, words, lerp(words, 1, .5), 1],
+          colors: [
+            for (final share in const [.85, 1.05, .96, .4, 0.0])
+              color.withValues(alpha: strength * share),
+          ],
+        ).createShader(sky),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DeeperSky old) =>
+      old.color != color || old.above != above || old.strength != strength;
 }
 
 /// The page's own skyline, cut into the bottom of a scene. Lay it over the

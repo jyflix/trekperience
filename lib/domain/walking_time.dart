@@ -15,14 +15,17 @@ extension WalkingTime on Trek {
       Duration(seconds: (_naismithHours(fromKm, toKm) * _pace * 3600).round());
 
   /// The hours on foot of the whole itinerary.
-  Duration get hoursOnFoot =>
-      Duration(minutes: (itinerary.fold(0.0, (sum, day) => sum + day.hours) * 60).round());
+  Duration get hoursOnFoot => Duration(minutes: (_hoursTold * 60).round());
+
+  /// A day without a kilometre is spent in a jeep or a camp.
+  double get _hoursTold => itinerary.fold(0, (sum, day) => day.km > 0 ? sum + day.hours : sum);
 
   double get _pace {
-    final told = itinerary.fold(0.0, (sum, day) => sum + day.hours);
+    final told = _hoursTold;
     final walked = _naismithHours(0, routeKm) * (routeKm <= 0 ? 1 : distanceKm / routeKm);
     if (told <= 0 || walked <= 0) return 1.25;
-    return (told / walked).clamp(.8, 2.4);
+    // A day of 1.5 km to a temple, with all its steps, comes to 3.6.
+    return (told / walked).clamp(.8, 4);
   }
 
   double _naismithHours(double fromKm, double toKm) {

@@ -48,7 +48,9 @@ Future<void> glideIntoView(
 Future<void> _glide(ScrollPosition position, double to, Duration duration, Curve curve) async {
   final end = to.clamp(position.minScrollExtent, position.maxScrollExtent);
   if ((end - position.pixels).abs() < .5) return;
-  if (Motion.reduced(position.context.storageContext)) return position.jumpTo(end);
+  if (duration == Duration.zero || Motion.reduced(position.context.storageContext)) {
+    return position.jumpTo(end);
+  }
   if (position case final ScrollActivityDelegate delegate) {
     final glide = _GlideActivity(
       delegate,

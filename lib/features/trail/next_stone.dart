@@ -294,7 +294,7 @@ class KindGlyph extends StatelessWidget {
             WaypointKind.bridge => Icons.waves_rounded,
             WaypointKind.viewpoint => Icons.visibility_rounded,
             WaypointKind.beach => Icons.beach_access_rounded,
-            WaypointKind.monastery => Icons.temple_buddhist_rounded,
+            WaypointKind.monastery => Icons.temple_hindu_rounded,
           },
           size: size,
           color: color,

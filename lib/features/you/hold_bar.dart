@@ -25,6 +25,9 @@ class _HoldBarState extends State<HoldBar> with SingleTickerProviderStateMixin {
     vsync: this,
     duration: HoldBar.hold,
     reverseDuration: Motion.base,
+    // The wait is a lock, not a movement, so it keeps its length on a phone
+    // that plays no animations.
+    animationBehavior: AnimationBehavior.preserve,
   );
   Offset _down = Offset.zero;
   int _beat = 0;

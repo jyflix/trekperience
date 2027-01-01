@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,13 +95,27 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
   );
   int? _from;
 
+  /// How much of the leaving and of the arriving tab could be seen when the
+  /// change began. More than nothing when it cuts another one short.
+  double _left = 1, _arrived = 0;
+
   @override
   void didUpdateWidget(TabStage old) {
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
+    if (Motion.reduced(context)) {
+      _c.value = 1;
+      return;
+    }
+    final arrived = widget.index == _from && _c.isAnimating ? _leaving : 0.0;
+    _left = _arriving;
+    _arrived = arrived;
     _from = old.index;
-    Motion.reduced(context) ? _c.value = 1 : _c.forward(from: 0);
+    _c.forward(from: 0);
   }
+
+  double get _arriving => math.max(_arrived, clamp01((_c.value - .18) / .55));
+  double get _leaving => _left * clamp01(1 - _c.value / .3);
 
   @override
   void dispose() {
@@ -119,8 +135,6 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
   Widget _layer(int i, Widget child) {
     final here = i == widget.index;
     final leaving = i == _from && _c.isAnimating;
-    final t = _c.value;
-    final shown = here ? clamp01((t - .18) / .55) : clamp01(1 - t / .3);
     return Offstage(
       offstage: !here && !leaving,
       child: TickerMode(
@@ -131,9 +145,9 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
           child: IgnorePointer(
             ignoring: !here,
             child: Opacity(
-              opacity: shown,
+              opacity: here ? _arriving : _leaving,
               child: Transform.translate(
-                offset: Offset(0, here ? 14 * (1 - Motion.ascend.transform(t)) : 0),
+                offset: Offset(0, here ? 14 * (1 - Motion.ascend.transform(_c.value)) : 0),
                 child: child,
               ),
             ),

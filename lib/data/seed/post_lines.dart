@@ -272,8 +272,8 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
       by: Cast.arnab,
       hoursAgo: 66,
       text:
-          'Leeches: 14. Regrets: 0. Salt water in a spray bottle works better '
-          'than loose salt when it is raining.',
+          'Leeches: 14. Regrets: 0. Leech socks over the trousers, and a '
+          'fingernail under the thin end when one gets through.',
       replies: [(Cast.meenakshi, 'I will be watching this trek on video.')],
     ),
     (trek, month) =>

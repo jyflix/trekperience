@@ -59,21 +59,24 @@ class Diorama extends StatefulWidget {
 }
 
 class _DioramaState extends State<Diorama> with SingleTickerProviderStateMixin {
-  final _time = ValueNotifier<double>(0);
+  // Start each scene at its own moment so a row of them never moves in step.
+  late final _time = ValueNotifier<double>((widget.scene.seed % 17) * .9 + 2);
+
+  /// Where the time stood when it last began to run. It goes on from there, or
+  /// the clouds would jump.
+  late double _from = _time.value;
   late final Ticker _ticker;
 
   @override
   void initState() {
     super.initState();
-    // Start each scene at its own moment so a row of them never moves in step.
-    final offset = (widget.scene.seed % 17) * .9 + 2;
-    _time.value = offset;
-    _ticker = createTicker((d) => _time.value = offset + d.inMicroseconds / 1e6);
+    _ticker = createTicker((d) => _time.value = _from + d.inMicroseconds / 1e6);
   }
 
   void _sync() {
     final run = widget.alive && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     if (run && !_ticker.isActive) {
+      _from = _time.value;
       _ticker.start();
     } else if (!run && _ticker.isActive) {
       _ticker.stop();

@@ -18,7 +18,6 @@ import '../../data/store/clock.dart';
 import '../../data/weather/weather.dart';
 import '../../data/weather/weather_provider.dart';
 import '../../domain/domain.dart';
-import 'home_plan.dart';
 import 'trek_status.dart';
 
 /// Walks the party in the scene to where the trip stands: how ready someone is
@@ -270,7 +269,7 @@ class MeetingStone extends StatelessWidget {
     final time = Format.time(batch.reportsAt);
     return HeaderStone(
       cap: shortDay(batch.start),
-      name: placeOf(batch.meetingPoint),
+      name: batch.meetingPlace,
       detail: time,
       label:
           'Report at ${batch.meetingPoint} on ${Format.day(batch.start)} at $time. '

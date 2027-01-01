@@ -327,6 +327,9 @@ class _HoldToFinishState extends State<HoldToFinish> with SingleTickerProviderSt
     vsync: this,
     duration: const Duration(milliseconds: 1100),
     reverseDuration: Motion.base,
+    // The wait is a lock, not a movement, so it keeps its length on a phone
+    // that plays no animations.
+    animationBehavior: AnimationBehavior.preserve,
   )..addStatusListener(_onStatus);
 
   /// They let go too soon, so the words have to explain.

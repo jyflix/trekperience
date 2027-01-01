@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../json.dart';
 
 enum AmsSeverity {
@@ -27,6 +29,10 @@ class LakeLouise {
   int get total => headache + stomach + fatigue + dizziness;
 
   bool get hasAms => headache >= 1 && total >= 3;
+
+  /// Somebody has to know about this one, whatever the cause. A severe symptom
+  /// gets here on its own.
+  bool get isUnwell => total >= 3;
 
   /// One symptom at its worst calls for more care than a low total suggests.
   /// This is the app's own rule, not the paper's.
@@ -106,6 +112,8 @@ class HealthReading {
     required this.at,
     required this.byId,
     this.note = '',
+    this.others,
+    this.last,
   });
 
   final String id;
@@ -126,15 +134,76 @@ class HealthReading {
   final String byId;
   final String note;
 
-  /// Under 80% is low even for a high camp. Lower down the body has no excuse,
-  /// so the line sits at 90%.
-  bool get lowOxygen => spo2 < (altitudeM < 2500 ? 90 : 80);
+  /// The middle one of the readings the rest of the group had here, and what
+  /// this person read here before. Null without them. They are worked out by
+  /// [among] and never stored, because every check of a round changes them.
+  final int? others, last;
+
+  /// The reading below which oxygen is low for anyone at a height: 90% up to
+  /// 2,500 m, one point less for every 100 m above it, and 80% from 3,500 m up.
+  ///
+  /// Reviews put people who have settled in above 90% up to 3,500 m, and
+  /// newcomers there in the eighties. Below 80% the device is less reliable.
+  static int lowOxygenAt(num altitudeM) =>
+      altitudeM >= 3500 ? 80 : 90 - math.max(0, (altitudeM - 2500) / 100).round();
+
+  /// How far apart two readings have to be to mean something: an oximeter may
+  /// be four points off.
+  static const clearGap = 6;
+
+  bool get lowOxygen => spo2 < lowOxygenAt(altitudeM);
+
+  /// Far below the others at the same camp, which says more than any fixed line.
+  bool get isFarBelowOthers => others != null && others! - spo2 >= clearGap;
+
+  /// Much lower than the last time, at the same camp.
+  bool get hasFallen => last != null && last! - spo2 >= clearGap;
+
+  bool get oxygenAsks => lowOxygen || isFarBelowOthers || hasFallen;
 
   bool get fastPulse => pulse > 110;
 
   /// Asks the leader to look again. It is a flag, not a diagnosis, and it
   /// leans towards raising one too many.
-  bool get needsAttention => lowOxygen || fastPulse || (score?.hasAms ?? false);
+  bool get needsAttention => oxygenAsks || fastPulse || (score?.isUnwell ?? false);
+
+  /// The same reading beside those of the whole group, [readings], in any
+  /// order. Only what was measured at the same camp can be compared: within
+  /// 200 m of height, in the same hours for the others, and in the last two
+  /// days for the same person.
+  HealthReading among(Iterable<HealthReading> readings) {
+    final near = <String, HealthReading>{};
+    HealthReading? before;
+    for (final one in readings) {
+      if (one.id == id || (one.altitudeM - altitudeM).abs() > 200) continue;
+      final apart = one.at.difference(at).abs();
+      if (one.participantId == participantId) {
+        if (one.at.isAfter(at) || apart > const Duration(hours: 48)) continue;
+        if (before == null || one.at.isAfter(before.at)) before = one;
+      } else if (apart <= const Duration(hours: 3)) {
+        // Whoever was measured twice counts once, with the later one.
+        final known = near[one.participantId];
+        if (known == null || one.at.isAfter(known.at)) near[one.participantId] = one;
+      }
+    }
+    final numbers = [for (final one in near.values) one.spo2]..sort();
+    return HealthReading(
+      id: id,
+      batchId: batchId,
+      participantId: participantId,
+      participantName: participantName,
+      spo2: spo2,
+      pulse: pulse,
+      score: score,
+      altitudeM: altitudeM,
+      at: at,
+      byId: byId,
+      note: note,
+      // Two others are not yet a group.
+      others: numbers.length < 3 ? null : numbers[numbers.length ~/ 2],
+      last: before?.spo2,
+    );
+  }
 
   Json toJson() => {
     'id': id,

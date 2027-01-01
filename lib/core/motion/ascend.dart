@@ -6,6 +6,10 @@ import 'motion.dart';
 
 /// Brings a child in from just below, once. Give siblings rising [order]s and
 /// they arrive one after another.
+///
+/// It is for the opening of a page. A list throws its rows away as they leave
+/// the screen and builds them again on the way back, so whatever is built once
+/// the page has been scrolled is simply there.
 class Ascend extends StatefulWidget {
   const Ascend({
     required this.child,
@@ -38,9 +42,29 @@ class _AscendState extends State<Ascend> with SingleTickerProviderStateMixin {
   );
   Timer? _wait;
 
+  /// The scroll positions that have moved.
+  static final _moved = Expando<bool>();
+
+  bool get _isScrolledTo {
+    var scroll = context.findAncestorStateOfType<ScrollableState>();
+    while (scroll != null) {
+      final at = scroll.position;
+      // A pager that opens at its fourth page has not been scrolled.
+      final isAway = at is! PageMetrics && at.hasPixels && at.pixels.abs() > 1;
+      if (isAway || at.isScrollingNotifier.value) _moved[at] = true;
+      if (_moved[at] ?? false) return true;
+      scroll = scroll.context.findAncestorStateOfType<ScrollableState>();
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
+    if (_isScrolledTo) {
+      _controller.value = 1;
+      return;
+    }
     // Past a screenful, waiting stops being elegant and starts being slow.
     final delay = Duration(milliseconds: 46 * widget.order.clamp(0, 9));
     if (delay == Duration.zero) {

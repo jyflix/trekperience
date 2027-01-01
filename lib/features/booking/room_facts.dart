@@ -38,8 +38,8 @@ class RoomFacts extends ConsumerWidget {
         detail: batch.meetingPoint,
         label:
             'Report on ${Format.day(batch.start)}, ${batch.reportTime}, at ${batch.meetingPoint}. '
-            'Opens ${shortPlaceName(trek.base.name)} in your maps app.',
-        onTap: () => Outside.map(context, trek.base.lat, trek.base.lng, trek.base.name),
+            '${Outside.opensMeetingPlace(batch, trek)}',
+        onTap: () => Outside.meetingPlace(context, batch, trek),
       ),
       if (leader != null && leader.id == me?.id)
         _Tile(

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show EagerGestureRecognizer;
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -283,12 +284,21 @@ class _RidgeTrack extends CustomPainter {
   bool shouldRepaint(_RidgeTrack old) => old.t != t || old.glint != glint || old.colors != colors;
 }
 
+/// How a hold is going: it has begun, it was given up, or it went off.
+enum Hold { begun, givenUp, done }
+
 /// Hold to fire, with a ring that fills while you hold. Letting go early
 /// cancels. Used where an accident would worry people: SOS.
+///
+/// It is made for cold hands in gloves. A finger may slide about on the ring, a
+/// second one or a palm may come and go, and the page does not scroll away from
+/// under it.
 class HoldToConfirm extends StatefulWidget {
   const HoldToConfirm({
     required this.onConfirmed,
-    required this.child,
+    required this.builder,
+    required this.onAsked,
+    this.onHold,
     this.hold = const Duration(seconds: 3),
     this.size = 232,
     this.semanticsLabel = 'Hold for three seconds',
@@ -296,7 +306,18 @@ class HoldToConfirm extends StatefulWidget {
   });
 
   final VoidCallback onConfirmed;
-  final Widget child;
+
+  /// A double tap with a screen reader, which cannot hold. It is also how
+  /// people find out what a button does, so this should ask once more.
+  final VoidCallback onAsked;
+
+  /// What stands in the ring. Gets how much of the hold is done, from 0 to 1,
+  /// and null while nobody holds it.
+  final Widget Function(BuildContext context, double? held) builder;
+
+  /// For words beside the ring. They must say what the ring does, so nothing
+  /// else may keep time for them.
+  final ValueChanged<Hold>? onHold;
   final Duration hold;
   final double size;
   final String semanticsLabel;
@@ -310,6 +331,9 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
     vsync: this,
     duration: widget.hold,
     reverseDuration: Motion.settle,
+    // Three seconds are a lock, not a movement. A phone that plays no
+    // animations would run through them in a moment.
+    animationBehavior: AnimationBehavior.preserve,
   );
   late final _pulse = AnimationController(
     vsync: this,
@@ -317,10 +341,41 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
   );
   int _beat = 0;
 
-  /// A hand may shake, but a finger that travels is scrolling the page, and the
-  /// page takes the ring along under it.
-  static const _reach = 48.0;
-  Offset _from = Offset.zero;
+  /// The fingers on the ring, by their pointers.
+  final _fingers = <int>{};
+  bool _isHeld = false;
+
+  /// How far outside the ring a finger still counts.
+  static const _slack = 28.0;
+
+  void _touch(PointerDownEvent finger) {
+    _fingers.add(finger.pointer);
+    if (_fingers.length > 1) return;
+    setState(() => _isHeld = true);
+    widget.onHold?.call(Hold.begun);
+    _fill.forward(from: 0);
+  }
+
+  void _slide(PointerMoveEvent finger) {
+    final reach = widget.size / 2 + _slack;
+    final middle = Offset(widget.size / 2, widget.size / 2);
+    if ((finger.localPosition - middle).distance > reach) _lift(finger);
+  }
+
+  void _lift(PointerEvent finger) {
+    if (!_fingers.remove(finger.pointer) || _fingers.isNotEmpty || !_isHeld) return;
+    setState(() => _isHeld = false);
+    _fill.reverse();
+    widget.onHold?.call(Hold.givenUp);
+  }
+
+  void _goOff() {
+    Haptics.strike();
+    setState(() => _isHeld = false);
+    _fill.value = 0;
+    widget.onHold?.call(Hold.done);
+    widget.onConfirmed();
+  }
 
   @override
   void initState() {
@@ -334,12 +389,8 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
           _beat = beat;
         }
       })
-      ..addStatusListener((s) {
-        if (s == AnimationStatus.completed) {
-          Haptics.strike();
-          widget.onConfirmed();
-          _fill.value = 0;
-        }
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _goOff();
       });
   }
 
@@ -362,33 +413,39 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
     return Semantics(
       button: true,
       label: widget.semanticsLabel,
-      // Screen readers have their own confirmation rhythm, so a double tap is enough.
-      onTap: widget.onConfirmed,
+      onTap: widget.onAsked,
       excludeSemantics: true,
       child: Listener(
-        onPointerDown: (finger) {
-          _from = finger.position;
-          _fill.forward();
-        },
-        onPointerMove: (finger) {
-          if ((finger.position - _from).distance > _reach) _fill.reverse();
-        },
-        onPointerUp: (_) => _fill.reverse(),
-        onPointerCancel: (_) => _fill.reverse(),
-        child: SizedBox.square(
-          dimension: widget.size,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_fill, _pulse]),
-            builder: (context, child) => CustomPaint(
-              painter: _HoldRing(
-                fill: _fill.value,
-                pulse: _pulse.value,
-                color: c.danger,
-                track: c.dangerWash,
-              ),
-              child: Transform.scale(scale: 1 - .05 * _fill.value, child: child),
+        onPointerDown: _touch,
+        onPointerMove: _slide,
+        onPointerUp: _lift,
+        onPointerCancel: _lift,
+        // Takes the finger at once, so that the page below cannot scroll.
+        child: RawGestureDetector(
+          gestures: {
+            EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+              EagerGestureRecognizer.new,
+              (_) {},
             ),
-            child: Center(child: widget.child),
+          },
+          child: SizedBox.square(
+            dimension: widget.size,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_fill, _pulse]),
+              builder: (context, _) => CustomPaint(
+                painter: _HoldRing(
+                  fill: _fill.value,
+                  pulse: _pulse.value,
+                  color: Palette.sos,
+                  track: c.dangerWash,
+                  rim: c.night ? c.danger : null,
+                ),
+                child: Transform.scale(
+                  scale: 1 - .05 * _fill.value,
+                  child: Center(child: widget.builder(context, _isHeld ? _fill.value : null)),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -397,12 +454,21 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
 }
 
 class _HoldRing extends CustomPainter {
-  _HoldRing({required this.fill, required this.pulse, required this.color, required this.track});
+  _HoldRing({
+    required this.fill,
+    required this.pulse,
+    required this.color,
+    required this.track,
+    this.rim,
+  });
 
   final double fill;
   final double pulse;
   final Color color;
   final Color track;
+
+  /// A thin light edge that sets the red apart from a dark page.
+  final Color? rim;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -421,21 +487,34 @@ class _HoldRing extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = r * .085
       ..strokeCap = StrokeCap.round;
-    canvas
-      ..drawCircle(c, r * .72, Paint()..color = color)
-      ..drawCircle(c, ring, pen..color = track);
+    canvas.drawCircle(c, r * .72, Paint()..color = color);
+    if (rim case final rim?) {
+      canvas.drawCircle(
+        c,
+        r * .72,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = rim,
+      );
+    }
+    canvas.drawCircle(c, ring, pen..color = track);
     if (fill > 0) {
       canvas.drawArc(
         Rect.fromCircle(center: c, radius: ring),
         -math.pi / 2,
         math.pi * 2 * fill,
         false,
-        pen..color = color,
+        pen..color = rim ?? color,
       );
     }
   }
 
   @override
   bool shouldRepaint(_HoldRing old) =>
-      old.fill != fill || old.pulse != pulse || old.color != color || old.track != track;
+      old.fill != fill ||
+      old.pulse != pulse ||
+      old.color != color ||
+      old.track != track ||
+      old.rim != rim;
 }

@@ -120,14 +120,26 @@ class _SunriseStrip extends StatefulWidget {
 class _SunriseStripState extends State<_SunriseStrip> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 3));
 
+  void _sync() {
+    // Without movement the sun simply stands there while the page refreshes.
+    final turns = widget.spinning && !Motion.reduced(context);
+    if (turns && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!turns && _c.isAnimating) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
   @override
   void didUpdateWidget(_SunriseStrip old) {
     super.didUpdateWidget(old);
-    if (widget.spinning && !_c.isAnimating) {
-      _c.repeat();
-    } else if (!widget.spinning && _c.isAnimating) {
-      _c.stop();
-    }
+    _sync();
   }
 
   @override

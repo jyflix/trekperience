@@ -290,6 +290,32 @@ class Trek {
 
   double get routeKm => waypoints.isEmpty ? 0 : waypoints.last.km;
 
+  /// The town the first day's drive leaves from: "Rishikesh" for "Drive
+  /// Rishikesh to Lohajung". Null when the first day is on foot, or when its
+  /// title does not say.
+  String? get driveFrom {
+    final first = itinerary.firstOrNull;
+    if (first == null || first.km > 0) return null;
+    for (final way in [
+      RegExp(r'^Drive (?!to )(.+?) to '),
+      RegExp(r'^(.+?) to .+ by road$'),
+      RegExp(r'^Arrive in (.+)$'),
+    ]) {
+      if (way.firstMatch(first.title)?.group(1) case final town?) return town;
+    }
+    return null;
+  }
+
+  /// Where the walk comes out, when that is not where it went in. Null for a
+  /// walk that returns, also when its route stops at the high point.
+  Waypoint? get wayOut {
+    final end = waypoints.lastOrNull;
+    if (end == null || end.km < distanceKm * .75 || end.name.endsWith('(return)')) return null;
+    String short(String name) => name.split(RegExp(r'\s*[,(]')).first;
+    final starts = {short(base.name), short(waypoints.first.name)};
+    return starts.contains(short(end.name)) ? null : end;
+  }
+
   /// Metres climbed along the route, ignoring every descent.
   int get ascentM {
     var total = 0;

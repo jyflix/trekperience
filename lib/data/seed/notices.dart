@@ -267,7 +267,7 @@ void _emergencies(
   Map<String, Trek> trekOf,
 ) {
   for (final incident in incidents.where((incident) => incident.isOpen)) {
-    final title = '${incident.kind.label}: ${incident.reporterName}';
+    final title = '${incident.kind.label}: ${incident.who}';
     final body = '${trekOf[incident.trekId]!.name}, at ${metres(incident.altitudeM!)}.';
     final route = Routes.incident(incident.id);
     final isSeen = incident.status != IncidentStatus.raised;

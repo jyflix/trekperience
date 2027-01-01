@@ -448,14 +448,18 @@ void main() {
   });
 
   group('the weather', () {
-    test('never says go on a trail that is shut', () {
+    test('never says go on a trail that is shut, nor in a month to stay away', () {
       final report = _forecast();
+      final month = report.today.date.month;
       for (final trek in catalogTreks) {
-        final words = verdictInWords(report, trek, trekWindow(report, trek).verdict);
+        final (:words, :verdict) = verdictInWords(report, trek, trekWindow(report, trek));
         if (trek.access == Access.closed || trek.access == Access.restricted) {
           expect(words, 'Fair weather', reason: trek.id);
+          expect(verdict, Verdict.good, reason: trek.id);
+        } else if (trek.avoidMonths.contains(month)) {
+          expect(words, 'Better not', reason: trek.id);
         } else {
-          expect(words, 'Good to go', reason: trek.id);
+          expect(words, trek.isInSeason(month) ? 'Good to go' : 'Go with care', reason: trek.id);
         }
       }
     });
@@ -471,9 +475,9 @@ void main() {
     testWidgets('a forecast shows its source, its week and the day that is picked', (tester) async {
       await pumpScreen(
         tester,
-        const WeatherScreen(trekId: 'goechala'),
+        const WeatherScreen(trekId: 'guru-shikhar'),
         as: _member,
-        overrides: [_live('goechala')],
+        overrides: [_live('guru-shikhar')],
       );
       expect(find.text('Good to go'), findsOneWidget);
       expect(find.textContaining('Open-Meteo, 10 min'), findsOneWidget);
@@ -546,7 +550,7 @@ void main() {
       fails = false;
       await tester.tap(find.text('Ask again'));
       await letSettle(tester);
-      expect(find.text('Good to go'), findsOneWidget);
+      expect(find.text('Better not'), findsOneWidget, reason: 'nobody climbs there in January');
     });
 
     testWidgets('waits in words', (tester) async {

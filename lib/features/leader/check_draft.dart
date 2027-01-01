@@ -61,19 +61,23 @@ class CheckDraft {
     _ => null,
   };
 
-  /// The reading this would become, to see what it would flag. Anything not set
-  /// yet counts as good.
-  HealthReading preview(Participant person, {required int altitudeM, required DateTime at}) =>
-      HealthReading(
-        id: '',
-        batchId: '',
-        participantId: person.id,
-        participantName: person.name,
-        spo2: spo2 ?? 100,
-        pulse: pulse ?? 60,
-        score: score,
-        altitudeM: altitudeM,
-        at: at,
-        byId: '',
-      );
+  /// The reading this would become beside the [others], to see what it would
+  /// flag. Anything not set yet counts as good.
+  HealthReading preview(
+    Participant person, {
+    required int altitudeM,
+    required DateTime at,
+    required List<HealthReading> others,
+  }) => HealthReading(
+    id: '',
+    batchId: '',
+    participantId: person.id,
+    participantName: person.name,
+    spo2: spo2 ?? 100,
+    pulse: pulse ?? 60,
+    score: score,
+    altitudeM: altitudeM,
+    at: at,
+    byId: '',
+  ).among(others);
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/longest_walk.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/motion/rolling_number.dart';
@@ -231,6 +232,7 @@ class _Readiness extends ConsumerWidget {
     final weakest = score.parts.reduce((a, b) => b.score < a.score ? b : a);
     final weeks = ref.watch(todayProvider).daysUntil(batch.start) ~/ 7;
     final tooSoon = !score.isReady && weeks < score.weeksToReady;
+    final isGuess = me.fitness.longestWalkKm == 0;
     final later = ref
         .watch(openBatchesForProvider(trek.id))
         .any(
@@ -247,11 +249,13 @@ class _Readiness extends ConsumerWidget {
       children: [
         const SectionTitle('Are you ready for it?'),
         Pressable(
-          onTap: () => context.push(Routes.training),
+          // Nobody is told to train before they have said how far they walk.
+          onTap: () => isGuess ? askLongestWalk(context) : context.push(Routes.training),
           depth: .012,
           focusRadius: Corners.cardAll,
           label:
-              '${score.label}, ${score.score} of 100 for ${trek.name}. $time Opens your training.',
+              '${score.label}, ${score.score} of 100 for ${trek.name}. '
+              '${isGuess ? weakest.hint : '$time Opens your training.'}',
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: c.surface, borderRadius: Corners.cardAll),

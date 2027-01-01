@@ -44,8 +44,8 @@ class PassDetails extends ConsumerWidget {
                 title: batch.meetingPoint,
                 detail:
                     '${Format.day(batch.start)}, ${batch.reportTime}. '
-                    'Opens ${shortPlaceName(trek.base.name)} in your maps app.',
-                onTap: () => Outside.map(context, trek.base.lat, trek.base.lng, trek.base.name),
+                    '${Outside.opensMeetingPlace(batch, trek)}',
+                onTap: () => Outside.meetingPlace(context, batch, trek),
               ),
               TrailRow(
                 icon: Icons.forum_outlined,

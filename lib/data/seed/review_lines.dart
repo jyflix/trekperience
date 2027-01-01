@@ -179,13 +179,17 @@ final List<ReviewLine> reviewLines = [
   ),
   (
     stars: 5,
-    text: 'Swam three times and walked the rest. Salt everywhere.',
+    text: 'Shoes off for the sand, shoes on for the rocks, all day long.',
     fits: (trek) => trek.has(WaypointKind.beach),
   ),
   (
     stars: 5,
-    text: 'The monks gave us butter tea and did not laugh when we could not finish it.',
-    fits: (trek) => trek.has(WaypointKind.monastery),
+    text:
+        'Shoes off at the temple, a few quiet minutes, shoes on again. That was the '
+        'best stop of the day.',
+    fits: (trek) => trek.waypoints.any(
+      (stop) => RegExp('temple|shrine', caseSensitive: false).hasMatch(stop.name),
+    ),
   ),
 
   // Regions

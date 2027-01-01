@@ -42,10 +42,14 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
   final _scroll = ScrollController();
 
   /// Lets an answer sink in before the next question comes.
-  late final _pause = AnimationController(vsync: this, duration: const Duration(milliseconds: 620))
-    ..addStatusListener((status) {
-      if (status == AnimationStatus.completed) _goOn();
-    });
+  late final _pause =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 620),
+        animationBehavior: AnimationBehavior.preserve,
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _goOn();
+      });
 
   _Step _step = _Step.signs;
   int _question = 0;

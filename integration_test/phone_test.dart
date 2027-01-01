@@ -119,11 +119,15 @@ void main() {
         slowest.add((path: path, ms: _nineInTen(drawn)));
       }
       slowest.sort((a, b) => b.ms.compareTo(a.ms));
-      notes.add(
-        '${role.name}: ${paths.length} pages in ${watch.elapsed.inSeconds} s. Nine frames in ten '
-        'are drawn within ${_nineInTen(all)} ms. Slowest: '
-        '${slowest.take(6).map((one) => '${one.path} ${one.ms}').join(', ')}',
-      );
+      notes.add('${role.name}: ${paths.length} pages in ${watch.elapsed.inSeconds} s');
+      // Without a graphics card another engine draws, and its times say nothing
+      // about a phone.
+      if (!_slow) {
+        notes.add(
+          'Nine frames in ten are drawn within ${_nineInTen(all)} ms. Slowest: '
+          '${slowest.take(6).map((one) => '${one.path} ${one.ms}').join(', ')}',
+        );
+      }
     });
   }
 

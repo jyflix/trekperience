@@ -48,11 +48,24 @@ said() { adb logcat -d -s flutter:I | grep -o 'SHIPPED .*'; }
 wait_for() { # a word, seconds
   local end=$((SECONDS + $2))
   until said | grep "$1" > /dev/null; do
-    if ((SECONDS > end)); then echo "Waited $2 s for it to say $1"; return; fi
+    if ((SECONDS > end)); then echo "Waited $2 s for it to say $1"; return 1; fi
     sleep 1
   done
 }
 open() { adb shell am start -W -n "$app/.MainActivity" "$@" | grep TotalTime; }
+
+# What Android noted from the app itself, or about it if it is gone.
+noted() {
+  local pid; pid=$(adb shell pidof -s "$app" | tr -d '\r')
+  adb shell dumpsys window | grep -m 1 mCurrentFocus
+  if [[ -n $pid ]]; then
+    echo "It runs as $pid"
+    adb logcat -d -v brief --pid="$pid"
+  else
+    echo 'It does not run any more'
+    adb logcat -d -v brief | grep -i "flutter\|$app\|lowmemory"
+  fi
+}
 
 # Whether the build that throws away what seems unused still does everything.
 shipped() {
@@ -64,11 +77,13 @@ shipped() {
   install
   {
     open
-    wait_for walking 600
-    adb exec-out screencap -p > build/phone/release.png
-    echo "Its notice while walking: $(adb shell dumpsys activity services "$app" | grep -o 'isForeground=true' | head -n 1)"
-    wait_for done 240
+    if wait_for walking 400; then
+      adb exec-out screencap -p > build/phone/release.png
+      echo "Its notice while walking: $(adb shell dumpsys activity services "$app" | grep -o 'isForeground=true' | head -n 1)"
+      wait_for done 240
+    fi
     said
+    noted > build/phone/first.txt
     echo "Alarms: $(adb shell dumpsys alarm | grep -c "tag=.*$app")"
     echo "Shortcuts: $(adb shell dumpsys shortcut | grep -A 400 "Package: $app" | grep -o 'shortLabel=[^,]*' | sort -u | tr '\n' ' ')"
 
@@ -78,14 +93,16 @@ shipped() {
     open -a android.intent.action.RUN --es "'some unique action key'" /sos
     wait_for done 180
     said
+    noted > build/phone/second.txt
   } > "$log"
   if grep -q 'FAILED\|Waited' "$log" ||
     ! grep -q 'isForeground=true' "$log" ||
     ! grep -q 'SHIPPED opened /sos for u-ananya' "$log"; then
     failed=1
     tell error 'The release build' < "$log"
-    adb logcat -d -t 400 | grep -i "flutter\|$app\|ANR\|lowmemory\|watchdog" |
-      tell error 'The end of its log'
+    head -n 30 build/phone/first.txt | tell error 'The beginning of its first log'
+    tell error 'The end of its first log' < build/phone/first.txt
+    tell error 'The end of its second log' < build/phone/second.txt
   else
     tell notice 'The release build' < "$log"
   fi

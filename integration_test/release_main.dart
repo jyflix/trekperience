@@ -30,27 +30,33 @@ import 'package:trekperience/data/weather/weather_provider.dart';
 import 'package:trekperience/main.dart' as app;
 
 Future<void> main() async {
+  _say('starts');
   WidgetsFlutterBinding.ensureInitialized();
+  final troubles = <String>{};
+  bool note(Object error) {
+    if (troubles.add('$error')) _say('FAILED somewhere: $error');
+    return true;
+  }
+
+  FlutterError.onError = (details) => note(details.exception);
+  PlatformDispatcher.instance.onError = (error, _) => note(error);
+
   final saved = SharedPreferencesAsync();
   final isFirst = await saved.getBool('tried') == null;
   if (isFirst) {
     await saved.clear();
     await saved.setBool('tried', true);
   }
-
-  final troubles = <String>{};
-  FlutterError.onError = (details) => troubles.add('${details.exception}');
-  PlatformDispatcher.instance.onError = (error, _) => troubles.add('$error') || true;
+  _say('starts the app, for the ${isFirst ? 'first time' : 'second time'}');
   await app.main();
+  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+  _say('shows something');
   await _wait(8);
   final read = _containerBelow(WidgetsBinding.instance.rootElement!);
 
   isFirst
       ? await _tryAll(read)
       : _say('opened ${_at(read)} for ${read.read(sessionProvider).userId}');
-  for (final trouble in troubles) {
-    _say('FAILED somewhere: $trouble');
-  }
   _say('done');
 }
 

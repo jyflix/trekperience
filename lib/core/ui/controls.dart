@@ -6,6 +6,7 @@ import '../motion/pressable.dart';
 import '../theme/palette.dart';
 import '../theme/space.dart';
 import '../theme/type.dart';
+import 'snug_text.dart';
 
 /// The main action on a screen. One per screen.
 class SunButton extends StatelessWidget {
@@ -56,14 +57,17 @@ class SunButton extends StatelessWidget {
               )
             else ...[
               if (icon != null) ...[
-                Icon(icon, size: 21, color: on ? fg : c.inkFaint),
+                Icon(icon, size: 21, color: on ? fg : c.inkSoft),
                 const SizedBox(width: 9),
               ],
               Flexible(
-                child: Text(
+                child: SnugText(
                   label,
-                  style: Type.label.copyWith(fontSize: 16, color: on ? fg : c.inkFaint),
-                  textAlign: TextAlign.center,
+                  lines: null,
+                  // Switched off it often says what is still missing, so it has
+                  // to be as easy to read as anything else.
+                  style: Type.label.copyWith(fontSize: 16, color: on ? fg : c.inkSoft),
+                  align: TextAlign.center,
                 ),
               ),
             ],
@@ -94,7 +98,7 @@ class QuietButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
-    final fg = onPressed == null ? c.inkFaint : (danger ? c.danger : c.ink);
+    final fg = onPressed == null ? c.inkSoft : (danger ? c.danger : c.ink);
     return Pressable(
       onTap: onPressed,
       label: label,
@@ -113,10 +117,11 @@ class QuietButton extends StatelessWidget {
           children: [
             if (icon != null) ...[Icon(icon, size: 19, color: fg), const SizedBox(width: 8)],
             Flexible(
-              child: Text(
+              child: SnugText(
                 label,
+                lines: null,
                 style: Type.label.copyWith(color: fg),
-                textAlign: TextAlign.center,
+                align: TextAlign.center,
               ),
             ),
           ],
@@ -154,14 +159,16 @@ class RoundAction extends StatelessWidget {
     final c = context.palette;
     final bg = active ? c.sun : (onScene ? const Color(0x66101B24) : c.sunken);
     final fg = active ? c.onSun : (onScene ? Colors.white : c.ink);
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: Pressable(
-        onTap: onPressed,
-        depth: .08,
-        label: badge > 0 ? '$label, $badge new' : label,
-        focusRadius: BorderRadius.circular(size / 2),
+    return Pressable(
+      onTap: onPressed,
+      depth: .08,
+      label: badge > 0 ? '$label, $badge new' : label,
+      focusRadius: BorderRadius.circular(size / 2),
+      // Inside the button, or a screen reader finds a second, nameless one
+      // around it.
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -246,8 +253,9 @@ class PickChip extends StatelessWidget {
               const SizedBox(width: 7),
             ],
             Flexible(
-              child: Text(
+              child: SnugText(
                 label,
+                lines: null,
                 style: Type.smallStrong.copyWith(color: picked ? c.surface : c.ink),
               ),
             ),
@@ -369,7 +377,8 @@ class Segments<T> extends StatelessWidget {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: c.surface,
+                    // Raised means lighter, by night as well.
+                    color: c.night ? const Color(0xFF3A4F5D) : c.surface,
                     borderRadius: BorderRadius.circular(11),
                   ),
                 ),
@@ -426,6 +435,7 @@ class Entry extends StatelessWidget {
     this.lines = 1,
     this.prefix,
     this.suffix,
+    this.button,
     this.formatters,
     this.autofill,
     this.action,
@@ -446,7 +456,12 @@ class Entry extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final int lines;
   final String? prefix;
+
+  /// Words or a sign at the end of the field, such as a unit.
   final Widget? suffix;
+
+  /// A round button at the end of the field, in place of [suffix].
+  final Widget? button;
   final List<TextInputFormatter>? formatters;
   final Iterable<String>? autofill;
   final TextInputAction? action;
@@ -463,7 +478,7 @@ class Entry extends StatelessWidget {
             borderRadius: Corners.controlAll,
             borderSide: BorderSide(color: c.danger, width: 1.6),
           );
-    final field = TextFormField(
+    Widget field = TextFormField(
       controller: controller,
       initialValue: controller == null ? initial : null,
       focusNode: focusNode,
@@ -490,11 +505,21 @@ class Entry extends StatelessWidget {
                 child: Text(prefix!, style: Type.body.soft(context)),
               ),
         prefixIconConstraints: const BoxConstraints(),
-        suffixIcon: suffix,
+        suffixIcon: button == null ? suffix : const SizedBox(width: 60),
         enabledBorder: wrong,
         focusedBorder: wrong,
       ),
     );
+    if (button case final button?) {
+      // Over the field and not inside it. What a field holds stays behind for
+      // screen readers when a list scrolls it out of sight.
+      field = Stack(
+        children: [
+          field,
+          Positioned(top: 0, right: 5, bottom: 0, child: Center(child: button)),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -552,7 +577,7 @@ class CountStepper extends StatelessWidget {
           icon: Icons.remove_rounded,
           label: 'One less',
           onPressed: value > min ? () => onChanged(value - 1) : null,
-          size: 42,
+          size: 48,
         ),
         SizedBox(
           width: 50,
@@ -571,7 +596,7 @@ class CountStepper extends StatelessWidget {
           icon: Icons.add_rounded,
           label: 'One more',
           onPressed: value < max ? () => onChanged(value + 1) : null,
-          size: 42,
+          size: 48,
         ),
       ],
     ),

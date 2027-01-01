@@ -65,6 +65,7 @@ class _TrailRoute<T> extends PageRoute<T> {
   /// A page that is turned round half-way goes back along the curve it came on.
   /// On the other one it would be somewhere else from one frame to the next.
   Curve _curveOf(AnimationStatus now) {
+    if (now == _seen) return _curve;
     if (now == AnimationStatus.forward && _seen != AnimationStatus.reverse) {
       _curve = Motion.ascend;
     } else if (now == AnimationStatus.reverse && _seen != AnimationStatus.forward) {

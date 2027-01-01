@@ -76,9 +76,7 @@ class RoundHeight extends ConsumerWidget {
           TrailRow(
             title: place.name,
             detail: ref.altitude(place.altitudeM),
-            trailing: place.altitudeM == altitudeM
-                ? Icon(Icons.check_rounded, color: sheet.palette.good)
-                : null,
+            selected: place.altitudeM == altitudeM,
             onTap: () {
               onPick(place.altitudeM);
               Navigator.of(sheet).pop();

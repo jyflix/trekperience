@@ -321,15 +321,17 @@ class _Dial extends StatelessWidget {
             Text(words(value), style: Type.small.soft(context)),
           ],
         ),
-        Semantics(
-          label: label,
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: steps,
-            semanticFormatterCallback: words,
-            onChanged: onChanged,
+        MergeSemantics(
+          child: Semantics(
+            label: label,
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: steps,
+              semanticFormatterCallback: words,
+              onChanged: onChanged,
+            ),
           ),
         ),
       ],

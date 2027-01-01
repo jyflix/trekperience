@@ -14,6 +14,7 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/pick_day.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/journal.dart';
@@ -79,13 +80,13 @@ class _WriteDownState extends ConsumerState<_WriteDown> {
 
   Future<void> _pickDay() async {
     final today = ref.read(todayProvider);
-    final day = await showDatePicker(
-      context: context,
-      initialDate: _start ?? today,
-      firstDate: DateTime(1970),
-      lastDate: today,
-      currentDate: today,
-      helpText: 'When did you start?',
+    final day = await pickDay(
+      context,
+      question: 'When did you start?',
+      from: DateTime(1970),
+      until: today,
+      today: today,
+      picked: _start,
     );
     if (day != null && mounted) setState(() => _start = day);
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/person.dart';
 import '../../core/theme/type.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/treks.dart';
@@ -39,9 +40,13 @@ class Byline extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(nameOf(user), style: Type.bodyStrong.copyWith(height: 1.2).ink(context)),
+              SnugText(
+                nameOf(user),
+                lines: null,
+                style: Type.bodyStrong.copyWith(height: 1.2).ink(context),
+              ),
               const SizedBox(height: 2),
-              Text(
+              SnugText(
                 [
                   // Yellow and orange caps are ordinary trekkers. The others
                   // carry weight, so they are also said in words.
@@ -50,6 +55,7 @@ class Byline extends ConsumerWidget {
                   // Held together, so a line never ends in "3 h".
                   Format.ago(at, ref.watch(clockProvider)()).replaceAll(' ', '\u00A0'),
                 ].join('  ·  '),
+                lines: null,
                 style: Type.small.soft(context),
               ),
             ],

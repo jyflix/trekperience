@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/type.dart';
 import 'motion.dart';
 
 /// A number that turns like an odometer.
@@ -81,7 +82,7 @@ class _RollingNumberState extends AnimatedWidgetBaseState<RollingNumber> {
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    final style = DefaultTextStyle.of(context).style.merge(widget.style);
+    final style = DefaultTextStyle.of(context).style.merge(widget.style).asThePhoneHasIt(context);
     final cell = TextPainter(
       text: TextSpan(text: '0', style: style),
       textDirection: TextDirection.ltr,

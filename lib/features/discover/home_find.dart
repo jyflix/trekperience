@@ -71,6 +71,8 @@ class DepartureRow extends StatelessWidget {
     final few = date.seats <= fewSeats;
     final seats = '${Format.plural(date.seats, 'seat')} left';
     final facts = '${Format.days(trek.days)}, ${Format.inr(date.batch.priceInr)}';
+    final left = Tag(seats, tone: few ? Tone.warn : Tone.plain);
+    final isBelow = hasLargeLetters(context);
     return Pressable(
       onTap: () => context.push(Routes.trek(trek.id)),
       depth: .012,
@@ -104,14 +106,14 @@ class DepartureRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SnugText(trek.name, style: Type.heading.ink(context)),
+                  SnugText(trek.name, lines: isBelow ? null : 1, style: Type.heading.ink(context)),
                   const SizedBox(height: 2),
                   Text(facts, style: Type.small.soft(context)),
+                  if (isBelow) ...[const SizedBox(height: 7), left],
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            Tag(seats, tone: few ? Tone.warn : Tone.plain),
+            if (!isBelow) ...[const SizedBox(width: 10), left],
             const SizedBox(width: 2),
             Icon(Icons.chevron_right_rounded, color: c.inkFaint, size: 22),
           ],

@@ -10,6 +10,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/treks.dart';
@@ -118,7 +119,7 @@ class _First extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Text(incident.who, style: Type.display.tint(ink)),
+                      SnugText(incident.who, lines: null, style: Type.display.tint(ink)),
                       const SizedBox(height: 5),
                       Text(
                         [

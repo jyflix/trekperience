@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
-import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
@@ -123,9 +122,7 @@ class WayFilter extends ConsumerWidget {
           TrailRow(
             title: name,
             detail: id == null ? null : Format.plural(counts[id]!, 'plan'),
-            trailing: id == picked
-                ? Icon(Icons.check_rounded, color: sheet.palette.ink, semanticLabel: 'Picked')
-                : const SizedBox.shrink(),
+            selected: id == picked,
             onTap: () => Navigator.of(sheet).pop((id,)),
           ),
       ],

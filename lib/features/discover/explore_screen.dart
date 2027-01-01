@@ -137,9 +137,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 TrekSort.fits => 'Tell us how fit you are, and this becomes what fits you',
                 _ => null,
               },
-              trailing: sort == _sort
-                  ? Icon(Icons.check_rounded, color: context.palette.sunInk)
-                  : const SizedBox.shrink(),
+              selected: sort == _sort,
               onTap: () => Navigator.of(context).pop(sort),
             ),
         ],

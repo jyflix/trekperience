@@ -129,7 +129,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
       Shadow(color: shade.withValues(alpha: .6), blurRadius: 10),
       Shadow(color: shade.withValues(alpha: .75), blurRadius: 4),
     ];
-    final left = Space.gutter + (onBack == null ? 0 : 58);
+    final side = Space.sideOf(context);
+    final left = side + (onBack == null ? 0 : 58);
     // The title sits high, in the sky, and slides into the bar.
     final titleY = lerp(top + (onBack == null ? 11 : 66), top + 20, t);
     final beside = h.actions.length * 54.0;
@@ -140,6 +141,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
         shift: tilt,
         trekker: h.trekker,
         moonPhase: h.moonPhase,
+        // Folded up there is only sky left to see.
+        alive: t < 1,
       ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -156,7 +159,9 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                 left: 0,
                 right: 0,
                 height: maxExtent,
-                child: h.wrapScene?.call(diorama) ?? diorama,
+                // Scrolled over, it has nothing to fly from: the whole picture
+                // would jump out over the words on the page.
+                child: HeroMode(enabled: t < .15, child: h.wrapScene?.call(diorama) ?? diorama),
               ),
               // Turns the closed bar into a strip of this sky.
               Positioned.fill(
@@ -185,8 +190,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               ),
               if (h.foot case final foot?)
                 Positioned(
-                  left: Space.gutter,
-                  right: Space.gutter,
+                  left: side,
+                  right: side,
                   bottom: 34 - shrink * .12,
                   child: _arriving(
                     IgnorePointer(
@@ -196,8 +201,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                   ),
                 ),
               Positioned(
-                left: lerp(Space.gutter, left, t),
-                right: Space.gutter + (onBack == null ? beside : beside * t),
+                left: lerp(side, left, t),
+                right: side + (onBack == null ? beside : beside * t),
                 top: titleY,
                 child: _arriving(
                   CustomPaint(
@@ -244,10 +249,9 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                             opacity: clamp01(1 - t * 2.4),
                             child: Padding(
                               padding: const EdgeInsets.only(top: 5),
-                              child: Text(
+                              child: SnugText(
                                 detail,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                                lines: 2,
                                 style: Type.bodyStrong.copyWith(color: ink, shadows: glow),
                               ),
                             ),
@@ -259,8 +263,8 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               ),
               Positioned(
                 top: top + 8,
-                left: Space.gutter,
-                right: Space.gutter,
+                left: side,
+                right: side,
                 child: _arriving(
                   Row(
                     children: [
@@ -319,8 +323,8 @@ class _DeeperSky extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (strength == 0) return;
-    // Wider than any screen; the header clips it.
-    final sky = Rect.fromLTRB(-200, -above, 3000, size.height + _fade);
+    // Wider than any screen on either side; the header clips it.
+    final sky = Rect.fromLTRB(-3000, -above, 3000, size.height + _fade);
     final words = (above + size.height) / sky.height;
     canvas.drawRect(
       sky,

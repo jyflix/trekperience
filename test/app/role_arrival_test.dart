@@ -81,4 +81,18 @@ void main() {
     await letSettle(tester, 1);
     expect(app.at, Routes.home);
   });
+
+  testWidgets('with less motion everything stands there at once, and stays', (tester) async {
+    final app = await WholeApp.start(tester, as: ananya, still: true);
+    await app.go(Routes.home);
+    app.router.go(Routes.roleArrival);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final button = find.text('Start');
+    expect(button.hitTestable(), findsOne);
+    final there = tester.getCenter(button);
+    await letSettle(tester, 3);
+    expect(tester.getCenter(button), there);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

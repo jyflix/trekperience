@@ -86,7 +86,10 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
               // Android and iOS each have a wish of their own for this.
               disableAnimations:
                   media.disableAnimations || media.reduceMotion || settings.reduceMotion,
-              textScaler: media.textScaler.clamp(maxScaleFactor: 1.6),
+              // Twice the size is as far as Android goes, and what every page is
+              // tested with on the smallest phone. iOS goes on to three times;
+              // there the letters stop here rather than fall apart.
+              textScaler: media.textScaler.clamp(maxScaleFactor: 2),
             ),
             child: child!,
           ),

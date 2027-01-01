@@ -12,6 +12,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/roster.dart';
@@ -55,7 +56,7 @@ class OnTrailCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(trek.name, style: Type.heading.ink(context)),
+                    SnugText(trek.name, lines: null, style: Type.heading.ink(context)),
                     const SizedBox(height: 3),
                     Text(
                       day == null

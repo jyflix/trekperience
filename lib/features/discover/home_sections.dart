@@ -15,6 +15,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
 import '../../core/ui/scene_header.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/long_weekends.dart';
@@ -293,19 +294,21 @@ class CampfireStory extends ConsumerWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         flex: 2,
-                        child: Text(
+                        child: SnugText(
                           [
                             author?.name ?? 'Someone who left',
                             if (trek != null) 'on ${trek.name}',
                           ].join(' '),
+                          lines: null,
                           style: Type.smallStrong.ink(context),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
+                        child: SnugText(
                           '${Format.count(post.shabashCount)} shabash',
-                          textAlign: TextAlign.end,
+                          lines: null,
+                          align: TextAlign.end,
                           style: Type.small.soft(context),
                         ),
                       ),

@@ -6,6 +6,7 @@ import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 
 /// Asks what there is to remember about this spot. One tap is enough; words of
 /// their own are there for warm hands.
@@ -73,7 +74,9 @@ class _MarksState extends State<_Marks> {
                           children: [
                             Icon(icon, size: 24, color: c.ink),
                             const SizedBox(width: 10),
-                            Expanded(child: Text(label, style: Type.label.ink(context))),
+                            Expanded(
+                              child: SnugText(label, lines: null, style: Type.label.ink(context)),
+                            ),
                           ],
                         ),
                       ),

@@ -26,7 +26,10 @@ abstract final class Type {
     height: height,
     letterSpacing: tracking,
     leadingDistribution: TextLeadingDistribution.even,
-    fontVariations: [FontVariation('wght', weight), FontVariation('wdth', width)],
+    // The engine turns a weight into the same axis. Given as one, it makes way
+    // for a phone that is set to bold text; a variation would not.
+    fontWeight: FontWeight(weight.round()),
+    fontVariations: [FontVariation('wdth', width)],
     fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
   );
 
@@ -60,7 +63,7 @@ abstract final class Type {
     fontSize: size,
     height: 1.3,
     leadingDistribution: TextLeadingDistribution.even,
-    fontVariations: [FontVariation('wght', weight)],
+    fontWeight: FontWeight(weight.round()),
   );
 
   static TextTheme textTheme(Color ink, Color soft) => TextTheme(
@@ -82,6 +85,10 @@ abstract final class Type {
   );
 }
 
+/// Whether letters are so large that a tag or a price no longer fits beside a
+/// name on a phone, and has to go below it.
+bool hasLargeLetters(BuildContext context) => MediaQuery.textScalerOf(context).scale(16) > 23;
+
 extension Inked on TextStyle {
   /// `Type.title.ink(context)` paints text in the primary ink.
   TextStyle ink(BuildContext context) => copyWith(color: context.palette.ink);
@@ -90,10 +97,13 @@ extension Inked on TextStyle {
   TextStyle tint(Color color) => copyWith(color: color);
 
   /// Moves along the variable axes.
-  TextStyle vary({double? weight, double? width}) {
-    final now = {for (final v in fontVariations ?? const <FontVariation>[]) v.axis: v.value};
-    if (weight != null) now['wght'] = weight;
-    if (width != null) now['wdth'] = width;
-    return copyWith(fontVariations: [for (final e in now.entries) FontVariation(e.key, e.value)]);
-  }
+  TextStyle vary({double? weight, double? width}) => copyWith(
+    fontWeight: weight == null ? null : FontWeight(weight.round()),
+    fontVariations: width == null ? null : [FontVariation('wdth', width)],
+  );
+
+  /// Bold where the phone asks for bold text. A [Text] sees to that by itself;
+  /// whatever measures words beforehand has to ask.
+  TextStyle asThePhoneHasIt(BuildContext context) =>
+      MediaQuery.boldTextOf(context) ? copyWith(fontWeight: FontWeight.bold) : this;
 }

@@ -153,10 +153,7 @@ class _OwnThingsState extends ConsumerState<OwnThings> {
           maxLength: 60,
           action: TextInputAction.done,
           onSubmitted: (_) => _add(),
-          suffix: Padding(
-            padding: const EdgeInsets.all(5),
-            child: RoundAction(icon: Icons.add_rounded, label: 'Add to the list', onPressed: _add),
-          ),
+          button: RoundAction(icon: Icons.add_rounded, label: 'Add to the list', onPressed: _add),
         ),
       ],
     );

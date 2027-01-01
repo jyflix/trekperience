@@ -15,6 +15,7 @@ import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/milestone.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'compare_facts.dart';
@@ -85,10 +86,9 @@ class _AnswerBlock extends StatelessWidget {
       const SizedBox(height: 14),
       Semantics(
         header: true,
-        child: Text(
-          answer.title,
-          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.35),
-          style: Type.display.ink(context),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.35,
+          child: SnugText(answer.title, lines: null, style: Type.display.ink(context)),
         ),
       ),
       const SizedBox(height: 10),
@@ -229,8 +229,8 @@ class _Figures extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _pair(
-          Text(a.name, style: Type.smallStrong.soft(context)),
-          Text(b.name, style: Type.smallStrong.soft(context)),
+          SnugText(a.name, lines: null, style: Type.smallStrong.soft(context)),
+          SnugText(b.name, lines: null, style: Type.smallStrong.soft(context)),
         ),
         const SizedBox(height: 12),
         for (final row in rows) ...[
@@ -305,7 +305,11 @@ class _Value extends StatelessWidget {
             spacing: 9,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(value, style: Type.bodyStrong.ink(context).copyWith(height: 1.25)),
+              SnugText(
+                value,
+                lines: null,
+                style: Type.bodyStrong.ink(context).copyWith(height: 1.25),
+              ),
               if (mark case final mark?)
                 Row(
                   mainAxisSize: MainAxisSize.min,

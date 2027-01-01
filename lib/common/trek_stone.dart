@@ -242,6 +242,8 @@ class _TrekLineState extends ConsumerState<TrekLine> {
   @override
   Widget build(BuildContext context) {
     final trek = widget.trek;
+    // Beside large letters there is only room for an arrow. Words go below.
+    final isBelow = widget.trailing is! Icon && hasLargeLetters(context);
     return Pressable(
       onTap:
           widget.onTap ??
@@ -274,9 +276,10 @@ class _TrekLineState extends ConsumerState<TrekLine> {
                 children: [
                   SnugText(trek.name, lines: null, style: Type.heading.ink(context)),
                   const SizedBox(height: 3),
-                  Text(
+                  SnugText(
                     widget.detail ??
                         '${trek.region.label}  ·  ${Format.days(trek.days)}  ·  ${ref.altitude(trek.high.altitudeM)}',
+                    lines: null,
                     style: Type.small.soft(context),
                   ),
                   const SizedBox(height: 7),
@@ -291,17 +294,25 @@ class _TrekLineState extends ConsumerState<TrekLine> {
                           Peaks(level: trek.difficulty.index + 1, height: 12),
                           const SizedBox(width: 7),
                           Flexible(
-                            child: Text(trek.difficulty.label, style: Type.caption.soft(context)),
+                            child: SnugText(
+                              trek.difficulty.label,
+                              lines: null,
+                              style: Type.caption.soft(context),
+                            ),
                           ),
                         ],
                       ),
+                      if (isBelow) ?widget.trailing,
                       if (trek.isClosed) Tag(trek.access.label, tone: Tone.warn),
                     ],
                   ),
                 ],
               ),
             ),
-            if (widget.trailing != null) ...[const SizedBox(width: 12), widget.trailing!],
+            if (widget.trailing != null && !isBelow) ...[
+              const SizedBox(width: 12),
+              widget.trailing!,
+            ],
           ],
         ),
       ),

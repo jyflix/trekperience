@@ -12,6 +12,7 @@ import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/pick_day.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/posts.dart';
 import '../../data/store/treks.dart';
@@ -194,13 +195,13 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
   Future<void> _pickDate() async {
     _typing.unfocus();
     final today = ref.read(todayProvider);
-    final day = await showDatePicker(
-      context: context,
-      initialDate: _draft.plan.date,
-      firstDate: today,
-      lastDate: today.plusDays(365),
-      currentDate: today,
-      helpText: 'When are you leaving?',
+    final day = await pickDay(
+      context,
+      question: 'When are you leaving?',
+      from: today,
+      until: today.plusDays(365),
+      today: today,
+      picked: _draft.plan.date,
     );
     if (day != null && mounted) _change(_draft.copyWith(plan: _draft.plan.but(date: day)));
   }

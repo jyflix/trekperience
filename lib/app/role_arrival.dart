@@ -18,6 +18,7 @@ import '../core/theme/type.dart';
 import '../core/ui/controls.dart';
 import '../core/ui/milestone.dart';
 import '../core/ui/scene_header.dart';
+import '../core/ui/snug_text.dart';
 import '../data/store/users.dart';
 import '../domain/domain.dart';
 import 'routes.dart';
@@ -144,9 +145,11 @@ class _RoleArrivalScreenState extends ConsumerState<RoleArrivalScreen> {
                             AnimatedSwitcher(
                               duration: Motion.settle,
                               transitionBuilder: plainFade,
-                              child: Text(
+                              child: SnugText(
                                 _cap.label,
                                 key: ValueKey(_cap),
+                                lines: null,
+                                align: TextAlign.center,
                                 style: Type.heading.copyWith(color: StonePaint.ink),
                               ),
                             ),
@@ -233,8 +236,9 @@ class _Opened extends StatelessWidget {
                 children: Ascend.all([
                   Semantics(
                     liveRegion: true,
-                    child: Text(
+                    child: SnugText(
                       '$name, you are $article ${role.label.toLowerCase()} now',
+                      lines: null,
                       style: Type.display.ink(context),
                     ),
                   ),

@@ -8,6 +8,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/batches.dart';
 import '../../data/store/bookings.dart';
@@ -158,8 +159,9 @@ class _DateRow extends ConsumerWidget {
                   ),
                   const SizedBox(height: 3),
                   pair(
-                    Text(
+                    SnugText(
                       leader == null ? 'Leader to be named' : 'With $leader',
+                      lines: null,
                       style: Type.small.soft(context),
                     ),
                     Text(

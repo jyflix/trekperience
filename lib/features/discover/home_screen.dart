@@ -12,6 +12,7 @@ import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/ui/scene_header.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
@@ -136,7 +137,7 @@ class HomeScreen extends ConsumerWidget {
       moonPhase: moonPhaseAt(now),
       height: trip == null ? 268 : 336 + math.max(0, larger) * 110,
       trekker: at,
-      kicker: Text('${Format.greeting(now)}, ${me?.firstName ?? 'there'}'),
+      kicker: SnugText('${Format.greeting(now)}, ${me?.firstName ?? 'there'}', lines: 2),
       title: homeTitle(trip, today),
       detail: switch (trip) {
         null => '${Format.plural(inSeason, 'trek')} at their best in ${Format.month(now.month)}',

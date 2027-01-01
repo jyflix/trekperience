@@ -7,6 +7,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/approvals.dart';
 import '../../data/store/clock.dart';
@@ -141,8 +142,9 @@ class _CallBand extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    SnugText(
                       '${incident.isDrill ? 'Drill: ' : ''}${incident.kind.label}',
+                      lines: null,
                       style: Type.bodyStrong.copyWith(color: c.ink, height: 1.3),
                     ),
                     const SizedBox(height: 2),

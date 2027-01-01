@@ -6,6 +6,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 
 /// Papers to tick off, by name. Nothing is uploaded.
 class PaperChecks extends StatelessWidget {
@@ -79,7 +80,11 @@ class _Check extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: Type.bodyStrong.ink(context).copyWith(height: 1.25)),
+                  SnugText(
+                    name,
+                    lines: null,
+                    style: Type.bodyStrong.ink(context).copyWith(height: 1.25),
+                  ),
                   if (about.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(about, style: Type.small.soft(context)),

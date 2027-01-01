@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/review_sheet.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/pick_day.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/guard.dart';
@@ -78,13 +79,13 @@ class EntryLinks extends ConsumerWidget {
 
   Future<void> _changeDay(BuildContext context, WidgetRef ref) async {
     final today = ref.read(todayProvider);
-    final day = await showDatePicker(
-      context: context,
-      initialDate: log.startedAt,
-      firstDate: DateTime(1970),
-      lastDate: today,
-      currentDate: today,
-      helpText: 'When did you start?',
+    final day = await pickDay(
+      context,
+      question: 'When did you start?',
+      from: DateTime(1970),
+      until: today,
+      today: today,
+      picked: log.startedAt,
     );
     if (day == null || !context.mounted) return;
     final was = log.startedAt;

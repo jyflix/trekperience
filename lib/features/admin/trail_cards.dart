@@ -7,6 +7,7 @@ import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../data/store/clock.dart';
 import '../../data/store/roster.dart';
@@ -42,7 +43,7 @@ class TrailCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(trail.trek.name, style: Type.title.ink(context)),
+                    SnugText(trail.trek.name, lines: null, style: Type.title.ink(context)),
                     const SizedBox(height: 4),
                     Text(
                       [

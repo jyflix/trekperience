@@ -60,6 +60,37 @@ class _ElevationProfileState extends State<ElevationProfile> {
   double? _scrub;
   final _still = ValueNotifier<double>(0);
 
+  /// The stop that a screen reader was last told about. It has no finger to
+  /// run along the line, so it goes up and down from stop to stop.
+  int? _stop;
+
+  /// The places with a name, or a dozen points where nothing has one.
+  List<ProfilePoint> get _stops {
+    final all = widget.points;
+    final named = [
+      for (final point in all)
+        if (point.name != null) point,
+    ];
+    if (named.length > 1) return named;
+    final step = math.max(1, (all.length - 1) / 12);
+    return [for (var i = 0.0; i < all.length - 1; i += step) all[i.round()], all.last];
+  }
+
+  String _say(ProfilePoint stop) => [
+    ?stop.name,
+    Format.altitude(stop.altitudeM, feet: widget.feet),
+    Format.km(stop.km),
+  ].join(', ');
+
+  void _goTo(int stop, List<ProfilePoint> stops) {
+    final share = stops[stop].km / math.max(.001, widget.points.last.km);
+    setState(() {
+      _stop = stop;
+      _scrub = clamp01(share);
+    });
+    widget.onScrub?.call(_scrub);
+  }
+
   void _at(double x, double width) {
     final t = clamp01((x - _ProfilePainter.padX) / (width - _ProfilePainter.padX * 2));
     if (_scrub == null || (t - _scrub!).abs() > .004) {
@@ -85,10 +116,19 @@ class _ElevationProfileState extends State<ElevationProfile> {
     final pts = widget.points;
     final high = pts.map((p) => p.altitudeM).reduce(math.max);
     final low = pts.map((p) => p.altitudeM).reduce(math.min);
+    final stops = widget.scrubbable ? _stops : const <ProfilePoint>[];
+    final at = stops.isEmpty ? null : math.min(_stop ?? 0, stops.length - 1);
+    final next = at == null || at == stops.length - 1 ? null : at + 1;
+    final last = at == null || at == 0 ? null : at - 1;
     return Semantics(
       label:
           'Elevation profile, ${pts.last.km.toStringAsFixed(1)} kilometres, '
           'from ${Format.altitude(low, feet: widget.feet)} to ${Format.altitude(high, feet: widget.feet)}',
+      value: at == null ? null : _say(stops[at]),
+      increasedValue: next == null ? null : _say(stops[next]),
+      decreasedValue: last == null ? null : _say(stops[last]),
+      onIncrease: next == null ? null : () => _goTo(next, stops),
+      onDecrease: last == null ? null : () => _goTo(last, stops),
       excludeSemantics: true,
       child: SizedBox(
         height: widget.height,

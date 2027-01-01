@@ -587,7 +587,8 @@ void main() {
           quickReplies(batch, DateTime(2027, 1, day, hour), runsIt: false);
       expect(on(9, 8), isNot(contains('Running late')));
       expect(on(14, 8), contains('On my way'));
-      expect(on(15, 10), contains('Reached the meeting point'));
+      // The jeeps leave at six.
+      expect(on(15, 7), contains('Reached the meeting point'));
       expect(on(17, 10), contains('Reached camp'));
       expect(on(25, 10), contains('Thank you, everyone'));
     });

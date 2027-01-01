@@ -59,20 +59,22 @@ class HeightSlept extends ConsumerWidget {
             inactiveTickMarkColor: Colors.transparent,
             showValueIndicator: ShowValueIndicator.never,
           ),
-          child: Semantics(
-            label: 'Highest place you have slept',
-            child: Slider(
-              value: metres.clamp(0, _top).toDouble(),
-              max: _top.toDouble(),
-              divisions: _top ~/ _step,
-              semanticFormatterCallback: (value) =>
-                  value == 0 ? 'In the plains' : Format.altitude(value, feet: feet),
-              onChanged: (value) {
-                final to = (value / _step).round() * _step;
-                if (to == metres) return;
-                if (to ~/ 500 != metres ~/ 500) Haptics.tick();
-                onChanged(to);
-              },
+          child: MergeSemantics(
+            child: Semantics(
+              label: 'Highest place you have slept',
+              child: Slider(
+                value: metres.clamp(0, _top).toDouble(),
+                max: _top.toDouble(),
+                divisions: _top ~/ _step,
+                semanticFormatterCallback: (value) =>
+                    value == 0 ? 'In the plains' : Format.altitude(value, feet: feet),
+                onChanged: (value) {
+                  final to = (value / _step).round() * _step;
+                  if (to == metres) return;
+                  if (to ~/ 500 != metres ~/ 500) Haptics.tick();
+                  onChanged(to);
+                },
+              ),
             ),
           ),
         ),

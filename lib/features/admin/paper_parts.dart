@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/layout.dart';
+import '../../core/ui/snug_text.dart';
 import '../../core/util/format.dart';
 import '../../domain/domain.dart';
 import 'person_record.dart';
@@ -89,7 +90,11 @@ class PaperPoint extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(text, style: Type.body.copyWith(color: context.palette.ink, height: 1.3)),
+              SnugText(
+                text,
+                lines: null,
+                style: Type.body.copyWith(color: context.palette.ink, height: 1.3),
+              ),
               if (detail case final detail?) ...[
                 const SizedBox(height: 2),
                 Text(detail, style: Type.small.soft(context)),

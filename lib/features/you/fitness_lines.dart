@@ -193,19 +193,21 @@ class _Line extends StatelessWidget {
             ),
             child: SizedBox(
               height: 48,
-              child: Semantics(
-                label: label,
-                child: Slider(
-                  value: value.clamp(min, max),
-                  min: min,
-                  max: max,
-                  divisions: steps,
-                  semanticFormatterCallback: (_) => words,
-                  onChanged: (v) {
-                    if (v.round() == value.round()) return;
-                    Haptics.tick();
-                    onChanged(v);
-                  },
+              child: MergeSemantics(
+                child: Semantics(
+                  label: label,
+                  child: Slider(
+                    value: value.clamp(min, max),
+                    min: min,
+                    max: max,
+                    divisions: steps,
+                    semanticFormatterCallback: (_) => words,
+                    onChanged: (v) {
+                      if (v.round() == value.round()) return;
+                      Haptics.tick();
+                      onChanged(v);
+                    },
+                  ),
                 ),
               ),
             ),

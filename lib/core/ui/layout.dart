@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/fade.dart';
 import '../motion/motion.dart';
 import '../motion/pressable.dart';
 import '../motion/travel.dart';
@@ -22,7 +24,7 @@ class TrailPage extends StatelessWidget {
     this.lede,
     this.actions = const [],
     this.bottom,
-    this.padding = Space.page,
+    this.padding,
     this.spacing = 0,
     this.controller,
     this.onBack,
@@ -36,7 +38,9 @@ class TrailPage extends StatelessWidget {
   final List<Widget> children;
   final List<Widget> actions;
   final Widget? bottom;
-  final EdgeInsets padding;
+
+  /// Around [children]. The page's own margin when left out.
+  final EdgeInsets? padding;
   final double spacing;
   final ScrollController? controller;
   final VoidCallback? onBack;
@@ -53,7 +57,7 @@ class TrailPage extends StatelessWidget {
               TrailBar(title: title, actions: actions, onBack: onBack),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(Space.gutter, 4, Space.gutter, 20),
+                  padding: Space.pageOf(context).copyWith(top: 4, bottom: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -70,14 +74,10 @@ class TrailPage extends StatelessWidget {
                 ),
               ),
               SliverPadding(
-                padding: padding.copyWith(
+                padding: (padding ?? Space.pageOf(context)).copyWith(
                   bottom: 32 + (bottom == null ? MediaQuery.paddingOf(context).bottom : 0),
                 ),
-                sliver: SliverList.separated(
-                  itemCount: children.length,
-                  itemBuilder: (_, i) => children[i],
-                  separatorBuilder: (_, _) => SizedBox(height: spacing),
-                ),
+                sliver: _Blocks(children, spacing: spacing),
               ),
             ],
           ),
@@ -85,6 +85,25 @@ class TrailPage extends StatelessWidget {
         if (bottom != null) BottomDock(child: bottom!),
       ],
     ),
+  );
+}
+
+/// The blocks of a page, one under another.
+///
+/// To a screen reader each is a place of its own, and inside it every text
+/// too. Otherwise all loose texts of a block would be read first, in one
+/// breath, and then the fields and buttons they belong to.
+class _Blocks extends StatelessWidget {
+  const _Blocks(this.children, {required this.spacing});
+
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => SliverList.separated(
+    itemCount: children.length,
+    itemBuilder: (_, i) => Semantics(container: true, explicitChildNodes: true, child: children[i]),
+    separatorBuilder: (_, _) => SizedBox(height: spacing),
   );
 }
 
@@ -124,73 +143,183 @@ class TabPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: CustomScrollView(
-      controller: controller,
-      physics: onRefresh == null ? null : SunRefresh.physics,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        ?header,
-        if (onRefresh != null)
-          SunRefresh(
-            onRefresh: onRefresh!,
-            inset: header == null ? MediaQuery.paddingOf(context).top : 0,
-          ),
-        if (header == null)
-          SliverToBoxAdapter(
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(Space.gutter, 14, Space.gutter, 18),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Someone without this tab has it open as a page.
-                    if (Navigator.of(context).canPop()) ...[
-                      RoundAction(
-                        icon: Icons.arrow_back_rounded,
-                        label: 'Back',
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: SnugText(title, lines: null, style: Type.display.ink(context)),
-                            ),
-                            if (lede != null) ...[
-                              const SizedBox(height: 6),
-                              Text(lede!, style: Type.body.soft(context)),
-                            ],
+    body: header == null ? _UnderTheClock(title: title, child: _list(context)) : _list(context),
+  );
+
+  Widget _list(BuildContext context) => CustomScrollView(
+    controller: controller,
+    physics: onRefresh == null ? null : SunRefresh.physics,
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    slivers: [
+      ?header,
+      if (onRefresh != null)
+        SunRefresh(
+          onRefresh: onRefresh!,
+          inset: header == null ? MediaQuery.paddingOf(context).top : 0,
+        ),
+      if (header == null) _Covered(MediaQuery.paddingOf(context).top + _UnderTheClock.bar),
+      if (header == null)
+        SliverToBoxAdapter(
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: Space.pageOf(context).copyWith(top: 14, bottom: 18),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Someone without this tab has it open as a page.
+                  if (Navigator.of(context).canPop()) ...[
+                    RoundAction(
+                      icon: Icons.arrow_back_rounded,
+                      label: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: SnugText(title, lines: null, style: Type.display.ink(context)),
+                          ),
+                          if (lede != null) ...[
+                            const SizedBox(height: 6),
+                            Text(lede!, style: Type.body.soft(context)),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                    for (final a in actions) ...[const SizedBox(width: 8), a],
-                  ],
-                ),
+                  ),
+                  for (final a in actions) ...[const SizedBox(width: 8), a],
+                ],
               ),
             ),
           ),
-        if (children.isNotEmpty)
-          SliverPadding(
-            padding: Space.page,
-            sliver: SliverList.separated(
-              itemCount: children.length,
-              itemBuilder: (_, i) => children[i],
-              separatorBuilder: (_, _) => SizedBox(height: spacing),
+        ),
+      if (children.isNotEmpty)
+        SliverPadding(
+          padding: Space.pageOf(context),
+          sliver: _Blocks(children, spacing: spacing),
+        ),
+      ...slivers,
+      SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24)),
+    ],
+  );
+}
+
+/// Keeps what scrolls up a [TabPage] without a picture from running into the
+/// phone's clock, and says which page this is once its big title has gone.
+class _UnderTheClock extends StatefulWidget {
+  const _UnderTheClock({required this.title, required this.child});
+
+  /// The height of the bar below the clock.
+  static const bar = 46.0;
+
+  final String title;
+  final Widget child;
+
+  @override
+  State<_UnderTheClock> createState() => _UnderTheClockState();
+}
+
+class _UnderTheClockState extends State<_UnderTheClock> {
+  /// How far the page has gone. Below nought while it is pulled down, and then
+  /// the sun that rises there is not to be covered.
+  bool _isMoved = false, _isPastTitle = false;
+
+  bool _see(ScrollMetrics at) {
+    final isMoved = at.pixels > 0, isPastTitle = at.pixels > 56;
+    if (isMoved != _isMoved || isPastTitle != _isPastTitle) {
+      setState(() {
+        _isMoved = isMoved;
+        _isPastTitle = isPastTitle;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clock = MediaQuery.paddingOf(context).top;
+    final ground = context.palette.ground;
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: (moved) => moved.depth == 0 && _see(moved.metrics),
+      child: Stack(
+        children: [
+          widget.child,
+          if (_isMoved)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: clock,
+              child: ColoredBox(color: ground),
+            ),
+          Positioned(
+            top: clock,
+            left: 0,
+            right: 0,
+            child: AnimatedSwitcher(
+              duration: Motion.quick,
+              transitionBuilder: plainFade,
+              child: !_isPastTitle
+                  ? const SizedBox(height: _UnderTheClock.bar)
+                  : ExcludeSemantics(
+                      child: Container(
+                        height: _UnderTheClock.bar,
+                        color: ground,
+                        alignment: Alignment.centerLeft,
+                        padding: Space.pageOf(context),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.3,
+                          child: Text(
+                            widget.title,
+                            style: Type.heading.ink(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ),
             ),
           ),
-        ...slivers,
-        SliverPadding(padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24)),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
+}
+
+/// Takes no room itself, but says that [extent] at the top of the page lies
+/// under a bar. Whatever is scrolled into view then stops below it, also when a
+/// screen reader or a keyboard asks for it.
+class _Covered extends LeafRenderObjectWidget {
+  const _Covered(this.extent);
+
+  final double extent;
+
+  @override
+  _RenderCovered createRenderObject(BuildContext context) => _RenderCovered(extent);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCovered sliver) => sliver.extent = extent;
+}
+
+class _RenderCovered extends RenderSliver {
+  _RenderCovered(this._extent);
+
+  double _extent;
+  set extent(double value) {
+    if (value == _extent) return;
+    _extent = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() => geometry = SliverGeometry(maxScrollObstructionExtent: _extent);
 }
 
 /// A slim bar whose title appears only after the big one has scrolled away.
@@ -212,7 +341,7 @@ class TrailBar extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       toolbarHeight: 60,
-      titleSpacing: Space.gutter,
+      titleSpacing: Space.sideOf(context),
       title: Row(
         children: [
           if (canPop) ...[
@@ -299,10 +428,7 @@ class BottomDock extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.gutter, 12, Space.gutter, 4),
-          child: child,
-        ),
+        child: Padding(padding: Space.pageOf(context).copyWith(top: 12, bottom: 4), child: child),
       ),
     );
   }
@@ -345,7 +471,12 @@ class SectionTitle extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 heading,
-                _action(context, action, const EdgeInsets.only(top: 14, right: _gap, bottom: 14)),
+                _action(
+                  context,
+                  action,
+                  const EdgeInsets.only(top: 14, right: _gap, bottom: 14),
+                  isBelow: true,
+                ),
               ],
             ),
           );
@@ -367,14 +498,23 @@ class SectionTitle extends StatelessWidget {
     );
   }
 
-  Widget _action(BuildContext context, String action, EdgeInsets padding) => Pressable(
-    onTap: onAction,
-    label: '$action, $title',
-    child: Padding(
-      padding: padding,
-      child: Text(action, style: Type.smallStrong.copyWith(color: context.palette.sunInk)),
-    ),
-  );
+  Widget _action(BuildContext context, String action, EdgeInsets padding, {bool isBelow = false}) =>
+      Pressable(
+        onTap: onAction,
+        label: '$action, $title',
+        // "All" is a short word for a finger to find.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48),
+          child: Padding(
+            padding: padding,
+            child: Text(
+              action,
+              textAlign: isBelow ? TextAlign.start : TextAlign.end,
+              style: Type.smallStrong.copyWith(color: context.palette.sunInk),
+            ),
+          ),
+        ),
+      );
 
   static double _width(BuildContext context, String text, TextStyle style) {
     final painter = TextPainter(
@@ -436,6 +576,7 @@ class TrailRow extends StatelessWidget {
     this.icon,
     this.trailing,
     this.onTap,
+    this.selected,
     this.danger = false,
     super.key,
   });
@@ -446,6 +587,10 @@ class TrailRow extends StatelessWidget {
   final IconData? icon;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// For a row that is one of a choice: whether it is the chosen one. It then
+  /// ends in a tick, or in nothing, instead of an arrow.
+  final bool? selected;
   final bool danger;
 
   @override
@@ -473,13 +618,17 @@ class TrailRow extends StatelessWidget {
                   ),
                   if (detail != null) ...[
                     const SizedBox(height: 3),
-                    Text(detail!, style: Type.small.soft(context)),
+                    SnugText(detail!, lines: null, style: Type.small.soft(context)),
                   ],
                 ],
               ),
             ),
             if (trailing != null) ...[const SizedBox(width: 12), trailing!],
-            if (trailing == null && onTap != null) ...[
+            if (trailing == null && (selected ?? false)) ...[
+              const SizedBox(width: 8),
+              Icon(Icons.check_rounded, color: c.good, size: 22),
+            ],
+            if (trailing == null && selected == null && onTap != null) ...[
               const SizedBox(width: 8),
               Icon(Icons.chevron_right_rounded, color: c.inkFaint, size: 22),
             ],
@@ -487,7 +636,9 @@ class TrailRow extends StatelessWidget {
         ),
       ),
     );
-    return onTap == null ? row : Pressable(onTap: onTap, depth: .015, child: row);
+    return onTap == null
+        ? row
+        : Pressable(onTap: onTap, depth: .015, selected: selected, child: row);
   }
 }
 
@@ -632,30 +783,53 @@ Future<T?> showTrailSheet<T>(
     reverseDuration: Duration(milliseconds: 240),
     curve: Motion.ascend,
   ),
-  builder: (context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .88,
-        minHeight: tall ? MediaQuery.sizeOf(context).height * .7 : 0,
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (title != null) ...[
-              Semantics(header: true, child: Text(title, style: Type.title.ink(context))),
-              const SizedBox(height: 16),
+  builder: (_) => _AsWideAsTheSheet(
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .88,
+          minHeight: tall ? MediaQuery.sizeOf(context).height * .7 : 0,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title != null) ...[
+                Semantics(
+                  header: true,
+                  child: SnugText(title, lines: null, style: Type.title.ink(context)),
+                ),
+                const SizedBox(height: 16),
+              ],
+              builder(context),
             ],
-            builder(context),
-          ],
+          ),
         ),
       ),
     ),
   ),
 );
+
+/// On a tablet a sheet is narrower than the screen. What lies in it should
+/// measure itself by the sheet.
+class _AsWideAsTheSheet extends StatelessWidget {
+  const _AsWideAsTheSheet({required this.builder});
+
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final width = math.min(media.size.width, Space.widest);
+    return MediaQuery(
+      data: media.copyWith(size: Size(width, media.size.height)),
+      child: Builder(builder: builder),
+    );
+  }
+}
 
 /// A short message about something that just happened.
 void showToast(

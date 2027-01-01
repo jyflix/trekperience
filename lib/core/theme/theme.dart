@@ -106,7 +106,7 @@ abstract final class TrailTheme {
         filled: true,
         fillColor: c.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-        hintStyle: Type.body.copyWith(color: c.inkFaint),
+        hintStyle: Type.body.copyWith(color: c.inkSoft),
         helperStyle: Type.small.copyWith(color: c.inkSoft),
         errorStyle: Type.small.copyWith(color: c.danger),
         counterStyle: Type.caption.copyWith(color: c.inkSoft),

@@ -243,11 +243,10 @@ class _Climb extends ConsumerWidget {
       children: [
         _Height(metres, feet: feet),
         const SizedBox(height: 6),
-        Text(
+        SnugText(
           name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: side == CrossAxisAlignment.end ? TextAlign.end : TextAlign.start,
+          lines: 2,
+          align: side == CrossAxisAlignment.end ? TextAlign.end : TextAlign.start,
           style: Type.smallStrong.soft(context),
         ),
       ],
@@ -406,10 +405,9 @@ class _Fact extends StatelessWidget {
       children: [
         Text(label, style: Type.small.soft(context)),
         const SizedBox(height: 2),
-        Text(
+        SnugText(
           value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+          lines: 2,
           style: big
               ? Type.figure(
                   22,

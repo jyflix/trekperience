@@ -13,6 +13,7 @@ import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/domain/domain.dart';
 
 import 'hand.dart' show pageOnTop;
+import 'reading.dart';
 import 'whole_app.dart';
 
 /// The phones and the people that every page has to suit.
@@ -23,7 +24,7 @@ const looks = <Look>[
     name: 'small phone, large text, no motion',
     dark: false,
     still: true,
-    text: 1.6,
+    text: 2,
     size: Size(320, 640),
   ),
 ];
@@ -199,8 +200,8 @@ final pagesGone = <String>[
 ];
 
 /// Opens [paths] one after the other, scrolls each to its end and writes down
-/// whatever goes wrong: exceptions, things that do not fit, buttons without a
-/// name or too small to hit.
+/// whatever goes wrong: exceptions, things that do not fit, words broken in two,
+/// buttons and sliders without a name or too small to hit.
 Future<void> walkPages(WholeApp app, Iterable<String> paths) async {
   final tester = app.tester;
   final semantics = tester.ensureSemantics();
@@ -232,7 +233,15 @@ Future<void> walkPages(WholeApp app, Iterable<String> paths) async {
           }
         }
       }
-      await _scrollThrough(tester);
+      void read() {
+        problems
+          ..addAll([for (final word in splitWords(tester)) '$where: "$word" is broken in two'])
+          ..addAll([for (final at in namelessSliders(tester)) '$where: nothing says what $at is'])
+          ..addAll([for (final size in smallAndSilent(tester)) '$where: a button of only $size']);
+      }
+
+      read();
+      await _scrollThrough(tester, read);
     }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
@@ -245,13 +254,14 @@ Future<void> walkPages(WholeApp app, Iterable<String> paths) async {
 
 /// Lists build as they scroll, so what is further down has to come into view
 /// before it can go wrong.
-Future<void> _scrollThrough(WidgetTester tester) async {
+Future<void> _scrollThrough(WidgetTester tester, void Function() read) async {
   final page = pageOnTop(tester);
   if (page == null) return;
   for (var step = 0; step < 14 && page.pixels < page.maxScrollExtent; step++) {
     page.jumpTo(math.min(page.maxScrollExtent, page.pixels + page.viewportDimension * .8));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 400));
+    read();
     if (!page.hasContentDimensions) return;
   }
 }

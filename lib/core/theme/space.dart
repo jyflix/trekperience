@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Distances, corners and the shapes built from them.
@@ -7,6 +9,20 @@ abstract final class Space {
   /// The side margin of every screen.
   static const double gutter = 20;
   static const page = EdgeInsets.symmetric(horizontal: gutter);
+
+  /// As wide as anything gets that is read or filled in. On a tablet, lines
+  /// that ran from edge to edge would lose the eye on the way back.
+  static const double widest = 640;
+
+  /// The side margin where [context] is: [gutter] on a phone, and on a tablet
+  /// whatever centres a column of [widest].
+  static double sideOf(BuildContext context) =>
+      math.max(gutter, (MediaQuery.sizeOf(context).width - widest) / 2);
+
+  /// [page], with room for tablets. Scenes, maps and rows that scroll sideways
+  /// may still use the whole width.
+  static EdgeInsets pageOf(BuildContext context) =>
+      EdgeInsets.symmetric(horizontal: sideOf(context));
 }
 
 abstract final class Corners {

@@ -101,6 +101,7 @@ const List<Helpline> helplines = [
     detail: 'Runs in every State and Union Territory except West Bengal. In West Bengal dial 112.',
     allDay: true,
     states: [],
+    notIn: ['West Bengal'],
     district: null,
   ),
   Helpline(

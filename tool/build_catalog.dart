@@ -233,7 +233,7 @@ String _helplines(_Json h) {
     numbers: ${_strings((c['value']! as String).split(', '))},
     detail: ${_s(detail)},
     allDay: ${hours == '24x7'},
-    states: ${_strings(states)},
+    states: ${_strings(states)},${_notIn[c['id']] == null ? '' : ' notIn: ${_strings(_notIn[c['id']])},'}
     district: ${c['district'] == null ? 'null' : _s(c['district'])},
   ),
 ''');
@@ -255,6 +255,11 @@ String _helplines(_Json h) {
   }
   return out.toString();
 }
+
+/// States where a national number does not run.
+const _notIn = {
+  'women-181': ['West Bengal'],
+};
 
 /// National numbers whose reach has to be said out loud.
 const _scopeMatters = {'disaster-state', 'disaster-district', 'women-1091', 'forest-1926'};

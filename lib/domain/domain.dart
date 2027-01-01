@@ -10,6 +10,7 @@ export 'models/booking.dart';
 export 'models/community.dart';
 export 'models/expenses.dart';
 export 'models/fare.dart';
+export 'models/headcount.dart';
 export 'models/health.dart';
 export 'models/helpline.dart';
 export 'models/incident.dart';

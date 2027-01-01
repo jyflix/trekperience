@@ -1,3 +1,4 @@
+import AVFoundation
 import Flutter
 import UIKit
 
@@ -12,5 +13,62 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    Phone.listen(on: engineBridge.applicationRegistrar.messenger())
+  }
+}
+
+/// Answers `lib/core/phone/phone.dart`: torch and screen.
+private enum Phone {
+  /// What the brightness was before the app changed it. iOS has one brightness
+  /// for the whole phone, so it has to be put back.
+  private static var before: CGFloat?
+
+  static func listen(on messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "trekperience/phone", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "torch":
+          result(torch(call.arguments as? Bool ?? false))
+        case "keepAwake":
+          UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
+          result(nil)
+        case "brightness":
+          brightness((call.arguments as? NSNumber)?.doubleValue)
+          result(nil)
+        case "askToNotify":
+          // iOS shows its own mark in the status bar while a walk is recorded.
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+  }
+
+  private static func torch(_ on: Bool) -> Bool {
+    guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch else { return false }
+    do {
+      try camera.lockForConfiguration()
+      defer { camera.unlockForConfiguration() }
+      if on {
+        try camera.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
+      } else {
+        camera.torchMode = .off
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  private static func brightness(_ level: Double?) {
+    let scene = UIApplication.shared.connectedScenes.first { $0 is UIWindowScene }
+    guard let screen = (scene as? UIWindowScene)?.screen else { return }
+    if let level {
+      if before == nil { before = screen.brightness }
+      screen.brightness = CGFloat(level)
+    } else if let was = before {
+      screen.brightness = was
+      before = nil
+    }
   }
 }

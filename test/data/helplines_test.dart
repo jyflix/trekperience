@@ -46,6 +46,11 @@ void main() {
     expect(lines.where((line) => line.numbers.contains('1554')), hasLength(1));
   });
 
+  test('West Bengal: the women helpline it does not run is left out', () {
+    expect(numbersIn(helplinesFor(helplines, 'West Bengal')), isNot(contains('181')));
+    expect(numbersIn(helplinesFor(helplines, 'Sikkim')), contains('181'));
+  });
+
   test('every trek gets 112 first and no number twice', () {
     for (final trek in catalogTreks) {
       final lines = helplinesFor(helplines, trek.state, district: trek.district);

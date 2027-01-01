@@ -35,6 +35,7 @@ class SeedWorld {
     required this.announcements,
     required this.audit,
     required this.health,
+    required this.headcounts,
     required this.logs,
     required this.expenses,
     required this.saved,
@@ -59,6 +60,7 @@ class SeedWorld {
   final List<Announcement> announcements;
   final List<AuditEntry> audit;
   final List<HealthReading> health;
+  final List<Headcount> headcounts;
   final List<TrekLog> logs;
   final List<Expense> expenses;
 
@@ -141,6 +143,7 @@ SeedWorld seedWorld(DateTime now, {List<Trek> catalog = catalogTreks}) {
     announcements: [announcement],
     audit: seedAudit(when, batches, treks, users, approvals, announcement),
     health: health.readings(bookings),
+    headcounts: health.headcounts(bookings),
     logs: logs,
     expenses: seedExpenses(when, batches, bookings),
     saved: seedSaved(when, treks, bookings, logs),

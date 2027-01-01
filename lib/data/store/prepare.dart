@@ -79,6 +79,25 @@ class PackingNotifier extends PersonalNotifier<Packing> {
   void reset() => state = state.copyWith(packed: const {});
 }
 
+/// The permits for a trek that the signed-in person has sorted out, by name.
+final permitsDoneProvider = NotifierProvider.family<PermitsDoneNotifier, Set<String>, String>(
+  PermitsDoneNotifier.new,
+);
+
+class PermitsDoneNotifier extends PersonalIds {
+  PermitsDoneNotifier(this.trekId);
+
+  final String trekId;
+
+  @override
+  String get topic => 'permits.$trekId';
+
+  @override
+  Set<String> seed() => const {};
+
+  void toggle(String permit) => flip(permit);
+}
+
 /// Ids of the training sessions the signed-in person has done.
 final trainingProvider = NotifierProvider<TrainingNotifier, Set<String>>(TrainingNotifier.new);
 

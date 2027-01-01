@@ -77,11 +77,7 @@ enum Permission {
 }
 
 abstract final class RolePolicy {
-  static const _everyone = {
-    Permission.saveTreks,
-    Permission.takeLessons,
-    Permission.raiseSos,
-  };
+  static const _everyone = {Permission.saveTreks, Permission.takeLessons, Permission.raiseSos};
 
   static const _walks = {
     ..._everyone,
@@ -133,8 +129,7 @@ abstract final class RolePolicy {
     },
   };
 
-  static bool can(Role role, Permission permission) =>
-      grants[role]!.contains(permission);
+  static bool can(Role role, Permission permission) => grants[role]!.contains(permission);
 }
 
 /// Thrown by the store when someone attempts an action their role lacks.

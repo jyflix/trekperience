@@ -108,6 +108,11 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 
 `Outside.call`, `.sms`, `.map`, `.web`, `.share`, `.sharePicture(context, key, name:)`. All of them fail softly.
 
+### The phone itself (`core/phone/`)
+
+- `ScreenLight({level, enabled, child})` keeps the screen on while its page is showing and sets the brightness to `level` (0 to 1) when given. It lets go by itself when the page closes, is covered or goes to the background. For a pass under a scanner, a lantern, a headcount, an SOS.
+- `Phone.torch(on)` → `Future<bool>`, the phone's own torch. False when it has none or the camera is using it, so say so instead of pretending.
+
 ## State
 
 Screens are `ConsumerWidget` or `ConsumerStatefulWidget`. Watch providers with the narrowest `select` that works. Every write goes through a store notifier, which checks permissions again and throws `StoreRefusal` or `PermissionDenied`; wrap calls in `attempt(context, () => ...)` or `attemptDo`. Get the time from `ref.read(clockProvider)()`, never `DateTime.now()`. Do not keep a second copy of store data in a `State`; keep only what is half-typed.

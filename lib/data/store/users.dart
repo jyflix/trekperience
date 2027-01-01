@@ -90,21 +90,28 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
         .record('Changed ${user.name} from ${user.role.label} to ${role.label}');
   }
 
-  void setSuspended(String userId, bool suspended) {
+  /// The [reason] goes to the person and into the audit trail.
+  void setSuspended(String userId, bool suspended, {String reason = ''}) {
     guard.require(Permission.managePeople);
     final user = _other(userId);
     if (user.suspended == suspended) return;
+    final why = reason.trim();
     patch(userId, (user) => user.copyWith(suspended: suspended));
     peek(noticesProvider.notifier).send(
       to: userId,
       kind: NoticeKind.role,
       title: suspended ? 'Your account is paused' : 'Your account is back',
-      body: suspended
-          ? 'You can look around and send an SOS, nothing else for now.'
-          : 'Everything works again.',
+      body: [
+        if (why.isNotEmpty) 'The reason: $why',
+        suspended
+            ? 'You can look around and send an SOS, nothing else for now.'
+            : 'Everything works again.',
+      ].join('\n'),
       route: Routes.you,
     );
-    peek(auditProvider.notifier).record('${suspended ? 'Suspended' : 'Reinstated'} ${user.name}');
+    peek(auditProvider.notifier).record(
+      '${suspended ? 'Suspended' : 'Reinstated'} ${user.name}${why.isEmpty ? '' : ': $why'}',
+    );
   }
 
   /// An admin who demotes or suspends themselves could leave nobody able to

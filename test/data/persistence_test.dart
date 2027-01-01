@@ -15,6 +15,7 @@ import 'package:trekperience/data/store/audit.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/expenses.dart';
+import 'package:trekperience/data/store/headcounts.dart';
 import 'package:trekperience/data/store/health.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/journal.dart';
@@ -47,6 +48,7 @@ void main() {
       ..._sharedKeys,
       'saved.$member',
       'packing.$trekId.$member',
+      'permits.$trekId.$member',
       'training.$member',
       'lessons.$member',
     });
@@ -226,6 +228,7 @@ const _sharedKeys = {
   'batches',
   'bookings',
   'health',
+  'headcounts',
   'rooms',
   'incidents',
   'posts',
@@ -251,6 +254,7 @@ const _sharedKeys = {
     ..read(savedTreksProvider.notifier).toggle(trekId)
     ..read(packingProvider(trekId).notifier).toggle('boots')
     ..read(packingProvider(trekId).notifier).addCustom('Mug')
+    ..read(permitsDoneProvider(trekId).notifier).toggle('Forest permit')
     ..read(trainingProvider.notifier).toggle('first')
     ..read(learnProvider.notifier).complete(lessons.first.id, 1)
     ..read(expensesProvider.notifier).add(
@@ -296,6 +300,8 @@ const _sharedKeys = {
       altitudeM: 3200,
       note: 'Resting',
     )
+    ..read(bookingsProvider.notifier).checkIn(booking.id, booking.people.first.id)
+    ..read(headcountsProvider.notifier).record(batchId: batch.id, here: const {})
     ..as(DemoAccounts.admin)
     ..read(announcementsProvider.notifier).publish(
       level: AdvisoryLevel.advisory,
@@ -323,6 +329,7 @@ Map<String, String> _state(Phone phone, String trekId) => {
   'batches': jsonEncode([for (final it in phone.read(batchesProvider)) it.toJson()]),
   'bookings': jsonEncode([for (final it in phone.read(bookingsProvider)) it.toJson()]),
   'health': jsonEncode([for (final it in phone.read(healthProvider)) it.toJson()]),
+  'headcounts': jsonEncode([for (final it in phone.read(headcountsProvider)) it.toJson()]),
   'rooms': jsonEncode([for (final it in phone.read(roomMessagesProvider)) it.toJson()]),
   'incidents': jsonEncode([for (final it in phone.read(incidentsProvider)) it.toJson()]),
   'posts': jsonEncode([for (final it in phone.read(postsProvider)) it.toJson()]),
@@ -332,6 +339,7 @@ Map<String, String> _state(Phone phone, String trekId) => {
   'expenses': jsonEncode([for (final it in phone.read(expensesProvider)) it.toJson()]),
   'saved': jsonEncode([...phone.read(savedTreksProvider)]),
   'packing': jsonEncode(phone.read(packingProvider(trekId)).toJson()),
+  'permits': jsonEncode([...phone.read(permitsDoneProvider(trekId))]),
   'training': jsonEncode([...phone.read(trainingProvider)]),
   'lessons': jsonEncode(phone.read(learnProvider)),
 };

@@ -168,6 +168,7 @@ String _written(SeedWorld world) => jsonEncode([
   for (final item in world.announcements) item.toJson(),
   for (final entry in world.audit) entry.toJson(),
   for (final reading in world.health) reading.toJson(),
+  for (final count in world.headcounts) count.toJson(),
   for (final log in world.logs) log.toJson(),
   for (final expense in world.expenses) expense.toJson(),
   for (final MapEntry(:key, :value) in world.packing.entries) ['$key', value.toJson()],
@@ -201,6 +202,7 @@ void _check(SeedWorld world, DateTime now, List<Trek> catalog) {
     world.notices.map((e) => e.id),
     world.audit.map((e) => e.id),
     world.health.map((e) => e.id),
+    world.headcounts.map((e) => e.id),
     world.logs.map((e) => e.id),
     world.expenses.map((e) => e.id),
   ]) {
@@ -231,6 +233,7 @@ void _check(SeedWorld world, DateTime now, List<Trek> catalog) {
     for (final item in world.announcements) (item.id, item.at),
     for (final entry in world.audit) (entry.id, entry.at),
     for (final reading in world.health) (reading.id, reading.at),
+    for (final count in world.headcounts) (count.id, count.at),
     for (final log in world.logs) (log.id, log.startedAt.add(log.duration)),
     for (final expense in world.expenses) (expense.id, expense.at),
   ];
@@ -352,6 +355,9 @@ void _check(SeedWorld world, DateTime now, List<Trek> catalog) {
     for (final reading in world.health)
       if (reading.needsAttention) reading.participantId,
   }, hasLength(1));
+
+  expect(world.headcounts.single.batchId, trail.id);
+  expect(world.headcounts.single.total, arrived.length);
 
   // The campfire
   expect(world.posts.where((post) => !post.hidden).length, greaterThanOrEqualTo(14));

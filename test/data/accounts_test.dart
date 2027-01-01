@@ -141,6 +141,16 @@ void main() {
       expect(phone.read(myNoticesProvider).first.title, 'You are now a Trek leader');
     });
 
+    test('suspends someone with a reason they can read', () {
+      phone.as(DemoAccounts.admin);
+      phone
+          .read(usersProvider.notifier)
+          .setSuspended(DemoAccounts.member, true, reason: ' Sold seats privately ');
+      expect(phone.read(auditProvider).first.text, endsWith(': Sold seats privately'));
+      phone.as(DemoAccounts.member);
+      expect(phone.read(myNoticesProvider).first.body, contains('Sold seats privately\n'));
+    });
+
     test('cannot lock themselves out', () {
       phone.as(DemoAccounts.admin);
       final users = phone.read(usersProvider.notifier);

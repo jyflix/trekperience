@@ -6,17 +6,38 @@ import 'package:material_ui/material_ui.dart';
 import '../core/motion/motion.dart';
 import '../core/theme/palette.dart';
 import '../core/theme/theme.dart';
+import '../data/store/clock.dart';
 import '../data/store/settings.dart';
 import '../data/store/users.dart';
 import 'role_arrival.dart';
 import 'router.dart';
 import 'routes.dart';
 
-class TrekperienceApp extends ConsumerWidget {
+class TrekperienceApp extends ConsumerStatefulWidget {
   const TrekperienceApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TrekperienceApp> createState() => _TrekperienceAppState();
+}
+
+class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
+  late final AppLifecycleListener _life;
+
+  @override
+  void initState() {
+    super.initState();
+    // On a trek the app stays open for days, and dates have to move along.
+    _life = AppLifecycleListener(onResume: () => ref.read(todayProvider.notifier).refresh());
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final settings = ref.watch(settingsProvider);
     Haptics.enabled = settings.haptics;

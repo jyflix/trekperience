@@ -3,6 +3,7 @@ import 'package:trekperience/data/store/approvals.dart';
 import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/expenses.dart';
+import 'package:trekperience/data/store/headcounts.dart';
 import 'package:trekperience/data/store/health.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/journal.dart';
@@ -106,6 +107,10 @@ final _actions = <String, (Set<Role>, void Function(Phone phone))>{
     (phone) => phone
         .read(healthProvider.notifier)
         .add(batchId: 'none', participantId: 'none', spo2: 95, pulse: 70, altitudeM: 3000),
+  ),
+  'count heads': (
+    {Role.leader},
+    (phone) => phone.read(headcountsProvider.notifier).record(batchId: 'none', here: const {}),
   ),
   'pin in a room': (
     {Role.leader, Role.organiser},

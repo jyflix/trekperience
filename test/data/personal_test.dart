@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/data/catalog/lessons_data.dart';
+import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/expenses.dart';
+import 'package:trekperience/data/store/headcounts.dart';
 import 'package:trekperience/data/store/health.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/prepare.dart';
@@ -206,5 +208,46 @@ void main() {
     expect(phone.read(batchHealthProvider(batch.id)), hasLength(2));
     phone.as(DemoAccounts.member);
     expect(phone.read(batchHealthProvider(batch.id)), isEmpty);
+  });
+
+  test('a headcount names who is missing among those who came', () {
+    final leader = phone.join('Bikram Rai', role: Role.leader);
+    final batch = phone.openBatch(leaderId: leader.id);
+    phone.as(DemoAccounts.member);
+    final booking = phone.book(batch, friends: 2);
+    final [me, one, late] = booking.people;
+
+    phone.as(leader.id);
+    final counts = phone.read(headcountsProvider.notifier);
+    Headcount count(Set<String> here) => counts.record(batchId: batch.id, here: here);
+    expect(() => count({me.id}), refuses(Refusal.invalid));
+
+    final desk = phone.read(bookingsProvider.notifier)
+      ..checkIn(booking.id, me.id)
+      ..checkIn(booking.id, one.id);
+    final first = count({me.id});
+    expect((first.total, first.here), (2, 1));
+    expect(first.missing, [one.name]);
+    desk.checkIn(booking.id, late.id);
+    expect(count({me.id, one.id, late.id}).everyoneHere, isTrue);
+    expect(phone.read(batchHeadcountsProvider(batch.id)).map((c) => c.total), [3, 2]);
+
+    phone.join('Other Leader', role: Role.leader);
+    expect(() => count({me.id}), refuses(Refusal.notYours));
+    expect(phone.read(batchHeadcountsProvider(batch.id)), isEmpty);
+    phone.as(DemoAccounts.admin);
+    expect(phone.read(batchHeadcountsProvider(batch.id)), hasLength(2));
+  });
+
+  test('permits that are sorted out are remembered for each person', () {
+    final permits = permitsDoneProvider('goechala');
+    phone.as(DemoAccounts.member);
+    phone.read(permits.notifier).toggle('Park entry');
+    expect(phone.read(permits), {'Park entry'});
+    phone.as(DemoAccounts.explorer);
+    expect(phone.read(permits), isEmpty);
+    phone.as(DemoAccounts.member);
+    phone.read(permits.notifier).toggle('Park entry');
+    expect(phone.read(permits), isEmpty);
   });
 }

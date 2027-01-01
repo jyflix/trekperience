@@ -64,7 +64,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
   - `updateMe((me) => me.copyWith(...))`. Role, XP, standing, joined and certifications cannot be changed this way
   - `promoteIfTrailReady()` → `bool`, true when an Explorer has just become a Member. Call it after each Trail-ready step
   - `setRole(userId, role)` [managePeople] ! invalid (your own account), notFound
-  - `setSuspended(userId, bool)` [managePeople] ! invalid (your own account), notFound
+  - `setSuspended(userId, bool, {reason})` [managePeople] ! invalid (your own account), notFound. The person reads the reason in a notice
 - `normalisePhone(typed)` → `String?`, "+91 98765 43210", or null when it is no Indian mobile number
 
 ### Notices, banners, audit: `notices.dart`, `audit.dart`
@@ -108,10 +108,12 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
   - `checkIn(bookingId, participantId)`, `undoCheckIn(bookingId, participantId)` [checkInTrekkers], the batch's own leader ! notFound, notYours, tooLate
   - `checkInByPass(pass, {batchId})` → `CheckInResult` [checkInTrekkers]. Switch over `CheckInOk(booking)`, `CheckInAlreadyIn(booking)`, `CheckInWrongBatch(batch?)`, `CheckInUnknown()`, `CheckInCancelled(booking)`
 
-### Roster, health, room: `roster.dart`, `health.dart`, `room.dart`
+### Roster, health, headcounts, room: `roster.dart`, `health.dart`, `headcounts.dart`, `room.dart`
 - `rosterProvider(batchId)` → `List<RosterEntry{participant, booking, latest?, checkedIn}>` by name. Empty unless `canViewRosterProvider(batchId)` (its leader, its organiser, admins)
 - `batchHealthProvider(batchId)` → `List<HealthReading>`, newest first, for the same people
 - `healthProvider`: `add(batchId:, participantId:, spo2:, pulse:, score?, altitudeM:, note = '')` → `HealthReading` [logHealth], the batch's own leader ! notYours, notFound, invalid
+- `batchHeadcountsProvider(batchId)` → `List<Headcount{at, byId, total, missing}>` + `here`, `everyoneHere`, newest first, for the people who may see the roster
+- `headcountsProvider`: `record(batchId:, here: {participantIds})` → `Headcount` [checkInTrekkers], the batch's own leader. Counts those who have checked in ! notYours, invalid (nobody checked in yet)
 - `roomProvider(batchId)` → `List<RoomMessage>`, oldest first. Empty for outsiders · `isInRoomProvider(batchId)` → `bool`
   - `ref.read(roomProvider(batchId).notifier)`: `send(text)` → `RoomMessage` ! notYours, invalid · `pin(messageId)` [briefBatch] toggles, and tells everyone who booked ! notYours
 
@@ -151,6 +153,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 ### Getting ready: `prepare.dart`, `expenses.dart`
 - `packingListProvider(trekId)` → `List<GearItem>` for the month of the trip · `packingProvider(trekId)` → `Packing{packed, custom}`, also signed out
   - `ref.read(packingProvider(trekId).notifier)`: `toggle(itemId)`, `addCustom(name)`, `removeCustom(id)`, `reset()`
+- `permitsDoneProvider(trekId)` → `Set<String>` of `Permit.name`s this person has sorted out: `toggle(name)`, also signed out
 - `trainingProvider` → `Set<String>` of done session ids: `toggle(sessionId)` [takeLessons]
 - `learnProvider` → `Map<String, int>`, lesson id to best score: `complete(lessonId, rightAnswers)` → `int`, the XP it earned [takeLessons]
 - `expensesForProvider(bookingId)` → `List<Expense>`, newest first

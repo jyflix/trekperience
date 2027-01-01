@@ -34,13 +34,7 @@ class TrailHealth {
   /// Stanzin's round last evening and the one today, for everyone who has been
   /// checked in. Newest first.
   List<HealthReading> readings(List<Booking> bookings) {
-    final walkers = [
-      for (final booking in bookings)
-        if (booking.batchId == _batch.id)
-          for (final person in booking.people)
-            if (booking.checkedInIds.contains(person.id))
-              (person: person, isPatient: booking.userId == patient),
-    ];
+    final walkers = _walkers(bookings);
     final dice = Dice('health');
     return [
       for (final (index, (:person, isPatient: _)) in walkers.indexed)
@@ -61,6 +55,25 @@ class TrailHealth {
         ),
     ].reversed.toList();
   }
+
+  /// Everyone in at camp last evening, before the round.
+  List<Headcount> headcounts(List<Booking> bookings) => [
+    Headcount(
+      id: 'hc-1',
+      batchId: _batch.id,
+      at: _when.at(1, 17, 40),
+      byId: DemoAccounts.leader,
+      total: _walkers(bookings).length,
+    ),
+  ];
+
+  List<({Participant person, bool isPatient})> _walkers(List<Booking> bookings) => [
+    for (final booking in bookings)
+      if (booking.batchId == _batch.id)
+        for (final person in booking.people)
+          if (booking.checkedInIds.contains(person.id))
+            (person: person, isPatient: booking.userId == patient),
+  ];
 
   HealthReading _well(Dice dice, String id, Participant person, int altitude, DateTime at) =>
       _reading(

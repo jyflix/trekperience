@@ -5,6 +5,7 @@ class Helpline {
     required this.detail,
     this.allDay = false,
     this.states = const [],
+    this.notIn = const [],
     this.district,
   });
 
@@ -20,12 +21,16 @@ class Helpline {
   /// Where it works. Empty means all of India.
   final List<String> states;
 
+  /// The states a national number leaves out.
+  final List<String> notIn;
+
   /// Set when it serves a single district.
   final String? district;
 
   String get number => numbers.first;
 
-  bool worksIn(String state) => states.isEmpty || states.contains(state);
+  bool worksIn(String state) =>
+      (states.isEmpty || states.contains(state)) && !notIn.contains(state);
 }
 
 /// Who to call in [state], best first: 112, then the [district]'s control room,
@@ -39,7 +44,9 @@ class Helpline {
 List<Helpline> helplinesFor(Iterable<Helpline> all, String state, {String? district}) {
   final local = all.where((line) => line.states.contains(state)).toList();
   final replaced = {for (final line in local) line.name};
-  final national = all.where((line) => line.states.isEmpty && !replaced.contains(line.name));
+  final national = all.where(
+    (line) => line.states.isEmpty && line.worksIn(state) && !replaced.contains(line.name),
+  );
 
   final listed = <String>{};
   Iterable<Helpline> fresh(Helpline line) sync* {
@@ -54,6 +61,7 @@ List<Helpline> helplinesFor(Iterable<Helpline> all, String state, {String? distr
       detail: line.detail,
       allDay: line.allDay,
       states: line.states,
+      notIn: line.notIn,
       district: line.district,
     );
   }

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../core/phone/phone.dart';
+
 /// One reading of where the phone is.
 class Fix {
   const Fix({
@@ -67,6 +69,10 @@ class GeolocatorSource implements PositionSource {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
+    }
+    // Only now: Android drops a question that is asked during another one.
+    if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
+      await Phone.askToNotify();
     }
     return switch (permission) {
       LocationPermission.always || LocationPermission.whileInUse => null,

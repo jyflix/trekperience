@@ -242,7 +242,7 @@ void main() {
     phone.as(DemoAccounts.leader);
 
     for (final MapEntry(key: what, value: (_, action)) in _actions.entries) {
-      expect(_outcome(() => action(phone)), isA<PermissionDenied>(), reason: what);
+      expect(() => action(phone), refuses(Refusal.suspended), reason: what);
     }
     for (final MapEntry(key: what, value: action) in _everyday.entries) {
       expect(() => action(phone), refuses(Refusal.suspended), reason: what);

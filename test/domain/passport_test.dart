@@ -69,6 +69,21 @@ void main() {
     expect(milestone(result, 'monsoon-walker').unlocked, isFalse);
   });
 
+  test('a low saddle is no mountain pass', () {
+    Passport crossing(int altitudeM) {
+      final trek = ridge.copyWith(
+        waypoints: [
+          ...ridge.waypoints,
+          Waypoint(name: 'Saddle', km: 14, altitudeM: altitudeM, kind: WaypointKind.pass),
+        ],
+      );
+      return Passport.of('u-test', [walk('a', DateTime(2026, 5))], [trek]);
+    }
+
+    expect(milestone(crossing(685), 'over-the-pass').unlocked, isFalse);
+    expect(milestone(crossing(3660), 'over-the-pass').unlocked, isTrue);
+  });
+
   test('unlocks on the day of the walk that got there', () {
     final result = passport([
       walk('b', DateTime(2026, 5, 9)),

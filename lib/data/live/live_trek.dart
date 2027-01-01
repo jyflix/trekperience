@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/domain.dart';
 import '../../domain/json.dart';
-import '../../domain/walking_time.dart';
 import '../store/guard.dart';
 import '../store/journal.dart';
 import '../store/persisted_notifier.dart';

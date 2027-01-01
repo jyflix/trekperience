@@ -17,7 +17,6 @@ import 'package:trekperience/data/store/json_store.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
-import 'package:trekperience/domain/walking_time.dart';
 
 /// A GPS that says what it is told to.
 class _ScriptedGps implements PositionSource {

@@ -5,23 +5,21 @@ import 'people.dart';
 import 'places.dart';
 
 /// What the trails are like this week, newest first. Only for treks in season,
-/// plus word from the check post of any that is closed.
+/// plus word from the check post where one would be if it were not closed.
 List<TrailReport> seedTrailReports(Moments when, List<Trek> treks) {
   final month = when.now.month;
-  final open = treks.where((trek) => !trek.isClosed);
+  final open = treks.where((trek) => trek.isBeingWalked);
   final inSeason = open.where((trek) => trek.isInSeason(month));
+  final closed = treks.where((trek) => trek.isClosed && trek.isInSeason(month));
   final reports = <TrailReport>[
-    for (final trek in treks.where((trek) => trek.isClosed).take(2))
+    for (final (index, trek) in closed.take(_closedLines.length).indexed)
       TrailReport(
         id: 'tr-closed-${trek.id}',
         trekId: trek.id,
         authorId: trek.region == TrekRegion.ladakh ? Cast.tsering : Cast.farooq,
         condition: TrailCondition.closed,
-        text: trek.fill(
-          'Asked at the check post near {base}. Trekkers are not being let '
-          'through, and nobody could give me a date.',
-        ),
-        at: when.at(6, 16, 20),
+        text: trek.fill(_closedLines[index]),
+        at: when.at(2 + 3 * index, 16, 20),
         // Farooq is a leader, Tsering is not.
         verified: trek.region != TrekRegion.ladakh,
       ),
@@ -65,6 +63,13 @@ TrailReport _report(Moments when, int index, Trek trek, _Line line) {
     verified: isLeader,
   );
 }
+
+const _closedLines = [
+  'Asked at the check post near {base}. Trekkers are not being let through, and '
+      'nobody could give me a date.',
+  'Two groups were turned back at {base} this morning. It is not about papers: '
+      'the route is shut.',
+];
 
 typedef _Line = ({
   TrailCondition condition,

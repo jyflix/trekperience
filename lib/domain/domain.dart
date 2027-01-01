@@ -22,3 +22,4 @@ export 'models/ritu.dart';
 export 'models/settings.dart';
 export 'models/trek.dart';
 export 'role.dart';
+export 'walking_time.dart';

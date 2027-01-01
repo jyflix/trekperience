@@ -87,9 +87,14 @@ SeedBatches seedBatches(Moments when, List<Trek> treks) {
     ..give(onTrail, DemoAccounts.leader)
     ..give(next, DemoAccounts.leader);
   final past = [for (final batch in _past(today, treks)) roster.staffPast(batch)];
-  final ahead = [for (final trek in treks) ..._ahead(trek, today)]
-    ..removeWhere((batch) => batch.id == next.id)
-    ..sort((a, b) => a.start.compareTo(b.start));
+  final ahead =
+      [
+          for (final trek in treks)
+            if (trek.isBeingWalked) ..._ahead(trek, today),
+        ]
+        // Nobody sends the same trek out twice in one week.
+        ..removeWhere((b) => b.trekId == next.trekId && b.start.daysUntil(next.start).abs() < 7)
+        ..sort((a, b) => a.start.compareTo(b.start));
   return SeedBatches(
     past: past,
     onTrail: onTrail,
@@ -123,7 +128,7 @@ Trek _leadTrek(List<Trek> treks, int month, {String? besides}) {
 
   final multiDay = [
     for (final trek in treks)
-      if (trek.days >= 2 && trek.access != Access.restricted) trek,
+      if (trek.days >= 2 && trek.isBeingWalked) trek,
   ]..sort(inOrder);
   final inSeason = multiDay.where((trek) => trek.isInSeason(month));
   final himalayan = inSeason.where((trek) => trek.region.isHimalayan && trek.days >= 4);

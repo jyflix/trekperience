@@ -24,7 +24,7 @@ List<Incident> seedIncidents(
 ) {
   final pen = _Pen({for (final user in users) user.id: user});
   final trail = treks.firstWhere((trek) => trek.id == batches.onTrail.trekId);
-  final others = treks.where((trek) => trek.id != trail.id);
+  final others = treks.where((trek) => trek.id != trail.id && trek.isBeingWalked);
   final elsewhere = [
     ...others.where((trek) => trek.isInSeason(when.now.month)),
     ...others,

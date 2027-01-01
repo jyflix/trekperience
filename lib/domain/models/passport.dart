@@ -121,10 +121,12 @@ class _Walk {
 
   Set<String> get spotted => {for (final log in logs) ...log.spotted};
 
-  /// Different treks finished that pass a place of this [kind].
-  int treksWith(WaypointKind kind) => {
+  /// Different treks finished that go by a place of this [kind], no lower than
+  /// [fromM].
+  int treksWith(WaypointKind kind, {int fromM = 0}) => {
     for (final log in finished)
-      if (treks[log.trekId]?.waypoints.any((w) => w.kind == kind) ?? false) log.trekId,
+      if (treks[log.trekId]?.waypoints.any((w) => w.kind == kind && w.altitudeM >= fromM) ?? false)
+        log.trekId,
   }.length;
 
   List<Stamp> get stamps {
@@ -175,6 +177,8 @@ class _Goal {
     return null;
   }
 }
+
+const _highPassM = 3000;
 
 _Goal _stone(int altitude, MilestoneCap cap) => _Goal(
   'alt-$altitude',
@@ -257,10 +261,11 @@ final _goals = [
   _Goal(
     'over-the-pass',
     'Over the pass',
-    'Cross a mountain pass',
+    // Maps call the saddle below many a fort a pass too.
+    'Cross a pass above ${metres(_highPassM)}',
     MilestoneCap.green,
     1,
-    (walk) => walk.treksWith(WaypointKind.pass),
+    (walk) => walk.treksWith(WaypointKind.pass, fromM: _highPassM),
   ),
   _Goal(
     'three-lakes',

@@ -1,5 +1,4 @@
 import '../../domain/domain.dart';
-import '../../domain/walking_time.dart';
 import '../weather/sun_times.dart';
 import 'live_trek.dart';
 

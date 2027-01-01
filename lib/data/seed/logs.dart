@@ -71,7 +71,10 @@ List<TrekLog> _ananyas(
         viaLive: viaLive,
         finished: finished,
         notes: notes,
-        spotted: dice.some([...trek.flora, ...trek.fauna], 3).toSet(),
+        spotted: dice.some([
+          for (final name in [...trek.flora, ...trek.fauna])
+            if (!_rarities.hasMatch(name)) name,
+        ], 3).toSet(),
       ),
     );
   }
@@ -148,6 +151,9 @@ TrekLog _log(
     finished: finished,
   );
 }
+
+/// People walk these hills for years without meeting one.
+final _rarities = RegExp(r'\b(bear|leopard|cat|wolf|tiger|elephant|panda)\b', caseSensitive: false);
 
 /// The route up to [km]: every waypoint on the way, then where it stops.
 List<double> _heights(Trek trek, double km) => [

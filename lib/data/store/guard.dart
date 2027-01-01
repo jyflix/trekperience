@@ -20,8 +20,12 @@ class Guard {
       ? permission == Permission.raiseSos
       : RolePolicy.can(role, permission);
 
+  /// Throws [PermissionDenied] when the role lacks [permission]. A suspended
+  /// account is told about that instead: its role is not what is in the way.
   void require(Permission permission) {
-    if (!can(permission)) throw PermissionDenied(role, permission);
+    if (can(permission)) return;
+    if (user?.suspended ?? false) throw _paused;
+    throw PermissionDenied(role, permission);
   }
 
   AppUser requireUser() =>
@@ -31,14 +35,14 @@ class Guard {
   /// editing your own profile. Returns the account.
   AppUser requireActive() {
     final user = requireUser();
-    if (user.suspended) {
-      throw const StoreRefusal(
-        Refusal.suspended,
-        'Your account is paused. You can still send an SOS.',
-      );
-    }
+    if (user.suspended) throw _paused;
     return user;
   }
+
+  static const _paused = StoreRefusal(
+    Refusal.suspended,
+    'Your account is paused. You can still send an SOS.',
+  );
 }
 
 enum Refusal {

@@ -304,7 +304,9 @@ final List<(PostLine, bool Function(Trek trek, int month))> seasonalPosts = [
           'nobody noticed until dinner.',
       replies: [],
     ),
-    (trek, _) => trek.has(WaypointKind.lake),
+    (trek, month) =>
+        trek.has(WaypointKind.lake) &&
+        !PackingList.conditionsFor(trek, month).contains(GearWhen.snow),
   ),
   (
     (

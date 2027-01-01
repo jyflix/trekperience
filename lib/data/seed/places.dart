@@ -4,6 +4,11 @@ import 'dice.dart';
 /// Names and heights the seeded texts fill in, so that they are right for
 /// whichever trek they land on.
 extension TrekPlaces on Trek {
+  /// Whether the demo may show people out here, or a seat to book. On a closed
+  /// or restricted trek it would look as if they were walking past the order.
+  /// Trips from before it are fine.
+  bool get isBeingWalked => !isClosed && access != Access.restricted;
+
   /// Where people stop on the first day out, or about halfway on a day walk.
   Waypoint get firstCamp {
     final ahead = waypoints.skip(1);

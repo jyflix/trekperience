@@ -70,7 +70,8 @@ List<Post> _seasonal(Moments when, List<Trek> treks, Dice crowd) {
     final month = when.ago(hours: line.hoursAgo).month;
     final places = [
       for (final trek in treks)
-        if (trek.isInSeason(month) &&
+        if (trek.isBeingWalked &&
+            trek.isInSeason(month) &&
             !used.contains(trek.id) &&
             fits(trek, month) &&
             trek.suits(line.text))
@@ -91,7 +92,9 @@ List<Post> _buddies(Moments when, SeedBatches batches, Map<String, Trek> treks) 
   for (final batch in batches.ahead) {
     final trek = treks[batch.trekId]!;
     if (leaving.length == 4) break;
-    if (leaving.every((other) => other.$2.region != trek.region)) leaving.add((batch, trek));
+    if (trek.isBeingWalked && leaving.every((other) => other.$2.region != trek.region)) {
+      leaving.add((batch, trek));
+    }
   }
   return [for (final (index, (batch, trek)) in leaving.indexed) _buddy(when, index, batch, trek)];
 }

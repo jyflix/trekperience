@@ -170,7 +170,7 @@ final List<ReviewLine> reviewLines = [
   (
     stars: 5,
     text: 'Two different worlds on the two sides of the pass. Save your lunch for the top.',
-    fits: (trek) => trek.has(WaypointKind.pass),
+    fits: (trek) => trek.name.contains('Pass'),
   ),
   (
     stars: 5,

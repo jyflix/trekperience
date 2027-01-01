@@ -1,0 +1,417 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// The fake for the plugin's platform side comes with the plugin.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:trekperience/core/scenery/scene_spec.dart';
+import 'package:trekperience/data/catalog/lessons_data.dart';
+import 'package:trekperience/data/catalog/treks_data.dart';
+import 'package:trekperience/data/store/approvals.dart';
+import 'package:trekperience/data/store/audit.dart';
+import 'package:trekperience/data/store/batches.dart';
+import 'package:trekperience/data/store/bookings.dart';
+import 'package:trekperience/data/store/expenses.dart';
+import 'package:trekperience/data/store/health.dart';
+import 'package:trekperience/data/store/incidents.dart';
+import 'package:trekperience/data/store/journal.dart';
+import 'package:trekperience/data/store/json_store.dart';
+import 'package:trekperience/data/store/notices.dart';
+import 'package:trekperience/data/store/posts.dart';
+import 'package:trekperience/data/store/prepare.dart';
+import 'package:trekperience/data/store/reset.dart';
+import 'package:trekperience/data/store/revenue.dart';
+import 'package:trekperience/data/store/reviews.dart';
+import 'package:trekperience/data/store/room.dart';
+import 'package:trekperience/data/store/roster.dart';
+import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/store/trail_reports.dart';
+import 'package:trekperience/data/store/treks.dart';
+import 'package:trekperience/data/store/users.dart';
+import 'package:trekperience/data/store/world.dart';
+
+import 'phone.dart';
+
+void main() {
+  test('everything is still there after a restart', () async {
+    final phone = Phone();
+    final (member, trekId) = _useEverything(phone);
+    final before = _state(phone, trekId);
+    await phone.restart();
+
+    expect(phone.storage.raw.keys.toSet(), {
+      ..._sharedKeys,
+      'saved.$member',
+      'packing.$trekId.$member',
+      'training.$member',
+      'lessons.$member',
+    });
+    final after = _state(phone, trekId);
+    for (final MapEntry(:key, :value) in before.entries) {
+      expect(after[key], value, reason: key);
+    }
+    expect(phone.read(currentUserProvider)!.id, member);
+  });
+
+  group('a damaged store', () {
+    late Map<String, String> good;
+    setUpAll(() async {
+      final phone = Phone();
+      _useEverything(phone);
+      await pumpEventQueue();
+      good = {...phone.storage.raw};
+    });
+
+    const damage = ['{broken', 'null', '42', '"text"', '[]', '{}', '[1, "two", null, [], {}]'];
+
+    test('never stops the app from opening, whatever is in it', () {
+      for (final payload in damage) {
+        _lookAround(_phoneWith({for (final key in good.keys) key: payload}));
+      }
+    });
+
+    test('never stops the app from opening when one key is gone bad', () {
+      for (final key in good.keys) {
+        for (final payload in const ['{broken', '[1, "two", null, [], {}]']) {
+          _lookAround(_phoneWith({...good, key: payload}), accounts: const [DemoAccounts.member]);
+        }
+      }
+    });
+
+    test('costs only the list that was damaged', () {
+      final phone = _phoneWith({...good, 'posts': '{broken'});
+      final fresh = Phone();
+      expect(_ids(phone.read(postsProvider)), _ids(fresh.read(postsProvider)));
+      expect(phone.read(bookingsProvider).length, fresh.read(bookingsProvider).length + 1);
+      expect(phone.read(settingsProvider).themeMode, 'dark');
+    });
+
+    test('can be used again straight away', () async {
+      final phone = _phoneWith({for (final key in good.keys) key: '{broken'})
+        ..as(DemoAccounts.member);
+      final post = phone.read(postsProvider.notifier).add(text: 'Still here');
+      await phone.restart();
+      expect(phone.read(postsProvider).first.id, post.id);
+    });
+  });
+
+  group('the demo world', () {
+    DateTime trailStart(Phone phone) => phone
+        .read(batchesProvider)
+        .singleWhere((batch) => batch.status == BatchStatus.onTrail)
+        .start;
+
+    test('is made afresh on every launch until somebody changes it', () async {
+      final phone = Phone();
+      expect(trailStart(phone), DateTime(2026, 5, 14));
+      phone.as(DemoAccounts.leader);
+      phone.read(settingsProvider.notifier).change((it) => it.copyWith(feet: true));
+      phone.now = DateTime(2026, 5, 20, 8);
+      await phone.restart();
+      expect(trailStart(phone), DateTime(2026, 5, 19));
+      expect(phone.read(worldAgeProvider), 0);
+      expect(phone.read(currentUserProvider)!.id, DemoAccounts.leader);
+    });
+
+    test('then stays as it was, so that no two lists disagree', () async {
+      final phone = Phone()..as(DemoAccounts.member);
+      phone.read(postsProvider.notifier).toggleShabash(phone.read(feedProvider).last.id);
+      phone.now = DateTime(2026, 5, 20, 8);
+      await phone.restart();
+      // Batches were never saved, and yet they match the posts that were.
+      expect(phone.storage.raw, isNot(contains('batches')));
+      expect(trailStart(phone), DateTime(2026, 5, 14));
+      expect(phone.read(worldAgeProvider), 5);
+    });
+
+    test('starts over when asked, as if today were the first day', () async {
+      final phone = Phone();
+      final (member, _) = _useEverything(phone);
+      phone.read(settingsProvider.notifier).toggleCompare(catalogTreks.first.id);
+      await phone.restart();
+      phone.now = DateTime(2026, 8, 2, 21);
+
+      await phone.read(demoResetProvider)();
+      void checkFresh() {
+        expect(phone.read(sessionProvider).isSignedIn, isFalse);
+        expect(phone.read(userByIdProvider(member)), isNull);
+        expect(phone.read(flagsProvider).campfireOpen, isTrue);
+        expect(trailStart(phone), DateTime(2026, 8, 1));
+        expect(phone.read(worldAgeProvider), 0);
+        final settings = phone.read(settingsProvider);
+        expect((settings.themeMode, settings.feet), ('dark', true));
+        expect(settings.compareIds, isEmpty);
+      }
+
+      checkFresh();
+      await phone.restart();
+      checkFresh();
+      expect(phone.storage.raw.keys, ['settings']);
+    });
+  });
+
+  test('treks that come with the app are not saved, only whether they are paused', () async {
+    final trek = catalogTreks.first;
+    final phone = Phone()..as(DemoAccounts.admin);
+    phone.read(treksProvider.notifier).setPaused(trek.id, true);
+    await phone.restart();
+    expect(phone.read(trekByIdProvider(trek.id))!.status, TrekStatus.paused);
+    expect(phone.read(trekByIdProvider(trek.id))!.story, trek.story);
+    expect(phone.read(liveTreksProvider).map((it) => it.id), isNot(contains(trek.id)));
+    expect(phone.storage.raw['treks'], isNot(contains(jsonEncode(trek.story))));
+  });
+
+  test('a change that touches many lists writes each of them once', () async {
+    final storage = _CountingStore();
+    final phone = Phone(storage: storage);
+    final batch = phone.openBatch();
+    phone.join('Asha');
+    _lookAround(phone, accounts: [phone.read(currentUserProvider)!.id]);
+    await pumpEventQueue();
+    storage.written.clear();
+
+    phone.book(batch);
+    expect(storage.written, isEmpty);
+    await pumpEventQueue();
+    expect(storage.written, containsAll(['bookings', 'users', 'notices']));
+    expect(storage.written.toSet(), hasLength(storage.written.length));
+  });
+
+  group('on a real phone', () {
+    setUp(() => SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty());
+
+    test('values come back after a restart', () async {
+      final store = await PrefsJsonStore.open();
+      expect(store.read('posts'), isNull);
+      store
+        ..write('posts', [
+          {'id': 'po-1'},
+        ])
+        ..write('session', {'userId': 'u-1'})
+        ..write('session', null);
+      expect(store.read('posts'), [
+        {'id': 'po-1'},
+      ]);
+      await pumpEventQueue();
+      final again = await PrefsJsonStore.open();
+      expect(again.read('posts'), store.read('posts'));
+      expect(again.read('session'), isNull);
+    });
+
+    test('clearing leaves what belongs to others', () async {
+      await SharedPreferencesAsync().setString('AppleLanguages', 'hi');
+      final store = await PrefsJsonStore.open();
+      store.write('posts', const []);
+      await store.clear();
+      expect(store.read('posts'), isNull);
+      expect(await SharedPreferencesAsync().getString('AppleLanguages'), 'hi');
+    });
+  });
+}
+
+const _sharedKeys = {
+  'session',
+  'users',
+  'audit',
+  'notices',
+  'announcements',
+  'settings',
+  'flags',
+  'treks',
+  'reviews',
+  'batches',
+  'bookings',
+  'health',
+  'rooms',
+  'incidents',
+  'posts',
+  'trail-reports',
+  'approvals',
+  'journal',
+  'expenses',
+  'world',
+};
+
+/// Changes every list there is, and leaves a new member signed in.
+(String memberId, String trekId) _useEverything(Phone phone) {
+  final leader = phone.join('Lata', role: Role.leader);
+  final batch = phone.openBatch(inDays: 20, leaderId: leader.id);
+  final trekId = batch.trekId;
+  final member = phone.join('Asha');
+  final booking = phone.book(
+    batch,
+    friends: 1,
+    extras: const Extras(offloading: true, transport: true),
+  );
+  phone
+    ..read(savedTreksProvider.notifier).toggle(trekId)
+    ..read(packingProvider(trekId).notifier).toggle('boots')
+    ..read(packingProvider(trekId).notifier).addCustom('Mug')
+    ..read(trainingProvider.notifier).toggle('first')
+    ..read(learnProvider.notifier).complete(lessons.first.id, 1)
+    ..read(expensesProvider.notifier).add(
+      groupId: booking.id,
+      title: 'Jeep',
+      amountInr: 901,
+      paidBy: 'Asha',
+      among: const ['Asha', 'Friend 1'],
+    )
+    ..read(reviewsProvider.notifier).add(trekId: trekId, rating: 4, text: 'Steep and kind.')
+    ..read(postsProvider.notifier).add(
+      kind: PostKind.buddy,
+      text: 'Two seats from Pune',
+      trekId: trekId,
+      photo: '/photos/1.jpg',
+      scene: const SceneSpec(seed: 3, land: Landform.coast, ground: Ground.sand),
+      buddy: BuddyPlan(fromCity: 'Pune', date: batch.start, seats: 2, mode: 'Train'),
+    )
+    ..read(trailReportsProvider.notifier)
+        .add(trekId: trekId, condition: TrailCondition.mud, text: 'Wet below the bridge.')
+    ..read(journalProvider.notifier).add(
+      trekId: trekId,
+      startedAt: phone.now.subtract(const Duration(days: 3)),
+      duration: const Duration(hours: 5, minutes: 7, seconds: 9),
+      distanceKm: 11.4,
+      ascentM: 620,
+      maxAltitudeM: 2950,
+      notes: 'Clouds all day',
+      photos: const ['/photos/2.jpg'],
+      spotted: const {'Himalayan monal'},
+    )
+    ..read(roomProvider(batch.id).notifier).send('Namaste')
+    ..read(incidentsProvider.notifier)
+        .raise(kind: IncidentKind.injury, note: 'Blister', lat: 30.1, lng: 79.2, altitudeM: 2810)
+    ..read(settingsProvider.notifier).change((it) => it.copyWith(themeMode: 'dark', feet: true))
+    ..as(leader.id)
+    ..read(healthProvider.notifier).add(
+      batchId: batch.id,
+      participantId: booking.people.first.id,
+      spo2: 91,
+      pulse: 88,
+      score: const LakeLouise(headache: 1, fatigue: 1),
+      altitudeM: 3200,
+      note: 'Resting',
+    )
+    ..as(DemoAccounts.admin)
+    ..read(announcementsProvider.notifier).publish(
+      level: AdvisoryLevel.advisory,
+      title: 'Rain',
+      body: 'Carry covers',
+      audience: const {Role.member, Role.leader},
+    )
+    ..read(flagsProvider.notifier).set(const AppFlags(campfireOpen: false))
+    ..as(member.id);
+  return (member.id, trekId);
+}
+
+/// All there is to remember, in words that can be compared. Every field of a
+/// model is in its JSON.
+Map<String, String> _state(Phone phone, String trekId) => {
+  'session': jsonEncode(phone.read(sessionProvider).toJson()),
+  'settings': jsonEncode(phone.read(settingsProvider).toJson()),
+  'flags': jsonEncode(phone.read(flagsProvider).toJson()),
+  'users': jsonEncode([for (final it in phone.read(usersProvider)) it.toJson()]),
+  'audit': jsonEncode([for (final it in phone.read(auditProvider)) it.toJson()]),
+  'notices': jsonEncode([for (final it in phone.read(noticesProvider)) it.toJson()]),
+  'announcements': jsonEncode([for (final it in phone.read(announcementsProvider)) it.toJson()]),
+  'treks': jsonEncode([for (final it in phone.read(treksProvider)) it.toJson()]),
+  'reviews': jsonEncode([for (final it in phone.read(reviewsProvider)) it.toJson()]),
+  'batches': jsonEncode([for (final it in phone.read(batchesProvider)) it.toJson()]),
+  'bookings': jsonEncode([for (final it in phone.read(bookingsProvider)) it.toJson()]),
+  'health': jsonEncode([for (final it in phone.read(healthProvider)) it.toJson()]),
+  'rooms': jsonEncode([for (final it in phone.read(roomMessagesProvider)) it.toJson()]),
+  'incidents': jsonEncode([for (final it in phone.read(incidentsProvider)) it.toJson()]),
+  'posts': jsonEncode([for (final it in phone.read(postsProvider)) it.toJson()]),
+  'reports': jsonEncode([for (final it in phone.read(trailReportsProvider)) it.toJson()]),
+  'approvals': jsonEncode([for (final it in phone.read(approvalsProvider)) it.toJson()]),
+  'journal': jsonEncode([for (final it in phone.read(journalProvider)) it.toJson()]),
+  'expenses': jsonEncode([for (final it in phone.read(expensesProvider)) it.toJson()]),
+  'saved': jsonEncode([...phone.read(savedTreksProvider)]),
+  'packing': jsonEncode(phone.read(packingProvider(trekId)).toJson()),
+  'training': jsonEncode([...phone.read(trainingProvider)]),
+  'lessons': jsonEncode(phone.read(learnProvider)),
+};
+
+Phone _phoneWith(Map<String, String> raw) => Phone(storage: MemoryJsonStore(raw));
+
+Iterable<String> _ids(List<Post> posts) => posts.map((post) => post.id);
+
+/// Reads what the screens read, as each of [accounts]. Only there to throw.
+void _lookAround(
+  Phone phone, {
+  List<String?> accounts = const [
+    null,
+    DemoAccounts.explorer,
+    DemoAccounts.member,
+    DemoAccounts.leader,
+    DemoAccounts.organiser,
+    DemoAccounts.admin,
+  ],
+}) {
+  // Whoever was signed in when the app closed.
+  phone.read(currentUserProvider);
+  for (final id in accounts) {
+    if (id == null || phone.read(userByIdProvider(id)) != null) phone.as(id);
+    phone
+      ..read(unreadCountProvider)
+      ..read(activeAnnouncementsProvider)
+      ..read(auditProvider)
+      ..read(onTrailBatchProvider)
+      ..read(myBatchesProvider)
+      ..read(nextTripProvider)
+      ..read(myBookingsProvider)
+      ..read(feedProvider)
+      ..read(reportedPostsProvider)
+      ..read(hiddenPostsProvider)
+      ..read(pendingApprovalsProvider)
+      ..read(myApprovalsProvider)
+      ..read(visibleIncidentsProvider)
+      ..read(mySosProvider)
+      ..read(myLogsProvider)
+      ..read(passportProvider)
+      ..read(trainingProvider)
+      ..read(learnProvider)
+      ..read(savedTreksProvider)
+      ..read(worldAgeProvider);
+    for (final trek in phone.read(treksProvider)) {
+      phone
+        ..read(openBatchesForProvider(trek.id))
+        ..read(reviewsForProvider(trek.id))
+        ..read(trailReportsForProvider(trek.id))
+        ..read(packingListProvider(trek.id))
+        ..read(packingProvider(trek.id));
+    }
+    for (final batch in phone.read(batchesProvider).take(20)) {
+      phone
+        ..read(rosterProvider(batch.id))
+        ..read(batchHealthProvider(batch.id))
+        ..read(roomProvider(batch.id))
+        ..read(leaderOptionsProvider(batch.id))
+        ..read(seatsLeftProvider(batch.id));
+    }
+    for (final trip in phone.read(myTripsProvider)) {
+      phone.read(expensesForProvider(trip.booking.id));
+    }
+    final (:batches, :bookings) = phone.read(booksProvider);
+    bookings.forEach(takingsOf);
+    revenueByMonth(bookings, phone.now);
+    occupancy(batches, bookings);
+    headsByRegion(bookings, phone.read(treksProvider));
+    topTreks(bookings, phone.read(treksProvider));
+    nextPayouts(batches, bookings, phone.now);
+  }
+}
+
+class _CountingStore extends MemoryJsonStore {
+  final written = <String>[];
+
+  @override
+  void write(String key, Object? json) {
+    written.add(key);
+    super.write(key, json);
+  }
+}

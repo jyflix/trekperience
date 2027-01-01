@@ -302,6 +302,6 @@ const List<_Line> _others = [
   (id: Cast.zara, name: 'Zara Ansari', city: 'Lucknow', speaks: 'Urdu', role: Role.member),
   (id: Cast.pankaj, name: 'Pankaj Mehra', city: 'Ghaziabad', speaks: 'Punjabi', role: Role.member),
   (id: Cast.lucky, name: 'Lucky Sethi', city: 'Gurugram', speaks: 'Punjabi', role: Role.member),
-  (id: Cast.manav, name: 'Manav Bhatia', city: 'Delhi', speaks: 'Punjabi', role: Role.explorer),
+  (id: Cast.manav, name: 'Manav Bhatia', city: 'Delhi', speaks: 'Punjabi', role: Role.member),
   (id: Cast.rhea, name: 'Rhea Pinto', city: 'Mumbai', speaks: 'Konkani', role: Role.explorer),
 ];

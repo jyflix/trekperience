@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/flutter
-      - run: dart format --output none --set-exit-if-changed lib test tool
+      - run: dart format --output none --set-exit-if-changed lib test tool integration_test test_driver
       - run: flutter analyze
       - run: flutter test --file-reporter json:build/tests.json
       # So that the page of the run says which, without opening the log.

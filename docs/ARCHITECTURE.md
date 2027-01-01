@@ -66,7 +66,7 @@ A phone draws every shape anew in every frame. Flutter's engine keeps nothing, a
 
 `PositionSource` (`data/live/position_source.dart`) is the only way to a position, and its heights are above the sea on every phone. An iPhone gives them like that. An Android phone counts from the sea or from the ellipsoid that satellites measure from, and does not say which: across India that is 20 to 100 m apart, enough to put the beach at Gokarna 85 m under water or to begin a walk with a climb nobody made. So the app takes the height that is always from the ellipsoid and adds how far the sea lies under it, from a small table (`sea_level.dart`). The plugin does not give that height, which is why a copy of it with this one value added is in `third_party/geolocator_android`.
 
-Leave the plugin's own way to the sea, `useMSLAltitude`, switched off. It listens to the satellite receiver's raw sentences, and the whole app waits whenever it starts and stops. On GitHub's emulator Android never answered in three of nineteen runs, and the app stood still for good.
+Leave the plugin's own way to the sea, `useMSLAltitude`, switched off. It listens to the satellite receiver's raw sentences, and the whole app waits whenever it starts and stops. On GitHub's emulator Android never answered in four of twenty runs, and the app stood still for good. Without it, twelve runs in a row went through.
 
 ## Store
 

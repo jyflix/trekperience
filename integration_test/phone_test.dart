@@ -20,6 +20,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,12 +29,14 @@ import 'package:trekperience/app/router.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/core/phone/phone.dart';
+import 'package:trekperience/data/catalog/treks_data.dart';
 import 'package:trekperience/data/live/live_trek.dart';
 import 'package:trekperience/data/reminders/reminder_board.dart';
 import 'package:trekperience/data/reminders/reminders.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/session.dart';
 import 'package:trekperience/data/store/settings.dart';
+import 'package:trekperience/data/weather/open_meteo.dart';
 import 'package:trekperience/data/weather/weather.dart';
 import 'package:trekperience/data/weather/weather_provider.dart';
 import 'package:trekperience/domain/role.dart';
@@ -155,14 +158,17 @@ void main() {
 
   story('gets a forecast', as: DemoAccounts.member, (phone) async {
     WeatherReport? report;
-    for (var i = 0; i < 3 && !(report?.isLive ?? false); i++) {
+    // The service answers one address only so often a minute, and the machines at
+    // GitHub share theirs.
+    for (var i = 0; i < 4 && !(report?.isLive ?? false); i++) {
+      if (i > 0) await phone.tester.pump(const Duration(seconds: 25));
       report = await phone.read.refresh(weatherProvider('triund').future);
     }
     notes.add(
       'Triund now: ${report?.now.tempC}° ${report?.now.kind.name}, ${report?.days.length} days, '
       '${report?.source.name}',
     );
-    expect(report?.isLive, isTrue);
+    if (!(report?.isLive ?? false)) fail(await _whyNoForecast());
   });
 
   story('puts up reminders', as: DemoAccounts.member, skip: !_reminds, (phone) async {
@@ -190,6 +196,20 @@ void main() {
     if (_height > 0) expect(walk().fix?.altitudeM, closeTo(_height, 5));
     live.discard();
   });
+}
+
+/// What the service says to a phone that gets no forecast.
+Future<String> _whyNoForecast() async {
+  final triund = catalogTreks.firstWhere((trek) => trek.id == 'triund');
+  try {
+    final answer = await http
+        .get(OpenMeteoClient.uriFor(triund.high))
+        .timeout(const Duration(seconds: 20));
+    final said = answer.body.length > 300 ? answer.body.substring(0, 300) : answer.body;
+    return 'No live forecast. Asked directly, it answers ${answer.statusCode}: $said';
+  } catch (error) {
+    return 'No live forecast. Asked directly, it does not answer: $error';
+  }
 }
 
 double _nineInTen(List<double> times) {

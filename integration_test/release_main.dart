@@ -115,9 +115,10 @@ Future<void> _tryAll(ProviderContainer read) async {
 
   await _try('forecast', () async {
     var report = await read.refresh(weatherProvider('triund').future);
-    if (!(report?.isLive ?? false)) {
-      // A connection that has just woken up may miss the first call.
-      await _wait(10);
+    for (var i = 0; i < 3 && !(report?.isLive ?? false); i++) {
+      // A connection that has just woken up may miss the first call. And the
+      // service answers one address only so often a minute.
+      await _wait(25);
       report = await read.refresh(weatherProvider('triund').future);
     }
     _must(report?.isLive ?? false, 'None came');

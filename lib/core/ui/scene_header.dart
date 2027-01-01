@@ -56,7 +56,8 @@ class SceneHeader extends StatelessWidget {
   /// Sits at the bottom of the scene, just above the ridge.
   final Widget? foot;
 
-  /// Shows a back button. Tab pages leave this null.
+  /// What the back button does. There is one whenever there is somewhere to go
+  /// back to, so this is only needed to do something else first.
   final VoidCallback? onBack;
 
   /// Wraps the diorama, for example in a hero.
@@ -73,6 +74,9 @@ class SceneHeader extends StatelessWidget {
       delegate: _Delegate(
         this,
         landed: landed,
+        onBack:
+            onBack ??
+            (Navigator.of(context).canPop() ? () => Navigator.of(context).maybePop() : null),
         top: MediaQuery.paddingOf(context).top,
         ridge: ridgeColor ?? context.palette.ground,
       ),
@@ -81,10 +85,17 @@ class SceneHeader extends StatelessWidget {
 }
 
 class _Delegate extends SliverPersistentHeaderDelegate {
-  _Delegate(this.h, {required this.landed, required this.top, required this.ridge});
+  _Delegate(
+    this.h, {
+    required this.landed,
+    required this.onBack,
+    required this.top,
+    required this.ridge,
+  });
 
   final SceneHeader h;
   final Animation<double> landed;
+  final VoidCallback? onBack;
   final double top;
   final Color ridge;
 
@@ -112,9 +123,9 @@ class _Delegate extends SliverPersistentHeaderDelegate {
         blurRadius: 3,
       ),
     ];
-    final left = Space.gutter + (h.onBack == null ? 0 : 58);
+    final left = Space.gutter + (onBack == null ? 0 : 58);
     // The title sits high, in the sky, and slides into the bar.
-    final titleY = lerp(top + (h.onBack == null ? 11 : 66), top + 20, t);
+    final titleY = lerp(top + (onBack == null ? 11 : 66), top + 20, t);
     final beside = h.actions.length * 54.0;
     final diorama = TiltBuilder(
       builder: (_, tilt) => Diorama(
@@ -193,7 +204,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               ),
             Positioned(
               left: lerp(Space.gutter, left, t),
-              right: Space.gutter + (h.onBack == null ? beside : beside * t),
+              right: Space.gutter + (onBack == null ? beside : beside * t),
               top: titleY,
               child: _arriving(
                 Column(
@@ -254,7 +265,7 @@ class _Delegate extends SliverPersistentHeaderDelegate {
               child: _arriving(
                 Row(
                   children: [
-                    if (h.onBack case final back?)
+                    if (onBack case final back?)
                       RoundAction(
                         icon: Icons.arrow_back_rounded,
                         label: 'Back',

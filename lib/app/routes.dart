@@ -28,6 +28,10 @@ abstract final class Routes {
   static const safety = '/safety-desk';
   static const people = '/people';
 
+  /// A tab that belongs to other roles, opened as a page on top. Nobody has to
+  /// call this: going to the tab itself leads here when it is not one of yours.
+  static String visit(String tab) => '$home/visit$tab';
+
   // Finding a trek
   static const season = '/season';
   static const saved = '/saved';

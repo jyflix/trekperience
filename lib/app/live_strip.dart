@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/open_route.dart';
 import '../common/units.dart';
 import '../core/motion/motion.dart';
 import '../core/motion/pressable.dart';
@@ -53,7 +53,7 @@ class LiveStrip extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         child: Pressable(
-          onTap: () => context.go(Routes.trail),
+          onTap: () => openRoute(context, Routes.trail),
           label: 'Back to your walk on $name',
           focusRadius: Corners.controlAll,
           child: Container(

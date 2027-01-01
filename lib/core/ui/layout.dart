@@ -138,6 +138,15 @@ class TabPage extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Someone without this tab has it open as a page.
+                    if (Navigator.of(context).canPop()) ...[
+                      RoundAction(
+                        icon: Icons.arrow_back_rounded,
+                        label: 'Back',
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 6),

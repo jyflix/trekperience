@@ -62,7 +62,7 @@ Import `package:material_ui/material_ui.dart`, **never** `package:flutter/materi
 ### Frames (`core/ui/layout.dart`, `core/ui/scene_header.dart`)
 
 - `TrailPage({title, lede, children, actions, bottom, spacing, controller})`: every pushed screen. Back button, big title that shrinks into the bar, margin of `Space.gutter`.
-- `TabPage({title, lede, children, slivers, header, actions, onRefresh})`: the root of a tab. It leaves room for the ridge bar. Pass a `SceneHeader` as `header` for a diorama on top, `onRefresh` for the sunrise pull.
+- `TabPage({title, lede, children, slivers, header, actions, onRefresh})`: the root of a tab. It leaves room for the ridge bar. It shows a back button by itself when it was opened as a page. Pass a `SceneHeader` as `header` for a diorama on top, `onRefresh` for the sunrise pull.
 - `SceneHeader({scene, title, kicker, detail, actions, hour, height, foot, trekker, moonPhase, onBack, wrapScene})`: a sliver. A scene that folds into a slim bar; the page cuts into it as the nearest ridge.
 - `RidgeEdge({color, seed})`: that same ridge line, for any other place where a diorama meets the page. Lay it over the scene's lower edge; never let a scene end in a straight cut.
 - `BottomDock`, `SectionTitle(title, {action, onAction})`, `Panel({child, onTap, color})`, `RowGroup(children: [TrailRow(...)])`, `TrailRow({title, detail, icon, leading, trailing, onTap, danger})`, `Figure({value, unit, label})`, `EmptyState({title, message, action, onAction, scene})`.
@@ -114,7 +114,7 @@ Screens are `ConsumerWidget` or `ConsumerStatefulWidget`. Watch providers with t
 
 ## Going places
 
-`context.push(Routes.trek(id))` for anything you come back from, `context.go(Routes.home)` to change tab. Paths come from `Routes`; features never import each other. Ending a flow: `context.go` to where the result lives. Pages already animate: pushes climb in, full-screen takeovers clear like fog.
+`context.push(Routes.trek(id))` for anything you come back from, `context.go(Routes.home)` to change tab. Paths come from `Routes`; features never import each other. Ending a flow: `context.go` to where the result lives. Pages already animate: pushes climb in, full-screen takeovers clear like fog. A tab that belongs to other roles (Explore, Learn, Campfire, and Trail for leaders) opens as a page with a back button, so linking to it always works. For a path you only know at run time, such as a notice's, use `openRoute(context, path)` (`common/open_route.dart`).
 
 ## Looking at what you built
 

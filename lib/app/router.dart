@@ -146,10 +146,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         return session.sawWelcome ? Routes.signIn : Routes.welcome;
       }
       if (at == Routes.welcome || at == Routes.signIn) return Routes.home;
-      // A tab that belongs to another role.
+      // A tab that belongs to another role: some are open to everyone.
       if (Tabs.all.any((t) => t.path == at) &&
           !Tabs.of(ref.read(roleProvider)).any((t) => t.path == at)) {
-        return Routes.home;
+        return _openToVisit.contains(at) ? Routes.visit(at) : Routes.home;
       }
       return null;
     },
@@ -177,6 +177,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                   path: tab.path,
                   pageBuilder: (_, state) =>
                       NoTransitionPage(key: state.pageKey, child: tabRoot(tab.path)),
+                  routes: [
+                    // Under home, so that there is always a way back to it.
+                    if (tab == Tabs.home)
+                      for (final path in _openToVisit)
+                        page(
+                          'visit$path',
+                          (_) => tabRoot(path),
+                          needs: path == Routes.trail ? Permission.trackTreks : null,
+                        ),
+                  ],
                 ),
               ],
             ),
@@ -271,6 +281,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Tabs that roles without them can still open, as a page with a way back: a
+/// leader finds a trek, a member repeats a lesson.
+const _openToVisit = [Routes.explore, Routes.learn, Routes.trail, Routes.campfire];
 
 /// Screens that work before anyone signs in. Help is among them on purpose.
 const _openToAll = {

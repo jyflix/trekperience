@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../common/open_route.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/glide.dart';
@@ -75,11 +76,10 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
       context,
       'The page is empty again.',
       action: 'Undo',
-      onAction: () {
-        if (!mounted) return;
-        _store.put(was);
-        setState(() => _life++);
-      },
+      onAction: undoing(context, (store) {
+        store.read(studioDraftProvider.notifier).put(was);
+        if (mounted) setState(() => _life++);
+      }),
     );
   }
 
@@ -101,6 +101,8 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
     Haptics.strike();
     setState(() => _sent = trek);
     _store.clear();
+    // What could still be undone was part of a draft that is on its way now.
+    dropToasts(ScaffoldMessenger.of(context));
   }
 
   @override
@@ -112,29 +114,29 @@ class _TrekStudioScreenState extends ConsumerState<TrekStudioScreen> {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return PopScope(
       onPopInvokedWithResult: (popped, _) {
-        if (popped && ref.read(waitingDraftProvider) != null) {
-          showToast(context, 'Your draft is kept. You find it under Your treks.');
-        }
+        if (!popped || ref.read(waitingDraftProvider) == null) return;
+        // A shortcut or a tab takes the page away while the pages are built, which
+        // is no time for a message. What is above them is still there afterwards.
+        final above = aboveThePages(context);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (above.mounted) {
+            showToast(above, 'Your draft is kept. You find it under Your treks.');
+          }
+        });
       },
       child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                controller: _scroll,
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  _world(context, draft, gaps, typing: typing),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: Space.pageOf(context).copyWith(top: 14, bottom: 40),
-                      child: Ascend(key: ValueKey((_life, step)), child: _page(draft, gaps)),
-                    ),
-                  ),
-                ],
+        bottomNavigationBar: typing ? null : BottomDock(child: _dock(draft, gaps)),
+        body: CustomScrollView(
+          controller: _scroll,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            _world(context, draft, gaps, typing: typing),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: Space.pageOf(context).copyWith(top: 14, bottom: 40),
+                child: Ascend(key: ValueKey((_life, step)), child: _page(draft, gaps)),
               ),
             ),
-            if (!typing) BottomDock(child: _dock(draft, gaps)),
           ],
         ),
       ),

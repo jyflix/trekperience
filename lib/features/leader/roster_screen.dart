@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../common/paused_note.dart';
 import '../../core/motion/grow.dart';
+import '../../core/motion/hold_still.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -44,6 +45,10 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
   /// on their stone is dry, and then leave the list.
   final _leaving = <String>{};
 
+  /// How many have begun to do so. The others move up then, and a thumb that is
+  /// on its way would tick the wrong one.
+  int _folds = 0;
+
   @override
   void dispose() {
     _query.dispose();
@@ -53,11 +58,12 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
   void _toggle(RosterEntry entry) {
     final id = entry.participant.id, booking = entry.booking.id;
     final first = entry.participant.name.split(' ').first;
-    final bookings = ref.read(bookingsProvider.notifier);
     final wasHere = entry.checkedIn;
-    void arrive() => bookings.checkIn(booking, id);
-    void leave() => bookings.undoCheckIn(booking, id);
-    if (!attemptDo(context, wasHere ? leave : arrive)) return;
+    void tick(BookingsNotifier bookings, {required bool here}) =>
+        here ? bookings.checkIn(booking, id) : bookings.undoCheckIn(booking, id);
+    if (!attemptDo(context, () => tick(ref.read(bookingsProvider.notifier), here: !wasHere))) {
+      return;
+    }
     Haptics.land();
     if (!wasHere && _show == _Show.away) setState(() => _leaving.add(id));
     showToast(
@@ -65,11 +71,10 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
       wasHere ? '$first is not checked in any more' : '$first is here',
       icon: wasHere ? Icons.undo_rounded : Icons.check_rounded,
       action: 'Undo',
-      onAction: () {
-        if (!mounted) return;
-        setState(() => _leaving.remove(id));
-        attemptDo(context, wasHere ? arrive : leave);
-      },
+      onAction: undoing(context, (store) {
+        if (mounted) setState(() => _leaving.remove(id));
+        tick(store.read(bookingsProvider.notifier), here: wasHere);
+      }),
     );
   }
 
@@ -200,15 +205,20 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
           const SizedBox(height: 8),
         ],
         for (final entry in shown)
-          RosterRow(
+          HoldStill(
             key: ValueKey(entry.participant.id),
-            entry: entry,
-            now: now,
-            showsHealth: !batch.isOver,
-            leaving: _leaving.contains(entry.participant.id),
-            onGone: () => setState(() => _leaving.remove(entry.participant.id)),
-            onTick: canTick ? () => _toggle(entry) : null,
-            onOpen: () => showPerson(context, batch.id, entry.participant.id),
+            of: _folds,
+            moment: const Duration(milliseconds: 650),
+            child: RosterRow(
+              entry: entry,
+              now: now,
+              showsHealth: !batch.isOver,
+              leaving: _leaving.contains(entry.participant.id),
+              onFold: () => setState(() => _folds++),
+              onGone: () => setState(() => _leaving.remove(entry.participant.id)),
+              onTick: canTick ? () => _toggle(entry) : null,
+              onOpen: () => showPerson(context, batch.id, entry.participant.id),
+            ),
           ),
         if (shown.isEmpty) _nothing(roster, show),
         if (batch.offlineSeats > 0 && show != _Show.watch && !_searching)

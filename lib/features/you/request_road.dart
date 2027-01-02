@@ -82,7 +82,7 @@ class _RequestRoadState extends ConsumerState<RequestRoad> {
         const SizedBox(height: 26),
         Text(switch (request.decision) {
           Decision.pending => 'Waiting for an admin',
-          Decision.approved => 'You are ${role == Role.leader ? 'a trek leader' : 'an organiser'}',
+          Decision.approved => 'You are ${role.withArticle}',
           Decision.rejected => 'Not this time',
         }, style: Type.title.ink(context)),
         const SizedBox(height: 6),

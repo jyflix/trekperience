@@ -251,6 +251,30 @@ void main() {
       expect(read.read(currentUserProvider)?.name, 'Farida Khan');
     });
 
+    testWidgets('a wrong code can be put right while the stones still shake', (tester) async {
+      await WholeApp.start(tester);
+      await letSettle(tester);
+      for (var stop = 0; stop < 3; stop++) {
+        await press(tester, 'Next');
+      }
+      await press(tester, 'Start');
+      await press(tester, 'Use my mobile number');
+      await type(tester, 0, '9812345678');
+      await press(tester, 'Get a code');
+      await type(tester, 0, '2581');
+      await tester.pump(const Duration(milliseconds: 200));
+      await type(tester, 0, '258');
+      await letSettle(tester, 1);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        '258',
+        reason: 'The shaking does not take away what they have typed since',
+      );
+      await type(tester, 0, SignInScreen.demoCode);
+      await letSettle(tester);
+      expect(find.text('Start as an explorer'), findsOne);
+    });
+
     testWidgets('help is there without an account', (tester) async {
       await pumpScreen(tester, const SignInScreen(), as: null);
       await press(tester, 'Helplines');

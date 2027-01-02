@@ -34,6 +34,7 @@ import 'package:trekperience/features/discover/twin_profile.dart';
 import 'package:trekperience/features/prepare/packing_plan.dart';
 
 import '../support/app.dart';
+import '../support/moments.dart';
 import '../support/reading.dart';
 
 Trek trekOf(String id) => catalogTreks.firstWhere((trek) => trek.id == id);
@@ -313,6 +314,65 @@ void main() {
       );
       await letSettle(tester);
       expect(pushed, [Routes.trek('saddle-peak')]);
+    });
+
+    group('the row of cards under the map', () {
+      final row = [
+        for (final id in ['triund', 'brahmatal', 'kedarkantha', 'dzukou-valley']) trekOf(id),
+      ];
+
+      /// The row on its own, in step with whatever was picked last.
+      Future<void Function(int)> deck(WidgetTester tester, List<String> picked) async {
+        late StateSetter set;
+        await pumpScreen(
+          tester,
+          Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  set = setState;
+                  return TrekDeck(
+                    treks: row,
+                    selected: picked.last,
+                    month: 1,
+                    onSelect: (id) => setState(() => picked.add(id)),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        return (i) => set(() => picked.add(row[i].id));
+      }
+
+      double page(WidgetTester tester) =>
+          tester.widget<PageView>(find.byType(PageView)).controller!.page!;
+
+      testWidgets('runs on to the second of two pins picked at once', (tester) async {
+        final picked = ['triund'];
+        final pick = await deck(tester, picked);
+        pick(3);
+        await frames(tester, 240);
+        pick(1);
+        await letSettle(tester, 2);
+        expect(picked.skip(1), [row[3].id, row[1].id], reason: 'It passes cards, and picks none');
+        expect(page(tester), 1);
+      });
+
+      testWidgets('stopped by a finger on its way, it is the card under it', (tester) async {
+        final picked = ['triund'];
+        final pick = await deck(tester, picked);
+        pick(3);
+        await frames(tester, 160);
+        final there = tester.getCenter(find.byType(TrekDeck));
+        final finger = await carry(tester, there, const Offset(-30, 0), ms: 96);
+        await frames(tester, 200);
+        await finger.up();
+        await letSettle(tester, 2);
+        expect(picked.last, row[page(tester).round()].id);
+        expect(page(tester), page(tester).roundToDouble());
+      });
     });
 
     for (final size in const [Size(1180, 820), Size(820, 1180)]) {

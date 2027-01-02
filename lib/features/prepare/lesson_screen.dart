@@ -134,6 +134,7 @@ class _LessonState extends ConsumerState<_Lesson> {
         if (!popped) setState(() => _quiz = null);
       },
       child: Scaffold(
+        bottomNavigationBar: BottomDock(child: _action(quiz, result)),
         body: Column(
           children: [
             SafeArea(
@@ -184,7 +185,6 @@ class _LessonState extends ConsumerState<_Lesson> {
                 },
               ),
             ),
-            BottomDock(child: _action(quiz, result)),
           ],
         ),
       ),

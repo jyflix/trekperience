@@ -52,11 +52,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
       context,
       '${trek.name} is no longer saved',
       action: 'Undo',
-      onAction: () {
+      onAction: undoing(context, (store) {
         // It may have been saved again on its own page meanwhile.
-        if (!mounted || ref.read(savedTreksProvider).contains(trek.id)) return;
-        attemptDo(context, () => ref.read(savedTreksProvider.notifier).toggle(trek.id));
-      },
+        if (store.read(savedTreksProvider).contains(trek.id)) return;
+        store.read(savedTreksProvider.notifier).toggle(trek.id);
+      }),
     );
   }
 

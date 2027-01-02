@@ -27,7 +27,6 @@ import 'package:trekperience/features/you/role_offer.dart';
 import 'package:trekperience/features/you/seen_stamps.dart';
 import 'package:trekperience/features/you/spotted_chips.dart';
 import 'package:trekperience/features/you/stone_face.dart';
-import 'package:trekperience/features/you/take_out.dart';
 import 'package:trekperience/features/you/turned_back.dart';
 import 'package:trekperience/features/you/you_screen.dart';
 
@@ -62,12 +61,17 @@ TrekLog logOf(ProviderContainer store, String id) =>
 
 AppUser me(ProviderContainer store) => store.read(currentUserProvider)!;
 
-/// Hands over two photos without a gallery.
+/// Hands over two photos without a gallery, [after] so many seconds.
 class _TwoPhotos extends PhotoAlbum {
-  const _TwoPhotos();
+  const _TwoPhotos({this.after = 0});
+
+  final int after;
 
   @override
-  Future<List<String>?> choose() async => const ['/none/a.jpg', '/none/b.jpg'];
+  Future<List<String>?> choose() async {
+    if (after > 0) await Future<void>.delayed(Duration(seconds: after));
+    return const ['/none/a.jpg', '/none/b.jpg'];
+  }
 }
 
 void main() {
@@ -183,6 +187,19 @@ void main() {
       expect(logOf(store, 'lg-ananya-2').photos, hasLength(2));
     });
 
+    testWidgets('photos go on the line when the page has been left meanwhile', (tester) async {
+      final store = await pumpScreen(
+        tester,
+        const JournalEntryScreen(logId: 'lg-ananya-2'),
+        overrides: [photoAlbumProvider.overrideWithValue(const _TwoPhotos(after: 2))],
+      );
+      await reachAndTap(tester, find.text('Add photos'));
+      await tester.pumpWidget(UncontrolledProviderScope(container: store, child: const SizedBox()));
+      await tester.pump(const Duration(seconds: 3));
+      expect(logOf(store, 'lg-ananya-2').photos, hasLength(2));
+      expect(store.read(photoErrandProvider), isNull);
+    });
+
     testWidgets('photos still come when the phone ended the app behind the gallery', (
       tester,
     ) async {
@@ -210,8 +227,9 @@ void main() {
       final xp = me(store).xp;
       await reachAndTap(tester, find.text('Take it out of the journal'));
       expect(store.read(journalProvider).any((other) => other.id == _live), isFalse);
-      putBack(store, log);
-      putBack(store, log);
+      store.read(journalProvider.notifier)
+        ..restore(log)
+        ..restore(log);
       expect(store.read(journalProvider).where((other) => other.id == _live), hasLength(1));
       expect(logOf(store, _live).toJson(), log.toJson());
       expect(me(store).xp, xp);

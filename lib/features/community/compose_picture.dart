@@ -286,7 +286,7 @@ Future<void> explainRefusal(
       Text(
         'You can allow ${camera ? 'the camera' : 'photos'} in the phone settings. Or paint the '
         'view instead: it needs no permission.',
-        style: Type.body.soft(context),
+        style: Type.body.soft(sheet),
       ),
       const SizedBox(height: 20),
       SunButton(

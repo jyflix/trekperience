@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/attempt.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -229,8 +232,16 @@ class _Permits extends StatelessWidget {
                 context,
                 '${permit.name} is gone.',
                 action: 'Undo',
-                onAction: () =>
-                    change((d) => d.copyWith(permits: [...d.permits]..insert(i, permit))),
+                onAction: undoing(
+                  context,
+                  (store) => store
+                      .read(studioDraftProvider.notifier)
+                      .change(
+                        (d) => d.copyWith(
+                          permits: [...d.permits]..insert(math.min(i, d.permits.length), permit),
+                        ),
+                      ),
+                ),
               );
             },
           ),

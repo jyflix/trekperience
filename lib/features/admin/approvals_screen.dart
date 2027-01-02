@@ -76,7 +76,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
 
   String _question(Approval approval) {
     final name = ref.read(userByIdProvider(approval.userId))?.name ?? 'them';
-    return 'Make $name ${approval.kind == ApprovalKind.leaderRole ? 'a trek leader' : 'an organiser'}?';
+    return 'Make $name ${(approval.kind == ApprovalKind.leaderRole ? Role.leader : Role.organiser).withArticle}?';
   }
 
   Future<String?> _askWhy(Approval approval) {

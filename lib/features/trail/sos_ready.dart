@@ -46,41 +46,36 @@ class SosReady extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     final ring = (screen.height * .31).clamp(196.0, 272.0);
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                TrailBar(
-                  title: 'SOS',
-                  actions: [
-                    RoundAction(
-                      icon: Icons.contact_phone_outlined,
-                      label: 'All helplines',
-                      onPressed: () => context.push(Routes.helplines),
-                    ),
-                  ],
-                ),
-                SliverPadding(
-                  padding: Space.pageOf(context),
-                  sliver: SliverList.list(
-                    children: [
-                      const SizedBox(height: 4),
-                      SosHold(size: ring, onHeld: onHeld),
-                      const SizedBox(height: 14),
-                      const _WhoSees(),
-                      const SizedBox(height: 8),
-                      _PositionLine(fix, now),
-                      const SizedBox(height: 22),
-                      WhatHappened(picked: reason, onPicked: onReason),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
+      // Here, and not in the body: a message would lie over the number to call.
+      bottomNavigationBar: const BottomDock(child: Call112()),
+      body: CustomScrollView(
+        slivers: [
+          TrailBar(
+            title: 'SOS',
+            actions: [
+              RoundAction(
+                icon: Icons.contact_phone_outlined,
+                label: 'All helplines',
+                onPressed: () => context.push(Routes.helplines),
+              ),
+            ],
+          ),
+          SliverPadding(
+            padding: Space.pageOf(context),
+            sliver: SliverList.list(
+              children: [
+                const SizedBox(height: 4),
+                SosHold(size: ring, onHeld: onHeld),
+                const SizedBox(height: 14),
+                const _WhoSees(),
+                const SizedBox(height: 8),
+                _PositionLine(fix, now),
+                const SizedBox(height: 22),
+                WhatHappened(picked: reason, onPicked: onReason),
+                const SizedBox(height: 24),
               ],
             ),
           ),
-          const BottomDock(child: Call112()),
         ],
       ),
     );

@@ -314,6 +314,31 @@ void main() {
       expect(photos.forgotten, ['/campfire/late.jpg']);
     });
 
+    testWidgets('a post waits for a photo that is still on its way', (tester) async {
+      final photos = _SlowPhotos();
+      final app = await pumpScreen(
+        tester,
+        const ComposeScreen(),
+        overrides: [photoSourceProvider.overrideWithValue(photos)],
+      );
+      await tester.enterText(find.byType(TextField), 'The ridge at noon.');
+      await tester.tap(find.text('Add a photo'));
+      await letSettle(tester, 1);
+      await tester.tap(find.text('Take a photo now'));
+      await letSettle(tester, 1);
+      await tester.tap(find.byType(SunButton));
+      await letSettle(tester, 1);
+      expect(app.read(feedProvider).first.text, isNot('The ridge at noon.'));
+
+      photos.coming.complete(const PhotoPicked('/campfire/late.jpg'));
+      await letSettle(tester, 1);
+      await tester.tap(find.text('Share it at the fire'));
+      await letSettle(tester, 3);
+      final post = app.read(feedProvider).first;
+      expect((post.text, post.photo), ('The ridge at noon.', '/campfire/late.jpg'));
+      expect(photos.forgotten, isEmpty);
+    });
+
     testWidgets('a photo is shared, and its copy goes when the post does', (tester) async {
       final photos = _Photos(const PhotoPicked('/campfire/ridge.jpg'));
       final overrides = [photoSourceProvider.overrideWithValue(photos)];

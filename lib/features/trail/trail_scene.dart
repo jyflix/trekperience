@@ -99,6 +99,7 @@ class _PaceButtonState extends ConsumerState<PaceButton> {
       onTap: () => setState(() => walk.setPace(next)),
       depth: .08,
       label: 'Simulated pace, $pace times. Tap for $next times',
+      name: 'Simulated pace',
       focusRadius: BorderRadius.circular(23),
       child: Container(
         width: 46,

@@ -81,69 +81,60 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final trek = post.trekId == null ? null : ref.watch(trekByIdProvider(post.trekId!));
     final comments = post.comments;
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              controller: _scroll,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                _top(post, trek),
-                SliverPadding(
-                  padding: Space.pageOf(context),
-                  sliver: SliverList.list(
-                    children: [
-                      if (post.hidden) HiddenNote(post),
-                      const SizedBox(height: 6),
-                      Byline.of(post, named: !_hasHeader(post), size: 46),
-                      const SizedBox(height: 16),
-                      Text(post.text, style: _style(post).ink(context)),
-                      if (post.buddy case final plan?) ..._plan(post, plan),
-                      const SizedBox(height: 12),
-                      ReportedNote(post),
-                      Align(alignment: Alignment.centerLeft, child: ShabashButton(post, size: 40)),
-                      if (trek != null) ...[
-                        const SizedBox(height: 14),
-                        TrekLine(trek: trek, onTap: () => context.push(Routes.trek(trek.id))),
-                      ],
-                      SectionTitle(
-                        _heading(post),
-                        padding: const EdgeInsets.only(top: 34, bottom: 4),
-                      ),
-                      if (!post.hidden && (post.buddy != null || comments.isEmpty))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2, bottom: 6),
-                          child: Text(switch (post.kind) {
-                            PostKind.buddy =>
-                              'Settle the rest here. Everyone can read it, so keep phone '
-                                  'numbers out.',
-                            PostKind.question => 'If you know, tell them.',
-                            PostKind.story => 'Were you there too?',
-                          }, style: Type.body.soft(context)),
-                        ),
-                    ],
+      bottomNavigationBar: post.hidden ? null : ReplyDock(post, focus: _reply, onSent: _sent),
+      body: CustomScrollView(
+        controller: _scroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          _top(post, trek),
+          SliverPadding(
+            padding: Space.pageOf(context),
+            sliver: SliverList.list(
+              children: [
+                if (post.hidden) HiddenNote(post),
+                const SizedBox(height: 6),
+                Byline.of(post, named: !_hasHeader(post), size: 46),
+                const SizedBox(height: 16),
+                Text(post.text, style: _style(post).ink(context)),
+                if (post.buddy case final plan?) ..._plan(post, plan),
+                const SizedBox(height: 12),
+                ReportedNote(post),
+                Align(alignment: Alignment.centerLeft, child: ShabashButton(post, size: 40)),
+                if (trek != null) ...[
+                  const SizedBox(height: 14),
+                  TrekLine(trek: trek, onTap: () => context.push(Routes.trek(trek.id))),
+                ],
+                SectionTitle(_heading(post), padding: const EdgeInsets.only(top: 34, bottom: 4)),
+                if (!post.hidden && (post.buddy != null || comments.isEmpty))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, bottom: 6),
+                    child: Text(switch (post.kind) {
+                      PostKind.buddy =>
+                        'Settle the rest here. Everyone can read it, so keep phone '
+                            'numbers out.',
+                      PostKind.question => 'If you know, tell them.',
+                      PostKind.story => 'Were you there too?',
+                    }, style: Type.body.soft(context)),
                   ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.only(bottom: 30),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final comment in comments)
-                          CommentLine(
-                            comment,
-                            key: comment == comments.last ? _newest : ValueKey(comment.id),
-                            fresh: comment.id == _fresh,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
-          if (!post.hidden) ReplyDock(post, focus: _reply, onSent: _sent),
+          SliverPadding(
+            padding: const EdgeInsets.only(bottom: 30),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final comment in comments)
+                    CommentLine(
+                      comment,
+                      key: comment == comments.last ? _newest : ValueKey(comment.id),
+                      fresh: comment.id == _fresh,
+                    ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

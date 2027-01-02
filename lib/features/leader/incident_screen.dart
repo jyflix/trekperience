@@ -77,73 +77,8 @@ class _IncidentPage extends ConsumerWidget {
     // Calling 112 is no part of a drill.
     final hasDock = incident.isOpen && (standing.canMove || !incident.isDrill);
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                _header(context, ref, trek, scene, hour, about),
-                SliverPadding(
-                  padding: Space.pageOf(context)
-                      .copyWith(bottom: 32 + (hasDock ? 0 : MediaQuery.paddingOf(context).bottom)),
-                  sliver: SliverList.list(
-                    children: Ascend.all([
-                      if (incident.isDrill)
-                        const DrillBand(
-                          'This is a drill. Do every step as if it were real, but do not call '
-                          '112.',
-                        ),
-                      _Call(incident),
-                      // Whoever called must not sit and wait because of an answer here.
-                      if (onlyCaller && incident.isOpen && !incident.isWaiting) ...[
-                        const SizedBox(height: 14),
-                        Text(demoAnswer(incident), style: Type.bodyStrong.ink(context)),
-                      ],
-                      const SizedBox(height: 22),
-                      _Road(
-                        incident,
-                        now: now,
-                        onMove: standing.canMove && incident.isOpen
-                            ? (to) => moveOn(context, ref, incident, to)
-                            : null,
-                      ),
-                      if (incident.isOpen && (onlyCaller || _isOwnSos(standing)))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 18),
-                          child: QuietButton(
-                            label: 'I am safe',
-                            icon: Icons.check_rounded,
-                            expand: true,
-                            onPressed: () => askSafe(context, ref, incident),
-                          ),
-                        ),
-                      IncidentLog(
-                        incident: incident,
-                        onNote: incident.isOpen || standing.canMove
-                            ? () => writeNote(context, ref, incident)
-                            : null,
-                      ),
-                      IncidentPeople(incident),
-                      IncidentPlace(incident),
-                      if (incident.isOpen) ...[
-                        WhatToDo(incident.kind, isDrill: incident.isDrill),
-                        // A number that is on the page gets called, in a drill too.
-                        if (!incident.isDrill) IncidentHelplines(trek),
-                        const SizedBox(height: 22),
-                        Text(
-                          'This is a demo: what you do here stays on this phone.'
-                          '${incident.isDrill ? '' : ' Real help is called on 112.'}',
-                          style: Type.small.soft(context),
-                        ),
-                      ],
-                    ]),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (hasDock)
-            BottomDock(
+      bottomNavigationBar: hasDock
+          ? BottomDock(
               child: switch (standing.canMove ? _next : null) {
                 final to? => SunButton(
                   label: _actionFor(to),
@@ -157,7 +92,67 @@ class _IncidentPage extends ConsumerWidget {
                   onPressed: () => Outside.call(context, '112'),
                 ),
               },
+            )
+          : null,
+      body: CustomScrollView(
+        slivers: [
+          _header(context, ref, trek, scene, hour, about),
+          SliverPadding(
+            padding: Space.pageOf(context)
+                .copyWith(bottom: 32 + (hasDock ? 0 : MediaQuery.paddingOf(context).bottom)),
+            sliver: SliverList.list(
+              children: Ascend.all([
+                if (incident.isDrill)
+                  const DrillBand(
+                    'This is a drill. Do every step as if it were real, but do not call '
+                    '112.',
+                  ),
+                _Call(incident),
+                // Whoever called must not sit and wait because of an answer here.
+                if (onlyCaller && incident.isOpen && !incident.isWaiting) ...[
+                  const SizedBox(height: 14),
+                  Text(demoAnswer(incident), style: Type.bodyStrong.ink(context)),
+                ],
+                const SizedBox(height: 22),
+                _Road(
+                  incident,
+                  now: now,
+                  onMove: standing.canMove && incident.isOpen
+                      ? (to) => moveOn(context, ref, incident, to)
+                      : null,
+                ),
+                if (incident.isOpen && (onlyCaller || _isOwnSos(standing)))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: QuietButton(
+                      label: 'I am safe',
+                      icon: Icons.check_rounded,
+                      expand: true,
+                      onPressed: () => askSafe(context, ref, incident),
+                    ),
+                  ),
+                IncidentLog(
+                  incident: incident,
+                  onNote: incident.isOpen || standing.canMove
+                      ? () => writeNote(context, ref, incident)
+                      : null,
+                ),
+                IncidentPeople(incident),
+                IncidentPlace(incident),
+                if (incident.isOpen) ...[
+                  WhatToDo(incident.kind, isDrill: incident.isDrill),
+                  // A number that is on the page gets called, in a drill too.
+                  if (!incident.isDrill) IncidentHelplines(trek),
+                  const SizedBox(height: 22),
+                  Text(
+                    'This is a demo: what you do here stays on this phone.'
+                    '${incident.isDrill ? '' : ' Real help is called on 112.'}',
+                    style: Type.small.soft(context),
+                  ),
+                ],
+              ]),
             ),
+          ),
         ],
       ),
     );

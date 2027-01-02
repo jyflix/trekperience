@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
+import '../../core/motion/second_tap.dart';
 import '../../core/scenery/noise.dart' show clamp01;
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -353,7 +354,15 @@ class _HoldToFinishState extends State<HoldToFinish> with SingleTickerProviderSt
     widget.onHeld();
   }
 
+  /// How many fingers are on it. A second one or a palm may come and go.
+  int _fingers = 0;
+
+  void _touch() {
+    if (_fingers++ == 0) _fill.forward();
+  }
+
   void _letGo() {
+    if (--_fingers > 0) return;
     // Also when it was let go before the first frame: a tap is not a hold.
     if (!_fill.isAnimating) return;
     _fill.reverse();
@@ -374,42 +383,44 @@ class _HoldToFinishState extends State<HoldToFinish> with SingleTickerProviderSt
       label: 'Finish the walk',
       onTap: widget.onHeld,
       excludeSemantics: true,
-      child: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => _fill.forward(),
-        onPointerUp: (_) => _letGo(),
-        onPointerCancel: (_) => _letGo(),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
-          child: AnimatedBuilder(
-            animation: _fill,
-            builder: (_, words) => Stack(
-              fit: StackFit.expand,
-              children: [
-                FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: clamp01(_fill.value),
-                  child: ColoredBox(color: text.withValues(alpha: .26)),
-                ),
-                words!,
-              ],
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+      child: SecondTap.held(
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (_) => _touch(),
+          onPointerUp: (_) => _letGo(),
+          onPointerCancel: (_) => _letGo(),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: AnimatedBuilder(
+              animation: _fill,
+              builder: (_, words) => Stack(
+                fit: StackFit.expand,
                 children: [
-                  SizedBox(
-                    height: 34,
-                    child: Icon(Icons.sports_score_rounded, size: 29, color: text),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: clamp01(_fill.value),
+                    child: ColoredBox(color: text.withValues(alpha: .26)),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    _tooSoon ? 'Keep holding' : 'Hold to finish',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Type.smallStrong.copyWith(color: text, height: 1.2),
-                  ),
+                  words!,
                 ],
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 34,
+                      child: Icon(Icons.sports_score_rounded, size: 29, color: text),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _tooSoon ? 'Keep holding' : 'Hold to finish',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Type.smallStrong.copyWith(color: text, height: 1.2),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

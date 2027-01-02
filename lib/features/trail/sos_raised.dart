@@ -63,47 +63,41 @@ class SosRaised extends ConsumerWidget {
     final hasRoom = screen.width / textScale >= 300;
     final safe = _SafeButton(onTap: () => _askSafe(context, ref), onScene: hasRoom);
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                SceneHeader(
-                  scene: scene,
-                  hour: hour,
-                  height: 250,
-                  title: sosHeadline(call),
-                  detail: sosDetail(call),
-                  actions: [
-                    if (call.isOpen && hasRoom) ...[
-                      // The header keeps clear the room of one round button
-                      // for every action, and this one is wider than that.
-                      const SizedBox.shrink(),
-                      if (textScale > 1.1) const SizedBox.shrink(),
-                      safe,
-                    ],
-                  ],
-                  wrapScene: (scene) =>
-                      FlareSky(status: call.status, launch: isFresh, child: scene),
-                ),
-                SliverPadding(
-                  padding: Space.pageOf(context),
-                  sliver: SliverList.list(
-                    children: Ascend.all([
-                      const SizedBox(height: 6),
-                      if (call.isOpen) _Truth(call),
-                      if (replies.isNotEmpty) _Replies(replies),
-                      if (call.isOpen && !hasRoom)
-                        Padding(padding: const EdgeInsets.only(top: 20), child: safe),
-                      ...call.isOpen ? _open(context) : _closed(context, ref),
-                      const SizedBox(height: 32),
-                    ]),
-                  ),
-                ),
+      // Here, and not in the body: a message would lie over the number to call.
+      bottomNavigationBar: call.isOpen ? BottomDock(child: Call112(isDrill: call.isDrill)) : null,
+      body: CustomScrollView(
+        slivers: [
+          SceneHeader(
+            scene: scene,
+            hour: hour,
+            height: 250,
+            title: sosHeadline(call),
+            detail: sosDetail(call),
+            actions: [
+              if (call.isOpen && hasRoom) ...[
+                // The header keeps clear the room of one round button
+                // for every action, and this one is wider than that.
+                const SizedBox.shrink(),
+                if (textScale > 1.1) const SizedBox.shrink(),
+                safe,
               ],
+            ],
+            wrapScene: (scene) => FlareSky(status: call.status, launch: isFresh, child: scene),
+          ),
+          SliverPadding(
+            padding: Space.pageOf(context),
+            sliver: SliverList.list(
+              children: Ascend.all([
+                const SizedBox(height: 6),
+                if (call.isOpen) _Truth(call),
+                if (replies.isNotEmpty) _Replies(replies),
+                if (call.isOpen && !hasRoom)
+                  Padding(padding: const EdgeInsets.only(top: 20), child: safe),
+                ...call.isOpen ? _open(context) : _closed(context, ref),
+                const SizedBox(height: 32),
+              ]),
             ),
           ),
-          if (call.isOpen) BottomDock(child: Call112(isDrill: call.isDrill)),
         ],
       ),
     );

@@ -204,7 +204,13 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
     if (_draft.trek == null) _pickTrek();
   }
 
+  /// The camera or the gallery is open, or the phone still makes the photo
+  /// smaller. A post that went off now would go without it.
+  bool _isPhotoComing = false;
+
   Future<void> _addPhoto({required bool camera}) async {
+    if (_isPhotoComing) return;
+    setState(() => _isPhotoComing = true);
     final errands = ref.read(photoErrandProvider.notifier)
       ..leave(
         draft: {
@@ -221,6 +227,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
       if (answer case PhotoPicked(:final path)) _photos.forget(path);
       return;
     }
+    setState(() => _isPhotoComing = false);
     switch (answer) {
       case PhotoPicked(:final path):
         _forgetPhoto();
@@ -262,6 +269,9 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
     _change(_draft.copyWith(plan: _draft.plan.but(date: day)));
   }
 
+  /// Where the app was when the post went off.
+  late String _here;
+
   /// Opens whatever is still missing, or shares the post.
   void _share() {
     if (_words.text.trim().isEmpty) {
@@ -288,12 +298,20 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
     if (post.photo == null) _forgetPhoto();
     _shared = true;
     setState(() => _done = true);
+    _here = GoRouter.of(context).state.uri.path;
     ref.read(justSharedProvider.notifier).send(post.id);
     Motion.reduced(context) ? _arrive() : _sending.forward();
   }
 
   void _arrive() {
-    if (mounted) context.go(Routes.campfire);
+    if (!mounted) return;
+    if (GoRouter.of(context).state.uri.path != _here) {
+      // A reminder was opened while the post was on its way, and stays. This
+      // page goes on once it is seen again: what is covered does not move.
+      _sending.forward(from: .9);
+      return;
+    }
+    context.go(Routes.campfire);
   }
 
   Future<void> _askToLeave() async {
@@ -303,7 +321,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
       builder: (sheet) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('What you wrote is not kept.', style: Type.body.soft(context)),
+          Text('What you wrote is not kept.', style: Type.body.soft(sheet)),
           const SizedBox(height: 20),
           SunButton(label: 'Keep writing', onPressed: () => Navigator.of(sheet).pop(false)),
           const SizedBox(height: 10),
@@ -355,6 +373,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
               PostKind.question => 'Ask at the fire',
               PostKind.buddy => 'Share the plan',
             },
+            busy: _isPhotoComing,
             onPressed: _done ? null : _share,
           ),
           children: [

@@ -11,6 +11,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'cancel_trip.dart';
@@ -185,14 +186,16 @@ class _GiveUpSheet extends ConsumerStatefulWidget {
 class _GiveUpSheetState extends ConsumerState<_GiveUpSheet> {
   String? _refusal;
 
-  Future<bool> _slid() async {
+  Future<bool> _giveUp(int promisedInr) async {
     late final int refund;
     final refusal = refusalOf(() {
       refund = ref
           .read(bookingsProvider.notifier)
-          .giveUpSeat(widget.trip.booking.id, widget.person.id);
+          .giveUpSeat(widget.trip.booking.id, widget.person.id, promisedInr: promisedInr);
     });
     if (refusal != null) {
+      // The sheet may have been open since yesterday.
+      ref.invalidate(clockProvider);
       setState(() => _refusal = refusal);
       return false;
     }
@@ -235,7 +238,11 @@ class _GiveUpSheetState extends ConsumerState<_GiveUpSheet> {
           ),
         ],
         const SizedBox(height: 20),
-        SlideToConfirm(label: 'Slide to give it up', doneLabel: 'Given up', onConfirmed: _slid),
+        SlideToConfirm(
+          label: 'Slide to give it up',
+          doneLabel: 'Given up',
+          onConfirmed: () => _giveUp(now.amountInr),
+        ),
         const SizedBox(height: 10),
         QuietButton(
           label: 'Keep the seat',

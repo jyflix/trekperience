@@ -142,7 +142,6 @@ class _Delegate extends SliverPersistentHeaderDelegate {
                     excludeFromSemantics: true,
                     onHorizontalDragStart: (_) => h.motion.hold(),
                     onHorizontalDragUpdate: (drag) => h.motion.drag(drag.delta.dx),
-                    onHorizontalDragCancel: () => h.onWeek(h.motion.letGo(0)),
                     onHorizontalDragEnd: (drag) =>
                         h.onWeek(h.motion.letGo(drag.velocity.pixelsPerSecond.dx)),
                     child: RepaintBoundary(

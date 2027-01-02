@@ -80,11 +80,3 @@ String payWayWords(String way) => way == 'UPI' ? way : way.toLowerCase();
 
 /// The first of a full name, for lists of people who know each other.
 String firstName(String name) => name.trim().split(RegExp(r'\s+')).first;
-
-extension RoleWords on Role {
-  /// "an organiser", "a trek leader"
-  String get withArticle {
-    final noun = label.toLowerCase();
-    return '${'aeiou'.contains(noun[0]) ? 'an' : 'a'} $noun';
-  }
-}

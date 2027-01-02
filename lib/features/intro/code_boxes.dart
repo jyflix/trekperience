@@ -57,13 +57,15 @@ class _CodeBoxesState extends State<CodeBoxes> with TickerProviderStateMixin {
   }
 
   Future<void> _refuse() async {
+    final wrong = _typed.text;
     setState(() => _wrong = true);
     Haptics.strike();
     if (!Motion.reduced(context)) {
       await _shake.forward(from: 0).orCancel.catchError((_) {});
       if (!mounted) return;
     }
-    setState(_typed.clear);
+    // Somebody quick has begun to put it right already.
+    if (_typed.text == wrong) setState(_typed.clear);
   }
 
   @override

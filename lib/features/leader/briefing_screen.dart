@@ -137,7 +137,24 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
   DateTime? _turn;
   bool _isPinning = false;
 
-  late final _draftKey = BriefingDrafts.keyOf(widget.batch.id, widget.date);
+  String get _draftKey => BriefingDrafts.keyOf(widget.batch.id, widget.date);
+
+  @override
+  void didUpdateWidget(_BriefingPage old) {
+    super.didUpdateWidget(old);
+    final date = widget.date;
+    if (date == old.date) return;
+    // The organiser has moved the batch to other days while this was open. What
+    // the leader has set and written goes along.
+    DateTime on(DateTime at) => DateTime(date.year, date.month, date.day, at.hour, at.minute);
+    _start = on(_start);
+    if (_turn case final turn?) _turn = on(turn);
+    final begun = ref.read(briefingDraftsProvider)[BriefingDrafts.keyOf(old.batch.id, old.date)];
+    if (begun == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _change(() {});
+    });
+  }
 
   @override
   void initState() {
@@ -293,93 +310,87 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     final hour = plan.start.hour + plan.start.minute / 60;
     final me = ref.watch(currentUserProvider);
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                // The light in the scene is the light they will walk in.
-                TweenAnimationBuilder(
-                  tween: Tween(end: hour),
-                  duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-                  builder: (context, hour, _) =>
-                      BriefingHeader(plan, batchId: widget.batch.id, hour: hour, now: now),
-                ),
-                SliverPadding(
-                  padding: Space.pageOf(context).copyWith(bottom: 32),
-                  sliver: SliverList.list(
-                    children: Ascend.all([
-                      if (widget.days.length > 1)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 20),
-                          child: Segments(
-                            options: {widget.days.first: 'Today', widget.days.last: 'Tomorrow'},
-                            value: day.number,
-                            onChanged: widget.onDay,
-                          ),
-                        ),
-                      if (plan.turnBy != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 20),
-                          child: Segments(
-                            options: const {_Hand.start: 'Start', _Hand.turn: 'Turn round'},
-                            value: _hand,
-                            onChanged: (hand) => setState(() => _hand = hand),
-                          ),
-                        ),
-                      _dial(plan),
-                      const SizedBox(height: 20),
-                      BriefingOutcome(plan, aboutTurn: _hand == _Hand.turn),
-                      if (!_isOwn) ..._parts(),
-                      KeyedSubtree(key: _cardKey, child: const SizedBox(height: 30)),
-                      if (_isOwn && !isUp)
-                        ..._ownWords(text)
-                      else ...[
-                        BriefingCard(
-                          text: text,
-                          author: me?.name ?? '',
-                          role: me?.role ?? Role.leader,
-                          isPinned: isUp,
-                          state: isUp
-                              ? 'Pinned ${Format.ago(posted.at, now)}'
-                              : 'This is what they will see',
-                        ),
-                        const SizedBox(height: 10),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: QuietButton(
-                            label: isUp ? 'Write it again' : 'Change the wording',
-                            icon: Icons.edit_outlined,
-                            onPressed: () => _change(() {
-                              if (isUp) {
-                                _isOwn = false;
-                              } else {
-                                _own.text = text;
-                                _isOwn = true;
-                              }
-                            }),
-                          ),
-                        ),
-                      ],
-                    ]),
-                  ),
-                ),
-              ],
-            ),
+      bottomNavigationBar: BottomDock(
+        child: isUp
+            ? SunButton(
+                label: 'Open the room',
+                icon: Icons.forum_outlined,
+                onPressed: () => context.push(Routes.room(widget.batch.id)),
+              )
+            : SunButton(
+                label: posted == null ? 'Pin it in the room' : 'Pin the new version',
+                icon: Icons.push_pin_outlined,
+                onPressed: text.isEmpty ? null : () => _pin(text),
+              ),
+      ),
+      body: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          // The light in the scene is the light they will walk in.
+          TweenAnimationBuilder(
+            tween: Tween(end: hour),
+            duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+            builder: (context, hour, _) =>
+                BriefingHeader(plan, batchId: widget.batch.id, hour: hour, now: now),
           ),
-          BottomDock(
-            child: isUp
-                ? SunButton(
-                    label: 'Open the room',
-                    icon: Icons.forum_outlined,
-                    onPressed: () => context.push(Routes.room(widget.batch.id)),
-                  )
-                : SunButton(
-                    label: posted == null ? 'Pin it in the room' : 'Pin the new version',
-                    icon: Icons.push_pin_outlined,
-                    onPressed: text.isEmpty ? null : () => _pin(text),
+          SliverPadding(
+            padding: Space.pageOf(context).copyWith(bottom: 32),
+            sliver: SliverList.list(
+              children: Ascend.all([
+                if (widget.days.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Segments(
+                      options: {widget.days.first: 'Today', widget.days.last: 'Tomorrow'},
+                      value: day.number,
+                      onChanged: widget.onDay,
+                    ),
                   ),
+                if (plan.turnBy != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Segments(
+                      options: const {_Hand.start: 'Start', _Hand.turn: 'Turn round'},
+                      value: _hand,
+                      onChanged: (hand) => setState(() => _hand = hand),
+                    ),
+                  ),
+                _dial(plan),
+                const SizedBox(height: 20),
+                BriefingOutcome(plan, aboutTurn: _hand == _Hand.turn),
+                if (!_isOwn) ..._parts(),
+                KeyedSubtree(key: _cardKey, child: const SizedBox(height: 30)),
+                if (_isOwn && !isUp)
+                  ..._ownWords(text)
+                else ...[
+                  BriefingCard(
+                    text: text,
+                    author: me?.name ?? '',
+                    role: me?.role ?? Role.leader,
+                    isPinned: isUp,
+                    state: isUp
+                        ? 'Pinned ${Format.ago(posted.at, now)}'
+                        : 'This is what they will see',
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: QuietButton(
+                      label: isUp ? 'Write it again' : 'Change the wording',
+                      icon: Icons.edit_outlined,
+                      onPressed: () => _change(() {
+                        if (isUp) {
+                          _isOwn = false;
+                        } else {
+                          _own.text = text;
+                          _isOwn = true;
+                        }
+                      }),
+                    ),
+                  ),
+                ],
+              ]),
+            ),
           ),
         ],
       ),

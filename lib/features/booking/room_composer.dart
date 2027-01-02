@@ -12,12 +12,21 @@ import '../../data/store/unsent.dart';
 
 /// Where a message is written, with a few that are ready to go.
 class RoomComposer extends ConsumerStatefulWidget {
-  const RoomComposer({required this.batchId, required this.ready, required this.onSend, super.key});
+  const RoomComposer({
+    required this.batchId,
+    required this.ready,
+    required this.onSend,
+    this.lines = 4,
+    super.key,
+  });
 
   final String batchId;
 
   /// Lines to choose from while nothing is typed.
   final List<String> ready;
+
+  /// How far the field grows with what they write.
+  final int lines;
 
   /// Returns false when the message could not be sent, and then it stays.
   final bool Function(String text) onSend;
@@ -85,7 +94,7 @@ class _RoomComposerState extends ConsumerState<RoomComposer> {
                     builder: (context, box) => TextField(
                       controller: _text,
                       minLines: 1,
-                      maxLines: 4,
+                      maxLines: widget.lines,
                       keyboardType: TextInputType.multiline,
                       textCapitalization: TextCapitalization.sentences,
                       inputFormatters: [LengthLimitingTextInputFormatter(500)],

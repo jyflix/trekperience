@@ -71,7 +71,7 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
   /// The page first, then the question on top of it.
   Future<void> _askOnArrival(ReadyStep step) async {
     if (!mounted) return;
-    final arriving = ModalRoute.of(context)?.animation;
+    final page = ModalRoute.of(context), arriving = page?.animation;
     if (arriving != null && !arriving.isCompleted) {
       final there = Completer<void>();
       void listen(AnimationStatus status) {
@@ -81,8 +81,9 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
       arriving.addStatusListener(listen);
       await there.future;
       arriving.removeStatusListener(listen);
-      // Somebody who turned back on the way is not asked.
-      if (!mounted || !arriving.isCompleted) return;
+      // Somebody who turned back on the way is not asked, nor somebody who has
+      // opened something else by now.
+      if (!mounted || !arriving.isCompleted || !page!.isCurrent) return;
     }
     await _ask(step);
   }
@@ -97,7 +98,8 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
     // A paused account may look but not change anything. Say so before the
     // questions and not after them.
     final me = attempt(context, () => ref.read(guardProvider).requireActive());
-    if (me == null || _arriving) return;
+    // Nor while a question is up: the page may have been tapped on its way in.
+    if (me == null || _arriving || _held != null) return;
     final draft = ref.read(readyDraftsProvider).of(me);
     final before = ReadyStep.allDoneBy(me);
     setState(() => _held = before);
@@ -115,9 +117,14 @@ class _TrailReadyScreenState extends ConsumerState<TrailReadyScreen> {
   /// there is no party here.
   Future<void> _arrive() async {
     setState(() => _arriving = true);
+    final users = ref.read(usersProvider.notifier);
     if (!Motion.reduced(context)) {
       await Future<void>.delayed(PaintedStone.stroke + Motion.base);
-      if (!mounted) return;
+      // Whoever has gone back meanwhile has promised all the same.
+      if (!mounted) {
+        refusalOf(users.promoteIfTrailReady);
+        return;
+      }
     }
     _becomeMember();
   }

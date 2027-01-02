@@ -544,6 +544,41 @@ void main() {
     }
   });
 
+  for (final (size, letters) in const [
+    (Size(320, 568), 1.0),
+    (Size(320, 568), 2.0),
+    (Size(360, 640), 1.3),
+    (Size(360, 740), 1.0),
+    (Size(390, 844), 2.0),
+  ]) {
+    testWidgets('the room fits above the keyboard on $size with letters of $letters', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        const BatchRoomScreen(batchId: _batch),
+        size: size,
+        textScale: letters,
+      );
+      // The note of the leader lies open when they begin to write.
+      final note = find.bySemanticsLabel(RegExp('^Pinned'));
+      if (note.evaluate().isNotEmpty) await tester.tap(note.first, warnIfMissed: false);
+      await letSettle(tester, 1);
+      await tester.tap(find.byType(TextField));
+      tester.view.viewInsets = FakeViewPadding(bottom: 300 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await letSettle(tester, 1);
+      await tester.enterText(find.byType(TextField), 'One\nTwo\nThree\nFour\nFive\nSix');
+      await letSettle(tester, 1);
+      // Anything too tall would have thrown by now.
+      final keyboard = size.height - 300, box = tester.getRect(find.byType(TextField));
+      expect(box.bottom, lessThanOrEqualTo(keyboard));
+      expect(box.top, greaterThan(keyboard * .3), reason: 'Above it is the room itself');
+      expect(find.text('Brahmatal').hitTestable(), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_upward_rounded).hitTestable(), findsOneWidget);
+    });
+  }
+
   testWidgets('extras for friends are not said to be for you', (tester) async {
     final container = await pumpScreen(
       tester,

@@ -6,6 +6,7 @@ import '../../app/routes.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
+import '../../core/motion/hold_still.dart';
 import '../../core/motion/motion.dart';
 import '../../core/phone/screen_light.dart';
 import '../../core/theme/space.dart';
@@ -185,33 +186,43 @@ class _CountingState extends ConsumerState<_Counting> {
 
     return ScreenLight(
       child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: SafeArea(
-                bottom: false,
-                child: LayoutBuilder(
-                  builder: (context, box) => ListView(
-                    controller: _scroll,
-                    padding: Space.pageOf(context).copyWith(top: 7, bottom: 28),
-                    children: [
-                      _Top(said: _last(now)),
-                      const SizedBox(height: 14),
-                      Grow(
-                        duration: Motion.settle,
-                        child: counting
-                            ? _ways()
-                            : Column(
+        bottomNavigationBar: BottomDock(
+          child: counting
+              ? (byTaps ? _tapDock(people) : _nameDock(people, missing.length))
+              : _notedDock(closed: closed, ended: ended?.call, open: open, uncalled: uncalled),
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, box) => ListView(
+              controller: _scroll,
+              padding: Space.pageOf(context).copyWith(top: 7, bottom: 28),
+              children: [
+                _Top(said: _last(now)),
+                const SizedBox(height: 14),
+                Grow(
+                  duration: Motion.settle,
+                  child: counting
+                      ? _ways()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            HeadcountResult(count: _noted!, missing: missing, now: now),
+                            if (ended != null)
+                              StillSearching(
+                                ended.about,
+                                onClose: closed ? null : () => _callOff(ended.call),
+                              ),
+                            // Whoever is left moves up to where the one who has been
+                            // found stood.
+                            HoldStill(
+                              of: missing.length,
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  HeadcountResult(count: _noted!, missing: missing, now: now),
-                                  if (ended != null)
-                                    StillSearching(
-                                      ended.about,
-                                      onClose: closed ? null : () => _callOff(ended.call),
-                                    ),
                                   for (final entry in missing)
                                     MissingPerson(
+                                      key: ValueKey(entry.participant.id),
                                       entry: entry,
                                       now: now,
                                       bookerIsHere: entry.booking.people.any(
@@ -222,92 +233,87 @@ class _CountingState extends ConsumerState<_Counting> {
                                     ),
                                 ],
                               ),
-                      ),
-                      const SizedBox(height: 12),
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        excludeFromSemantics: true,
-                        onTap: byTaps ? _tap : null,
-                        child: HeadRing(
-                          key: ValueKey(byTaps),
-                          people: people,
-                          seen: seen,
-                          // What is left over under the title and the switch.
-                          height: box.maxHeight - 60 - 14 - 48 - 12 - 62,
-                          numbered: byTaps,
-                          gathered: !counting,
-                          closed: closed,
-                          onTap: counting && !byTaps ? _toggle : null,
-                          middle: (room) => byTaps
-                              ? TapMiddle(
-                                  taps: _taps,
-                                  total: people.length,
-                                  width: room.shortestSide,
-                                  onTap: _tap,
-                                )
-                              : NameMiddle(
-                                  seen: seen.length,
-                                  total: people.length,
-                                  room: room,
-                                  closed: closed,
-                                  left: [for (final entry in missing) entry.participant],
-                                ),
+                            ),
+                          ],
                         ),
-                      ),
-                      if (byTaps && _taps > 0)
-                        Center(
-                          child: QuietButton(
-                            label: 'Take one back',
-                            icon: Icons.undo_rounded,
-                            onPressed: () => _count(() => _taps--),
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  excludeFromSemantics: true,
+                  onTap: byTaps ? _tap : null,
+                  child: HeadRing(
+                    key: ValueKey(byTaps),
+                    people: people,
+                    seen: seen,
+                    // What is left over under the title and the switch.
+                    height: box.maxHeight - 60 - 14 - 48 - 12 - 62,
+                    numbered: byTaps,
+                    gathered: !counting,
+                    closed: closed,
+                    onTap: counting && !byTaps ? _toggle : null,
+                    middle: (room) => byTaps
+                        ? TapMiddle(
+                            taps: _taps,
+                            total: people.length,
+                            width: room.shortestSide,
+                            onTap: _tap,
+                          )
+                        : NameMiddle(
+                            seen: seen.length,
+                            total: people.length,
+                            room: room,
+                            closed: closed,
+                            left: [for (final entry in missing) entry.participant],
                           ),
-                        ),
-                      if (!counting && missing.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        TrailRow(
-                          icon: Protocol.calling.icon,
-                          title: Protocol.calling.title,
-                          detail: Protocol.calling.gist,
-                          onTap: () => showProtocol(context, Protocol.calling),
-                        ),
-                        const SizedBox(height: 10),
-                        QuietButton(
-                          label: 'Count again',
-                          icon: Icons.refresh_rounded,
-                          expand: true,
-                          onPressed: _restart,
-                        ),
-                        const SizedBox(height: 10),
-                        TrailRow(
-                          icon: Icons.logout_rounded,
-                          title: 'Somebody has left the trek',
-                          detail:
-                              'Gone home, or to a doctor? Take their tick off on the roster, and '
-                              'the count goes on without them.',
-                          onTap: () => openRoster(context, ref, batch),
-                        ),
-                      ],
-                      if (absent > 0 && counting && (!byTaps || _taps == 0))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: Text(
-                            '${absent == 1 ? '1 more has a seat and is' : '$absent more have a seat and are'} '
-                            'not checked in. They are not counted.',
-                            textAlign: TextAlign.center,
-                            style: Type.small.soft(context),
-                          ),
-                        ),
-                    ],
                   ),
                 ),
-              ),
+                if (byTaps && _taps > 0)
+                  Center(
+                    child: QuietButton(
+                      label: 'Take one back',
+                      icon: Icons.undo_rounded,
+                      onPressed: () => _count(() => _taps--),
+                    ),
+                  ),
+                if (!counting && missing.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  TrailRow(
+                    icon: Protocol.calling.icon,
+                    title: Protocol.calling.title,
+                    detail: Protocol.calling.gist,
+                    onTap: () => showProtocol(context, Protocol.calling),
+                  ),
+                  const SizedBox(height: 10),
+                  QuietButton(
+                    label: 'Count again',
+                    icon: Icons.refresh_rounded,
+                    expand: true,
+                    onPressed: _restart,
+                  ),
+                  const SizedBox(height: 10),
+                  TrailRow(
+                    icon: Icons.logout_rounded,
+                    title: 'Somebody has left the trek',
+                    detail:
+                        'Gone home, or to a doctor? Take their tick off on the roster, and '
+                        'the count goes on without them.',
+                    onTap: () => openRoster(context, ref, batch),
+                  ),
+                ],
+                if (absent > 0 && counting && (!byTaps || _taps == 0))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Text(
+                      '${absent == 1 ? '1 more has a seat and is' : '$absent more have a seat and are'} '
+                      'not checked in. They are not counted.',
+                      textAlign: TextAlign.center,
+                      style: Type.small.soft(context),
+                    ),
+                  ),
+              ],
             ),
-            BottomDock(
-              child: counting
-                  ? (byTaps ? _tapDock(people) : _nameDock(people, missing.length))
-                  : _notedDock(closed: closed, ended: ended?.call, open: open, uncalled: uncalled),
-            ),
-          ],
+          ),
         ),
       ),
     );

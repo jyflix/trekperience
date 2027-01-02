@@ -167,6 +167,12 @@ class _AssignLeadersScreenState extends ConsumerState<AssignLeadersScreen>
     _settleOver();
   }
 
+  /// The finger is gone, and nobody let go: back to the bench.
+  void _takenAway() {
+    if (_flight.isHeld) setState(() => _over = null);
+    _letGo(Offset.zero);
+  }
+
   void _letGo(Offset velocity) {
     final leader = _flight.face;
     if (leader == null || !_flight.isHeld) return;
@@ -405,6 +411,7 @@ class _AssignLeadersScreenState extends ConsumerState<AssignLeadersScreen>
                     onLift: _lift,
                     onMove: _move,
                     onLetGo: _letGo,
+                    onTakenAway: _takenAway,
                   ),
                 ),
             ],

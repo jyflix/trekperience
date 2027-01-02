@@ -36,6 +36,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
   StreamSubscription<AccelerometerEvent>? _tilt;
+  late final AppLifecycleListener _life;
   final _turnedAlong = ScreenTurn();
 
   double _level = .78;
@@ -52,6 +53,12 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(
+      // An iPhone puts its torch out when it is locked.
+      onShow: () {
+        if (_torch) Phone.torch(true);
+      },
+    );
     if (ref.read(signalWantedProvider)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -70,8 +77,9 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
       _ticker.start();
       // A lantern that has just been hung up is still moving.
       _swing.push(.7);
-    } else if (!swings) {
+    } else if (!swings && _ticker.isActive) {
       _ticker.stop();
+      _swing.hang();
     }
     final listens = swings && TickerMode.valuesOf(context).enabled;
     if (listens && _tilt == null) {
@@ -141,6 +149,7 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
   @override
   void dispose() {
     _turnedAlong.stop();
+    _life.dispose();
     _ticker.dispose();
     _tilt?.cancel();
     _swing.dispose();
@@ -155,23 +164,16 @@ class _LanternScreenState extends ConsumerState<LanternScreen> with SingleTicker
       level: _signals ? 1 : screenLevel(_level),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: dark ? TrailTheme.overScene : TrailTheme.overPale,
-        child: PopScope(
-          // Back first puts the signal out, then leaves.
-          canPop: !_signals,
-          onPopInvokedWithResult: (popped, _) {
-            if (!popped) setState(() => _signals = false);
-          },
-          child: Scaffold(
-            backgroundColor: Colors.black,
-            body: AnimatedSwitcher(
-              duration: Motion.settle,
-              transitionBuilder: plainFade,
-              child: _signals
-                  ? SignalView(onStop: () => setState(() => _signals = false))
-                  : _red
-                  ? ColorFiltered(key: const ValueKey('red'), colorFilter: onlyRed, child: _lamp())
-                  : KeyedSubtree(key: const ValueKey('white'), child: _lamp()),
-            ),
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: AnimatedSwitcher(
+            duration: Motion.settle,
+            transitionBuilder: plainFade,
+            child: _signals
+                ? SignalView(onStop: () => setState(() => _signals = false))
+                : _red
+                ? ColorFiltered(key: const ValueKey('red'), colorFilter: onlyRed, child: _lamp())
+                : KeyedSubtree(key: const ValueKey('white'), child: _lamp()),
           ),
         ),
       ),

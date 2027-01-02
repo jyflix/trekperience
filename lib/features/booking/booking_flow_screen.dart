@@ -56,7 +56,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
   @override
   void initState() {
     super.initState();
-    _pages.addListener(() => _at.value = _pages.page ?? 0);
+    _pages.addListener(() {
+      // A gate that comes and goes again leaves two of them for a moment.
+      if (_pages.positions.length == 1) _at.value = _pages.page ?? 0;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _pickFirst());
   }
 
@@ -89,13 +92,19 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     Haptics.tap();
     if (!_pages.hasClients) return;
     final far = (step - _at.value).abs();
-    Motion.reduced(context)
-        ? _pages.jumpToPage(step)
-        : _pages.animateToPage(
-            step,
-            duration: Duration(milliseconds: 620 + (far * 160).round()),
-            curve: Motion.cross,
-          );
+    if (Motion.reduced(context)) return _pages.jumpToPage(step);
+    _pages
+        .animateToPage(
+          step,
+          duration: Duration(milliseconds: 620 + (far * 160).round()),
+          curve: Motion.cross,
+        )
+        // A tablet that was turned on the way has pages of another width by now.
+        .whenComplete(() {
+          if (mounted && _pages.hasClients && step == _step && _pages.page != step) {
+            _pages.jumpToPage(step);
+          }
+        });
   }
 
   void _back() {
@@ -109,7 +118,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
     }
   }
 
-  Future<bool> _pay() async {
+  Future<bool> _pay(int totalInr) async {
+    // They have gone back a step with a thumb on the slide. It answers that thumb
+    // for as long as it takes to fade.
+    if (_step != _stops.length - 1) return false;
     setState(() => _paying = true);
     // A bank would take about this long.
     await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -128,9 +140,12 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
             extras: draft.extras,
             paidWith: draft.paidWith,
             sureOfNames: draft.sureOfNames,
+            promisedInr: totalInr,
           );
       setState(() => _bookingId = booking.id);
       ref.read(bookingDraftProvider(_trekId).notifier).clear();
+      // Nobody who was taken off it can come back any more: it is paid for.
+      dropToasts(ScaffoldMessenger.of(context));
       return true;
     } on StoreRefusal catch (refusal) {
       _refused(refusal, batch);
@@ -152,8 +167,9 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       case Refusal.soldOut || Refusal.tooLate || Refusal.notFound:
         ref.read(bookingDraftProvider(_trekId).notifier).dropBatch();
         _goTo(0, trouble: text);
-      // The gate takes over for these: paused booking, a trek that was closed,
-      // an account that was suspended.
+      // Either the gate takes over, as for paused booking, a trek that was closed
+      // or an account that was suspended. Or the price is another one now, and
+      // that stands on this page.
       case _:
         setState(() => _trouble = (step: _step, text: text));
     }
@@ -197,6 +213,13 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
         if (!left) _back();
       },
       child: Scaffold(
+        bottomNavigationBar: _dock(
+          context,
+          batch: batch,
+          people: people,
+          total: total,
+          lines: lines,
+        ),
         body: Column(
           children: [
             BookingRidge(
@@ -222,7 +245,6 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                 ],
               ),
             ),
-            _dock(context, batch: batch, people: people, total: total, lines: lines),
           ],
         ),
       ),
@@ -261,7 +283,7 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
       next: label,
       onNext: onNext,
       paying: _step == 3,
-      onPay: _pay,
+      onPay: () => _pay(total),
       onFare: () => showTrailSheet<void>(
         context,
         title: 'What it costs',

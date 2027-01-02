@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/attempt.dart';
 import '../../common/heights.dart';
 import '../../common/longest_walk.dart';
 import '../../core/motion/motion.dart';
@@ -179,7 +180,10 @@ class PeopleStep extends ConsumerWidget {
           context,
           '${firstName(person.name)} is off the booking.',
           action: 'Undo',
-          onAction: () => draft.insert(index, person),
+          onAction: undoing(
+            context,
+            (store) => store.read(bookingDraftProvider(trek.id).notifier).insert(index, person),
+          ),
         );
       case null:
     }

@@ -92,6 +92,9 @@ class _SeasonDialState extends State<SeasonDial> {
   SeasonRing? _ring;
   double _angle = 0, _moved = 0;
 
+  /// This finger came down on a wheel that was still turning fast.
+  bool _caught = false;
+
   Offset get _centre => Offset(widget.size / 2, widget.size / 2);
   bool get _still => Motion.reduced(context);
 
@@ -127,7 +130,9 @@ class _SeasonDialState extends State<SeasonDial> {
   double _angleOf(Offset at) => (at - _centre).direction;
 
   void _grab(DragStartDetails d) {
-    widget.year.at.stop();
+    final at = widget.year.at;
+    _caught = at.isAnimating && at.velocity.abs() > 1;
+    at.stop();
     _angle = _angleOf(d.localPosition);
     _moved = 0;
   }
@@ -143,7 +148,10 @@ class _SeasonDialState extends State<SeasonDial> {
   }
 
   void _drop(DragEndDetails d) {
-    if (_moved < 6) return _tapAt(d.localPosition);
+    if (_moved < 6) {
+      // Whoever stops a turning wheel wants the month that is at the top now.
+      return _caught ? widget.year.release(0, still: _still) : _tapAt(d.localPosition);
+    }
     final arm = d.localPosition - _centre;
     final speed = d.velocity.pixelsPerSecond;
     final spin = (arm.dx * speed.dy - arm.dy * speed.dx) / math.max(1, arm.distanceSquared);

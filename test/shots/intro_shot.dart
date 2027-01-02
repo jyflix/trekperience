@@ -388,7 +388,7 @@ void main() {
     await tester.ensureVisible(find.text('The south'));
     await letSettle(tester, 1);
     await tester.tap(find.text('The south'));
-    await letSettle(tester, 1);
+    await letSettle(tester);
     await shoot(tester, 'intro_small_quiz_6');
     await tester.tap(find.text('Show my treks'));
     await letSettle(tester, 1);

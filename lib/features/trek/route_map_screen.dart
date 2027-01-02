@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
+import '../../core/motion/quick_taps.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/ui/controls.dart';
@@ -177,7 +178,10 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
       if (!mounted) return;
       if (still) {
         _drawn.value = 1;
-        setState(() => _whole = false);
+        setState(() {
+          _whole = false;
+          _hasLand = true;
+        });
         _camera.jump(_walkerView(), _near);
       } else {
         _camera.jump(_wholeView, _wide);
@@ -265,7 +269,10 @@ class _RoutePageState extends ConsumerState<_RoutePage> with TickerProviderState
 
   void _onStep() => _km.value = _from + (_to - _from) * Motion.cross.transform(_step.value);
 
+  final _taps = QuickTaps();
+
   void _tap(Offset at) {
+    if (!_taps.isFirst(at)) return;
     MapStone? nearest;
     var best = 34.0;
     for (final stone in _stones) {

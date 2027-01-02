@@ -57,6 +57,9 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
   bool _wasOn = false;
 
   Fix? _fix;
+
+  /// Waiting for the phone to say whether it may tell the position.
+  bool _isAsking = false;
   Panorama? _land;
   Size _landFor = Size.zero;
 
@@ -133,11 +136,17 @@ class _CompassScreenState extends ConsumerState<CompassScreen> with SingleTicker
   }
 
   /// A position only says where the sun goes, so it is not asked for unasked.
+  ///
+  /// Android forgets whoever asked first when it is asked again before it has
+  /// answered, so a second tap has to wait.
   Future<void> _find({bool ask = false}) async {
+    if (_isAsking) return;
+    _isAsking = ask;
     final live = ref.read(myLiveTrekProvider);
     final gps = ref.read(positionSourceProvider);
     final walked = live.isOn && !live.simulated ? live.fix : null;
     final fix = walked ?? await gps.current(ask: ask);
+    if (ask) _isAsking = false;
     if (!mounted) return;
     setState(() {
       _fix = fix ?? _fix;

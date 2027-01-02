@@ -30,6 +30,7 @@ class AssignDock extends StatelessWidget {
     required this.onLift,
     required this.onMove,
     required this.onLetGo,
+    required this.onTakenAway,
     super.key,
   });
 
@@ -61,6 +62,10 @@ class AssignDock extends StatelessWidget {
   final void Function(AppUser leader, Offset at) onLift;
   final ValueChanged<Offset> onMove;
   final ValueChanged<Offset> onLetGo;
+
+  /// The phone took the finger away, for a call or for another page. Nobody has
+  /// let go of the leader then.
+  final VoidCallback onTakenAway;
 
   @override
   Widget build(BuildContext context) {
@@ -108,33 +113,35 @@ class AssignDock extends StatelessWidget {
   Widget _seat(AppUser leader) {
     final busy = clashes[leader.id];
     final n = ahead[leader.id] ?? 0;
-    return GestureDetector(
-      onVerticalDragStart: (drag) => onLift(leader, drag.globalPosition),
-      onVerticalDragUpdate: (drag) => onMove(drag.globalPosition),
-      onVerticalDragEnd: (drag) => onLetGo(drag.velocity.pixelsPerSecond),
-      onVerticalDragCancel: () => onLetGo(Offset.zero),
-      child: Pressable(
-        onTap: () => onPick(leader),
-        depth: .06,
-        selected: picked?.id == leader.id,
-        label: [
-          leader.name,
-          if (chosen != null)
-            busy ?? 'free then'
-          else
-            '${Format.plural(n, 'batch', 'batches')} ahead',
-        ].join(', '),
-        child: LeaderFace(
-          key: faces[leader.id],
-          leader: leader,
-          picked: picked?.id == leader.id,
-          busy: busy != null,
-          away: held == leader.id,
-          note: chosen != null
-              ? null
-              : n == 0
-              ? 'None yet'
-              : Format.plural(n, 'batch', 'batches'),
+    return Listener(
+      onPointerCancel: (_) => onTakenAway(),
+      child: GestureDetector(
+        onVerticalDragStart: (drag) => onLift(leader, drag.globalPosition),
+        onVerticalDragUpdate: (drag) => onMove(drag.globalPosition),
+        onVerticalDragEnd: (drag) => onLetGo(drag.velocity.pixelsPerSecond),
+        child: Pressable(
+          onTap: () => onPick(leader),
+          depth: .06,
+          selected: picked?.id == leader.id,
+          label: [
+            leader.name,
+            if (chosen != null)
+              busy ?? 'free then'
+            else
+              '${Format.plural(n, 'batch', 'batches')} ahead',
+          ].join(', '),
+          child: LeaderFace(
+            key: faces[leader.id],
+            leader: leader,
+            picked: picked?.id == leader.id,
+            busy: busy != null,
+            away: held == leader.id,
+            note: chosen != null
+                ? null
+                : n == 0
+                ? 'None yet'
+                : Format.plural(n, 'batch', 'batches'),
+          ),
         ),
       ),
     );

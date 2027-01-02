@@ -163,9 +163,13 @@ class RucksackMotion extends ChangeNotifier {
   /// Sends [id] from the list to the bag. Call it just before ticking it.
   void launch(String id, GearLook look, Rect from) {
     if (still) return;
-    flights
-      ..removeWhere((flight) => flight.id == id)
-      ..add(BagFlight(id, look, from));
+    // It may still be on its way back to the list, and its line waits for it.
+    for (final flight in [...flights]) {
+      if (flight.id != id) continue;
+      flights.remove(flight);
+      flight.onHome?.call();
+    }
+    flights.add(BagFlight(id, look, from));
     _wake();
   }
 

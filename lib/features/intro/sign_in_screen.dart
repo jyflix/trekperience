@@ -134,6 +134,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _codeWasRight() async {
+    // The boxes are still there for a moment after somebody has gone back.
+    if (_stage != _Stage.code) return;
     final owner = _owner;
     if (owner == null) return _go(_Stage.name);
     if (!await _mayEnter(owner)) return _go(_Stage.number);
@@ -189,48 +191,45 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           if (!left) _back();
         },
         child: Scaffold(
-          body: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  child: Column(
-                    children: [
-                      SignInHeader(
-                        height: head,
-                        open: choosing,
-                        title: 'Who is walking?',
-                        lede: 'Look around as a sample person. All five live on this phone only.',
-                        onBack: choosing ? null : _back,
-                      ),
-                      AnimatedSwitcher(
-                        duration: Motion.settle,
-                        reverseDuration: Motion.quick,
-                        switchInCurve: _afterwards,
-                        layoutBuilder: (now, before) =>
-                            Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
-                        transitionBuilder: _rise,
-                        child: choosing
-                            ? PeopleRoad(
-                                key: const ValueKey('road'),
-                                people: people,
-                                height: size.height - head - 84 - pad.bottom,
-                                allow: _mayEnter,
-                                onPick: (user) => switchAccount(context, ref, user.id),
-                              )
-                            : _mine(),
-                      ),
-                    ],
+          bottomNavigationBar: BottomDock(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 54),
+              child: _action(),
+            ),
+          ),
+          body: SizedBox.expand(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              child: Column(
+                children: [
+                  SignInHeader(
+                    height: head,
+                    open: choosing,
+                    title: 'Who is walking?',
+                    lede: 'Look around as a sample person. All five live on this phone only.',
+                    onBack: choosing ? null : _back,
                   ),
-                ),
+                  AnimatedSwitcher(
+                    key: _questionKey,
+                    duration: Motion.settle,
+                    reverseDuration: Motion.quick,
+                    switchInCurve: _afterwards,
+                    layoutBuilder: (now, before) =>
+                        Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
+                    transitionBuilder: _rise,
+                    child: choosing
+                        ? PeopleRoad(
+                            key: const ValueKey('road'),
+                            people: people,
+                            height: size.height - head - 84 - pad.bottom,
+                            allow: _mayEnter,
+                            onPick: (user) => switchAccount(context, ref, user.id),
+                          )
+                        : _mine(),
+                  ),
+                ],
               ),
-              BottomDock(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 54),
-                  child: _action(),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -245,7 +244,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         animation: a,
         builder: (_, child) =>
             Transform.translate(offset: Offset(0, still ? 0 : 34 * (1 - a.value)), child: child),
-        child: child,
+        child: AnswersWhileHere(a, child: child),
       ),
     );
   }
@@ -325,7 +324,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   ),
           ),
           AnimatedSwitcher(
-            key: _questionKey,
             duration: Motion.settle,
             reverseDuration: Motion.quick,
             switchInCurve: _afterwards,

@@ -59,30 +59,34 @@ class RoundHeight extends ConsumerWidget {
     );
     if (!canPick) return line;
     return Pressable(
-      onTap: () => _choose(context, ref, places),
+      onTap: () => _choose(context, places),
       depth: .015,
       label: '$text. Change',
       child: line,
     );
   }
 
-  void _choose(BuildContext context, WidgetRef ref, List<DayPoint> places) => showTrailSheet<void>(
+  // The next round may begin while the sheet is open, with new pages below it,
+  // so it does not lean on this one.
+  void _choose(BuildContext context, List<DayPoint> places) => showTrailSheet<void>(
     context,
     title: 'Where are you now?',
-    builder: (sheet) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final place in places)
-          TrailRow(
-            title: place.name,
-            detail: ref.altitude(place.altitudeM),
-            selected: place.altitudeM == altitudeM,
-            onTap: () {
-              onPick(place.altitudeM);
-              Navigator.of(sheet).pop();
-            },
-          ),
-      ],
+    builder: (sheet) => Consumer(
+      builder: (_, ref, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final place in places)
+            TrailRow(
+              title: place.name,
+              detail: ref.altitude(place.altitudeM),
+              selected: place.altitudeM == altitudeM,
+              onTap: () {
+                onPick(place.altitudeM);
+                Navigator.of(sheet).pop();
+              },
+            ),
+        ],
+      ),
     ),
   );
 }

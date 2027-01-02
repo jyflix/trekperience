@@ -203,6 +203,13 @@ class _RoundState extends ConsumerState<_Round> {
 
     return ScreenLight(
       child: Scaffold(
+        bottomNavigationBar: BottomDock(
+          child: up == null
+              ? _closing(round)
+              : _isLeft(up)
+              ? _saving(round, up, draftOf(up), altitudeM)
+              : _passing(round),
+        ),
         body: Column(
           children: [
             SafeArea(
@@ -257,13 +264,6 @@ class _RoundState extends ConsumerState<_Round> {
                   );
                 },
               ),
-            ),
-            BottomDock(
-              child: up == null
-                  ? _closing(round)
-                  : _isLeft(up)
-                  ? _saving(round, up, draftOf(up), altitudeM)
-                  : _passing(round),
             ),
           ],
         ),

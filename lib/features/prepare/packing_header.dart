@@ -282,11 +282,5 @@ class _Delegate extends SliverPersistentHeaderDelegate {
   );
 
   @override
-  bool shouldRebuild(_Delegate old) =>
-      old.header.plan != header.plan ||
-      old.header.trek != header.trek ||
-      old.header.carriedForYou != header.carriedForYou ||
-      old.top != top ||
-      old.open != open ||
-      old.ground != ground;
+  bool shouldRebuild(_Delegate old) => true;
 }

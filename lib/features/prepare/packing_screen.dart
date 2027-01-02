@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/space.dart';
@@ -156,19 +157,19 @@ class _PackingState extends ConsumerState<_Packing> with SingleTickerProviderSta
   }
 
   void _empty(PackPlan plan) {
+    final bag = packingProvider(_trekId);
     final were = [for (final item in plan.packed) item.id];
     _packing.reset();
     showToast(
       context,
       'The bag is empty again.',
       action: 'Undo',
-      onAction: () {
-        if (!mounted) return;
-        final now = ref.read(packingProvider(_trekId)).packed;
+      onAction: undoing(context, (store) {
+        final now = store.read(bag).packed;
         for (final id in were) {
-          if (!now.contains(id)) _packing.toggle(id);
+          if (!now.contains(id)) store.read(bag.notifier).toggle(id);
         }
-      },
+      }),
     );
   }
 

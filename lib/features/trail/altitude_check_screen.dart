@@ -48,8 +48,13 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
         duration: const Duration(milliseconds: 620),
         animationBehavior: AnimationBehavior.preserve,
       )..addStatusListener((status) {
-        if (status == AnimationStatus.completed) _goOn();
+        if (status != AnimationStatus.completed) return;
+        _hasGoneOn ? _hasGoneOn = false : _goOn();
       });
+
+  /// The next question has just come by itself. Whoever taps now still has the
+  /// one before in mind.
+  bool _hasGoneOn = false;
 
   _Step _step = _Step.signs;
   int _question = 0;
@@ -75,7 +80,7 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
   }
 
   void _answer(int level) {
-    if (_pause.isAnimating) return;
+    if (_hasGoneOn) return;
     setState(() => _answers[Question.values[_question]] = level);
     Haptics.tap();
     _pause.forward(from: 0);
@@ -84,6 +89,8 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
   void _goOn() {
     if (_question < Question.values.length - 1) {
       _to(_Step.questions, question: _question + 1);
+      _hasGoneOn = true;
+      _pause.forward(from: 0);
       return;
     }
     final score = scoreOf(_answers);
@@ -110,6 +117,7 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
   /// it: that check is written down, and the next one is a new one.
   void _back() {
     _pause.stop();
+    _hasGoneOn = false;
     switch (_step) {
       case _Step.hours:
         _to(_Step.signs);
@@ -153,67 +161,58 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
     final scene = offer?.dayNumber == null ? EmptyState.quiet : offer!.trek.scene;
     final light = Light.at(hour, scene.air);
     final isShort = WalkScene.isShort(context);
-    final down = _step == _Step.goDown;
+    final down = _step == _Step.goDown, dock = _dock();
     return PopScope(
       canPop: _leaves,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _back();
       },
       child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                controller: _scroll,
-                slivers: [
-                  SceneHeader(
-                    scene: scene,
-                    hour: hour,
-                    moonPhase: moonPhaseAt(now),
-                    height: isShort ? 214 : 258,
-                    title: 'Altitude check',
-                    detail: switch (_step) {
-                      _Step.signs => 'First, the signs that cannot wait',
-                      _Step.questions => 'Question ${_question + 1} of ${Question.values.length}',
-                      _ => null,
-                    },
-                    onBack: Navigator.of(context).canPop() || !_leaves ? _back : null,
-                    foot: down
-                        ? GoingDown(light: light, height: isShort ? 56 : 74)
-                        : Align(
-                            alignment: Alignment.bottomRight,
-                            child: Sitter(
-                              posture: _posture,
-                              light: light,
-                              height: isShort ? 88 : 122,
-                            ),
-                          ),
-                  ),
-                  SliverPadding(
-                    padding: Space.pageOf(context).copyWith(top: 8, bottom: 32),
-                    sliver: SliverToBoxAdapter(
-                      child: AnimatedSwitcher(
-                        duration: Motion.settle,
-                        switchInCurve: const Interval(.25, 1, curve: Motion.ascend),
-                        switchOutCurve: const Interval(.7, 1),
-                        transitionBuilder: plainFade,
-                        layoutBuilder: (now, before) => Stack(
-                          alignment: Alignment.topLeft,
-                          children: [
-                            // What leaves must not hold the page open.
-                            for (final old in before)
-                              Positioned(top: 0, left: 0, right: 0, child: old),
-                            ?now,
-                          ],
-                        ),
-                        child: KeyedSubtree(key: ValueKey((_step, _question)), child: _page()),
-                      ),
+        bottomNavigationBar: dock == null ? null : BottomDock(child: dock),
+        body: CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            SceneHeader(
+              scene: scene,
+              hour: hour,
+              moonPhase: moonPhaseAt(now),
+              height: isShort ? 214 : 258,
+              title: 'Altitude check',
+              detail: switch (_step) {
+                _Step.signs => 'First, the signs that cannot wait',
+                _Step.questions => 'Question ${_question + 1} of ${Question.values.length}',
+                _ => null,
+              },
+              onBack: Navigator.of(context).canPop() || !_leaves ? _back : null,
+              foot: down
+                  ? GoingDown(light: light, height: isShort ? 56 : 74)
+                  : Align(
+                      alignment: Alignment.bottomRight,
+                      child: Sitter(posture: _posture, light: light, height: isShort ? 88 : 122),
                     ),
+            ),
+            SliverPadding(
+              padding: Space.pageOf(context).copyWith(top: 8, bottom: 32),
+              sliver: SliverToBoxAdapter(
+                child: AnimatedSwitcher(
+                  duration: Motion.settle,
+                  switchInCurve: const Interval(.25, 1, curve: Motion.ascend),
+                  switchOutCurve: const Interval(.7, 1),
+                  // A second tap must not answer a question nobody has read.
+                  transitionBuilder: (step, here) =>
+                      plainFade(AnswersWhileHere(here, onceThere: true, child: step), here),
+                  layoutBuilder: (now, before) => Stack(
+                    alignment: Alignment.topLeft,
+                    children: [
+                      // What leaves must not hold the page open.
+                      for (final old in before) Positioned(top: 0, left: 0, right: 0, child: old),
+                      ?now,
+                    ],
                   ),
-                ],
+                  child: KeyedSubtree(key: ValueKey((_step, _question)), child: _page()),
+                ),
               ),
             ),
-            if (_dock() case final button?) BottomDock(child: button),
           ],
         ),
       ),

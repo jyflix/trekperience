@@ -21,8 +21,15 @@ import 'flag_words.dart';
 
 /// Flips [flag]. Away from the ordinary asks first, back to it does not.
 Future<void> flipFlag(BuildContext context, WidgetRef ref, PlatformFlag flag) async {
-  void flip() => ref.read(flagsProvider.notifier).set(flag.flip(ref.read(flagsProvider)));
-  if (flag.isUsual(ref.read(flagsProvider))) {
+  final usual = flag.isUsual(ref.read(flagsProvider));
+  void flip() {
+    final flags = ref.read(flagsProvider);
+    // Another admin may have been faster. Flipping it once more would undo what
+    // both of them want.
+    if (flag.isUsual(flags) == usual) ref.read(flagsProvider.notifier).set(flag.flip(flags));
+  }
+
+  if (usual) {
     final sure = await showTrailSheet<bool>(
       context,
       title: flag == PlatformFlag.drill ? 'Start an SOS drill?' : 'Close ${flag.noun}?',

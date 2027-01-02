@@ -35,6 +35,10 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
   Object? _builtFor;
   var _labels = <TextPainter>[];
 
+  /// On the way to the last camp by themselves. A finger that only scrolls the
+  /// page would stop the walker there, and the totals with them.
+  bool _walks = false;
+
   static const _height = 236.0;
 
   Skyline get _skyline => _land!.skyline;
@@ -85,18 +89,20 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
     );
   }
 
-  void _walkUp() {
+  Future<void> _walkUp() async {
     if (!mounted || !_scroll.hasClients) return;
     final end = _last - _first;
     _at.value = (x: _at.value.x, isLeaving: false);
     if (Motion.reduced(context)) return _scroll.jumpTo(end);
     final ahead = (end - _scroll.offset).abs();
     if (ahead < 1) return _follow();
-    _scroll.glideTo(
+    setState(() => _walks = true);
+    await _scroll.glideTo(
       end,
       duration: Duration(milliseconds: (900 + ahead * 1.3).clamp(900, 2800).round()),
       curve: Curves.easeInOutCubic,
     );
+    if (mounted) setState(() => _walks = false);
   }
 
   void _build({required bool feet}) {
@@ -202,10 +208,13 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapUp: (tap) => _tap(tap, box.maxWidth),
-                      child: SingleChildScrollView(
-                        controller: _scroll,
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(width: _end - _first + box.maxWidth, height: 1),
+                      child: IgnorePointer(
+                        ignoring: _walks,
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(width: _end - _first + box.maxWidth, height: 1),
+                        ),
                       ),
                     ),
                   ),

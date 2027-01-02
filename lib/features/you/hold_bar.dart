@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show kPanSlop;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
+import '../../core/motion/second_tap.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -85,29 +86,31 @@ class _HoldBarState extends State<HoldBar> with SingleTickerProviderStateMixin {
       // A screen reader has its own way of confirming.
       onTap: _confirm,
       excludeSemantics: true,
-      child: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (event) {
-          _down = event.position;
-          if (!_done) _fill.forward();
-        },
-        onPointerMove: (event) {
-          if ((event.position - _down).distance > kPanSlop) _letGo();
-        },
-        onPointerUp: (_) => _letGo(),
-        onPointerCancel: (_) => _letGo(),
-        child: ClipRRect(
-          borderRadius: Corners.controlAll,
-          child: Stack(
-            children: [
-              _plate(c.dangerWash, c.danger),
-              Positioned.fill(
-                child: ClipRect(
-                  clipper: _Filled(_fill),
-                  child: _plate(c.danger, c.night ? c.ground : Colors.white),
+      child: SecondTap.held(
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: (event) {
+            _down = event.position;
+            if (!_done) _fill.forward();
+          },
+          onPointerMove: (event) {
+            if ((event.position - _down).distance > kPanSlop) _letGo();
+          },
+          onPointerUp: (_) => _letGo(),
+          onPointerCancel: (_) => _letGo(),
+          child: ClipRRect(
+            borderRadius: Corners.controlAll,
+            child: Stack(
+              children: [
+                _plate(c.dangerWash, c.danger),
+                Positioned.fill(
+                  child: ClipRect(
+                    clipper: _Filled(_fill),
+                    child: _plate(c.danger, c.night ? c.ground : Colors.white),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

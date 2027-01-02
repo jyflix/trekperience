@@ -7,6 +7,7 @@ import '../../common/attempt.dart';
 import '../../common/outside.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/grow.dart';
+import '../../core/motion/hold_still.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
@@ -92,7 +93,11 @@ class SplitScreen extends ConsumerWidget {
           )
         else ...[
           Grow(
-            child: _ToGetEven(open: open, names: names, booking: booking, mayEdit: mayEdit),
+            // The next payment moves up to where this one stood.
+            child: HoldStill(
+              of: open.length,
+              child: _ToGetEven(open: open, names: names, booking: booking, mayEdit: mayEdit),
+            ),
           ),
           SectionTitle('${Format.inr(totalOf(bills))} spent together'),
           RowGroup(

@@ -98,12 +98,22 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
   /// Null until the torch has been asked once.
   bool? _hasTorch;
 
+  /// The phone is locked, or another app is in front.
+  bool _isAway = false;
+  bool _isOver = false;
+
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_tick)..start();
     _flash(true);
-    _life = AppLifecycleListener(onHide: _goDark);
+    _life = AppLifecycleListener(
+      onHide: () {
+        _isAway = true;
+        _goDark();
+      },
+      onShow: () => _isAway = false,
+    );
   }
 
   @override
@@ -118,7 +128,19 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
     if (_torchOn) _flash(false);
   }
 
+  /// Out at once. The view goes on fading for a moment, and by then they may have
+  /// switched on the torch for themselves.
+  void _stop() {
+    _ticker.stop();
+    _goDark();
+    setState(() => _isOver = true);
+    widget.onStop();
+  }
+
   void _tick(Duration since) {
+    // One frame is still on its way when the phone gets locked. It would light
+    // the torch again, and no other would come to put it out.
+    if (_isAway) return;
     _since.value = since;
     final beat = SignalBeat.at(since), was = _beat.value;
     if (beat.isLit != _torchOn) _flash(beat.isLit);
@@ -140,7 +162,7 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
   void dispose() {
     _ticker.dispose();
     _life.dispose();
-    Phone.torch(false);
+    if (_torchOn) Phone.torch(false);
     _since.dispose();
     _beat.dispose();
     super.dispose();
@@ -150,7 +172,7 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final still = Motion.reduced(context);
     final short = MediaQuery.sizeOf(context).height < 700;
-    return Stack(
+    final view = Stack(
       fit: StackFit.expand,
       children: [
         const RepaintBoundary(child: CustomPaint(painter: _RidgesPainter())),
@@ -188,16 +210,20 @@ class _SignalViewState extends State<SignalView> with SingleTickerProviderStateM
                 const SizedBox(height: 12),
                 _Words(beat: _beat, hasTorch: _hasTorch, isShort: short),
                 const SizedBox(height: 14),
-                SunButton(
-                  label: 'Stop the signal',
-                  icon: Icons.stop_rounded,
-                  onPressed: widget.onStop,
-                ),
+                SunButton(label: 'Stop the signal', icon: Icons.stop_rounded, onPressed: _stop),
               ],
             ),
           ),
         ),
       ],
+    );
+    return PopScope(
+      // Back first puts the signal out, then leaves.
+      canPop: _isOver,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _stop();
+      },
+      child: view,
     );
   }
 }

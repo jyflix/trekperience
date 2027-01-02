@@ -139,6 +139,9 @@ class _TrekDeckState extends ConsumerState<TrekDeck> {
   /// it passes as a choice.
   bool _following = false;
 
+  /// Counts its ways. A second pin, picked at once, cuts the first way short.
+  int _way = 0;
+
   int get _index {
     final at = widget.treks.indexWhere((trek) => trek.id == widget.selected);
     return at < 0 ? 0 : at;
@@ -151,17 +154,36 @@ class _TrekDeckState extends ConsumerState<TrekDeck> {
     if (page == null || page == _index) return;
     final far = (page - _index).abs() > 3 || Motion.reduced(context);
     _following = true;
+    final way = ++_way;
+    void arrive() {
+      if (way == _way) _following = false;
+    }
+
     if (far) {
       // A new row under a new pin; running past a dozen cards says nothing.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _pages.jumpToPage(_index);
-        _following = false;
+        arrive();
       });
     } else {
       _pages
           .animateToPage(_index, duration: Motion.settle, curve: Motion.ascend)
-          .whenComplete(() => _following = false);
+          .whenComplete(arrive);
     }
+  }
+
+  void _choose(int page) {
+    if (_following) return;
+    Haptics.tick();
+    widget.onSelect(widget.treks[page].id);
+  }
+
+  /// A finger can stop the row on its way to a pin. Then the card it comes to rest
+  /// on is the one they want.
+  bool _onRest(ScrollEndNotification _) {
+    final page = _pages.page?.round();
+    if (page != null && page != _index) _choose(page);
+    return false;
   }
 
   @override
@@ -175,49 +197,48 @@ class _TrekDeckState extends ConsumerState<TrekDeck> {
     height: TrekDeck.heightFor(context),
     child: MediaQuery.withClampedTextScaling(
       maxScaleFactor: TrekDeck._scale,
-      child: PageView.builder(
-        controller: _pages,
-        itemCount: widget.treks.length,
-        onPageChanged: (i) {
-          if (_following) return;
-          Haptics.tick();
-          widget.onSelect(widget.treks[i].id);
-        },
-        itemBuilder: (context, i) {
-          final trek = widget.treks[i];
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.palette.surface,
-                borderRadius: Corners.cardAll,
-                border: Border.all(color: context.palette.line),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 12, 6),
-                child: LayoutBuilder(
-                  // On a small phone with large text a long name takes the
-                  // room of the lines under it; then the card shrinks a little.
-                  builder: (context, box) => FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: box.maxWidth,
-                      child: TrekLine(
-                        trek: trek,
-                        detail: ref.statusOf(trek, widget.month),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: context.palette.inkFaint,
-                          size: 22,
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: _onRest,
+        child: PageView.builder(
+          controller: _pages,
+          itemCount: widget.treks.length,
+          onPageChanged: _choose,
+          itemBuilder: (context, i) {
+            final trek = widget.treks[i];
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.palette.surface,
+                  borderRadius: Corners.cardAll,
+                  border: Border.all(color: context.palette.line),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 12, 6),
+                  child: LayoutBuilder(
+                    // On a small phone with large text a long name takes the
+                    // room of the lines under it; then the card shrinks a little.
+                    builder: (context, box) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: box.maxWidth,
+                        child: TrekLine(
+                          trek: trek,
+                          detail: ref.statusOf(trek, widget.month),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: context.palette.inkFaint,
+                            size: 22,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     ),
   );

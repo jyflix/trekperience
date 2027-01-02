@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/attempt.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/theme/palette.dart';
@@ -112,18 +113,17 @@ class _OwnThingsState extends ConsumerState<OwnThings> {
   }
 
   void _remove(PackItem item) {
+    final bag = packingProvider(widget.trekId);
     final wasPacked = ref.read(packingProvider(widget.trekId)).packed.contains(item.id);
     _packing.removeCustom(item.id);
     showToast(
       context,
       '${item.name} is off the list.',
       action: 'Undo',
-      onAction: () {
-        if (!mounted) return;
-        _packing.addCustom(item.name);
-        final back = ref.read(packingProvider(widget.trekId)).custom.last;
-        if (wasPacked) _packing.toggle(back.id);
-      },
+      onAction: undoing(context, (store) {
+        final packing = store.read(bag.notifier)..addCustom(item.name);
+        if (wasPacked) packing.toggle(store.read(bag).custom.last.id);
+      }),
     );
   }
 

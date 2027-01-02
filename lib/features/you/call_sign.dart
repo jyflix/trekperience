@@ -153,9 +153,9 @@ class _SignDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
+  // It also follows the width of the page, which only its own build asks for.
   @override
-  bool shouldRebuild(_SignDelegate old) =>
-      old.open != open || old.top != top || old.c != c || (old.onBack == null) != (onBack == null);
+  bool shouldRebuild(_SignDelegate old) => true;
 }
 
 class _Sign extends StatelessWidget {

@@ -11,6 +11,7 @@ import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
 import '../../core/util/format.dart';
 import '../../data/store/bookings.dart';
+import '../../data/store/clock.dart';
 import '../../data/store/expenses.dart';
 import '../../domain/domain.dart';
 import 'refund_slope.dart';
@@ -56,12 +57,16 @@ class _CancelSheet extends ConsumerStatefulWidget {
 class _CancelSheetState extends ConsumerState<_CancelSheet> {
   String? _refusal;
 
-  Future<bool> _cancel() async {
+  Future<bool> _cancel(int promisedInr) async {
     late final int refund;
     final refusal = refusalOf(() {
-      refund = ref.read(bookingsProvider.notifier).cancel(widget.trip.booking.id);
+      refund = ref
+          .read(bookingsProvider.notifier)
+          .cancel(widget.trip.booking.id, promisedInr: promisedInr);
     });
     if (refusal != null) {
+      // The sheet may have been open since yesterday.
+      ref.invalidate(clockProvider);
       setState(() => _refusal = refusal);
       return false;
     }
@@ -143,7 +148,11 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
           ),
         ],
         const SizedBox(height: 20),
-        SlideToConfirm(label: 'Slide to cancel', doneLabel: 'Cancelled', onConfirmed: _cancel),
+        SlideToConfirm(
+          label: 'Slide to cancel',
+          doneLabel: 'Cancelled',
+          onConfirmed: () => _cancel(now.amountInr),
+        ),
         const SizedBox(height: 10),
         QuietButton(
           label: 'Keep the trip',

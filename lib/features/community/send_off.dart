@@ -60,7 +60,7 @@ class SendOff extends StatelessWidget {
         child: IgnorePointer(
           child: AnimatedBuilder(
             animation: progress,
-            builder: (context, _) {
+            builder: (_, _) {
               final t = progress.value;
               if (t == 0) return const SizedBox.shrink();
               final size = MediaQuery.sizeOf(context);
@@ -71,7 +71,7 @@ class SendOff extends StatelessWidget {
                     : CustomPaint(
                         painter: CometPainter(
                           (t - gathers * .8) / (1 - gathers * .8),
-                          from: _center(size),
+                          from: _center(size, context.findRenderObject()),
                           to: Offset(size.width * .5, -60),
                         ),
                       ),
@@ -83,11 +83,12 @@ class SendOff extends StatelessWidget {
     ],
   );
 
-  /// The middle of the card, or of what can be seen of it.
-  Offset _center(Size screen) {
+  /// The middle of the card on this [page], or of what can be seen of it. Not on
+  /// the screen: a finger may be swiping the page away by now.
+  Offset _center(Size screen, RenderObject? page) {
     final box = card.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return screen.center(Offset.zero);
-    final at = box.localToGlobal(box.size.center(Offset.zero));
+    final at = box.localToGlobal(box.size.center(Offset.zero), ancestor: page);
     return Offset(at.dx, at.dy.clamp(screen.height * .2, screen.height * .8));
   }
 }

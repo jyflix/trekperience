@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
@@ -130,18 +131,28 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
     slept: _slept!,
   );
 
+  /// The quiz has gone on by itself a moment ago.
+  bool _wentOn = false;
+
   void _answer(VoidCallback set) {
     setState(set);
     // Someone using a screen reader moves on when they are ready.
     if (MediaQuery.accessibleNavigationOf(context)) return;
     final asked = _step;
     _breath.forward(from: 0).orCancel.then((_) {
-      if (mounted && _step == asked) _next();
+      if (!mounted || _step != asked) return;
+      _next();
+      // Whoever was reaching for a button just now meant the question before.
+      setState(() => _wentOn = true);
+      _breath.forward(from: 0).orCancel.then((_) {
+        if (mounted) setState(() => _wentOn = false);
+      }, onError: (_) {});
     }, onError: (_) {});
   }
 
   void _next() {
     _breath.stop();
+    _wentOn = false;
     _top();
     setState(() {
       _forward = true;
@@ -159,6 +170,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
 
   void _back() {
     _breath.stop();
+    _wentOn = false;
     if (_matches == null && _step == _Step.values.first) return _leave();
     _top();
     setState(() {
@@ -213,64 +225,63 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
       onPopInvokedWithResult: (left, _) {
         if (!left) _back();
       },
-      child: Scaffold(
-        body: Stack(
-          children: [
-            Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(
-                          height: tall,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              QuizLand(
-                                scene: scene,
-                                hour: done ? scene.hour : _step.hour,
-                                closeness: done ? 1 : closenessFor(_days, scene.land),
-                                walked: done ? .96 : (_step.index + 1) / 8,
-                              ),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: -1,
-                                child: RidgeEdge(color: c.ground, seed: 11),
-                              ),
-                            ],
-                          ),
+      child: AbsorbPointer(
+        absorbing: _wentOn,
+        child: Scaffold(
+          bottomNavigationBar: BottomDock(child: matches == null ? _onward() : _open(matches)),
+          body: Stack(
+            children: [
+              SizedBox.expand(
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: tall,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            QuizLand(
+                              scene: scene,
+                              hour: done ? scene.hour : _step.hour,
+                              closeness: done ? 1 : closenessFor(_days, scene.land),
+                              walked: done ? .96 : (_step.index + 1) / 8,
+                            ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: -1,
+                              child: RidgeEdge(color: c.ground, seed: 11),
+                            ),
+                          ],
                         ),
-                        AnimatedSwitcher(
-                          duration: Motion.settle,
-                          reverseDuration: Motion.quick,
-                          switchInCurve: const Interval(.28, 1, curve: Motion.ascend),
-                          layoutBuilder: (now, before) =>
-                              Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
-                          transitionBuilder: _walkOn,
-                          child: matches == null ? _question() : _results(matches),
-                        ),
-                      ],
-                    ),
+                      ),
+                      AnimatedSwitcher(
+                        duration: Motion.settle,
+                        reverseDuration: Motion.quick,
+                        switchInCurve: const Interval(.28, 1, curve: Motion.ascend),
+                        layoutBuilder: (now, before) =>
+                            Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
+                        transitionBuilder: _walkOn,
+                        child: matches == null ? _question() : _results(matches),
+                      ),
+                    ],
                   ),
                 ),
-                BottomDock(child: matches == null ? _onward() : _open(matches)),
-              ],
-            ),
-            QuizBar(
-              scroll: _scroll,
-              covers: tall,
-              title: matches == null
-                  ? 'Question ${_step.index + 1} of ${_Step.values.length}'
-                  : matches.firstOrNull?.trek.name ?? '',
-              leaves: !done && _step == _Step.values.first,
-              onBack: _back,
-              onLeave: _leave,
-            ),
-          ],
+              ),
+              QuizBar(
+                scroll: _scroll,
+                covers: tall,
+                title: matches == null
+                    ? 'Question ${_step.index + 1} of ${_Step.values.length}'
+                    : matches.firstOrNull?.trek.name ?? '',
+                leaves: !done && _step == _Step.values.first,
+                onBack: _back,
+                onLeave: _leave,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -291,7 +302,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
             child: child,
           );
         },
-        child: child,
+        child: AnswersWhileHere(a, child: child),
       ),
     );
   }

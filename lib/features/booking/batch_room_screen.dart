@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -103,7 +105,10 @@ class _RoomState extends ConsumerState<_Room> {
     // Once the sheet is out of the way, so that they see it go up.
     await Future<void>.delayed(Motion.base);
     if (!mounted) return;
-    attemptDo(context, () => ref.read(roomProvider(widget.batch.id).notifier).pin(message.id));
+    final room = roomProvider(widget.batch.id);
+    // The other one who may pin here can have done it meanwhile.
+    if (!ref.read(room).any((now) => now.id == message.id && now.pinned == message.pinned)) return;
+    attemptDo(context, () => ref.read(room.notifier).pin(message.id));
   }
 
   Future<void> _copy(RoomMessage message) async {
@@ -137,77 +142,115 @@ class _RoomState extends ConsumerState<_Room> {
     final letters = MediaQuery.textScalerOf(context).scale(1);
     final room = height / letters;
     // With a keyboard on a small phone, what people write comes before the rest.
-    final cramped = typing && (height - keyboard) / letters < 340;
+    final cramped = typing && (height - keyboard) / letters < 400;
     final factsOpen = !typing && (_factsOpen ?? room > 600);
 
     return Scaffold(
-      body: Column(
-        children: [
-          _Board(
-            title: widget.trek.name,
-            detail: stageWords(widget.batch, today),
-            factsOpen: factsOpen,
-            onFacts: typing ? null : () => setState(() => _factsOpen = !factsOpen),
-            facts: RoomFacts(batch: widget.batch, trek: widget.trek),
-            note: cramped
-                ? null
-                : notes.isNotEmpty
-                ? PinnedNote(notes: notes, roomy: room > 600, lines: room > 600 && !typing ? 3 : 2)
-                : mayPin && messages.isNotEmpty
-                ? Text(
-                    'Tap a message to pin it up here for everyone.',
-                    style: Type.small.soft(context),
-                  )
-                : null,
+      body: _Decks(
+        board: _Board(
+          title: widget.trek.name,
+          detail: stageWords(widget.batch, today),
+          factsOpen: factsOpen,
+          onFacts: typing ? null : () => setState(() => _factsOpen = !factsOpen),
+          facts: RoomFacts(batch: widget.batch, trek: widget.trek),
+          note: cramped
+              ? null
+              : notes.isNotEmpty
+              ? PinnedNote(notes: notes, roomy: room > 600 && !typing)
+              : mayPin && messages.isNotEmpty
+              ? Text(
+                  'Tap a message to pin it up here for everyone.',
+                  style: Type.small.soft(context),
+                )
+              : null,
+        ),
+        messages: Align(
+          alignment: Alignment.topCenter,
+          child: ListView.builder(
+            controller: _scroll,
+            reverse: true,
+            shrinkWrap: true,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: Space.pageOf(context).copyWith(top: 4, bottom: 16),
+            itemCount: lines.length + 1,
+            itemBuilder: (context, i) {
+              if (i == lines.length) return _Opening(empty: lines.isEmpty);
+              final line = lines[lines.length - 1 - i], message = line.message;
+              final justSent = _sent.contains(message.id);
+              final bubble = RoomBubble(
+                line,
+                key: ValueKey(message.id),
+                mine: message.authorId == me?.id,
+                today: today,
+                justSent: justSent && i == 0,
+                tapOpens: mayPin,
+                onMore: () => _more(message, mayPin: mayPin),
+              );
+              return justSent
+                  ? SentRise(
+                      key: ValueKey(message.id),
+                      isNew: _risen.add(message.id),
+                      child: bubble,
+                    )
+                  : bubble;
+            },
           ),
-          Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ListView.builder(
-                controller: _scroll,
-                reverse: true,
-                shrinkWrap: true,
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: Space.pageOf(context).copyWith(top: 4, bottom: 16),
-                itemCount: lines.length + 1,
-                itemBuilder: (context, i) {
-                  if (i == lines.length) return _Opening(empty: lines.isEmpty);
-                  final line = lines[lines.length - 1 - i], message = line.message;
-                  final justSent = _sent.contains(message.id);
-                  final bubble = RoomBubble(
-                    line,
-                    key: ValueKey(message.id),
-                    mine: message.authorId == me?.id,
-                    today: today,
-                    justSent: justSent && i == 0,
-                    tapOpens: mayPin,
-                    onMore: () => _more(message, mayPin: mayPin),
-                  );
-                  return justSent
-                      ? SentRise(
-                          key: ValueKey(message.id),
-                          isNew: _risen.add(message.id),
-                          child: bubble,
-                        )
-                      : bubble;
-                },
-              ),
-            ),
-          ),
-          if (inside && !(me?.suspended ?? true))
-            RoomComposer(
-              batchId: widget.batch.id,
-              ready: cramped
-                  ? const []
-                  : quickReplies(widget.batch, ref.read(clockProvider)(), runsIt: runsIt),
-              onSend: _send,
-            )
-          else
-            _ReadOnly(paused: me?.suspended ?? false),
-        ],
+        ),
+        foot: inside && !(me?.suspended ?? true)
+            ? RoomComposer(
+                batchId: widget.batch.id,
+                ready: cramped
+                    ? const []
+                    : quickReplies(widget.batch, ref.read(clockProvider)(), runsIt: runsIt),
+                lines: cramped ? 2 : 4,
+                onSend: _send,
+              )
+            : _ReadOnly(paused: me?.suspended ?? false),
       ),
     );
   }
+}
+
+/// One under another, without ever running out of the screen. The foot has as
+/// much as it wants, the board is cut short when the keyboard takes the rest, and
+/// the messages get what is left.
+class _Decks extends StatelessWidget {
+  const _Decks({required this.board, required this.messages, required this.foot});
+
+  final Widget board, messages, foot;
+
+  @override
+  Widget build(BuildContext context) => CustomMultiChildLayout(
+    delegate: _DeckPlan(),
+    children: [
+      LayoutId(id: _Deck.messages, child: messages),
+      LayoutId(
+        id: _Deck.board,
+        child: SingleChildScrollView(child: board),
+      ),
+      LayoutId(id: _Deck.foot, child: foot),
+    ],
+  );
+}
+
+enum _Deck { messages, board, foot }
+
+class _DeckPlan extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final wide = BoxConstraints.tightFor(width: size.width);
+    // Asked without a limit, as in a column: given one, it would fill the page.
+    final foot = layoutChild(_Deck.foot, wide).height;
+    final left = math.max(0.0, size.height - foot);
+    final board = layoutChild(_Deck.board, wide.copyWith(maxHeight: left)).height;
+    layoutChild(_Deck.messages, BoxConstraints.tight(Size(size.width, left - board)));
+    positionChild(_Deck.board, Offset.zero);
+    positionChild(_Deck.messages, Offset(0, board));
+    positionChild(_Deck.foot, Offset(0, left));
+  }
+
+  @override
+  bool shouldRelayout(_DeckPlan old) => false;
 }
 
 /// The upper part of the room, which stays while the messages move.

@@ -108,6 +108,32 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
     final scaler = PassTicket.scalerOf(context);
     final bar = inset + 58;
     return Scaffold(
+      bottomNavigationBar: BottomDock(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final open = SunButton(
+              label: 'Open pass',
+              onPressed: () => context.pushReplacement(Routes.pass(booking.id)),
+            );
+            // Whoever only books for others has nothing to pack.
+            if (!booking.bookerGoes) return open;
+            final pack = QuietButton(
+              label: 'Pack for it',
+              expand: true,
+              onPressed: () => context.pushReplacement(Routes.packing(trek.id)),
+            );
+            return MediaQuery.textScalerOf(context).scale(16) > 21
+                ? Column(children: [open, const SizedBox(height: 10), pack])
+                : Row(
+                    children: [
+                      Expanded(flex: 4, child: pack),
+                      const SizedBox(width: 12),
+                      Expanded(flex: 5, child: open),
+                    ],
+                  );
+          },
+        ),
+      ),
       body: Stack(
         children: [
           Column(
@@ -150,32 +176,6 @@ class _BookingDoneState extends ConsumerState<BookingDone> with TickerProviderSt
                       ),
                     ],
                   ),
-                ),
-              ),
-              BottomDock(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final open = SunButton(
-                      label: 'Open pass',
-                      onPressed: () => context.pushReplacement(Routes.pass(booking.id)),
-                    );
-                    // Whoever only books for others has nothing to pack.
-                    if (!booking.bookerGoes) return open;
-                    final pack = QuietButton(
-                      label: 'Pack for it',
-                      expand: true,
-                      onPressed: () => context.pushReplacement(Routes.packing(trek.id)),
-                    );
-                    return MediaQuery.textScalerOf(context).scale(16) > 21
-                        ? Column(children: [open, const SizedBox(height: 10), pack])
-                        : Row(
-                            children: [
-                              Expanded(flex: 4, child: pack),
-                              const SizedBox(width: 12),
-                              Expanded(flex: 5, child: open),
-                            ],
-                          );
-                  },
                 ),
               ),
             ],

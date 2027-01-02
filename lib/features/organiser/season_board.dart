@@ -78,6 +78,9 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
   int _journey = 0;
   bool _travelling = false;
 
+  /// Where it was going when a finger came down on it.
+  DateTime? _cutShort;
+
   /// 1 while the board comes in: it is as tall then as it will be when it has
   /// arrived, so that the page below holds still. 0 when it follows its rows.
   late final _steady = AnimationController(vsync: this, duration: Motion.base, value: 1);
@@ -158,6 +161,13 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
     _letGo();
     // A finger may have stopped it on the way.
     _tell(_week.value);
+  }
+
+  /// A finger that has only scrolled the page, and not slid the board, lets it go
+  /// on.
+  void _goOn() {
+    if (_cutShort case final day? when !_byHand) travelTo(day);
+    _cutShort = null;
   }
 
   void _letGo() {
@@ -266,14 +276,19 @@ class SeasonBoardState extends State<SeasonBoard> with TickerProviderStateMixin 
               if (note is ScrollEndNotification) _byHand = false;
               return true;
             },
-            child: SingleChildScrollView(
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              physics: const _WeekPhysics(),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (tap) => _touch(layout, tap.localPosition - Offset(_scroll.offset, 0)),
-                child: SizedBox(width: layout.contentWidth, height: double.infinity),
+            child: Listener(
+              onPointerDown: (_) => _cutShort = _travelling ? _told : null,
+              onPointerUp: (_) => _goOn(),
+              onPointerCancel: (_) => _goOn(),
+              child: SingleChildScrollView(
+                controller: _scroll,
+                scrollDirection: Axis.horizontal,
+                physics: const _WeekPhysics(),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (tap) => _touch(layout, tap.localPosition - Offset(_scroll.offset, 0)),
+                  child: SizedBox(width: layout.contentWidth, height: double.infinity),
+                ),
               ),
             ),
           ),

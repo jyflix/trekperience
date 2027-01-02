@@ -107,6 +107,10 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
   bool _busy = false;
   bool _armed = false;
 
+  /// The finger was lifted. One that is taken away, by a call or when they go
+  /// back, ends the drag as well, and has not decided anything.
+  bool _isLetGo = false;
+
   /// The paper that is being decided. The store lets go of it before it has
   /// left the desk.
   T? _leaving;
@@ -122,7 +126,13 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
 
   @override
   void dispose() {
-    if (widget.desk._stack == this) widget.desk._stack = null;
+    if (widget.desk._stack == this) {
+      // Whatever was still moving will not come to an end any more. Nobody is told:
+      // nothing may be built again while this is being taken down.
+      widget.desk
+        .._stack = null
+        .._busy = false;
+    }
     _x.dispose();
     _stamp.dispose();
     _lifted.dispose();
@@ -152,7 +162,7 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
     final v = d.primaryVelocity ?? 0;
     final thrown = v.abs() > 900 && v.sign == _x.value.sign && _x.value.abs() > 40;
     _armed = false;
-    if (_x.value.abs() >= _mark || thrown) {
+    if (_isLetGo && (_x.value.abs() >= _mark || thrown)) {
       _decide(yes: _x.value > 0);
     } else {
       _settle(v);
@@ -190,7 +200,7 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
         });
         if (widget.papers.isEmpty) widget.onEmpty();
       }
-      desk._work(false);
+      if (desk._stack == this) desk._work(false);
     }
   }
 
@@ -207,7 +217,7 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
       widget.onPutUnder(paper);
       _under.value = 0;
     }
-    desk._work(false);
+    if (desk._stack == this) desk._work(false);
   }
 
   /// Down comes the stamp, and off goes the paper.
@@ -296,44 +306,48 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
     return LayoutBuilder(
       builder: (context, box) {
         _width = box.maxWidth;
-        return GestureDetector(
-          onHorizontalDragUpdate: _drag,
-          onHorizontalDragEnd: _drop,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([_x, _stamp, _lifted, _thud, _under]),
-            builder: (context, _) {
-              // How far the next paper has come to the top of the pile.
-              final away = math.max(clamp01(_x.value.abs() / (_width * 1.1)), _under.value);
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (var i = math.min(papers.length - 1, 3); i > 1; i--)
-                    _Lying(depth: i - away, child: const SizedBox.expand()),
-                  if (next != null) _Lying(depth: 1 - away, child: next),
-                  _OnTop(
-                    x: _x.value,
-                    down: _under.value,
-                    turn: _x.value / _width * .16,
-                    give: math.sin(_thud.value * math.pi) * (1 - _thud.value),
-                    children: [
-                      PaperSheet(child: front),
-                      if (_stamp.value >= 1) IgnorePointer(child: print),
-                    ],
-                  ),
-                  if (_stamp.value > 0 && _lifted.value < 1)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: _InHand(
-                          approved: _yes,
-                          near: clamp01(_stamp.value / _near),
-                          fall: clamp01((_stamp.value - _near) / (1 - _near)),
-                          lifted: _lifted.value,
+        return Listener(
+          onPointerDown: (_) => _isLetGo = false,
+          onPointerUp: (_) => _isLetGo = true,
+          child: GestureDetector(
+            onHorizontalDragUpdate: _drag,
+            onHorizontalDragEnd: _drop,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_x, _stamp, _lifted, _thud, _under]),
+              builder: (context, _) {
+                // How far the next paper has come to the top of the pile.
+                final away = math.max(clamp01(_x.value.abs() / (_width * 1.1)), _under.value);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = math.min(papers.length - 1, 3); i > 1; i--)
+                      _Lying(depth: i - away, child: const SizedBox.expand()),
+                    if (next != null) _Lying(depth: 1 - away, child: next),
+                    _OnTop(
+                      x: _x.value,
+                      down: _under.value,
+                      turn: _x.value / _width * .16,
+                      give: math.sin(_thud.value * math.pi) * (1 - _thud.value),
+                      children: [
+                        PaperSheet(child: front),
+                        if (_stamp.value >= 1) IgnorePointer(child: print),
+                      ],
+                    ),
+                    if (_stamp.value > 0 && _lifted.value < 1)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: _InHand(
+                            approved: _yes,
+                            near: clamp01(_stamp.value / _near),
+                            fall: clamp01((_stamp.value - _near) / (1 - _near)),
+                            lifted: _lifted.value,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         );
       },

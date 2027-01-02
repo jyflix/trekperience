@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/attempt.dart';
 import '../../common/units.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/motion.dart';
@@ -86,7 +89,17 @@ class WalkStep extends ConsumerWidget {
                       context,
                       'Day ${i + 1} is gone.',
                       action: 'Undo',
-                      onAction: () => change((d) => d.copyWith(days: [...d.days]..insert(at, day))),
+                      onAction: undoing(
+                        context,
+                        (store) => store.read(studioDraftProvider.notifier).change((d) {
+                          // A new one may have come in its place, with its key.
+                          final isTaken = d.days.any((other) => other.key == day.key);
+                          final back = isTaken ? day.copyWith(key: d.nextKey) : day;
+                          return d.copyWith(
+                            days: [...d.days]..insert(math.min(at, d.days.length), back),
+                          );
+                        }),
+                      ),
                     );
                   },
           ),

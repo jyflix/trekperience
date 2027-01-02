@@ -86,8 +86,11 @@ class TapMiddle extends StatelessWidget {
     final over = taps > total;
     return Pressable(
       onTap: onTap,
+      // Two thumbs in turn overlap.
+      everyFinger: true,
       depth: .06,
       label: 'Count one more. $taps of $total',
+      name: 'Count one more',
       focusRadius: BorderRadius.circular(width),
       child: Container(
         width: width,

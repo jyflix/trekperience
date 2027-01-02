@@ -2,15 +2,6 @@ import '../../domain/domain.dart';
 
 /// Roles and what they open, in words an admin can weigh up.
 extension RoleWords on Role {
-  /// "a trek leader", "an organiser".
-  String get withArticle => switch (this) {
-    Role.explorer => 'an explorer',
-    Role.member => 'a member',
-    Role.leader => 'a trek leader',
-    Role.organiser => 'an organiser',
-    Role.admin => 'an admin',
-  };
-
   /// "Trek leaders", for a group.
   String get plural => switch (this) {
     Role.explorer => 'Explorers',

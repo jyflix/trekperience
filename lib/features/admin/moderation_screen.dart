@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../core/motion/hold_still.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
 import '../../core/ui/layout.dart';
@@ -32,6 +33,10 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
 
   /// Already dealt with, but still on their way off the screen.
   final _leaving = <String, ({Post post, WayOut way})>{};
+
+  /// How many have begun to close their place. The others move up then, and a
+  /// thumb that is on its way would decide about the wrong one.
+  int _folds = 0;
 
   void _send(Post post, WayOut way, void Function(PostsNotifier posts) act, String said) {
     setState(() => _leaving[post.id] = (post: post, way: way));
@@ -125,25 +130,32 @@ class _ModerationScreenState extends ConsumerState<ModerationScreen> {
                   scene: EmptyState.quiet.copyWith(hour: 20.5),
                 ),
         for (final post in shown)
-          ReportedPost(
-            post,
+          HoldStill(
             key: ValueKey((post.id, _down)),
-            leaving: _leaving[post.id]?.way,
-            onGone: () => setState(() => _leaving.remove(post.id)),
-            foot: [
-              if (post.takedown case final takedown?) _Why(takedown),
-              _Author(post.authorId),
-              const SizedBox(height: 6),
-              if (_down)
-                QuietButton(
-                  label: 'Bring it back',
-                  icon: Icons.undo_rounded,
-                  expand: true,
-                  onPressed: () => _bringBack(post),
-                )
-              else
-                _KeepOrNot(onKeep: () => _keep(post), onTakeDown: () => _takeDown(post)),
-            ],
+            of: _folds,
+            moment: Duration(
+              milliseconds: _leaving.values.any((gone) => gone.way == WayOut.folded) ? 1200 : 700,
+            ),
+            child: ReportedPost(
+              post,
+              leaving: _leaving[post.id]?.way,
+              onFold: () => setState(() => _folds++),
+              onGone: () => setState(() => _leaving.remove(post.id)),
+              foot: [
+                if (post.takedown case final takedown?) _Why(takedown),
+                _Author(post.authorId),
+                const SizedBox(height: 6),
+                if (_down)
+                  QuietButton(
+                    label: 'Bring it back',
+                    icon: Icons.undo_rounded,
+                    expand: true,
+                    onPressed: () => _bringBack(post),
+                  )
+                else
+                  _KeepOrNot(onKeep: () => _keep(post), onTakeDown: () => _takeDown(post)),
+              ],
+            ),
           ),
       ],
     );

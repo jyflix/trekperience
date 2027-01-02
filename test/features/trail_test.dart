@@ -642,6 +642,9 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(state);
       }
       expect(told.last, isFalse);
+      // One frame was already on its way. It does not light it again.
+      await tester.pump(const Duration(milliseconds: 9));
+      expect(told.last, isFalse);
       for (final state in [
         AppLifecycleState.hidden,
         AppLifecycleState.inactive,
@@ -657,6 +660,39 @@ void main() {
       await letSettle(tester, 2);
       expect(find.byType(SignalView), findsNothing);
       expect(told.last, isFalse);
+    });
+
+    testWidgets('leaves the torch to whoever wants it right afterwards', (tester) async {
+      final told = _torch();
+      await pumpScreen(tester, const LanternScreen(), as: null);
+      await _tap(tester, find.text('Distress'), 1);
+      await _tap(tester, find.text('Start the signal'), 1);
+      await tester.tap(find.text('Stop the signal'));
+      for (var ms = 0; ms < 400; ms += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await _tap(tester, find.text('Torch'));
+      expect(find.byIcon(Icons.flashlight_on_rounded), findsOneWidget);
+      expect(told.last, isTrue);
+    });
+
+    testWidgets('is not what an ordinary torch is: that shines again after a lock', (tester) async {
+      final told = _torch();
+      await pumpScreen(tester, const LanternScreen(), as: null);
+      await _tap(tester, find.text('Torch'));
+      expect(told, [true]);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(told, [true, true]);
     });
 
     testWidgets('is asked for by the SOS page', (tester) async {
@@ -815,6 +851,23 @@ void main() {
       expect(find.text('Share this picture'), findsOneWidget);
       await _tap(tester, find.text('In the journal'));
       expect(pushed.last, Routes.journalEntry(log.id));
+    });
+
+    testWidgets('stands still until the last of two fingers has gone', (tester) async {
+      final app = await pumpScreen(tester, const SizedBox());
+      final log = app.read(myLogsProvider).firstWhere((log) => log.finished && !log.simulated);
+      await pumpScreen(tester, RecapScreen(logId: log.id));
+      final held = find.textContaining('You set out at');
+      final one = await tester.startGesture(const Offset(300, 600), pointer: 7);
+      await letSettle(tester, 1);
+      final two = await tester.startGesture(const Offset(100, 400), pointer: 8);
+      await letSettle(tester, 1);
+      await two.up(timeStamp: const Duration(seconds: 2));
+      await letSettle(tester, 10);
+      expect(held, findsOneWidget, reason: 'One finger is still there');
+      await one.up(timeStamp: const Duration(seconds: 12));
+      await letSettle(tester, 6);
+      expect(held, findsNothing, reason: 'And now it goes on');
     });
 
     testWidgets('waits for a tap when movement is unwelcome', (tester) async {

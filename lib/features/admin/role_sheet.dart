@@ -73,7 +73,7 @@ class _RoleFormState extends State<_RoleForm> {
             layoutBuilder: (now, before) => Stack(
               alignment: Alignment.topLeft,
               children: [
-                for (final old in before) Positioned.fill(child: old),
+                for (final old in before) Positioned(top: 0, left: 0, right: 0, child: old),
                 ?now,
               ],
             ),

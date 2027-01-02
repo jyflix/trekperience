@@ -238,12 +238,17 @@ class _SosScreenState extends ConsumerState<SosScreen> with SingleTickerProvider
             offstage: isRaised,
             child: TickerMode(
               enabled: !isRaised,
-              child: SosReady(
-                onHeld: _raise,
-                reason: _reason,
-                onReason: (kind) => setState(() => _reason = kind),
-                fix: _fixFor(null),
-                now: now,
+              // A message is up here as well, and what is out of sight does not
+              // fly along to the next page.
+              child: HeroMode(
+                enabled: !isRaised,
+                child: SosReady(
+                  onHeld: _raise,
+                  reason: _reason,
+                  onReason: (kind) => setState(() => _reason = kind),
+                  fix: _fixFor(null),
+                  now: now,
+                ),
               ),
             ),
           ),

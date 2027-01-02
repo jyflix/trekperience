@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/trek_stone.dart';
@@ -51,6 +52,9 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
   late final _climb = ClimbLine.of(widget.log, widget.trek);
   bool _struck = false, _left = false;
 
+  /// Where the app is while the flag is what there is to see.
+  late final String _here;
+
   /// The scene grows by this much to make room for the climb in front of it,
   /// and by less where the words below need the room too.
   static double _moreOf(BuildContext context) => WalkScene.isShort(context) ? 56 : 96;
@@ -58,6 +62,7 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
   @override
   void initState() {
     super.initState();
+    _here = GoRouter.of(context).state.uri.path;
     _play
       ..addListener(() {
         if (!_struck && _play.value >= FlagPainter.strike) {
@@ -73,6 +78,12 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
 
   void _leave() {
     if (_left) return;
+    if (GoRouter.of(context).state.uri.path != _here) {
+      // SOS or a reminder has come up over the flag, and stays. The story is
+      // told once the flag is seen again: what is covered does not move.
+      _play.forward(from: .97);
+      return;
+    }
     _left = true;
     widget.onDone();
   }
@@ -96,7 +107,8 @@ class _FlagPlantingState extends ConsumerState<FlagPlanting> with SingleTickerPr
       value: sceneBars(widget.trek.scene, hour),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _leave,
+        // The second tap of a slow thumb was meant for the button before this.
+        onTap: () => _play.value > .16 ? _leave() : null,
         child: Semantics(
           button: true,
           label: 'Go on to the story of this walk',

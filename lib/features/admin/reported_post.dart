@@ -21,6 +21,7 @@ class ReportedPost extends StatefulWidget {
     this.post, {
     required this.foot,
     required this.leaving,
+    required this.onFold,
     required this.onGone,
     super.key,
   });
@@ -28,19 +29,27 @@ class ReportedPost extends StatefulWidget {
   final Post post;
   final List<Widget> foot;
 
-  /// Set once it has been dealt with.
+  /// Set once it has been dealt with. What is below begins to move up with
+  /// [onFold], and stands still again with [onGone].
   final WayOut? leaving;
-  final VoidCallback onGone;
+  final VoidCallback onFold, onGone;
 
   @override
   State<ReportedPost> createState() => _ReportedPostState();
 }
 
 class _ReportedPostState extends State<ReportedPost> with SingleTickerProviderStateMixin {
-  late final _out = AnimationController(vsync: this, duration: const Duration(milliseconds: 980))
-    ..addStatusListener((status) {
-      if (status.isCompleted) widget.onGone();
-    });
+  late final AnimationController _out =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 980))
+        ..addListener(() {
+          final folds = _out.value >= (widget.leaving == WayOut.folded ? 0 : .56);
+          if (folds && !_folds) widget.onFold();
+          _folds = folds;
+        })
+        ..addStatusListener((status) {
+          if (status.isCompleted) widget.onGone();
+        });
+  bool _folds = false;
 
   /// What can be done about it goes first: it has been done.
   late final _foot = Tween<double>(
@@ -71,7 +80,9 @@ class _ReportedPostState extends State<ReportedPost> with SingleTickerProviderSt
   }
 
   void _goneAfterThis() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) widget.onGone();
+    if (!mounted) return;
+    widget.onFold();
+    widget.onGone();
   });
 
   @override

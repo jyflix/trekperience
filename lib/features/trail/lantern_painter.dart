@@ -31,6 +31,12 @@ class LampSwing extends ChangeNotifier {
 
   void push(double speed) => _speed = (_speed + speed).clamp(-1.4, 1.4);
 
+  /// Straight down, and no longer moving.
+  void hang() {
+    angle = _speed = rest = wind = 0;
+    notifyListeners();
+  }
+
   void step(double seconds) {
     final dt = math.min(seconds, .032);
     _time += dt;

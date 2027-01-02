@@ -39,97 +39,92 @@ class _BuddiesScreenState extends ConsumerState<BuddiesScreen> {
     final shown = all.where(_way.leadsTo).toList();
     final voice = ref.watch(voiceProvider);
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                const TrailBar(title: 'Who is going my way?'),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: Space.pageOf(context).copyWith(top: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text('Who is going my way?', style: Type.display.ink(context)),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Free seats on the way to a trek. You settle the rest in the '
-                          'comments, and nobody sees your number.',
-                          style: Type.body.soft(context),
-                        ),
-                        if (voice == Voice.closed) ...[
-                          const SizedBox(height: 14),
-                          const Tag(
-                            'The campfire is closed for now, so nobody can join',
-                            tone: Tone.warn,
-                            icon: Icons.nights_stay_rounded,
-                          ),
-                        ],
-                        if (all.isNotEmpty)
-                          WayFilter(
-                            way: _way,
-                            plans: all,
-                            onChanged: (way) => setState(() => _way = way),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (shown.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: Space.pageOf(context),
-                      child: _NobodyGoes(
-                        _way,
-                        others: all.isNotEmpty,
-                        onShowAll: () => setState(() => _way = const Way()),
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    key: ValueKey(_way),
-                    padding: Space.pageOf(context).copyWith(bottom: 36),
-                    sliver: SliverList.builder(
-                      itemCount: shown.length,
-                      itemBuilder: (context, i) {
-                        final post = shown[i];
-                        final date = post.buddy!.date;
-                        final row = Column(
-                          key: ValueKey(post.id),
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (i == 0 || !date.isSameDay(shown[i - 1].buddy!.date))
-                              _Day(date, today: now)
-                            else
-                              const SizedBox(height: 18),
-                            RideTicket(
-                              post,
-                              open: () => context.push(Routes.post(post.id)),
-                              hold: () {
-                                Haptics.land();
-                                showPostMenu(context, ref, post);
-                              },
-                            ),
-                          ],
-                        );
-                        return i < 2 ? Ascend(key: row.key, order: i, child: row) : row;
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (voice != Voice.closed)
-            BottomDock(
+      bottomNavigationBar: voice == Voice.closed
+          ? null
+          : BottomDock(
               child: SunButton(
                 label: 'Start your own plan',
                 onPressed: () {
                   if (mayAdd(context, ref)) context.push(_way.compose);
+                },
+              ),
+            ),
+      body: CustomScrollView(
+        slivers: [
+          const TrailBar(title: 'Who is going my way?'),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: Space.pageOf(context).copyWith(top: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text('Who is going my way?', style: Type.display.ink(context)),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Free seats on the way to a trek. You settle the rest in the '
+                    'comments, and nobody sees your number.',
+                    style: Type.body.soft(context),
+                  ),
+                  if (voice == Voice.closed) ...[
+                    const SizedBox(height: 14),
+                    const Tag(
+                      'The campfire is closed for now, so nobody can join',
+                      tone: Tone.warn,
+                      icon: Icons.nights_stay_rounded,
+                    ),
+                  ],
+                  if (all.isNotEmpty)
+                    WayFilter(
+                      way: _way,
+                      plans: all,
+                      onChanged: (way) => setState(() => _way = way),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (shown.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: Space.pageOf(context),
+                child: _NobodyGoes(
+                  _way,
+                  others: all.isNotEmpty,
+                  onShowAll: () => setState(() => _way = const Way()),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              key: ValueKey(_way),
+              padding: Space.pageOf(context).copyWith(bottom: 36),
+              sliver: SliverList.builder(
+                itemCount: shown.length,
+                itemBuilder: (context, i) {
+                  final post = shown[i];
+                  final date = post.buddy!.date;
+                  final row = Column(
+                    key: ValueKey(post.id),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (i == 0 || !date.isSameDay(shown[i - 1].buddy!.date))
+                        _Day(date, today: now)
+                      else
+                        const SizedBox(height: 18),
+                      RideTicket(
+                        post,
+                        open: () => context.push(Routes.post(post.id)),
+                        hold: () {
+                          Haptics.land();
+                          showPostMenu(context, ref, post);
+                        },
+                      ),
+                    ],
+                  );
+                  return i < 2 ? Ascend(key: row.key, order: i, child: row) : row;
                 },
               ),
             ),

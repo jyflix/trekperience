@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/trek_picker.dart';
 import '../../common/units.dart';
 import '../../core/motion/motion.dart';
+import '../../core/motion/quick_taps.dart';
 import '../../core/phone/screen_light.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/theme.dart';
@@ -207,7 +208,10 @@ class _SkyScreenState extends ConsumerState<SkyScreen> with SingleTickerProvider
     });
   }
 
+  final _taps = QuickTaps();
+
   void _tap(Offset spot, Size size) {
+    if (!_taps.isFirst(spot)) return;
     final sight = sightAt(spot, _motion.view(size), _motion.sky, starMap);
     if (sight != _picked) _pick(sight);
   }
@@ -290,6 +294,8 @@ class _SkyScreenState extends ConsumerState<SkyScreen> with SingleTickerProvider
         enabled: _following,
         child: Scaffold(
           backgroundColor: const Color(0xFF050A14),
+          // The keyboard belongs to the sheet with the names, not to the sky.
+          resizeToAvoidBottomInset: false,
           body: LayoutBuilder(
             key: _pageKey,
             builder: (context, box) => Stack(

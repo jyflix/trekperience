@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/heights.dart';
+import '../../common/open_route.dart';
 import '../../common/reminder_row.dart';
 import '../../common/tell_home.dart';
 import '../../common/trek_picker.dart';
@@ -111,105 +112,96 @@ class _Road extends ConsumerWidget {
     }
 
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                TrailBar(
-                  title: words.title,
-                  actions: [
-                    RoundAction(
-                      icon: Icons.swap_horiz_rounded,
-                      label: 'Get ready for another trek',
-                      onPressed: () => _change(context, ref),
-                    ),
-                  ],
-                ),
-                SliverPadding(
-                  padding: Space.pageOf(context).copyWith(top: 4),
-                  sliver: SliverList.list(
-                    children: Ascend.all([
-                      Semantics(
-                        header: true,
-                        child: Text(words.title, style: Type.hero.ink(context)),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(words.lede, style: Type.body.soft(context)),
-                      if (warned) ...[
-                        const SizedBox(height: 20),
-                        AccessLine.of(trek),
-                        const SizedBox(height: 10),
-                        LongNote(trek.accessNote),
-                      ],
-                      const SizedBox(height: 24),
-                    ]),
-                  ),
-                ),
-                SliverPadding(
-                  // The road runs in the margin.
-                  padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - Space.gutter),
-                  sliver: SliverToBoxAdapter(
-                    child: RoadWalk(
-                      key: ValueKey(trek.id),
-                      at: state.at,
-                      builder: (context, walked) => Column(
+      bottomNavigationBar: BottomDock(
+        child: SunButton(
+          label: words.action,
+          onPressed: () {
+            if (state.isShut) {
+              context.push(Routes.trek(trek.id));
+            } else if (state.isUnderWay) {
+              context.go(Routes.trail);
+            } else {
+              open(state.next);
+            }
+          },
+        ),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          TrailBar(
+            title: words.title,
+            actions: [
+              RoundAction(
+                icon: Icons.swap_horiz_rounded,
+                label: 'Get ready for another trek',
+                onPressed: () => _change(context, ref),
+              ),
+            ],
+          ),
+          SliverPadding(
+            padding: Space.pageOf(context).copyWith(top: 4),
+            sliver: SliverList.list(
+              children: Ascend.all([
+                Semantics(header: true, child: Text(words.title, style: Type.hero.ink(context))),
+                const SizedBox(height: 8),
+                Text(words.lede, style: Type.body.soft(context)),
+                if (warned) ...[
+                  const SizedBox(height: 20),
+                  AccessLine.of(trek),
+                  const SizedBox(height: 10),
+                  LongNote(trek.accessNote),
+                ],
+                const SizedBox(height: 24),
+              ]),
+            ),
+          ),
+          SliverPadding(
+            // The road runs in the margin.
+            padding: EdgeInsets.symmetric(horizontal: Space.sideOf(context) - Space.gutter),
+            sliver: SliverToBoxAdapter(
+              child: RoadWalk(
+                key: ValueKey(trek.id),
+                at: state.at,
+                builder: (context, walked) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    part(PrepPart.train, Icons.directions_run_rounded, walked),
+                    part(PrepPart.permits, Icons.assignment_outlined, walked),
+                    part(PrepPart.pack, Icons.backpack_outlined, walked),
+                    part(
+                      PrepPart.travel,
+                      Icons.directions_bus_outlined,
+                      walked,
+                      more: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          part(PrepPart.train, Icons.directions_run_rounded, walked),
-                          part(PrepPart.permits, Icons.assignment_outlined, walked),
-                          part(PrepPart.pack, Icons.backpack_outlined, walked),
-                          part(
-                            PrepPart.travel,
-                            Icons.directions_bus_outlined,
-                            walked,
-                            more: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (trek.gettingThere.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
-                                  HeightText(trek.gettingThere, style: Type.small.soft(context)),
-                                ],
-                                const SizedBox(height: 8),
-                                if (trip == null)
-                                  TrailRow(
-                                    icon: Icons.calendar_month_outlined,
-                                    title: 'Pick a date',
-                                    detail: 'The road fills with days once there is one.',
-                                    onTap: () => context.push(Routes.trek(trek.id)),
-                                  )
-                                else ...[
-                                  TellHomeRow(trek, batch: trip.batch),
-                                  const ReminderRow(),
-                                ],
-                              ],
-                            ),
-                          ),
-                          RoadEnd(
-                            trek: trek,
-                            detail: words.arrival,
-                            onTap: () => context.push(Routes.trek(trek.id)),
-                          ),
+                          if (trek.gettingThere.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            HeightText(trek.gettingThere, style: Type.small.soft(context)),
+                          ],
+                          const SizedBox(height: 8),
+                          if (trip == null)
+                            TrailRow(
+                              icon: Icons.calendar_month_outlined,
+                              title: 'Pick a date',
+                              detail: 'The road fills with days once there is one.',
+                              onTap: () => context.push(Routes.trek(trek.id)),
+                            )
+                          else ...[
+                            TellHomeRow(trek, batch: trip.batch),
+                            const ReminderRow(),
+                          ],
                         ],
                       ),
                     ),
-                  ),
+                    RoadEnd(
+                      trek: trek,
+                      detail: words.arrival,
+                      onTap: () => context.push(Routes.trek(trek.id)),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          BottomDock(
-            child: SunButton(
-              label: words.action,
-              onPressed: () {
-                if (state.isShut) {
-                  context.push(Routes.trek(trek.id));
-                } else if (state.isUnderWay) {
-                  context.go(Routes.trail);
-                } else {
-                  open(state.next);
-                }
-              },
+              ),
             ),
           ),
         ],
@@ -306,7 +298,7 @@ class _PickOne extends ConsumerWidget {
           icon: Icons.school_outlined,
           title: 'Learn the basics',
           detail: 'Eight short lessons, each with a quiz.',
-          onTap: () => context.push(Routes.learn),
+          onTap: () => openRoute(context, Routes.learn),
         ),
       ]),
     );

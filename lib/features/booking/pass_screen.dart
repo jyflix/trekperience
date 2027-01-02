@@ -63,54 +63,48 @@ class _PassScreenState extends ConsumerState<PassScreen> {
       level: 1,
       enabled: _back && scannable,
       child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: CustomScrollView(
-                controller: _scroll,
-                slivers: [
-                  TrailBar(
-                    title: trip.trek.name,
-                    actions: [
-                      RoundAction(
-                        icon: Icons.ios_share_rounded,
-                        label: 'Share as a picture',
-                        onPressed: () => sharePass(context, trip),
-                      ),
-                    ],
-                  ),
-                  SliverPadding(
-                    padding: Space.pageOf(context).copyWith(bottom: 36),
-                    sliver: SliverList.list(
-                      children: [
-                        Ascend(
-                          rise: 120,
-                          duration: const Duration(milliseconds: 900),
-                          child: PassTicket(
-                            trip: trip,
-                            showBack: _back,
-                            sceneHeight: (MediaQuery.sizeOf(context).height * .22).clamp(124, 200),
-                            onTurned: (back) => setState(() => _back = back),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        if (scannable) const _Offline(),
-                        PassDetails(trip),
-                      ],
+        bottomNavigationBar: BottomDock(
+          child: SunButton(
+            label: switch ((_back, scannable)) {
+              (true, _) => 'Turn back',
+              (false, true) => 'Show the code',
+              (false, false) => 'Turn it over',
+            },
+            icon: _back || !scannable ? Icons.flip_rounded : Icons.qr_code_2_rounded,
+            onPressed: _turn,
+          ),
+        ),
+        body: CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            TrailBar(
+              title: trip.trek.name,
+              actions: [
+                RoundAction(
+                  icon: Icons.ios_share_rounded,
+                  label: 'Share as a picture',
+                  onPressed: () => sharePass(context, trip),
+                ),
+              ],
+            ),
+            SliverPadding(
+              padding: Space.pageOf(context).copyWith(bottom: 36),
+              sliver: SliverList.list(
+                children: [
+                  Ascend(
+                    rise: 120,
+                    duration: const Duration(milliseconds: 900),
+                    child: PassTicket(
+                      trip: trip,
+                      showBack: _back,
+                      sceneHeight: (MediaQuery.sizeOf(context).height * .22).clamp(124, 200),
+                      onTurned: (back) => setState(() => _back = back),
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  if (scannable) const _Offline(),
+                  PassDetails(trip),
                 ],
-              ),
-            ),
-            BottomDock(
-              child: SunButton(
-                label: switch ((_back, scannable)) {
-                  (true, _) => 'Turn back',
-                  (false, true) => 'Show the code',
-                  (false, false) => 'Turn it over',
-                },
-                icon: _back || !scannable ? Icons.flip_rounded : Icons.qr_code_2_rounded,
-                onPressed: _turn,
               ),
             ),
           ],

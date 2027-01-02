@@ -57,7 +57,9 @@ class _IncidentHillState extends State<IncidentHill> with TickerProviderStateMix
   /// How far help has come, in steps of [IncidentStatus].
   late final _story = AnimationController.unbounded(vsync: this, value: 0);
   late final _rings = AnimationController(vsync: this, duration: const Duration(seconds: 12));
-  bool _told = false;
+
+  /// Where the story is going, which may change while it is told.
+  double _aim = 0;
 
   /// Lights go on and flags unfurl, on opening and whenever there is a new one.
   late final _kindle = AnimationController(
@@ -88,7 +90,7 @@ class _IncidentHillState extends State<IncidentHill> with TickerProviderStateMix
     final still = Motion.reduced(context);
     if (still) {
       _story.value = _goal;
-    } else if (_story.value != _goal && !(_told && _story.isAnimating)) {
+    } else if (_goal != _aim) {
       final steps = (_goal - _story.value).abs();
       _story.animateTo(
         _goal,
@@ -96,7 +98,7 @@ class _IncidentHillState extends State<IncidentHill> with TickerProviderStateMix
         curve: Motion.cross,
       );
     }
-    _told = true;
+    _aim = _goal;
     if (still) {
       _kindle.value = 1;
     } else if (_kindle.value == 0 && widget.beacons.isNotEmpty) {
@@ -154,7 +156,7 @@ class _IncidentHillState extends State<IncidentHill> with TickerProviderStateMix
               Positioned.fill(
                 child: RepaintBoundary(
                   child: CustomPaint(
-                    painter: _SlopePainter(
+                    painter: SlopePainter(
                       slope: slope,
                       beacons: widget.beacons,
                       story: _story,
@@ -245,8 +247,9 @@ class Slope {
   }
 }
 
-class _SlopePainter extends CustomPainter {
-  _SlopePainter({
+/// The hill, its beacons and the small party. [story] says how far they have come.
+class SlopePainter extends CustomPainter {
+  SlopePainter({
     required this.slope,
     required this.beacons,
     required this.story,
@@ -477,7 +480,7 @@ class _SlopePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SlopePainter old) =>
+  bool shouldRepaint(SlopePainter old) =>
       old.slope.size != slope.size ||
       old.slope.seed != slope.seed ||
       old.beacons != beacons ||

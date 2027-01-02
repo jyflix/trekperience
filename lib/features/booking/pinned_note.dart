@@ -17,16 +17,13 @@ typedef Note = ({String id, String by, String text, DateTime at});
 /// The leader's word on a slip of paper, held by one pin. It swings when it is
 /// pinned up, and comes to rest. Tap it to read all of it.
 class PinnedNote extends StatefulWidget {
-  const PinnedNote({required this.notes, required this.roomy, this.lines = 3, super.key});
+  const PinnedNote({required this.notes, required this.roomy, super.key});
 
   /// Newest first, and never empty.
   final List<Note> notes;
 
-  /// How much of the newest one shows before it is tapped.
-  final int lines;
-
-  /// Whether there is room to read all of it in place. On a small phone it
-  /// opens in a sheet instead.
+  /// Whether there is room to read all of it in place. On a small phone, or with
+  /// the keyboard up, it folds together and opens in a sheet instead.
   final bool roomy;
 
   @override
@@ -92,7 +89,7 @@ class _PinnedNoteState extends State<PinnedNote> with SingleTickerProviderStateM
           painter: _PaperPainter(c),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 23, 16, 13),
-            child: Grow(child: _open ? _all(context) : _newest(context)),
+            child: Grow(child: _open && widget.roomy ? _all(context) : _newest(context)),
           ),
         ),
       ),
@@ -126,7 +123,7 @@ class _PinnedNoteState extends State<PinnedNote> with SingleTickerProviderStateM
         const SizedBox(height: 2),
         Text(
           first.text,
-          maxLines: widget.lines,
+          maxLines: widget.roomy ? 3 : 2,
           overflow: TextOverflow.ellipsis,
           style: Type.body.copyWith(color: c.ink, height: 1.34),
         ),

@@ -20,6 +20,7 @@ class RosterRow extends StatefulWidget {
     required this.onTick,
     required this.showsHealth,
     this.leaving = false,
+    this.onFold,
     this.onGone,
     super.key,
   });
@@ -32,19 +33,27 @@ class RosterRow extends StatefulWidget {
   final VoidCallback? onTick;
   final bool showsHealth;
 
-  /// Lets the paint dry, folds the row away, and then calls [onGone].
+  /// Lets the paint dry, folds the row away, and then calls [onGone]. What is
+  /// below begins to move up with [onFold].
   final bool leaving;
-  final VoidCallback? onGone;
+  final VoidCallback? onFold, onGone;
 
   @override
   State<RosterRow> createState() => _RosterRowState();
 }
 
 class _RosterRowState extends State<RosterRow> with SingleTickerProviderStateMixin {
-  late final _leave = AnimationController(vsync: this, duration: const Duration(milliseconds: 1900))
-    ..addStatusListener((status) {
-      if (status == AnimationStatus.completed) widget.onGone?.call();
-    });
+  late final AnimationController _leave =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1900))
+        ..addListener(() {
+          final folds = _leave.value >= .8;
+          if (folds && !_folds) widget.onFold?.call();
+          _folds = folds;
+        })
+        ..addStatusListener((status) {
+          if (status == AnimationStatus.completed) widget.onGone?.call();
+        });
+  bool _folds = false;
   late final _fold = CurvedAnimation(
     parent: ReverseAnimation(_leave),
     curve: const Interval(0, .2, curve: Motion.cross),

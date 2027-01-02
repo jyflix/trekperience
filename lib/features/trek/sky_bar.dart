@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../common/scene_hero.dart';
 import '../../core/motion/landing.dart';
+import '../../core/motion/motion.dart';
 import '../../core/motion/pressable.dart';
 import '../../core/scenery/light.dart';
 import '../../core/scenery/noise.dart' show clamp01, lerp;
@@ -143,7 +144,7 @@ class _SunriseState extends State<_Sunrise> {
     if (ModalRoute.of(context)?.offstage ?? false) return;
     _risen = true;
     widget.landed.removeListener(_follow);
-    widget.time.rise();
+    widget.time.rise(still: Motion.reduced(context));
   }
 
   @override

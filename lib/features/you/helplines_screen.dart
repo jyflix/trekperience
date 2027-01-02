@@ -59,44 +59,42 @@ class _HelplinesScreenState extends ConsumerState<HelplinesScreen> {
     final board = CallBoard.of(place);
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      body: Stack(
-        children: [
-          CustomScrollView(
-            controller: _page,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              const CallSign(),
-              SliverPadding(
-                // Room for the dock.
-                padding: Space.pageOf(context).copyWith(top: 8, bottom: bottom + 110),
-                sliver: SliverList.list(
-                  children: Ascend.all([
-                    QuickCalls(board.quick),
-                    _AmbulanceNote(board),
-                    if (place == null)
-                      _WhereNow(onPick: _pick)
-                    else
-                      AnimatedSwitcher(
-                        duration: Motion.base,
-                        transitionBuilder: plainFade,
-                        layoutBuilder: (now, before) => now ?? const SizedBox.shrink(),
-                        child: _State(
-                          key: ValueKey((place.state, place.district)),
-                          place: place,
-                          board: board,
-                          onChange: _change,
-                          onAll: () => _pick(CallPlace(place.state)),
-                        ),
-                      ),
-                    const SectionTitle('Anywhere in India'),
-                    RowGroup(children: [for (final line in board.india) CallLine(line)]),
-                    const _Checked(),
-                  ]),
-                ),
-              ),
-            ],
+      // The page runs on under it: it is there only once the sign at the top has gone.
+      extendBody: true,
+      bottomNavigationBar: CallDock(page: _page),
+      body: CustomScrollView(
+        controller: _page,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          const CallSign(),
+          SliverPadding(
+            // Room for the dock.
+            padding: Space.pageOf(context).copyWith(top: 8, bottom: bottom + 110),
+            sliver: SliverList.list(
+              children: Ascend.all([
+                QuickCalls(board.quick),
+                _AmbulanceNote(board),
+                if (place == null)
+                  _WhereNow(onPick: _pick)
+                else
+                  AnimatedSwitcher(
+                    duration: Motion.base,
+                    transitionBuilder: plainFade,
+                    layoutBuilder: (now, before) => now ?? const SizedBox.shrink(),
+                    child: _State(
+                      key: ValueKey((place.state, place.district)),
+                      place: place,
+                      board: board,
+                      onChange: _change,
+                      onAll: () => _pick(CallPlace(place.state)),
+                    ),
+                  ),
+                const SectionTitle('Anywhere in India'),
+                RowGroup(children: [for (final line in board.india) CallLine(line)]),
+                const _Checked(),
+              ]),
+            ),
           ),
-          Positioned(left: 0, right: 0, bottom: 0, child: CallDock(page: _page)),
         ],
       ),
     );

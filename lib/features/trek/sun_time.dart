@@ -75,9 +75,10 @@ class SunTime extends ChangeNotifier {
       ..duration = SunClock.journey(_to - _from);
   }
 
-  /// Lets time run on to now.
-  void rise() {
-    if (_opening && !_travel.isAnimating) _travel.forward(from: 0);
+  /// Lets time run on to now, or with [still] it is now.
+  void rise({bool still = false}) {
+    if (!_opening || _travel.isAnimating) return;
+    still ? _travel.value = 1 : _travel.forward(from: 0);
   }
 
   void grab() {

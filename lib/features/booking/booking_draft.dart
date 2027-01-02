@@ -16,6 +16,7 @@ import 'trip_lookup.dart';
 class BookingDraft {
   const BookingDraft({
     this.batchId,
+    this.days,
     this.iAmComing = true,
     this.myAge = 0,
     this.myBlood,
@@ -29,6 +30,9 @@ class BookingDraft {
   static const payments = ['UPI', 'Card', 'Net banking'];
 
   final String? batchId;
+
+  /// The days of that batch when they picked it: an organiser can move it.
+  final ({DateTime start, int count})? days;
 
   /// False when they book for other people only.
   final bool iAmComing;
@@ -52,6 +56,7 @@ class BookingDraft {
 
   BookingDraft copyWith({
     String? batchId,
+    ({DateTime start, int count})? days,
     bool? iAmComing,
     int? myAge,
     ({String? group})? myBlood,
@@ -62,6 +67,7 @@ class BookingDraft {
     String? paidWith,
   }) => BookingDraft(
     batchId: batchId ?? this.batchId,
+    days: days ?? this.days,
     iAmComing: iAmComing ?? this.iAmComing,
     myAge: myAge ?? this.myAge,
     myBlood: myBlood ?? this.myBlood,
@@ -101,7 +107,11 @@ class BookingDraftNotifier extends Notifier<BookingDraft> {
   void pickBatch(String id) {
     final batch = ref.read(batchByIdProvider(id)), trek = ref.read(trekByIdProvider(trekId));
     // Whoever has a seat on one batch may have none on another.
-    state = state.copyWith(batchId: id, sureOfNames: state.sureOfNames && id == state.batchId);
+    state = state.copyWith(
+      batchId: id,
+      days: batch == null ? null : (start: batch.start, count: batch.days),
+      sureOfNames: state.sureOfNames && id == state.batchId,
+    );
     final wanted = {...state.extras.gearIds, ...state.leftOut};
     if (batch == null || trek == null || wanted.isEmpty) return;
     final gear = gearMovedTo(trek, batch.start.month, wanted, days: batch.days);
@@ -169,11 +179,14 @@ final draftPeopleProvider = Provider.family<List<Participant>, String>((ref, tre
   ];
 });
 
-/// The batch in the draft, as long as it can still be booked.
+/// The batch in the draft, as long as it can still be booked for the days that
+/// were picked.
 final draftBatchProvider = Provider.family<Batch?, String>((ref, trekId) {
-  final id = ref.watch(bookingDraftProvider(trekId).select((draft) => draft.batchId));
+  final (id, days) = ref.watch(
+    bookingDraftProvider(trekId).select((draft) => (draft.batchId, draft.days)),
+  );
   for (final batch in ref.watch(openBatchesForProvider(trekId))) {
-    if (batch.id == id) return batch;
+    if (batch.id == id && (start: batch.start, count: batch.days) == days) return batch;
   }
   return null;
 });

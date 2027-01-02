@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../common/attempt.dart';
+import '../../common/open_route.dart';
 import '../../common/outside.dart';
 import '../../common/units.dart';
 import '../../core/theme/palette.dart';
@@ -48,20 +49,35 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
   void _edit(TrekLog Function(TrekLog log) edit) =>
       attemptDo(context, () => ref.read(journalProvider.notifier).update(widget.logId, edit));
 
+  /// The gallery takes its time to open, and opens only once.
+  bool _isChoosing = false;
+
   Future<void> _addPhotos() async {
+    if (_isChoosing) return;
+    _isChoosing = true;
+    final journal = ref.read(journalProvider.notifier), above = aboveThePages(context);
     // The phone may end the app while the gallery is open.
     final errands = ref.read(photoErrandProvider.notifier)..leave(logId: widget.logId);
     final chosen = await ref.read(photoAlbumProvider).choose();
+    _isChoosing = false;
     errands.done();
-    if (!mounted) return;
+    if (!above.mounted) return;
     if (chosen == null) {
       showToast(
-        context,
+        above,
         'Your photos would not open. Check in the phone’s settings that Trekperience may see them.',
         icon: Icons.photo_library_outlined,
       );
     } else if (chosen.isNotEmpty) {
-      _edit((log) => log.copyWith(photos: {...log.photos, ...chosen}.toList()));
+      // The phone needs a while to hand over ten of them. Whoever has left the
+      // page by then has chosen them all the same.
+      attemptDo(
+        above,
+        () => journal.update(
+          widget.logId,
+          (log) => log.copyWith(photos: {...log.photos, ...chosen}.toList()),
+        ),
+      );
     }
   }
 
@@ -81,14 +97,13 @@ class _JournalEntryScreenState extends ConsumerState<JournalEntryScreen> {
       context,
       'Photo taken off the line.',
       action: 'Undo',
-      onAction: () {
-        if (!mounted) return;
-        _edit((log) {
+      onAction: undoing(context, (store) {
+        store.read(journalProvider.notifier).update(log.id, (log) {
           final photos = [...log.photos];
           photos.insert(place.clamp(0, photos.length), removed);
           return log.copyWith(photos: photos);
         });
-      },
+      }),
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../core/motion/hold_still.dart';
 import '../../core/motion/motion.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/phone/screen_light.dart';
@@ -40,10 +41,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   int _turn = 0;
   bool _typing = false, _wasHidden = false;
 
-  /// The pass in view right now. It is seen many times a second and must count
-  /// once, until it has been gone for a moment.
-  String? _inView;
-  DateTime? _seenAt;
+  /// The passes in view right now, and when each was last seen. They are seen many
+  /// times a second and must count once, until they have been gone for a moment.
+  /// Two phones side by side are seen in turn.
+  final _inView = <String, DateTime>{};
 
   static const _goneAfter = Duration(seconds: 3);
 
@@ -73,11 +74,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   }
 
   void _seen(String raw) {
-    final now = ref.read(clockProvider)(), last = _seenAt;
-    final isSame = raw == _inView && last != null && now.difference(last) < _goneAfter;
-    _inView = raw;
-    _seenAt = now;
-    if (isSame || _typing || !mounted) return;
+    final now = ref.read(clockProvider)();
+    _inView.removeWhere((_, seenAt) => now.difference(seenAt) >= _goneAfter);
+    final isStillThere = _inView.containsKey(raw);
+    _inView[raw] = now;
+    if (isStillThere || _typing || !mounted) return;
     _take(attempt(context, () => ref.read(scanDeskProvider).read(raw)));
   }
 
@@ -87,6 +88,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     _typing = true;
     final code = await askForCode(dark);
     _typing = false;
+    // What the camera saw meanwhile did not count. A pass that is still there
+    // has to count now, and not only once it has been gone for a moment.
+    if (code == null) _inView.clear();
     if (code == null || !mounted) return;
     _take(attempt(context, () => ref.read(scanDeskProvider).type(code)));
   }
@@ -151,13 +155,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                       right: 0,
                       top: window.bottom + 4,
                       bottom: 0,
-                      child: SingleChildScrollView(
-                        key: ValueKey(_turn),
-                        padding: Space.pageOf(context)
-                            .copyWith(top: 22, bottom: MediaQuery.paddingOf(context).bottom + 20),
-                        child: _outcome == null
-                            ? _Waiting(trouble: state.trouble, onType: () => _type(context))
-                            : _Passed(outcome: _outcome!, onType: () => _type(context)),
+                      // Names to tick off come and go with every pass.
+                      child: HoldStill(
+                        of: _turn,
+                        child: SingleChildScrollView(
+                          key: ValueKey(_turn),
+                          padding: Space.pageOf(context)
+                              .copyWith(top: 22, bottom: MediaQuery.paddingOf(context).bottom + 20),
+                          child: _outcome == null
+                              ? _Waiting(trouble: state.trouble, onType: () => _type(context))
+                              : _Passed(outcome: _outcome!, onType: () => _type(context)),
+                        ),
                       ),
                     ),
                   ],

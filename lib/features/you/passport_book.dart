@@ -259,9 +259,11 @@ class _PassportBookState extends ConsumerState<PassportBook> with TickerProvider
   }
 
   void _release(double velocity) {
+    // Also called for every tap, and for a finger that scrolls the page.
+    if (_heldEdge == null) return;
     _heldEdge = null;
     final pose = _pose.value;
-    if (pose.from == pose.to) return;
+    if (pose.from == pose.to) return _rest();
     final speed = -velocity / (_page.width * 1.6);
     // A page that is well on its way goes on by itself.
     final tip = _goal == pose.from ? .3 : .7;

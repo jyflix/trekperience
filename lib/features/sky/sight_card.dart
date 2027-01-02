@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -41,14 +42,14 @@ class CardStage extends StatelessWidget {
         duration: Motion.settle,
         reverseDuration: Motion.quick,
         switchInCurve: Motion.ascend,
-        transitionBuilder: (child, t) => FadeTransition(
-          opacity: t,
-          child: Motion.reduced(context)
+        transitionBuilder: (child, t) => plainFade(
+          Motion.reduced(context)
               ? child
               : SlideTransition(
                   position: Tween(begin: const Offset(0, .12), end: Offset.zero).animate(t),
                   child: child,
                 ),
+          t,
         ),
         child: switch ((sight, hint)) {
           (final sight?, _) => Padding(

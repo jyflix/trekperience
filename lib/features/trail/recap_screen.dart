@@ -45,7 +45,9 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
 
   /// When the finger came down, and for how long it stayed.
   Duration _downAt = Duration.zero, _held = Duration.zero;
-  bool _isHeld = false;
+
+  /// How many are on it. The story waits until the last one is gone.
+  int _fingers = 0;
 
   /// The moments wait for a tap when movement is unwelcome or the screen is
   /// being read out.
@@ -81,7 +83,7 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
   }
 
   void _ended(AnimationStatus status) {
-    if (status == AnimationStatus.completed && !_waits && !_isHeld) _go(1);
+    if (status == AnimationStatus.completed && !_waits && _fingers == 0) _go(1);
   }
 
   void _go(int by) {
@@ -97,17 +99,21 @@ class _RecapScreenState extends ConsumerState<RecapScreen> with TickerProviderSt
     _begin();
   }
 
-  void _leave() => context.canPop() ? context.pop() : context.go(Routes.journal);
+  void _leave() {
+    // Gone already, by the phone's own back while a finger still pulled.
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    context.canPop() ? context.pop() : context.go(Routes.journal);
+  }
 
   void _hold(Duration at) {
+    if (_fingers++ > 0) return;
     _downAt = at;
-    _isHeld = true;
     _play.stop();
   }
 
   void _letGo(Duration at) {
+    if (--_fingers > 0) return;
     _held = at - _downAt;
-    _isHeld = false;
     if (!Motion.reduced(context) && !_play.isCompleted) _play.forward();
   }
 

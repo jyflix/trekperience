@@ -129,7 +129,7 @@ Future<void> _confirmDelete(
                   'plan, so tell them first.',
             'It cannot be brought back.',
           ].join(' '),
-          style: Type.body.soft(context),
+          style: Type.body.soft(sheet),
         ),
         const SizedBox(height: 20),
         SunButton(label: 'Delete it', danger: true, onPressed: () => Navigator.of(sheet).pop(true)),
@@ -159,10 +159,11 @@ const reportReasons = [
 ];
 
 Future<void> _askWhy(BuildContext context, WidgetRef ref, Post post) async {
+  final me = ref.read(guardProvider).user?.id;
   final reason = await showTrailSheet<String>(
     context,
     title: 'What is wrong with it?',
-    builder: (_) => _ReportForm(ref.read(guardProvider).user?.id, post),
+    builder: (_) => _ReportForm(me, post),
   );
   if (reason == null || !context.mounted) return;
   final sent = attemptDo(context, () => ref.read(postsProvider.notifier).report(post.id, reason));

@@ -51,19 +51,22 @@ start() {
     32.2457,76.3327 32.2907,76.3327
 }
 
-# Opens the app and waits until it answers. `flutter drive` would look for it in
-# the log of the simulator, and wait for ever once the app has spoken before the
-# log was read. So the app gets a door that is known.
+# Opens the app as a tap on its icon would, and waits until it answers.
+# `flutter drive` would look for it in the log of the simulator, and wait for ever
+# once the app has spoken before the log was read. So it gets a door that is known.
 comes_up() {
-  local end=$((SECONDS + 120))
+  local since=$SECONDS
+  within 60 xcrun simctl terminate "$phone" $app 2> /dev/null # Not the first time
+  closed="$closed $((SECONDS - since))" since=$SECONDS
   door=$((door + 1))
-  within 60 xcrun simctl launch --terminate-running-process "$phone" $app \
-    --vm-service-port=$door --disable-service-auth-codes --enable-dart-profiling \
-    --enable-checked-mode --verify-entry-points || return 124
+  within 60 xcrun simctl launch "$phone" $app --vm-service-port=$door \
+    --disable-service-auth-codes --enable-dart-profiling --enable-checked-mode \
+    --verify-entry-points || return 124
   until curl --silent --output /dev/null --max-time 2 "http://127.0.0.1:$door/"; do
-    if ((SECONDS > end)); then echo 'It is open, but does not answer'; return 124; fi
+    if ((SECONDS - since > 120)); then echo 'It is open, but does not answer'; return 124; fi
     sleep .2
   done
+  opened="$opened $((SECONDS - since))"
 }
 
 # What can be seen from outside of an app that does not answer.
@@ -75,19 +78,15 @@ looks_like() {
 }
 
 pages() {
-  local since took='' listener result=0
+  local closed='' opened='' listener result=0
   start || return 124
   xcrun simctl spawn "$phone" log stream --style compact \
     --predicate 'processImagePath ENDSWITH "/Runner" AND senderImagePath ENDSWITH "/Flutter"' \
     > "$said" 2>&1 < /dev/null & listener=$!
   # One that comes up only now and then would be worse than one that never does.
-  for _ in 1 2 3 4 5; do
-    since=$SECONDS
-    comes_up || { result=$?; break; }
-    took="$took $((SECONDS - since))"
-  done
+  for _ in 1 2 3 4 5; do comes_up || { result=$?; break; }; done
   if ((result == 0)); then
-    echo "It came up after$took s" | tell notice 'Started five times'
+    echo "It came up after$opened s. Closing it took$closed s" | tell notice 'Five starts'
     VM_SERVICE_URL=http://127.0.0.1:$door/ within 1500 dart test_driver/phone.dart || result=$?
   fi
   if ((result == 124)); then looks_like; fi

@@ -77,7 +77,10 @@ class _World {
   final gps = _ScriptedGps();
   late final ProviderContainer container;
 
-  DateTime get now => _start.add(async.elapsed - _clockStart);
+  /// How far the clock of the phone is ahead of the time.
+  Duration fast = Duration.zero;
+
+  DateTime get now => _start.add(async.elapsed - _clockStart + fast);
 
   LiveTrek get live => container.read(liveTrekProvider);
 
@@ -359,6 +362,24 @@ void main() {
         expect(w.live.elapsed.inMinutes, 15);
       });
     });
+
+    for (final when in ['from the start', 'for a while']) {
+      test('a clock that was half an hour fast $when counts nobody as walking longer', () {
+        _inWorld((w) {
+          const off = Duration(minutes: 30);
+          final began = w.now;
+          if (when == 'from the start') w.fast = off;
+          w.control.start(_trek.id);
+          w.async.flushMicrotasks();
+          for (final fast in [w.fast, off, Duration.zero]) {
+            w.fast = fast;
+            w.pass(const Duration(minutes: 1));
+          }
+          expect(w.live.elapsed.inSeconds, closeTo(180, 5));
+          expect(w.live.startedAt!.difference(began).inSeconds.abs(), lessThan(5));
+        });
+      });
+    }
 
     test('a lift up the hill during a pause is not climbed', () {
       _inWorld((w) {

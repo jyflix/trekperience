@@ -9,6 +9,7 @@ import '../store/bookings.dart';
 import '../store/clock.dart';
 import '../store/settings.dart';
 import '../store/treks.dart';
+import '../store/users.dart';
 
 /// Something the phone says by itself, with the app closed.
 @immutable
@@ -44,6 +45,7 @@ final remindersProvider = Provider<List<Reminder>>((ref) {
   // Worked out again on a new day, or what is over would be put up once more.
   ref.watch(todayProvider);
   final now = ref.watch(clockProvider)();
+  final me = ref.watch(currentUserProvider.select((user) => user?.id));
 
   final all = [
     for (final trip in ref.watch(myTripsProvider))
@@ -51,8 +53,9 @@ final remindersProvider = Provider<List<Reminder>>((ref) {
         if (trip.bookerGoes) _aWeekBefore(trip),
         _theEveningBefore(trip),
       ],
+    // Organisers have these batches as well, but somebody else leads them.
     for (final batch in ref.watch(myBatchesProvider))
-      if (batch.leaderId != null && !batch.isOver)
+      if (batch.leaderId == me && !batch.isOver)
         if (ref.watch(trekByIdProvider(batch.trekId)) case final trek?)
           _beforeLeading(trek, batch, ref.watch(headsProvider(batch.id)) + batch.offlineSeats),
   ];

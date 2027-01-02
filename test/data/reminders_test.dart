@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/data/reminders/reminder_board.dart';
 import 'package:trekperience/data/reminders/reminders.dart';
+import 'package:trekperience/data/store/batches.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/data/store/treks.dart';
@@ -95,6 +96,16 @@ void main() {
     expect(reminder.title, startsWith('You lead '));
     expect(reminder.body, contains('4 people, Gate at 6:30 am'));
     expect(reminder.route, Routes.roster);
+  });
+
+  test('an organiser who does not lead it themselves is not told that they do', () async {
+    final leader = phone.join('Dorje', role: Role.leader);
+    phone
+      ..openBatch(inDays: 12, leaderId: leader.id)
+      ..as(DemoAccounts.organiser);
+    expect(phone.read(myBatchesProvider), isNotEmpty);
+    await turn(true);
+    expect(phone.read(remindersProvider), isEmpty);
   });
 
   test('a trek that may not be walked says so before anything else', () async {

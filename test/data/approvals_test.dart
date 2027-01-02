@@ -90,6 +90,18 @@ void main() {
       expect(phone.user(bikram.id).role, Role.organiser);
     });
 
+    test('still brings what stands on the paper to somebody who was given the role by hand', () {
+      final zara = phone.join('Zara Ansari');
+      final run = approvals.applyForRole(role: Role.organiser, company: 'Neem Trails');
+      phone.as(DemoAccounts.admin);
+      phone.read(usersProvider.notifier).setRole(zara.id, Role.organiser);
+      expect(phone.user(zara.id).company, isNull);
+      approvals.decide(run.id, true);
+      expect(phone.user(zara.id).role, Role.organiser);
+      expect(phone.user(zara.id).company, 'Neem Trails');
+      expect(phone.read(pendingApprovalsProvider).map((a) => a.id), isNot(contains(run.id)));
+    });
+
     test('is for the two roles one can apply for', () {
       phone.join('Zara Ansari');
       for (final role in [Role.explorer, Role.member, Role.admin]) {

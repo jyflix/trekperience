@@ -326,6 +326,7 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
 
   void _listen(Trek trek) {
     _resumedAt = now;
+    _leap = Duration.zero;
     _lastGoodFix = now;
     _fixes = peek(positionSourceProvider)
         .watch(
@@ -375,6 +376,7 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
     // From the clock, not from counting: a sleeping phone skips beats.
     final walked = _walkedBefore + now.difference(resumedAt);
     if (walked < state.elapsed) return _putBack(state.elapsed - walked);
+    if (walked - state.elapsed > _leap) _leap = walked - state.elapsed;
     final silence = now.difference(_lastGoodFix ?? resumedAt);
     state = state.copyWith(
       elapsed: walked,
@@ -384,12 +386,21 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
     if (now.difference(_savedAt ?? resumedAt) >= const Duration(seconds: 30)) _save();
   }
 
+  /// The furthest the clock has gone between two beats.
+  Duration _leap = Duration.zero;
+
   /// The clock of the phone was fast and has been put right. What it said before
   /// moves along, or the walk would stand still, unsaved, until it has caught up.
   void _putBack(Duration by) {
-    _resumedAt = _resumedAt?.subtract(by);
     _lastGoodFix = _lastGoodFix?.subtract(by);
     _savedAt = _savedAt?.subtract(by);
+    if (by <= _leap) {
+      // It had leapt ahead on the way, and nobody walked in that time.
+      _leap = Duration.zero;
+      state = state.copyWith(elapsed: state.elapsed - by);
+      return;
+    }
+    _resumedAt = _resumedAt?.subtract(by);
     state = state.copyWith(startedAt: state.startedAt?.subtract(by));
   }
 

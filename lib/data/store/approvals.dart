@@ -172,10 +172,16 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
   // Small jobs
 
   /// A role can also be given by hand. Whoever has got one since that nobody
-  /// applies from would lose it to their own old application.
+  /// applies from would lose it to their own old application. The one they asked
+  /// for cannot be lost, and a yes still brings what stands on the paper.
   void _checkOutdated(Approval approval) {
     final user = peek(userByIdProvider(approval.userId));
-    if (user == null || approval.kind == ApprovalKind.trekListing) return;
+    final asked = switch (approval.kind) {
+      ApprovalKind.leaderRole => Role.leader,
+      ApprovalKind.organiserRole => Role.organiser,
+      ApprovalKind.trekListing => null,
+    };
+    if (user == null || asked == null || user.role == asked) return;
     if (RolePolicy.can(user.role, Permission.applyForRole)) return;
     throw StoreRefusal(
       Refusal.tooLate,

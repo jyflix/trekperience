@@ -51,6 +51,21 @@ Motion explains: where something came from, what changed, how far along you are.
 - Start a repeating controller only while visible: `TickerMode` already pauses hidden tabs, so never use a `Timer` for animation.
 - Dispose every controller, notifier, subscription and timer.
 
+## Two things at once
+
+People tap twice from habit, or because their hands shake with cold. They go back while something still moves, a call comes in with a thumb on the slide, the phone is turned over half-way. Ask of every screen what happens then. Nothing may happen that nobody asked for, and nothing they did may be lost.
+
+- **A second tap belongs to the first.** `SecondTap` stands around the whole app and drops it when something else has come up under the finger within 350 ms. Flutter takes two buttons for one when they follow each other in the same place, so a `Pressable` is told apart by its `label`; give it a `name` when the words alone do not say that it has become another button. What has to be held, such as SOS, goes in `SecondTap.held`: no finger may be kept from it.
+- **What moves is not aimed at.** `HoldStill(of: x)` takes no taps for 400 ms after `x` has changed: a list that closes up, a name that gives way to the next. `QuickTaps` is for a picture that moves when it is tapped, such as a map. Whatever fades out must not answer any more: `plainFade` sees to that, and a fade of your own needs `AnswersWhileHere`.
+- **A finger the phone takes away has decided nothing.** `SlideToConfirm` counts when the finger is lifted at its end, and not when a call, the way back or another finger ends it. Whatever you drag yourself has to tell `onHorizontalDragEnd` from `onHorizontalDragCancel` as well. Where two thumbs work in turn, as with a counter, each of them counts: `Pressable(everyFinger: true)`.
+- **What was decided is done first, and shown afterwards.** Write to the store at once. Scroll, paint and celebrate after that, for they may have gone back by then.
+- **What comes later asks whether it is still wanted.** After an `await`, a timer or an animation: is the page still the one on top (`ModalRoute.of(context)?.isCurrent`), is it the same person, are they calling for help (`isCallingForHelp` in `app/router.dart`)? Nothing opens over SOS by itself.
+- **Messages stand above the buttons.** A `BottomDock` goes into `Scaffold.bottomNavigationBar`, so that `showToast` keeps clear of it. A message may outlive its page: give its button `undoing(context, (store) => ...)` (`common/attempt.dart`), which needs no page and does nothing for the next person. `dropToasts(ScaffoldMessenger.of(context))` takes back an offer that no longer holds, as when the booking has been paid for.
+- **The phone asks one question at a time** and turns down a second one without showing it. Whoever asks again gets the answer to the first: see `PhoneReminderBoard.ask`.
+- **Somebody reading and somebody moving** share one finger. An animation that the app plays by itself stops for a touch and stays where it makes sense: at its end, never half-way.
+
+`test/moments/` has a test for each of these that once went wrong. `test/app/restless_test.dart` does things in quick succession, as every role, and fails for a crash, an empty page and an app that no longer answers.
+
 ## Accessibility
 
 Every control is at least 46 px, has a label a screen reader can say, and works without colour. Painted widgets get `Semantics`. Gestures such as dragging the sun or flipping the pass need a button or an increase/decrease action that does the same. Status always has a word or an icon as well as a colour.
@@ -143,7 +158,7 @@ Screens are `ConsumerWidget` or `ConsumerStatefulWidget`. Watch providers with t
 
 ## Going places
 
-`context.push(Routes.trek(id))` for anything you come back from, `context.go(Routes.home)` to change tab. Paths come from `Routes`; features never import each other. Ending a flow: `context.go` to where the result lives. Pages already animate: pushes climb in, full-screen takeovers clear like fog. A tab that belongs to other roles (Explore, Learn, Campfire, and Trail for leaders) opens as a page with a back button, so linking to it always works. For a path you only know at run time, such as a notice's, use `openRoute(context, path)` (`common/open_route.dart`).
+`context.push(Routes.trek(id))` for anything you come back from, `context.go(Routes.home)` to change tab. Paths come from `Routes`; features never import each other. Ending a flow: `context.go` to where the result lives. Pages already animate: pushes climb in, full-screen takeovers clear like fog. A tab that belongs to other roles (Explore, Learn, Campfire, and Trail for leaders) opens as a page with a back button, so linking to it always works. For a path you only know at run time, such as a notice's, use `openRoute(context, path)` (`common/open_route.dart`), which also closes a sheet that is still open over a tab. Each page is there once: opening it from itself does nothing.
 
 ## Looking at what you built
 

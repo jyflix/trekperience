@@ -35,6 +35,7 @@ if (!attemptDo(context, () => ref.read(postsProvider.notifier).toggleShabash(id)
 | `notYours` | belongs to somebody else |
 | `soldOut` | no seat left |
 | `tooLate` | right person, wrong moment |
+| `changed` | a price or a refund is no longer what they have just read |
 | `clash` | collides with something that is already there |
 | `invalid` | what was filled in does not work |
 
@@ -112,9 +113,9 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - `bookingByIdProvider(id)` → `Booking?` · `batchBookingsProvider(batchId)` → `List<Booking>`, cancelled ones too · `headsProvider(batchId)` → `int`, people booked in the app
 - `fareFor(batch, heads:, extras:)` → `Fare`. Exactly what `book` will charge
 - Mutations on `bookingsProvider`:
-  - `book(batchId:, people:, extras = Extras(), paidWith = 'UPI', sureOfNames = false)` → `Booking` [bookTreks]. Leave `Participant.id` empty, mark yourself `isSelf: true` ! switchedOff, notFound, trekClosed, tooLate, invalid, clash (you already have a seat, you lead the batch, or a name and age is on it twice: `sureOfNames` says these are two people), soldOut
-  - `cancel(bookingId, {reason})` → `int`, the refund in rupees. Your own by `RefundPolicy`, or all of it while the batch is left alone (`isLeftAloneProvider`, and `cancelReason` keeps that), and that also works for a suspended account; the organiser [manageBookings] refunds all, and the reason reaches whoever booked ! notFound, notYours, tooLate
-  - `giveUpSeat(bookingId, participantId)` → `int`, the refund: the same rule on that head's share of the fare. The others keep their seats and their price; the last seat cancels the booking ! notFound, notYours, tooLate, invalid (only people under 18 would be left)
+  - `book(batchId:, people:, extras = Extras(), paidWith = 'UPI', sureOfNames = false, promisedInr?)` → `Booking` [bookTreks]. `promisedInr` is the price on the button they press: nobody pays more. Leave `Participant.id` empty, mark yourself `isSelf: true` ! switchedOff, notFound, trekClosed, tooLate, invalid, clash (you already have a seat, you lead the batch, or a name and age is on it twice: `sureOfNames` says these are two people), soldOut, changed
+  - `cancel(bookingId, {reason, promisedInr?})` → `int`, the refund in rupees, and never less than the promised one. Your own by `RefundPolicy`, or all of it while the batch is left alone (`isLeftAloneProvider`, and `cancelReason` keeps that), and that also works for a suspended account; the organiser [manageBookings] refunds all, and the reason reaches whoever booked ! notFound, notYours, tooLate, changed
+  - `giveUpSeat(bookingId, participantId, {promisedInr?})` → `int`, the refund: the same rule on that head's share of the fare. The others keep their seats and their price; the last seat cancels the booking ! notFound, notYours, tooLate, changed, invalid (only people under 18 would be left)
   - `replacePerson(bookingId, participantId, next, {sureOfNames})` → `Booking`. Nothing to pay, and the code stays. `next.isSelf` is for whoever booked and has no seat yet ! notFound, notYours, tooLate, invalid, clash
   - `checkIn(bookingId, participantId)`, `undoCheckIn(bookingId, participantId)` [checkInTrekkers], the batch's own leader ! notFound, notYours, tooLate
   - `checkInByPass(pass, {batchId})` → `CheckInResult` [checkInTrekkers]. Switch over `CheckInOk(booking)`, `CheckInAlreadyIn(booking)`, `CheckInWrongBatch(batch?)`, `CheckInUnknown()`, `CheckInCancelled(booking)`
@@ -155,7 +156,7 @@ Organisers and admins cannot book, track or review. Someone signed out counts as
 - Mutations on `approvalsProvider`:
   - `applyForRole(role:, note = '', documents = [], company?)` → `Approval` [applyForRole]. Leader or organiser; an organiser needs `company` ! invalid, clash
   - `submitTrek(draft, {note})` → `Trek` in review, with its final id [submitTreks] ! invalid, tooLate (already listed)
-  - `decide(id, approved, [reason])` [decideApprovals]. Yes changes the role or puts the trek live ! notFound, tooLate
+  - `decide(id, approved, [reason])` [decideApprovals]. Yes changes the role or puts the trek live ! notFound, tooLate (decided already, or an admin has made them an organiser or an admin since, which an old yes would take away)
 
 ### The studio's draft: `studio_draft.dart`
 - `studioDraftProvider` → `StudioDraft`, the listing this organiser is writing (`domain/studio/`). One for each account, saved with every change: `change((d) => d.copyWith(...))`, `go(step)`, `reopen(trek)`, `clear()`

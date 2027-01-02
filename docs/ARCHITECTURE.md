@@ -18,6 +18,8 @@ lib/
 test/
   app/        navigation, and every page for every role
   data/ domain/ core/ features/
+  moments/    two things at once: a second tap, a call that comes in, a finger
+              on something that moves
   shots/      draw screens into build/shots, to look at
 integration_test/
               every page on a real phone or an emulator, and what only a phone can
@@ -25,7 +27,7 @@ integration_test/
 test_driver/  takes the pictures and the notes of that run
 tool/         research in JSON and what turns it into the catalogue; icon drawing;
               what GitHub runs on its emulator and its simulator
-third_party/  geolocator's Android part with one value added, and why
+third_party/  geolocator's Android part with two small additions, and why
 ```
 
 Rules that keep it simple:
@@ -64,7 +66,7 @@ A phone draws every shape anew in every frame. Flutter's engine keeps nothing, a
 
 ## Where the phone is
 
-`PositionSource` (`data/live/position_source.dart`) is the only way to a position, and its heights are above the sea on every phone. An iPhone gives them like that. An Android phone counts from the sea or from the ellipsoid that satellites measure from, and does not say which: across India that is 20 to 100 m apart, enough to put the beach at Gokarna 85 m under water or to begin a walk with a climb nobody made. So the app takes the height that is always from the ellipsoid and adds how far the sea lies under it, from a small table (`sea_level.dart`). The plugin does not give that height, which is why a copy of it with this one value added is in `third_party/geolocator_android`.
+`PositionSource` (`data/live/position_source.dart`) is the only way to a position, and its heights are above the sea on every phone. An iPhone gives them like that. An Android phone counts from the sea or from the ellipsoid that satellites measure from, and does not say which: across India that is 20 to 100 m apart, enough to put the beach at Gokarna 85 m under water or to begin a walk with a climb nobody made. So the app takes the height that is always from the ellipsoid and adds how far the sea lies under it, from a small table (`sea_level.dart`). The plugin does not give that height, which is why a copy of it that does is in `third_party/geolocator_android`. The copy also answers when Android breaks off its question about the position; the original leaves the app waiting for good.
 
 Leave the plugin's own way to the sea, `useMSLAltitude`, switched off. It listens to the satellite receiver's raw sentences, and the whole app waits whenever it starts and stops. On GitHub's emulator Android never answered in four of twenty runs, and the app stood still for good. Without it, twelve runs in a row went through.
 

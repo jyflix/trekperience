@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/core/ui/layout.dart';
 import 'package:trekperience/data/seed/people.dart';
+import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/data/store/journal.dart';
 import 'package:trekperience/data/store/prepare.dart';
 import 'package:trekperience/data/store/studio_draft.dart';
 import 'package:trekperience/data/store/treks.dart';
 import 'package:trekperience/domain/domain.dart';
+import 'package:trekperience/features/booking/batch_room_screen.dart';
+import 'package:trekperience/features/booking/room_composer.dart';
 
 import '../support/hand.dart';
 import '../support/whole_app.dart';
@@ -97,6 +101,16 @@ void main() {
       expect(hanging(), photos);
       await hand.putDown();
     });
+  });
+
+  testWidgets('a message in the room of a batch leaves the line to write in free', (tester) async {
+    final hand = await Hand.open(tester, as: DemoAccounts.member);
+    await hand.app.go(Routes.room(hand.read(nextTripProvider)!.batch.id), 2);
+    showToast(tester.element(find.byType(BatchRoomScreen)), 'Copied.');
+    await letSettle(tester, 1);
+    final line = tester.getRect(find.byType(RoomFoot));
+    expect(tester.getRect(find.byType(SnackBar)).bottom, lessThanOrEqualTo(line.top));
+    await hand.putDown();
   });
 
   testWidgets('what one person can undo is not for whoever has the phone next', (tester) async {

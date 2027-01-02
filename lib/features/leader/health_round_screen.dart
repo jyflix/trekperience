@@ -203,13 +203,15 @@ class _RoundState extends ConsumerState<_Round> {
 
     return ScreenLight(
       child: Scaffold(
-        bottomNavigationBar: BottomDock(
-          child: up == null
-              ? _closing(round)
-              : _isLeft(up)
-              ? _saving(round, up, draftOf(up), altitudeM)
-              : _passing(round),
-        ),
+        bottomNavigationBar: needsRoomToWrite(context)
+            ? null
+            : BottomDock(
+                child: up == null
+                    ? _closing(round)
+                    : _isLeft(up)
+                    ? _saving(round, up, draftOf(up), altitudeM)
+                    : _passing(round),
+              ),
         body: Column(
           children: [
             SafeArea(

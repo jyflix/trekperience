@@ -48,7 +48,9 @@ class TrailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    bottomNavigationBar: bottom == null ? null : BottomDock(child: bottom!),
+    bottomNavigationBar: bottom == null || needsRoomToWrite(context)
+        ? null
+        : BottomDock(child: bottom!),
     body: CustomScrollView(
       controller: controller,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -88,18 +90,35 @@ class TrailPage extends StatelessWidget {
 /// To a screen reader each is a place of its own, and inside it every text
 /// too. Otherwise all loose texts of a block would be read first, in one
 /// breath, and then the fields and buttons they belong to.
+///
+/// One with a key stays the same block when others come or go above it, with what
+/// is written in it and what is moving there.
 class _Blocks extends StatelessWidget {
   const _Blocks(this.children, {required this.spacing});
 
   final List<Widget> children;
   final double spacing;
 
+  static Key? _keyOf(Widget child) => child.key == null ? null : ValueKey(child.key);
+
   @override
-  Widget build(BuildContext context) => SliverList.separated(
-    itemCount: children.length,
-    itemBuilder: (_, i) => Semantics(container: true, explicitChildNodes: true, child: children[i]),
-    separatorBuilder: (_, _) => SizedBox(height: spacing),
-  );
+  Widget build(BuildContext context) {
+    assert(!debugItemsHaveDuplicateKeys(children));
+    return SliverList.separated(
+      itemCount: children.length,
+      itemBuilder: (_, i) => Semantics(
+        key: _keyOf(children[i]),
+        container: true,
+        explicitChildNodes: true,
+        child: children[i],
+      ),
+      findItemIndexCallback: (key) {
+        final at = children.indexWhere((child) => _keyOf(child) == key);
+        return at < 0 ? null : at;
+      },
+      separatorBuilder: (_, _) => SizedBox(height: spacing),
+    );
+  }
 }
 
 /// The frame of a tab's first screen. Content runs on under the ridge bar.
@@ -404,6 +423,15 @@ class _LateTitleState extends State<_LateTitle> {
       ),
     ),
   );
+}
+
+/// Whether somebody is writing and the keyboard leaves so little of the page that
+/// the button at its foot should make room for their words. It is back as soon as
+/// the keyboard has gone.
+bool needsRoomToWrite(BuildContext context) {
+  final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+  final letters = MediaQuery.textScalerOf(context).scale(16) / 16;
+  return keyboard > 0 && MediaQuery.sizeOf(context).height - keyboard < 90 + 195 * letters;
 }
 
 /// Holds the main action at the bottom of a screen, above the home indicator.

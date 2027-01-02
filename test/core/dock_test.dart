@@ -9,10 +9,18 @@ import 'package:trekperience/core/ui/layout.dart';
 // there, and the keyboard as well.
 
 void main() {
-  Future<BuildContext> open(WidgetTester tester, Widget dock, {double keyboard = 0}) async {
+  Future<BuildContext> open(
+    WidgetTester tester,
+    Widget dock, {
+    Size size = const Size(390, 844),
+    double keyboard = 0,
+    double letters = 1,
+  }) async {
     late BuildContext page;
+    tester.platformDispatcher.textScaleFactorTestValue = letters;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.view
-      ..physicalSize = const Size(390, 844)
+      ..physicalSize = size
       ..devicePixelRatio = 1
       ..viewInsets = FakeViewPadding(bottom: keyboard);
     addTearDown(tester.view.reset);
@@ -77,6 +85,45 @@ void main() {
     final button = tester.getRect(find.byType(SunButton));
     expect(button.bottom, lessThanOrEqualTo(544));
     expect(button.bottom, greaterThan(500));
+  });
+
+  testWidgets('the button steps aside when little is left to write in', (tester) async {
+    final button = SunButton(label: 'Send', onPressed: () {});
+    const small = Size(320, 568);
+    Future<bool> stays({double keyboard = 260, double letters = 1}) async {
+      await open(tester, button, size: small, keyboard: keyboard, letters: letters);
+      return find.byType(SunButton).evaluate().isNotEmpty;
+    }
+
+    expect(await stays(), isTrue);
+    expect(await stays(letters: 1.6), isFalse);
+    expect(await stays(letters: 1.6, keyboard: 0), isTrue, reason: 'The keyboard has gone');
+  });
+
+  testWidgets('a block with a key stays itself when one above it goes', (tester) async {
+    final page = GlobalKey();
+    Future<void> show({required bool withNews}) => tester.pumpWidget(
+      MaterialApp(
+        theme: TrailTheme.day,
+        home: TrailPage(
+          key: page,
+          title: 'A page',
+          children: [
+            if (withNews) const Text('News', key: ValueKey('news')),
+            const Entry(key: ValueKey('name'), label: 'Name'),
+            const Text('The end'),
+          ],
+        ),
+      ),
+    );
+    await show(withNews: true);
+    await tester.enterText(find.byType(TextField), 'Ananya');
+    final field = tester.state(find.byType(TextField));
+    await show(withNews: false);
+    expect(tester.state(find.byType(TextField)), same(field));
+    expect(find.text('Ananya'), findsOneWidget);
+    await show(withNews: true);
+    expect(tester.state(find.byType(TextField)), same(field));
   });
 
   testWidgets('a newer message takes the place of all that wait', (tester) async {

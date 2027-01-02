@@ -292,9 +292,12 @@ class _RingsPainter extends CustomPainter {
 /// 112 again, where the thumb is. It rises as the sign at the top goes away,
 /// so there is never a moment without it.
 class CallDock extends StatelessWidget {
-  const CallDock({required this.page, super.key});
+  const CallDock({required this.page, this.stays = false, super.key});
 
   final ScrollController page;
+
+  /// Whether it is there wherever the page is.
+  final bool stays;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -302,7 +305,7 @@ class CallDock extends StatelessWidget {
     builder: (context, dock) {
       final travel = CallSign.travel(context);
       final moved = page.hasClients && page.position.hasPixels ? page.offset : 0.0;
-      var up = clamp01((moved / travel - .55) / .45);
+      var up = stays ? 1.0 : clamp01((moved / travel - .55) / .45);
       if (Motion.reduced(context)) up = up.roundToDouble();
       if (up == 0) return const SizedBox.shrink();
       return FractionalTranslation(

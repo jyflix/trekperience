@@ -153,7 +153,16 @@ class RoomFoot extends StatelessWidget {
     child: SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 10),
-      child: SizedBox(width: double.infinity, child: child),
+      child: Padding(
+        // A page does not lift what stands at its foot over the keyboard.
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        // It is as high as what stands in it, however much room a page offers.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [child],
+        ),
+      ),
     ),
   );
 }

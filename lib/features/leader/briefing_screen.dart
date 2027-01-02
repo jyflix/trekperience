@@ -310,19 +310,21 @@ class _BriefingPageState extends ConsumerState<_BriefingPage> {
     final hour = plan.start.hour + plan.start.minute / 60;
     final me = ref.watch(currentUserProvider);
     return Scaffold(
-      bottomNavigationBar: BottomDock(
-        child: isUp
-            ? SunButton(
-                label: 'Open the room',
-                icon: Icons.forum_outlined,
-                onPressed: () => context.push(Routes.room(widget.batch.id)),
-              )
-            : SunButton(
-                label: posted == null ? 'Pin it in the room' : 'Pin the new version',
-                icon: Icons.push_pin_outlined,
-                onPressed: text.isEmpty ? null : () => _pin(text),
-              ),
-      ),
+      bottomNavigationBar: needsRoomToWrite(context)
+          ? null
+          : BottomDock(
+              child: isUp
+                  ? SunButton(
+                      label: 'Open the room',
+                      icon: Icons.forum_outlined,
+                      onPressed: () => context.push(Routes.room(widget.batch.id)),
+                    )
+                  : SunButton(
+                      label: posted == null ? 'Pin it in the room' : 'Pin the new version',
+                      icon: Icons.push_pin_outlined,
+                      onPressed: text.isEmpty ? null : () => _pin(text),
+                    ),
+            ),
       body: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [

@@ -50,6 +50,8 @@ class SearchField extends StatelessWidget {
               onChanged: onChanged,
               textInputAction: TextInputAction.search,
               autocorrect: false,
+              // What it finds lies below it.
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 200),
               style: Type.body.ink(context),
               decoration: InputDecoration(
                 hintText: said,

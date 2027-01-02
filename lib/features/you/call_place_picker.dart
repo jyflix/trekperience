@@ -35,6 +35,7 @@ class _CallPlacePickerState extends ConsumerState<CallPlacePicker> {
           label: 'State, trek or district',
           hint: 'Goechala, Kullu, Kerala',
           action: TextInputAction.search,
+          roomBelow: 200,
           onChanged: (typed) => setState(() => _typed = typed),
           onSubmitted: (_) {
             if (found.length == 1) widget.onPick(found.single);

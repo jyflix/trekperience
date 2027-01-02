@@ -58,10 +58,13 @@ class _HelplinesScreenState extends ConsumerState<HelplinesScreen> {
     final place = _picked ?? ref.watch(callPlaceProvider);
     final board = CallBoard.of(place);
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       // The page runs on under it: it is there only once the sign at the top has gone.
-      extendBody: true,
-      bottomNavigationBar: CallDock(page: _page),
+      // Over the keyboard it always is, and the page ends above it, or the field
+      // could lie behind both.
+      extendBody: !typing,
+      bottomNavigationBar: CallDock(page: _page, stays: typing),
       body: CustomScrollView(
         controller: _page,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

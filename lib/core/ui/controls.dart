@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -442,6 +444,7 @@ class Entry extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     this.maxLength,
+    this.roomBelow,
     super.key,
   });
 
@@ -460,7 +463,8 @@ class Entry extends StatelessWidget {
   /// Words or a sign at the end of the field, such as a unit.
   final Widget? suffix;
 
-  /// A round button at the end of the field, in place of [suffix].
+  /// A round button at the end of the field, in place of [suffix]. The field does
+  /// not count letters then: that would stand below it and push the button down.
   final Widget? button;
   final List<TextInputFormatter>? formatters;
   final Iterable<String>? autofill;
@@ -469,9 +473,14 @@ class Entry extends StatelessWidget {
   final bool autofocus;
   final int? maxLength;
 
+  /// How much of the page below the line they write on stays in view, for a field
+  /// that finds things as they type. Otherwise it is the next few lines.
+  final double? roomBelow;
+
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
+    final next = MediaQuery.textScalerOf(context).scale(24) * (lines - 1);
     final wrong = error == null
         ? null
         : OutlineInputBorder(
@@ -493,10 +502,12 @@ class Entry extends StatelessWidget {
       autofillHints: autofill,
       textInputAction: action,
       textCapitalization: keyboard == null ? TextCapitalization.sentences : TextCapitalization.none,
+      scrollPadding: EdgeInsets.fromLTRB(20, 20, 20, roomBelow ?? 20 + math.min(next, 70)),
       style: Type.body.ink(context),
       decoration: InputDecoration(
         hintText: hint,
         hintMaxLines: lines,
+        counterText: button == null ? null : '',
         // A prefix icon, because prefix text hides until the field is used.
         prefixIcon: prefix == null
             ? null

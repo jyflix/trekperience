@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +144,17 @@ class _RoomState extends ConsumerState<_Room> {
     final factsOpen = !typing && (_factsOpen ?? room > 600);
 
     return Scaffold(
+      // Messages of the app know where it stands, and lie above it.
+      bottomNavigationBar: inside && !(me?.suspended ?? true)
+          ? RoomComposer(
+              batchId: widget.batch.id,
+              ready: cramped
+                  ? const []
+                  : quickReplies(widget.batch, ref.read(clockProvider)(), runsIt: runsIt),
+              lines: cramped ? 2 : 4,
+              onSend: _send,
+            )
+          : _ReadOnly(paused: me?.suspended ?? false),
       body: _Decks(
         board: _Board(
           title: widget.trek.name,
@@ -196,28 +205,17 @@ class _RoomState extends ConsumerState<_Room> {
             },
           ),
         ),
-        foot: inside && !(me?.suspended ?? true)
-            ? RoomComposer(
-                batchId: widget.batch.id,
-                ready: cramped
-                    ? const []
-                    : quickReplies(widget.batch, ref.read(clockProvider)(), runsIt: runsIt),
-                lines: cramped ? 2 : 4,
-                onSend: _send,
-              )
-            : _ReadOnly(paused: me?.suspended ?? false),
       ),
     );
   }
 }
 
-/// One under another, without ever running out of the screen. The foot has as
-/// much as it wants, the board is cut short when the keyboard takes the rest, and
-/// the messages get what is left.
+/// One under the other, without ever running out of the screen: the board is cut
+/// short when the keyboard takes the rest, and the messages get what is left.
 class _Decks extends StatelessWidget {
-  const _Decks({required this.board, required this.messages, required this.foot});
+  const _Decks({required this.board, required this.messages});
 
-  final Widget board, messages, foot;
+  final Widget board, messages;
 
   @override
   Widget build(BuildContext context) => CustomMultiChildLayout(
@@ -228,25 +226,24 @@ class _Decks extends StatelessWidget {
         id: _Deck.board,
         child: SingleChildScrollView(child: board),
       ),
-      LayoutId(id: _Deck.foot, child: foot),
     ],
   );
 }
 
-enum _Deck { messages, board, foot }
+enum _Deck { messages, board }
 
 class _DeckPlan extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
-    final wide = BoxConstraints.tightFor(width: size.width);
-    // Asked without a limit, as in a column: given one, it would fill the page.
-    final foot = layoutChild(_Deck.foot, wide).height;
-    final left = math.max(0.0, size.height - foot);
-    final board = layoutChild(_Deck.board, wide.copyWith(maxHeight: left)).height;
-    layoutChild(_Deck.messages, BoxConstraints.tight(Size(size.width, left - board)));
+    final atMost = BoxConstraints(
+      minWidth: size.width,
+      maxWidth: size.width,
+      maxHeight: size.height,
+    );
+    final board = layoutChild(_Deck.board, atMost).height;
+    layoutChild(_Deck.messages, BoxConstraints.tight(Size(size.width, size.height - board)));
     positionChild(_Deck.board, Offset.zero);
     positionChild(_Deck.messages, Offset(0, board));
-    positionChild(_Deck.foot, Offset(0, left));
   }
 
   @override

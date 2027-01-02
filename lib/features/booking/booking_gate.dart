@@ -17,7 +17,6 @@ import '../../data/store/treks.dart';
 import '../../data/store/users.dart';
 import '../../domain/domain.dart';
 import 'access_note.dart';
-import 'trip_words.dart';
 
 /// Why booking is not possible for this person, or this trek, or today.
 enum BookingStop {

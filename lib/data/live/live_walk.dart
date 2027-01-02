@@ -148,6 +148,7 @@ class LiveTrek {
 
   LiveTrek copyWith({
     LivePhase? phase,
+    DateTime? startedAt,
     Duration? elapsed,
     double? km,
     int? altitudeM,
@@ -170,7 +171,7 @@ class LiveTrek {
     userId: userId,
     trekId: trekId,
     simulated: simulated,
-    startedAt: startedAt,
+    startedAt: startedAt ?? this.startedAt,
     startKm: startKm,
     elapsed: elapsed ?? this.elapsed,
     km: km ?? this.km,

@@ -65,6 +65,9 @@ enum Refusal {
   /// Right person, wrong moment: cancelling a finished trek, deciding twice.
   tooLate,
 
+  /// A price or a refund is no longer what they have just read.
+  changed,
+
   /// It clashes with something that is already there.
   clash,
 

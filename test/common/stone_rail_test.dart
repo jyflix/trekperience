@@ -69,8 +69,7 @@ void main() {
         ),
       ),
     );
-    SceneFlight.owner.value = card;
-    addTearDown(() => SceneFlight.owner.value = null);
+    SceneFlight.claim('brahmatal', card);
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .push(

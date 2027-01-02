@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quick_actions/quick_actions.dart';
 
+import '../common/open_route.dart';
 import '../data/photos.dart';
 import '../data/reminders/reminder_board.dart';
 import '../data/reminders/reminders.dart';
@@ -14,7 +15,6 @@ import '../data/store/users.dart';
 import '../domain/role.dart';
 import 'router.dart';
 import 'routes.dart';
-import 'tabs.dart';
 
 /// What a long press on the app's icon offers whoever is signed in. The
 /// shortcut's type is the route it opens.
@@ -121,8 +121,7 @@ class WaysIn {
       if (!_ref.context.mounted) return;
     }
     if (router.state.uri.toString() == route) return;
-    final isTab = user != null && Tabs.of(user.role).any((tab) => tab.path == route);
-    isTab ? router.go(route) : router.push(route);
+    openPath(router, user?.role, route);
   }
 
   /// Not every launcher has shortcuts, and neither does a browser.

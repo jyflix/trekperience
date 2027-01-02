@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -93,16 +95,11 @@ abstract final class Outside {
     if (!opened && context.mounted) showToast(context, fallback);
   }
 
-  static Future<void> share(BuildContext context, String text, {String? subject}) async {
-    final origin = _originOf(context);
-    try {
-      await SharePlus.instance.share(
-        ShareParams(text: text, subject: subject, sharePositionOrigin: origin),
-      );
-    } on Object {
-      if (context.mounted) showToast(context, 'Sharing is not available on this device.');
-    }
-  }
+  static Future<void> share(BuildContext context, String text, {String? subject}) => _share(
+    context,
+    () => ShareParams(text: text, subject: subject, sharePositionOrigin: _originOf(context)),
+    orElse: 'Sharing is not available on this device.',
+  );
 
   /// Shares what the `RepaintBoundary` behind [key] shows, as a picture. What is
   /// in there belongs into [AsPicture].
@@ -111,25 +108,50 @@ abstract final class Outside {
     GlobalKey key, {
     required String name,
     String? text,
-  }) async {
+  }) => _share(context, () async {
     final origin = _originOf(context);
+    final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: AsPicture.ratio);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return ShareParams(
+      files: [
+        XFile.fromData(bytes!.buffer.asUint8List(), mimeType: 'image/png', name: '$name.png'),
+      ],
+      fileNameOverrides: ['$name.png'],
+      text: text,
+      sharePositionOrigin: origin,
+    );
+  }, orElse: 'Could not share the picture from here.');
+
+  /// A picture takes a moment to draw and the phone's own sheet one to come up.
+  /// A second tap in between would bring another sheet.
+  static bool _isSharing = false;
+
+  static Future<void> _share(
+    BuildContext context,
+    FutureOr<ShareParams> Function() make, {
+    required String orElse,
+  }) async {
+    if (_isSharing) return;
+    _isSharing = true;
+    final at = GoRouter.maybeOf(context)?.state.uri;
     try {
-      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: AsPicture.ratio);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(bytes!.buffer.asUint8List(), mimeType: 'image/png', name: '$name.png'),
-          ],
-          fileNameOverrides: ['$name.png'],
-          text: text,
-          sharePositionOrigin: origin,
-        ),
-      );
+      final params = await make();
+      // They may have left meanwhile, or called for help.
+      if (!context.mounted || GoRouter.maybeOf(context)?.state.uri != at) return;
+      await SharePlus.instance
+          .share(params)
+          .timeout(
+            // Not every phone says when its sheet is closed. It lies over the app by
+            // now, so nobody can ask for a second one.
+            const Duration(seconds: 2),
+            onTimeout: () => ShareResult.unavailable,
+          );
     } on Object {
-      if (context.mounted) showToast(context, 'Could not share the picture from here.');
+      if (context.mounted) showToast(context, orElse);
+    } finally {
+      _isSharing = false;
     }
   }
 

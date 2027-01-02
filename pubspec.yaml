@@ -30,7 +30,7 @@ dependencies:
   url_launcher: ^6.3.3
 
 dependency_overrides:
-  # One value added, and why: third_party/geolocator_android/README.md
+  # Two small additions, and why: third_party/geolocator_android/README.md
   geolocator_android:
     path: third_party/geolocator_android
 

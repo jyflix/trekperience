@@ -114,16 +114,22 @@ class Phone {
 
   /// Books [friends] seats, and one for whoever is signed in unless [self] is
   /// false.
-  Booking book(Batch batch, {int friends = 0, bool self = true, Extras extras = const Extras()}) =>
-      read(bookingsProvider.notifier).book(
-        batchId: batch.id,
-        people: [
-          if (self)
-            Participant(name: read(currentUserProvider)?.name ?? 'Nobody', age: 30, isSelf: true),
-          for (var i = 1; i <= friends; i++) Participant(name: 'Friend $i', age: 30),
-        ],
-        extras: extras,
-      );
+  Booking book(
+    Batch batch, {
+    int friends = 0,
+    bool self = true,
+    Extras extras = const Extras(),
+    int? promisedInr,
+  }) => read(bookingsProvider.notifier).book(
+    batchId: batch.id,
+    people: [
+      if (self)
+        Participant(name: read(currentUserProvider)?.name ?? 'Nobody', age: 30, isSelf: true),
+      for (var i = 1; i <= friends; i++) Participant(name: 'Friend $i', age: 30),
+    ],
+    extras: extras,
+    promisedInr: promisedInr,
+  );
 }
 
 /// The store says no, and why.

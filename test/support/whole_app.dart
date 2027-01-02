@@ -48,11 +48,15 @@ class WholeApp {
     double textScale = 1,
     Size size = const Size(390, 844),
     JsonStore? storage,
+    PositionSource gps = const NoGps(),
     List<Override> overrides = const [],
   }) async {
     usePhone(tester, size: size);
     final ratio = tester.view.devicePixelRatio;
-    tester.view.padding = FakeViewPadding(top: 47 * ratio, bottom: 34 * ratio);
+    final edges = FakeViewPadding(top: 47 * ratio, bottom: 34 * ratio);
+    tester.view
+      ..padding = edges
+      ..viewPadding = edges;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     muteSensors();
@@ -70,7 +74,7 @@ class WholeApp {
         httpClientProvider.overrideWithValue(
           MockClient((_) async => throw ClientException('No internet in tests')),
         ),
-        positionSourceProvider.overrideWithValue(const NoGps()),
+        positionSourceProvider.overrideWithValue(gps),
         reminderBoardProvider.overrideWithValue(board),
         ...overrides,
       ],
@@ -96,6 +100,12 @@ class WholeApp {
   }
 
   void signInAs(String userId) => container.read(sessionProvider.notifier).signInAs(userId);
+
+  /// Switches the reminders on, as somebody does in the settings.
+  Future<void> remind() async {
+    await container.read(reminderSwitchProvider)(true);
+    await letSettle(tester, 1);
+  }
 }
 
 /// A home screen that takes icon shortcuts and does nothing with them.

@@ -156,6 +156,11 @@ public class PermissionManager
       Log.i(
           "Geolocator",
           "The grantResults array is empty. This can happen when the user cancels the permission request");
+      // Trekperience: the question is gone and will not come back. Without a word
+      // about it the app would wait for its answer for good.
+      if (resultCb != null) {
+        resultCb.onResult(LocationPermission.denied);
+      }
       return false;
     }
 

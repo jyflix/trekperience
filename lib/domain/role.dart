@@ -28,6 +28,15 @@ enum Role {
     admin => 'Admin',
   };
 
+  /// "a trek leader", "an organiser".
+  String get withArticle => switch (this) {
+    Role.explorer => 'an explorer',
+    Role.member => 'a member',
+    Role.leader => 'a trek leader',
+    Role.organiser => 'an organiser',
+    Role.admin => 'an admin',
+  };
+
   String get blurb => switch (this) {
     explorer => 'Look around, take the quiz, learn the basics',
     member => 'Book, track, share and collect milestones',

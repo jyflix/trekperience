@@ -1,19 +1,16 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quick_actions/quick_actions.dart';
-// The plugin's own base class is the only way to stand in for a launcher.
-// ignore: depend_on_referenced_packages
-import 'package:quick_actions_platform_interface/platform_interface/quick_actions_platform.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/data/reminders/reminder_board.dart';
 import 'package:trekperience/data/store/bookings.dart';
 import 'package:trekperience/domain/role.dart';
 
+import '../support/launcher.dart';
 import '../support/whole_app.dart';
 
 void main() {
-  late _Launcher launcher;
-  setUp(() => QuickActionsPlatform.instance = launcher = _Launcher());
+  late Launcher launcher;
+  setUp(() => launcher = Launcher.install());
 
   group('a long press on the icon', () {
     for (final (role, titles) in [
@@ -107,31 +104,4 @@ void main() {
     await letSettle(tester, 1);
     expect(app.at, Routes.pass(trip.booking.id));
   });
-}
-
-/// The phone's home screen.
-class _Launcher extends QuickActionsPlatform {
-  List<ShortcutItem> items = const [];
-
-  /// The shortcut that started the app, if one did, and how long the phone
-  /// takes to say so.
-  String? startedWith;
-  Duration takes = Duration.zero;
-  ValueChanged<String>? _onTap;
-
-  void tap(String type) => _onTap!(type);
-
-  @override
-  Future<void> initialize(QuickActionHandler handler) async {
-    _onTap = handler;
-    if (startedWith case final type?) {
-      await Future<void>.delayed(takes);
-      // Android's plugin tells it twice.
-      handler(type);
-      handler(type);
-    }
-  }
-
-  @override
-  Future<void> setShortcutItems(List<ShortcutItem> items) async => this.items = items;
 }

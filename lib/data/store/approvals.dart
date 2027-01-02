@@ -88,7 +88,7 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
         documents: documents,
         submittedAt: now,
       ),
-      '${me.name} wants to be ${role == Role.leader ? 'a trek leader' : 'an organiser'}',
+      '${me.name} wants to be ${role.withArticle}',
     );
   }
 
@@ -142,6 +142,7 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
     if (!approval.isPending) {
       throw const StoreRefusal(Refusal.tooLate, 'Someone has already decided this.');
     }
+    if (approved) _checkOutdated(approval);
     state = [
       for (final other in state)
         other.id == id
@@ -170,6 +171,19 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
 
   // Small jobs
 
+  /// A role can also be given by hand. Whoever has got one since that nobody
+  /// applies from would lose it to their own old application.
+  void _checkOutdated(Approval approval) {
+    final user = peek(userByIdProvider(approval.userId));
+    if (user == null || approval.kind == ApprovalKind.trekListing) return;
+    if (RolePolicy.can(user.role, Permission.applyForRole)) return;
+    throw StoreRefusal(
+      Refusal.tooLate,
+      '${user.firstName} is ${user.role.withArticle} by now, and would lose that. '
+      'Turn this down, or change the role on their page.',
+    );
+  }
+
   _Outcome _decideRole(Approval approval, Role role, bool approved) {
     if (approved) {
       peek(usersProvider.notifier).patch(
@@ -187,9 +201,7 @@ class ApprovalsNotifier extends PersistedList<Approval> with SeededState {
     }
     return (
       subject: role.label,
-      title: approved
-          ? 'You are now ${role == Role.leader ? 'a trek leader' : 'an organiser'}'
-          : 'Your application was not approved',
+      title: approved ? 'You are now ${role.withArticle}' : 'Your application was not approved',
       body: approved ? '${role.blurb}.' : 'You can apply again when something has changed.',
       route: approved ? Routes.home : Routes.apply,
     );

@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/motion/motion.dart';
+import '../core/motion/second_tap.dart';
 import '../core/theme/palette.dart';
 import '../core/theme/theme.dart';
+import '../core/ui/layout.dart';
 import '../data/store/clock.dart';
 import '../data/store/session.dart';
 import '../data/store/settings.dart';
@@ -27,6 +30,7 @@ class TrekperienceApp extends ConsumerStatefulWidget {
 
 class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
   late final AppLifecycleListener _life;
+  final _toasts = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -36,7 +40,10 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     _life = AppLifecycleListener(onResume: () => ref.invalidate(clockProvider));
     WaysIn(ref).open();
     ref.listenManual(currentUserProvider, fireImmediately: true, (was, now) {
-      if (was?.id != now?.id || was?.role != now?.role) _greet();
+      if (was?.id == now?.id && was?.role == now?.role) return;
+      // What one person can undo is not for whoever has the phone next.
+      if (_toasts.currentState case final toasts? when was?.id != now?.id) dropToasts(toasts);
+      _greet();
     });
   }
 
@@ -46,19 +53,41 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     // Whoever signs somebody in sends them home in the same breath, and that
     // would sweep away what was already on top.
     await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final router = ref.read(routerProvider);
+    // Nobody who is calling for help has an eye for a new cap.
+    await _untilHelpIsLeft(router);
     if (!mounted || ref.read(currentUserProvider) == null) return;
     final was = ref.read(seenRolesProvider.notifier).catchUp();
     if (was == null) return;
     ref.read(roleChangeProvider.notifier).from(was);
-    final router = ref.read(routerProvider);
-    // The splash would go home over it when its time is up.
-    if (router.state.uri.path == Routes.splash) router.go(Routes.home);
+    // The splash would go home over it when its time is up. And nothing closes a
+    // desk that is open already: one they no longer sit at would wait for them
+    // under the arrival.
+    if (router.state.uri.path == Routes.splash || _isAtAShutDesk(router)) router.go(Routes.home);
     // Whoever got trail-ready to book a trek is offered that one first.
     final under = router.state.uri;
     final wanted = under.path == Routes.trailReady && ref.read(roleProvider) == Role.member
         ? under.queryParameters['trek']
         : null;
     unawaited(router.push(wanted == null ? Routes.roleArrival : Routes.roleArrivalFor(wanted)));
+  }
+
+  bool _isAtAShutDesk(GoRouter router) => router.routerDelegate.currentConfiguration.matches.any(
+    (page) => page.route.redirect?.call(context, router.state) is String,
+  );
+
+  Future<void> _untilHelpIsLeft(GoRouter router) async {
+    while (isCallingForHelp(router)) {
+      final moved = Completer<void>();
+      void onMove() {
+        if (!moved.isCompleted) moved.complete();
+      }
+
+      router.routerDelegate.addListener(onMove);
+      await moved.future;
+      router.routerDelegate.removeListener(onMove);
+    }
   }
 
   @override
@@ -76,6 +105,7 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
     return MaterialApp.router(
       title: 'Trekperience',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _toasts,
       routerConfig: router,
       theme: TrailTheme.day,
       darkTheme: TrailTheme.dark,
@@ -97,7 +127,7 @@ class _TrekperienceAppState extends ConsumerState<TrekperienceApp> {
               // there the letters stop here rather than fall apart.
               textScaler: media.textScaler.clamp(maxScaleFactor: 2),
             ),
-            child: child!,
+            child: SecondTap(child: child!),
           ),
         );
       },

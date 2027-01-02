@@ -87,7 +87,7 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
     peek(noticesProvider.notifier).send(
       to: userId,
       kind: NoticeKind.role,
-      title: 'You are now ${_withArticle(role)}',
+      title: 'You are now ${role.withArticle}',
       body: role.blurb,
       route: Routes.you,
     );
@@ -151,11 +151,3 @@ class UsersNotifier extends PersistedList<AppUser> with SeededState {
   void award(String userId, int xp) =>
       patch(userId, (user) => user.copyWith(xp: (user.xp + xp).clamp(0, 1 << 30)));
 }
-
-String _withArticle(Role role) => switch (role) {
-  Role.explorer => 'an Explorer',
-  Role.member => 'a Member',
-  Role.leader => 'a Trek leader',
-  Role.organiser => 'an Organiser',
-  Role.admin => 'an Admin',
-};

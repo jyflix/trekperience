@@ -140,7 +140,7 @@ void main() {
       expect(phone.read(auditProvider).first.actorId, DemoAccounts.admin);
 
       phone.as(DemoAccounts.member);
-      expect(phone.read(myNoticesProvider).first.title, 'You are now a Trek leader');
+      expect(phone.read(myNoticesProvider).first.title, 'You are now a trek leader');
     });
 
     test('suspends someone with a reason they can read', () {

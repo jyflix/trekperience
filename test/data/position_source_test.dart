@@ -18,6 +18,12 @@ class _Service extends GeolocatorPlatform {
   LocationSettings? settings;
   int asked = 0;
 
+  /// How long it has to think before it knows where the phone was last.
+  Future<void>? thinking;
+
+  /// A stream that goes on, in place of the one position of [now].
+  Stream<Position> Function()? goingOn;
+
   @override
   Future<bool> isLocationServiceEnabled() async => true;
 
@@ -41,12 +47,15 @@ class _Service extends GeolocatorPlatform {
   }
 
   @override
-  Future<Position?> getLastKnownPosition({bool forceLocationManager = false}) async => last;
+  Future<Position?> getLastKnownPosition({bool forceLocationManager = false}) async {
+    await thinking;
+    return last;
+  }
 
   @override
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
     settings = locationSettings;
-    return Stream.fromIterable([?now]);
+    return goingOn?.call() ?? Stream.fromIterable([?now]);
   }
 }
 
@@ -132,6 +141,50 @@ void main() {
       expect(service.settings!.distanceFilter, 0, reason: platform.name);
     }
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  // The plugin has one stream for all, made the way the first of them asked for
+  // it. Only that of a walk is kept alive with the screen off.
+  test('a walk does not share the stream of a page that only looks', () async {
+    final open = <LocationSettings?>[], others = <int>[];
+    service.goingOn = () {
+      final settings = service.settings;
+      return StreamController<Position>(
+        onListen: () {
+          others.add(open.length);
+          open.add(settings);
+        },
+        onCancel: () => open.remove(settings),
+      ).stream;
+    };
+    var isOver = false;
+    source.look().listen((_) {}, onDone: () => isOver = true);
+    await pumpEventQueue();
+    expect(open, hasLength(1));
+
+    final walk = source.watch(title: 'Kalsubai', text: 'Recording').listen((_) {});
+    await pumpEventQueue();
+    expect(isOver, isTrue, reason: 'They can look again, on the stream of the walk.');
+    expect(others, [0, 0]);
+    await walk.cancel();
+    expect(open, isEmpty);
+  });
+
+  test('a page that has gone asks for nothing more', () async {
+    final known = Completer<void>();
+    var streams = 0;
+    service
+      ..thinking = known.future
+      ..goingOn = () {
+        streams++;
+        return const Stream.empty();
+      };
+    final eye = source.look().listen((_) {});
+    await pumpEventQueue();
+    await eye.cancel();
+    known.complete();
+    await pumpEventQueue();
+    expect(streams, 0);
   });
 
   test('counts heights from the sea on every phone', () async {

@@ -109,9 +109,7 @@ class GeolocatorSource implements PositionSource {
   Future<GpsTrouble?> prepare({bool toRecord = false}) async {
     if (!await Geolocator.isLocationServiceEnabled()) return GpsTrouble.off;
     var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
+    if (permission == LocationPermission.denied) permission = await _askThem();
     switch (permission) {
       case LocationPermission.deniedForever:
         return GpsTrouble.blocked;
@@ -123,7 +121,7 @@ class GeolocatorSource implements PositionSource {
     if (await _isRough()) {
       // Android offers the exact position when it is asked again. An iPhone
       // does not ask twice, and then only its settings help.
-      await Geolocator.requestPermission();
+      await _askThem();
       if (await _isRough()) return GpsTrouble.rough;
     }
     // Only now: Android drops a question that is asked during another one. And
@@ -131,6 +129,12 @@ class GeolocatorSource implements PositionSource {
     if (toRecord) await Phone.askToNotify();
     return null;
   }
+
+  /// The phone puts one question at a time, and turns a second one down without
+  /// showing it. So whoever wants to know meanwhile waits for the same answer.
+  static Future<LocationPermission>? _question;
+  static Future<LocationPermission> _askThem() =>
+      _question ??= Geolocator.requestPermission().whenComplete(() => _question = null);
 
   static Future<bool> _isRough() async {
     try {
@@ -145,26 +149,38 @@ class GeolocatorSource implements PositionSource {
   /// to cover first, a rest for tea would look like a lost sky. [TrackFilter]
   /// leaves out what is not walking.
   @override
-  Stream<Fix> watch({required String title, required String text}) => Geolocator.getPositionStream(
-    locationSettings: switch (defaultTargetPlatform) {
-      TargetPlatform.android when !kIsWeb => _android(
-        ForegroundNotificationConfig(
-          notificationTitle: title,
-          notificationText: text,
-          notificationChannelName: 'Trek tracking',
-          notificationIcon: const AndroidResource(name: 'ic_notification'),
-          enableWakeLock: true,
-          setOngoing: true,
+  Stream<Fix> watch({required String title, required String text}) {
+    // The plugin has one stream for everybody, made the way the first of them
+    // asked. Whoever is only looking has to let go of theirs, or the walk would
+    // be recorded without the notice that keeps it alive in the dark. They look
+    // again by themselves, and then it is the stream of the walk.
+    for (final end in [..._looks]) {
+      end();
+    }
+    return Geolocator.getPositionStream(
+      locationSettings: switch (defaultTargetPlatform) {
+        TargetPlatform.android when !kIsWeb => _android(
+          ForegroundNotificationConfig(
+            notificationTitle: title,
+            notificationText: text,
+            notificationChannelName: 'Trek tracking',
+            notificationIcon: const AndroidResource(name: 'ic_notification'),
+            enableWakeLock: true,
+            setOngoing: true,
+          ),
         ),
-      ),
-      TargetPlatform.iOS when !kIsWeb => AppleSettings(
-        accuracy: LocationAccuracy.best,
-        activityType: ActivityType.fitness,
-        showBackgroundLocationIndicator: true,
-      ),
-      _ => const LocationSettings(accuracy: LocationAccuracy.best),
-    },
-  ).map(_fix);
+        TargetPlatform.iOS when !kIsWeb => AppleSettings(
+          accuracy: LocationAccuracy.best,
+          activityType: ActivityType.fitness,
+          showBackgroundLocationIndicator: true,
+        ),
+        _ => const LocationSettings(accuracy: LocationAccuracy.best),
+      },
+    ).map(_fix);
+  }
+
+  /// Ends every [look] that is going on. Static, for there is only one plugin.
+  static final _looks = <void Function()>{};
 
   static AndroidSettings _android([ForegroundNotificationConfig? notice, Duration? limit]) =>
       AndroidSettings(
@@ -182,13 +198,40 @@ class GeolocatorSource implements PositionSource {
       : LocationSettings(accuracy: LocationAccuracy.best, timeLimit: limit);
 
   @override
-  Stream<Fix> look() async* {
-    if (!await Geolocator.isLocationServiceEnabled() ||
-        !_isAllowed(await Geolocator.checkPermission())) {
-      return;
+  Stream<Fix> look() {
+    StreamSubscription<Position>? eye;
+    late final StreamController<Fix> out;
+    late final void Function() end;
+    end = () {
+      _looks.remove(end);
+      unawaited(eye?.cancel());
+      if (!out.isClosed) unawaited(out.close());
+    };
+    Future<void> open() async {
+      if (!await Geolocator.isLocationServiceEnabled() ||
+          !_isAllowed(await Geolocator.checkPermission())) {
+        return end();
+      }
+      final last = await _lastKnown();
+      // Nobody may ask the plugin for a stream that nobody wants any more: it
+      // would be kept for the next who asks.
+      if (out.isClosed) return;
+      if (last != null) out.add(last);
+      eye = Geolocator.getPositionStream(locationSettings: _plain())
+          .listen((position) => out.add(_fix(position)), onError: out.addError, onDone: end);
     }
-    if (await _lastKnown() case final last?) yield last;
-    yield* Geolocator.getPositionStream(locationSettings: _plain()).map(_fix);
+
+    out = StreamController(
+      onListen: () {
+        _looks.add(end);
+        open().catchError((Object error) {
+          if (!out.isClosed) out.addError(error);
+          end();
+        });
+      },
+      onCancel: end,
+    );
+    return out.stream;
   }
 
   static bool _isAllowed(LocationPermission permission) =>
@@ -210,9 +253,7 @@ class GeolocatorSource implements PositionSource {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied && ask) {
-        permission = await Geolocator.requestPermission();
-      }
+      if (permission == LocationPermission.denied && ask) permission = await _askThem();
       if (!_isAllowed(permission)) return null;
       found = _fix(
         await Geolocator.getCurrentPosition(locationSettings: _plain(const Duration(seconds: 12))),

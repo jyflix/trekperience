@@ -71,6 +71,25 @@ void main() {
       expect(phone.user(zara.id).company, 'Neem Trails');
     });
 
+    test('an old one does not take away what an admin has given since', () {
+      final zara = phone.join('Zara Ansari');
+      final lead = approvals.applyForRole(role: Role.leader, documents: const ['BMC']);
+      final run = approvals.applyForRole(role: Role.organiser, company: 'Neem Trails');
+      phone.as(DemoAccounts.admin);
+      approvals.decide(run.id, true);
+      expect(() => approvals.decide(lead.id, true), refuses(Refusal.tooLate));
+      expect(phone.user(zara.id).role, Role.organiser);
+      approvals.decide(lead.id, false);
+      expect(phone.user(zara.id).role, Role.organiser);
+
+      // The way up stays open: a leader may become an organiser.
+      final bikram = phone.join('Bikram Rai', role: Role.leader);
+      final next = approvals.applyForRole(role: Role.organiser, company: 'Rai Treks');
+      phone.as(DemoAccounts.admin);
+      approvals.decide(next.id, true);
+      expect(phone.user(bikram.id).role, Role.organiser);
+    });
+
     test('is for the two roles one can apply for', () {
       phone.join('Zara Ansari');
       for (final role in [Role.explorer, Role.member, Role.admin]) {

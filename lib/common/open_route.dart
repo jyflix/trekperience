@@ -5,13 +5,30 @@ import 'package:material_ui/material_ui.dart';
 import '../app/routes.dart';
 import '../app/tabs.dart';
 import '../data/store/users.dart';
+import '../domain/role.dart';
 
 /// Opens a path that is only known at run time, such as a notice's: switches to
 /// it when it is one of this person's tabs, and otherwise puts it on top.
-void openRoute(BuildContext context, String path) {
-  final role = ProviderScope.containerOf(context, listen: false).read(roleProvider);
-  final isTab = Tabs.of(role).any((tab) => tab.path == path);
-  isTab ? context.go(path) : context.push(path);
+void openRoute(BuildContext context, String path) => openPath(
+  GoRouter.of(context),
+  ProviderScope.containerOf(context, listen: false).read(roleProvider),
+  path,
+);
+
+/// The same from outside the pages: a shortcut, a reminder.
+void openPath(GoRouter router, Role? role, String path) {
+  final isTab = role != null && Tabs.of(role).any((tab) => tab.path == path);
+  if (!isTab) {
+    // As the tab of another role it may be what is on top already.
+    if (router.state.uri.path != Routes.visit(path)) router.push(path).ignore();
+    return;
+  }
+  router.go(path);
+  // All tabs are one page, and a sheet that was open over another tab would lie
+  // over this one.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    router.routerDelegate.navigatorKey.currentState?.popUntil((top) => top is! PopupRoute);
+  });
 }
 
 /// A way to open things that outlives the page [context] belongs to. A toast

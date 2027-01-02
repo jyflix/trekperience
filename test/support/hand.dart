@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:flutter_riverpod/misc.dart' show Override, ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/ui/controls.dart';
+import 'package:trekperience/data/live/position_source.dart';
 
 import 'whole_app.dart';
 
@@ -19,8 +20,16 @@ class Hand {
   late final SemanticsHandle _semantics;
 
   /// Opens the app and waits until the mark is painted and the first page there.
-  static Future<Hand> open(WidgetTester tester, {String? as, DateTime Function()? clock}) async {
-    final hand = Hand._(await WholeApp.start(tester, as: as, clock: clock));
+  static Future<Hand> open(
+    WidgetTester tester, {
+    String? as,
+    DateTime Function()? clock,
+    PositionSource gps = const NoGps(),
+    List<Override> overrides = const [],
+  }) async {
+    final hand = Hand._(
+      await WholeApp.start(tester, as: as, clock: clock, gps: gps, overrides: overrides),
+    );
     hand._semantics = tester.ensureSemantics();
     await letSettle(tester, 4);
     return hand;

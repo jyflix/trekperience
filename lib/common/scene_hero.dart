@@ -7,19 +7,23 @@ import '../core/scenery/noise.dart' show clamp01, lerp;
 import '../core/scenery/scene_spec.dart';
 import '../core/theme/space.dart';
 
-/// Which card, if any, is opening into its page.
+/// Which card of a trek, if any, is opening into its page.
 ///
 /// The same trek can be on screen several times, and a hero must be unique, so
-/// only the card that was actually tapped gets to fly.
+/// only the card that was actually tapped gets to fly. It keeps that name when
+/// the card of another trek is tapped while it is still in the air: Flutter does
+/// not find a flight again whose hero has changed its tag.
 abstract final class SceneFlight {
-  static final owner = ValueNotifier<Object?>(null);
+  static final _owners = ValueNotifier<Map<String, Object>>(const {});
+
+  static void claim(String trekId, Object card) => _owners.value = {..._owners.value, trekId: card};
 }
 
 /// Carries a trek's scene between the arch on a card and the top of its page.
 /// The arch opens out into the full width on the way.
 class SceneHero extends StatelessWidget {
-  /// On a card. [card] identifies it; call `SceneFlight.owner.value = card`
-  /// just before navigating.
+  /// On a card. [card] identifies it; call [SceneFlight.claim] with it just
+  /// before navigating.
   const SceneHero.card({
     required this.trekId,
     required this.scene,
@@ -56,9 +60,9 @@ class SceneHero extends StatelessWidget {
   Widget build(BuildContext context) => HeroMode(
     enabled: seen > 0 && !Motion.reduced(context),
     child: ValueListenableBuilder(
-      valueListenable: SceneFlight.owner,
-      builder: (context, owner, child) => Hero(
-        tag: card == null || card == owner ? 'scene-$trekId' : card!,
+      valueListenable: SceneFlight._owners,
+      builder: (context, owners, child) => Hero(
+        tag: card == null || card == owners[trekId] ? 'scene-$trekId' : card!,
         flightShuttleBuilder: _shuttle,
         child: child!,
       ),

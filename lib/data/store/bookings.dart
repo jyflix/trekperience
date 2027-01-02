@@ -69,13 +69,15 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
   /// in between, so two people can never get the last one.
   ///
   /// The same name and age twice on one batch is most likely the same person,
-  /// so that needs [sureOfNames].
+  /// so that needs [sureOfNames]. Nobody pays more than [promisedInr], the price
+  /// they have just read.
   Booking book({
     required String batchId,
     required List<Participant> people,
     Extras extras = const Extras(),
     String paidWith = 'UPI',
     bool sureOfNames = false,
+    int? promisedInr,
   }) {
     guard.require(Permission.bookTreks);
     final me = this.me;
@@ -108,6 +110,10 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
       );
     }
     if (!sureOfNames) checkNames(people, peek(myPeopleOnProvider(batchId)));
+    final fare = fareFor(batch, heads: people.length, extras: extras);
+    if (fare.total > (promisedInr ?? fare.total)) {
+      throw const StoreRefusal(Refusal.changed, 'The price has just gone up.');
+    }
 
     final id = ids.next('bk');
     final booking = Booking(
@@ -121,7 +127,7 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
           person.copyWith(id: '$id-${index + 1}', name: person.name.trim()),
       ],
       extras: extras,
-      fare: fareFor(batch, heads: people.length, extras: extras),
+      fare: fare,
       paidWith: paidWith,
       createdAt: now,
     );
@@ -140,8 +146,9 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
   /// A paused account may still give up its own: the money is theirs, and it
   /// harms nobody.
   ///
-  /// [reason] is what an organiser tells the people who booked.
-  int cancel(String bookingId, {String reason = ''}) {
+  /// [reason] is what an organiser tells the people who booked. [promisedInr] is
+  /// what comes back in the words the one who cancels has just read.
+  int cancel(String bookingId, {String reason = '', int? promisedInr}) {
     final me = guard.requireUser();
     final booking = _find(bookingId);
     final batch = _batch(booking.batchId);
@@ -159,6 +166,7 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
       );
     }
     final refund = _refundOf(booking.fare, batch, byOrganiser: !isMine, moved: booking.moved);
+    _checkPromise(promisedInr, refund);
     final why = isMine ? _whyAllBack(batch) : reason;
     final gone = _put(_cancelled(booking, refund, reason: why));
     // Otherwise booking and cancelling in turn would be the quickest way up
@@ -171,11 +179,11 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
   /// Gives up the seat of one person and returns the refund: [RefundPolicy] on
   /// their share of the fare. The others keep their seats, the extras and the
   /// price they paid. Whoever is last on a booking cancels all of it.
-  int giveUpSeat(String bookingId, String participantId) {
+  int giveUpSeat(String bookingId, String participantId, {int? promisedInr}) {
     guard.requireUser();
     final (booking, batch) = _stillOpen(bookingId);
     final person = _seatOn(booking, participantId);
-    if (booking.heads == 1) return cancel(bookingId);
+    if (booking.heads == 1) return cancel(bookingId, promisedInr: promisedInr);
 
     final staying = [
       for (final other in booking.people)
@@ -184,6 +192,7 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
     checkPeople(staying);
     final share = booking.fare.shareOf(booking.heads);
     final refund = _refundOf(share, batch, moved: booking.moved);
+    _checkPromise(promisedInr, refund);
     final seat = FormerSeat(person: person.nameOnly, at: now, fare: share, refundInr: refund);
     final after = booking.copyWith(
       people: staying,
@@ -386,6 +395,16 @@ class BookingsNotifier extends PersistedList<Booking> with SeededState {
         noOrganiser: peek(isLeftAloneProvider(batch.id)),
         freeUntil: moved?.freeUntil,
       );
+
+  /// Nobody gets less back than they have just read. A new day may have begun
+  /// since, and with it the next step of the rule.
+  void _checkPromise(int? promisedInr, int refund) {
+    if (refund >= (promisedInr ?? 0)) return;
+    throw const StoreRefusal(
+      Refusal.changed,
+      'A new day has begun, and less comes back now. Look again before you decide.',
+    );
+  }
 
   /// Kept with the booking: once the organiser is back, nothing else says why
   /// so much came back.

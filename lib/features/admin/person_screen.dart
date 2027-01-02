@@ -23,7 +23,6 @@ import 'person_record.dart';
 import 'person_stone.dart';
 import 'reason_sheet.dart';
 import 'role_sheet.dart';
-import 'role_words.dart';
 import 'stranded_batches.dart';
 
 /// One person: who they are, what they have done, and the two things an admin
@@ -55,9 +54,14 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   Future<void> _changeRole(AppUser user) async {
     final role = await pickRole(context, user: user, concerns: (to) => _concerns(user, to));
     if (role == null || !mounted) return;
+    final users = ref.read(usersProvider.notifier);
     await _toStone();
-    if (!mounted) return;
-    if (!attemptDo(context, () => ref.read(usersProvider.notifier).setRole(user.id, role))) return;
+    // Whoever has gone back meanwhile has decided all the same.
+    if (!mounted) {
+      refusalOf(() => users.setRole(user.id, role));
+      return;
+    }
+    if (!attemptDo(context, () => users.setRole(user.id, role))) return;
     Haptics.land();
     showToast(context, '${user.firstName} is now ${role.withArticle} and has been told.');
   }
@@ -89,12 +93,13 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   Future<void> _setSuspended(AppUser user, bool suspended, String reason) async {
+    final users = ref.read(usersProvider.notifier);
     await _toStone();
-    if (!mounted) return;
-    final done = attemptDo(
-      context,
-      () => ref.read(usersProvider.notifier).setSuspended(user.id, suspended, reason: reason),
-    );
+    if (!mounted) {
+      refusalOf(() => users.setSuspended(user.id, suspended, reason: reason));
+      return;
+    }
+    final done = attemptDo(context, () => users.setSuspended(user.id, suspended, reason: reason));
     if (!done) return;
     Haptics.land();
     showToast(

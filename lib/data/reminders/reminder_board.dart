@@ -92,8 +92,14 @@ class PhoneReminderBoard implements ReminderBoard {
     if (launch != null && launch.didNotificationLaunchApp) tapped(launch.notificationResponse);
   });
 
+  /// The phone asks once. Whoever wants to know meanwhile waits for the same
+  /// answer.
+  Future<bool>? _asking;
+
   @override
-  Future<bool> ask() => _quietly(false, () async {
+  Future<bool> ask() => _asking ??= _ask().whenComplete(() => _asking = null);
+
+  Future<bool> _ask() => _quietly(false, () async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) return await android.requestNotificationsPermission() ?? false;

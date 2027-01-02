@@ -48,7 +48,10 @@ Future<ProviderContainer> pumpScreen(
 }) async {
   usePhone(tester, size: size);
   final ratio = tester.view.devicePixelRatio;
-  tester.view.padding = FakeViewPadding(top: 47 * ratio, bottom: 34 * ratio);
+  final edges = FakeViewPadding(top: 47 * ratio, bottom: 34 * ratio);
+  tester.view
+    ..padding = edges
+    ..viewPadding = edges;
   muteSensors();
   Haptics.enabled = false;
   pushed.clear();

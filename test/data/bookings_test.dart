@@ -129,6 +129,27 @@ void main() {
       );
     });
 
+    test('never costs more than they have just read', () {
+      final batch = phone.openBatch(priceInr: 5000);
+      final read = fareFor(batch, heads: 2, extras: const Extras()).total;
+      void price(int inr) {
+        phone.as(DemoAccounts.organiser);
+        phone.read(batchesProvider.notifier).update(batch.id, priceInr: inr);
+        phone.as(DemoAccounts.member);
+      }
+
+      // The organiser raises it while they slide to pay.
+      price(6000);
+      expect(() => phone.book(batch, friends: 1, promisedInr: read), refuses(Refusal.changed));
+      expect(phone.read(myBookingsProvider).where((b) => b.batchId == batch.id), isEmpty);
+      expect(phone.read(seatsLeftProvider(batch.id)), batch.capacity);
+
+      // Nobody minds when it is less.
+      price(4000);
+      final booking = phone.book(batch, friends: 1, promisedInr: read);
+      expect(booking.fare.total, lessThan(read));
+    });
+
     test('can be switched off by the admin', () {
       final batch = phone.openBatch();
       phone.as(DemoAccounts.admin);
@@ -176,6 +197,29 @@ void main() {
       phone.as(DemoAccounts.organiser);
       expect(bookings.cancel(booking.id), booking.fare.total);
       expect(noticesOf(DemoAccounts.member).first, startsWith('Booking cancelled'));
+    });
+
+    test('never gives back less than they have just read', () {
+      final batch = phone.openBatch(inDays: 30);
+      phone.as(DemoAccounts.member);
+      final booking = phone.book(batch, friends: 1);
+      final bookings = phone.read(bookingsProvider.notifier);
+      final all = booking.fare.total * 95 ~/ 100, one = booking.fare.shareOf(2).total * 95 ~/ 100;
+
+      // Midnight passes while the question is open.
+      phone.now = phone.now.plusDays(1);
+      expect(() => bookings.cancel(booking.id, promisedInr: all), refuses(Refusal.changed));
+      expect(
+        () => bookings.giveUpSeat(booking.id, booking.people.last.id, promisedInr: one),
+        refuses(Refusal.changed),
+      );
+      expect(phone.read(bookingByIdProvider(booking.id)), booking);
+
+      // Then the batch gets a new date, and all of it comes back.
+      phone.as(DemoAccounts.organiser);
+      phone.read(batchesProvider.notifier).update(batch.id, start: batch.start.plusDays(7));
+      phone.as(DemoAccounts.member);
+      expect(bookings.cancel(booking.id, promisedInr: all), booking.fare.total);
     });
 
     test('is over once the batch has left', () {

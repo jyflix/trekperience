@@ -68,6 +68,7 @@ class StudioDay {
   final String note;
 
   StudioDay copyWith({
+    int? key,
     bool? byRoad,
     String? place,
     double? Function()? km,
@@ -76,7 +77,7 @@ class StudioDay {
     StudioTop? Function()? top,
     String? note,
   }) => StudioDay(
-    key: key,
+    key: key ?? this.key,
     byRoad: byRoad ?? this.byRoad,
     place: place ?? this.place,
     km: km == null ? this.km : km(),

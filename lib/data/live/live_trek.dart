@@ -110,15 +110,16 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
       return true;
     }
 
-    final source = peek(positionSourceProvider);
+    final who = me.id, source = peek(positionSourceProvider);
     GpsTrouble? trouble;
     try {
       trouble = await source.prepare(toRecord: true);
     } catch (_) {
       trouble = GpsTrouble.off;
     }
-    // Someone may have tapped twice, or left, while the phone was asking.
-    if (!ref.mounted || state.isOn) return false;
+    // Someone may have tapped twice, left, or given the phone to somebody else
+    // while it was asking.
+    if (!ref.mounted || state.isOn || guard.user?.id != who) return false;
     if (trouble != null) {
       state = LiveTrek(trekId: trekId, trouble: trouble);
       return false;
@@ -371,14 +372,25 @@ class LiveTrekController extends Notifier<LiveTrek> with StoreAccess<LiveTrek> {
   void _second() {
     final resumedAt = _resumedAt;
     if (resumedAt == null) return;
+    // From the clock, not from counting: a sleeping phone skips beats.
+    final walked = _walkedBefore + now.difference(resumedAt);
+    if (walked < state.elapsed) return _putBack(state.elapsed - walked);
     final silence = now.difference(_lastGoodFix ?? resumedAt);
     state = state.copyWith(
-      // From the clock, not from counting: a sleeping phone skips beats.
-      elapsed: _walkedBefore + now.difference(resumedAt),
+      elapsed: walked,
       speedKmh: silence > const Duration(seconds: 30) ? 0 : null,
       trouble: silence > const Duration(seconds: 60) ? GpsTrouble.weak : null,
     );
     if (now.difference(_savedAt ?? resumedAt) >= const Duration(seconds: 30)) _save();
+  }
+
+  /// The clock of the phone was fast and has been put right. What it said before
+  /// moves along, or the walk would stand still, unsaved, until it has caught up.
+  void _putBack(Duration by) {
+    _resumedAt = _resumedAt?.subtract(by);
+    _lastGoodFix = _lastGoodFix?.subtract(by);
+    _savedAt = _savedAt?.subtract(by);
+    state = state.copyWith(startedAt: state.startedAt?.subtract(by));
   }
 
   /// The stream ended with an error: location was switched off or taken away

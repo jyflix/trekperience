@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,13 +90,31 @@ import 'tabs.dart';
 /// Permissions are checked here as well as in the store: a link in an old
 /// notice must not open a desk someone no longer sits at.
 final routerProvider = Provider<GoRouter>((ref) {
-  final changed = ValueNotifier(0);
+  final changed = ValueNotifier(0), root = GlobalKey<NavigatorState>(debugLabel: 'root');
+  late final GoRouter router;
+
+  // A tab can go with the old role, and every page that lies over it would go as
+  // well. They may be calling for help on one of those, so it waits until they
+  // are back on it.
+  bool isOld(String tab) =>
+      Tabs.all.any((t) => t.path == tab) &&
+      !Tabs.of(ref.read(roleProvider)).any((t) => t.path == tab);
+  bool isCovered(String tab) {
+    final open = router.routerDelegate.currentConfiguration;
+    return open.uri.path == tab && open.matches.length > 1;
+  }
+
   ref
     ..onDispose(changed.dispose)
     ..listen(sessionProvider, (_, _) => changed.value++)
-    ..listen(roleProvider, (_, _) => changed.value++);
-
-  final root = GlobalKey<NavigatorState>(debugLabel: 'root');
+    ..listen(roleProvider, (_, _) {
+      final tab = router.routerDelegate.currentConfiguration.uri.path;
+      // What was opened on a desk they no longer sit at does not stay either.
+      if (isOld(tab) && !isCovered(tab) && !_openToVisit.contains(tab)) {
+        root.currentState?.popUntil((top) => top.settings is Page);
+      }
+      changed.value++;
+    });
 
   GoRoute page(
     String path,
@@ -138,7 +158,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   String id(GoRouterState s) => s.pathParameters['id']!;
 
-  final router = GoRouter(
+  router = GoRouter(
     navigatorKey: root,
     initialLocation: Routes.splash,
     refreshListenable: changed,
@@ -152,8 +172,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (at == Routes.welcome || at == Routes.signIn) return Routes.home;
       // A tab that belongs to another role: some are open to everyone.
-      if (Tabs.all.any((t) => t.path == at) &&
-          !Tabs.of(ref.read(roleProvider)).any((t) => t.path == at)) {
+      if (isOld(at) && !isCovered(at)) {
         return _openToVisit.contains(at) ? Routes.visit(at) : Routes.home;
       }
       return null;
@@ -298,9 +317,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       page(Routes.audit, (_) => const AuditScreen(), needs: Permission.viewAudit),
     ],
   );
+  router.routerDelegate.addListener(() {
+    void soon(VoidCallback then) => scheduleMicrotask(() {
+      if (ref.mounted) then();
+    });
+
+    final open = router.routerDelegate.currentConfiguration, tab = open.uri.path;
+    if (isOld(tab) && !isCovered(tab)) soon(() => changed.value++);
+    // All tabs are one page, below all others, and it cannot lie on top of them as
+    // well. Whoever is sent to a tab from up there, say because an old notice tells
+    // of something they may no longer open, leaves those pages for it.
+    if (open.isNotEmpty && open.last is ImperativeRouteMatch) {
+      final top = open.last.matchedLocation;
+      if (Tabs.all.any((tab) => tab.path == top)) soon(() => router.go(top));
+    }
+  });
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Whether the page for an SOS is open, on top or under another one.
+bool isCallingForHelp(GoRouter router) => router.routerDelegate.currentConfiguration.matches.any(
+  (page) => page.matchedLocation == Routes.sos,
+);
 
 /// What makes one page a different page from another.
 ///

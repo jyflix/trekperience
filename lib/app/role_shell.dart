@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,10 +100,16 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
   /// change began. More than nothing when it cuts another one short.
   double _left = 1, _arrived = 0;
 
+  /// The fingers on the tabs. They are taken off when a tab is left, as a page
+  /// does that closes: whoever goes back with the other hand has not pressed
+  /// what they still hold.
+  final _fingers = <int>{};
+
   @override
   void didUpdateWidget(TabStage old) {
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
+    _fingers.toList().forEach(GestureBinding.instance.cancelPointer);
     if (Motion.reduced(context)) {
       _c.value = 1;
       return;
@@ -126,9 +133,14 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _c,
-    builder: (context, _) => Stack(
-      fit: StackFit.expand,
-      children: [for (final (i, child) in widget.children.indexed) _layer(i, child)],
+    builder: (context, _) => Listener(
+      onPointerDown: (finger) => _fingers.add(finger.pointer),
+      onPointerUp: (finger) => _fingers.remove(finger.pointer),
+      onPointerCancel: (finger) => _fingers.remove(finger.pointer),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [for (final (i, child) in widget.children.indexed) _layer(i, child)],
+      ),
     ),
   );
 

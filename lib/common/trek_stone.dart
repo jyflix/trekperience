@@ -64,7 +64,7 @@ class TrekStone extends ConsumerStatefulWidget {
 class _TrekStoneState extends ConsumerState<TrekStone> {
   void _open() {
     if (widget.onTap case final tap?) return tap();
-    SceneFlight.owner.value = this;
+    SceneFlight.claim(widget.trek.id, this);
     context.push(Routes.trek(widget.trek.id));
   }
 
@@ -292,7 +292,7 @@ class _TrekLineState extends ConsumerState<TrekLine> {
       onTap:
           widget.onTap ??
           () {
-            SceneFlight.owner.value = this;
+            SceneFlight.claim(trek.id, this);
             context.push(Routes.trek(trek.id));
           },
       depth: .015,

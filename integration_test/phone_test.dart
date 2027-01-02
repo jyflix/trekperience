@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -90,7 +91,17 @@ void main() {
     timeout: const Timeout(Duration(minutes: 20)),
   );
 
-  setUpAll(() => SharedPreferencesAsync().clear());
+  setUpAll(() async {
+    await SharedPreferencesAsync().clear();
+    // An iPhone simulator switches on what a screen reader needs, but only once the
+    // app is in front. A story that has begun by then would be blamed for it.
+    final waits = Stopwatch()..start();
+    while (defaultTargetPlatform == TargetPlatform.iOS &&
+        !binding.platformDispatcher.semanticsEnabled &&
+        waits.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  });
 
   story('starts, and welcomes somebody new', (phone) async {
     await phone.waitFor('the welcome', () => phone.at == Routes.welcome);

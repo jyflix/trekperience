@@ -41,7 +41,7 @@ within() { # seconds, and a command; 124 when it had to be given up
 # Gives the app to a phone that has just been switched on.
 start() {
   within 60 xcrun simctl boot "$phone"
-  within 600 xcrun simctl bootstatus "$phone" -b || return 124
+  within 600 xcrun simctl bootstatus "$phone" -b | tail -n 3 || return 124
   within 120 xcrun simctl install "$phone" "$build" || return 124
   for what in location camera photos motion; do
     within 30 xcrun simctl privacy "$phone" grant $what $app || return 124

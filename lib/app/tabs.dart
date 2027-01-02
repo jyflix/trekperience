@@ -106,6 +106,10 @@ abstract final class Tabs {
     people,
   ];
 
+  /// Tabs that roles without them can still open, as a page with a way back: a
+  /// leader finds a trek, a member repeats a lesson.
+  static const openToVisit = [Routes.explore, Routes.learn, Routes.trail, Routes.campfire];
+
   static const Map<Role, List<TabSpec>> _byRole = {
     Role.explorer: [home, explore, learn, campfire, you],
     Role.member: [home, explore, trail, campfire, you],

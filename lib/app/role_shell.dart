@@ -56,7 +56,7 @@ class RoleShell extends ConsumerWidget {
       },
       child: Scaffold(
         extendBody: true,
-        body: shell,
+        body: _InOnePlace(shell),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -75,6 +75,58 @@ class RoleShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The tabs can only be in one place. Somebody who is back home at once comes to
+/// a new page while the one they left from is still leaving, and that one has to
+/// let go of them first.
+class _InOnePlace extends StatefulWidget {
+  const _InOnePlace(this.shell);
+
+  final StatefulNavigationShell shell;
+
+  @override
+  State<_InOnePlace> createState() => _InOnePlaceState();
+}
+
+class _InOnePlaceState extends State<_InOnePlace> {
+  /// Who has them now, by the key they have in every place.
+  static final _places = <Key, _InOnePlaceState>{};
+
+  late final Key _key = widget.shell.key!;
+  bool _isHere = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final before = _places[_key];
+    _places[_key] = this;
+    if (before != null) {
+      _isHere = false;
+      _takeFrom(before);
+    }
+  }
+
+  /// Takes two frames, in which the new page is too faint to be seen.
+  Future<void> _takeFrom(_InOnePlaceState before) async {
+    await WidgetsBinding.instance.endOfFrame;
+    before._show(false);
+    await WidgetsBinding.instance.endOfFrame;
+    _show(_places[_key] == this);
+  }
+
+  void _show(bool here) {
+    if (mounted) setState(() => _isHere = here);
+  }
+
+  @override
+  void dispose() {
+    if (_places[_key] == this) _places.remove(_key);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _isHere ? widget.shell : const SizedBox.expand();
 }
 
 /// Keeps every visited tab alive and clears from one to the next.

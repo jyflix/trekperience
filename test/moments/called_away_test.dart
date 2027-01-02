@@ -7,6 +7,7 @@ import 'package:trekperience/common/trek_stone.dart';
 import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/scenery/diorama.dart';
 import 'package:trekperience/data/live/live_trek.dart';
+import 'package:trekperience/data/reminders/reminders.dart';
 import 'package:trekperience/data/store/incidents.dart';
 import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/data/store/studio_draft.dart';
@@ -44,18 +45,42 @@ void main() {
     AppLifecycleState.resumed,
   ]);
 
+  /// A reminder of the roster that was put up for a leader, and is still on the
+  /// lock screen when an organiser has the phone. They have no such page.
+  Future<Reminder> leftOver(WholeApp app) async {
+    await app.go(Routes.home, 2);
+    await app.remind();
+    final told = app.board.up.firstWhere((reminder) => reminder.route == Routes.roster);
+    app.signInAs(accountOf(Role.organiser));
+    await app.go(Routes.home, 4);
+    return told;
+  }
+
   group('home never lies on top of a page:', () {
     testWidgets('a reminder for somebody who has no such page', (tester) async {
-      final app = await WholeApp.start(tester, as: accountOf(Role.organiser));
-      await app.go(Routes.home, 2);
-      await app.remind();
+      final app = await WholeApp.start(tester, as: accountOf(Role.leader));
+      final told = await leftOver(app);
       app.router.push(Routes.settings).ignore();
       await letSettle(tester, 2);
-      app.board.tap(app.board.up.first);
+      app.board.tap(told);
       await letSettle(tester, 2);
       expect(tester.takeException(), isNull);
       expect(find.text('Kedar Ridge Treks').hitTestable(), findsOneWidget);
       expect(app.router.canPop(), isFalse);
+    });
+
+    testWidgets('nor does a sheet over home', (tester) async {
+      final app = await WholeApp.start(tester, as: accountOf(Role.leader));
+      final told = await leftOver(app);
+      await app.go(Routes.batches, 2);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Brahmatal')).hitTestable().first);
+      await letSettle(tester, 1);
+      expect(find.byType(BottomSheet).hitTestable(), findsOneWidget);
+      app.board.tap(told);
+      await letSettle(tester, 3);
+      expect(tester.takeException(), isNull);
+      expect(app.at, Routes.home);
+      expect(find.byType(BottomSheet).hitTestable(), findsNothing);
     });
 
     testWidgets('a member opens what they were told as a leader', (tester) async {
@@ -91,6 +116,83 @@ void main() {
       await letSettle(tester, 2);
       expect(app.at, Routes.home);
     });
+  });
+
+  group('a story is half written,', () {
+    const words = 'Snow to the knee above the last camp today.';
+
+    Future<void> write(WholeApp app) async {
+      app.router.push(Routes.compose).ignore();
+      await letSettle(app.tester, 2);
+      await app.tester.enterText(find.byType(EditableText).hitTestable().last, words);
+      await letSettle(app.tester, 1);
+    }
+
+    testWidgets('and a reminder has nothing to show', (tester) async {
+      final app = await WholeApp.start(tester, as: accountOf(Role.leader));
+      final told = await leftOver(app);
+      await write(app);
+      app.board.tap(told);
+      await letSettle(tester, 2);
+      expect(tester.takeException(), isNull);
+      expect(app.at, Routes.compose);
+      expect(find.text(words).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('and a shortcut leads to a tab', (tester) async {
+      final app = await WholeApp.start(tester, as: accountOf(Role.member));
+      await app.go(Routes.campfire, 3);
+      await write(app);
+      for (final answer in ['Keep writing', 'Leave']) {
+        // The helplines lie over the story, and go for the question.
+        app.router.push(Routes.helplines).ignore();
+        await letSettle(tester, 2);
+        launcher.tap(Routes.trail);
+        await letSettle(tester, 2);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Leave without sharing?').hitTestable(), findsOneWidget);
+        await tester.tap(find.text(answer).hitTestable());
+        await letSettle(tester, 2);
+        expect(tester.takeException(), isNull);
+        final stays = answer == 'Keep writing';
+        expect(app.at, stays ? Routes.compose : Routes.trail);
+        expect(find.text(words).hitTestable(), stays ? findsOneWidget : findsNothing);
+      }
+    });
+  });
+
+  for (final (role, page, tab) in [
+    (Role.member, Routes.editProfile, Routes.trail),
+    (Role.organiser, Routes.editBatch('ba-brahmatal-20270115'), Routes.batches),
+  ]) {
+    testWidgets('$page is changed, and a shortcut leads to $tab', (tester) async {
+      final app = await WholeApp.start(tester, as: accountOf(role));
+      await app.go(Routes.home, 2);
+      app.router.push(page).ignore();
+      await letSettle(tester, 2);
+      final field = find.byType(EditableText, skipOffstage: false).first;
+      await tester.ensureVisible(field);
+      await tester.enterText(field, '7000');
+      await letSettle(tester, 1);
+      launcher.tap(tab);
+      await letSettle(tester, 2);
+      expect(app.at, page);
+      await tester.tap(find.text('Leave without saving').hitTestable());
+      await letSettle(tester, 2);
+      expect(tester.takeException(), isNull);
+      expect((app.at, app.router.canPop()), (tab, false));
+    });
+  }
+
+  testWidgets('somebody calls for help, and a reminder has nothing to show', (tester) async {
+    final app = await WholeApp.start(tester, as: accountOf(Role.leader));
+    final told = await leftOver(app);
+    app.router.push(Routes.sos).ignore();
+    await letSettle(tester, 3);
+    app.board.tap(told);
+    await letSettle(tester, 2);
+    expect(tester.takeException(), isNull);
+    expect(app.at, Routes.sos);
   });
 
   testWidgets('no sheet lies over what a shortcut opens', (tester) async {

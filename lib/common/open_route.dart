@@ -6,6 +6,7 @@ import '../app/routes.dart';
 import '../app/tabs.dart';
 import '../data/store/users.dart';
 import '../domain/role.dart';
+import 'asks_first.dart';
 
 /// Opens a path that is only known at run time, such as a notice's: switches to
 /// it when it is one of this person's tabs, and otherwise puts it on top.
@@ -18,11 +19,16 @@ void openRoute(BuildContext context, String path) => openPath(
 /// The same from outside the pages: a shortcut, a reminder.
 void openPath(GoRouter router, Role? role, String path) {
   final isTab = role != null && Tabs.of(role).any((tab) => tab.path == path);
-  if (!isTab) {
-    // As the tab of another role it may be what is on top already.
-    if (router.state.uri.path != Routes.visit(path)) router.push(path).ignore();
-    return;
-  }
+  if (isTab) return openTab(router, path);
+  // The tab of another role opens as a page. It may be what is on top already.
+  final visit = Tabs.openToVisit.contains(path) ? Routes.visit(path) : null;
+  if (visit == null || router.state.uri.path != visit) router.push(visit ?? path).ignore();
+}
+
+/// Switches to the tab at [path], which closes every page. One that would lose
+/// something asks them first, as if they had gone back.
+void openTab(GoRouter router, String path) {
+  if (AsksFirst.holdsBack(() => openTab(router, path))) return;
   router.go(path);
   // All tabs are one page, and a sheet that was open over another tab would lie
   // over this one.

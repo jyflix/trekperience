@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/asks_first.dart';
 import '../../common/attempt.dart';
 import '../../common/person_questions.dart';
 import '../../common/who_sees_health.dart';
@@ -128,11 +129,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     final isChanged = !_isLeaving && draft.isChanged;
     final preview = draft.applyTo(draft.me);
-    return PopScope(
-      canPop: !isChanged,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _ask();
-      },
+    return AsksFirst(
+      isUnsaved: isChanged,
+      ask: _ask,
       child: TrailPage(
         title: 'Edit profile',
         bottom: SunButton(label: 'Save', onPressed: isChanged ? _save : null),

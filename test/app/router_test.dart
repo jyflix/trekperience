@@ -6,6 +6,7 @@ import 'package:trekperience/app/tabs.dart';
 import 'package:trekperience/common/open_route.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/session.dart';
+import 'package:trekperience/data/store/settings.dart';
 import 'package:trekperience/data/store/users.dart';
 import 'package:trekperience/domain/domain.dart';
 import 'package:trekperience/features/booking/booking_flow_screen.dart';
@@ -13,6 +14,8 @@ import 'package:trekperience/features/organiser/batch_editor_screen.dart';
 import 'package:trekperience/features/prepare/packing_screen.dart';
 import 'package:trekperience/features/trek/trek_detail_screen.dart';
 
+import '../support/hand.dart';
+import '../support/moments.dart';
 import '../support/whole_app.dart';
 
 void main() {
@@ -125,6 +128,44 @@ void main() {
     app.router.refresh();
     await letSettle(tester, 1);
     expect(tester.element(find.byType(TrekDetailScreen)), same(before));
+  });
+
+  group('all tabs are one page, and the one that goes still has them:', () {
+    for (final away in [Routes.trek('goechala'), Routes.sos]) {
+      for (final after in [16, 120, 300, 440]) {
+        testWidgets('home again from $away after $after ms', (tester) async {
+          final app = await WholeApp.start(tester, as: DemoAccounts.member);
+          await app.go(Routes.home, 4);
+          app.router.go(away);
+          await frames(tester, after);
+          app.router.go(Routes.home);
+          await letSettle(tester, 2);
+          expect(tester.takeException(), isNull);
+          expect(app.at, Routes.home);
+          expect(find.byType(RidgeBar).hitTestable(), findsOneWidget);
+        });
+      }
+    }
+
+    // Without animations the page with the people is there at once.
+    for (final after in [250, 400, 650]) {
+      testWidgets('signed out, and in again after $after ms', (tester) async {
+        final hand = await Hand.open(tester, as: DemoAccounts.member);
+        hand.app.container
+            .read(settingsProvider.notifier)
+            .change((all) => all.copyWith(reduceMotion: true));
+        await letSettle(tester, 1);
+        await hand.openAccounts();
+        await tester.tap(find.text('Sign out').hitTestable());
+        await frames(tester, after);
+        await tester.tap(button('Look around as Stanzin').first);
+        await letSettle(tester, 4);
+        expect(tester.takeException(), isNull);
+        expect(hand.app.at, Routes.home);
+        expect(hand.read(currentUserProvider)!.firstName, 'Stanzin');
+        await hand.putDown();
+      });
+    }
   });
 
   testWidgets('a desk stays shut for whoever does not sit at it', (tester) async {

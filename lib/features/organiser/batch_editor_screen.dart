@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/asks_first.dart';
 import '../../common/attempt.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/glide.dart';
@@ -292,12 +293,10 @@ class _BatchEditorScreenState extends ConsumerState<BatchEditorScreen> {
     // Clashes depend on every batch there is.
     ref.watch(batchesProvider);
     final problems = draft == null ? const <BatchField, String>{} : _problems(draft, d);
-    return PopScope(
-      canPop: !dirty && _kept == null,
-      onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
-        _kept == null ? _askToLeave() : setState(_backToKept);
-      },
+    return AsksFirst(
+      isUnsaved: dirty || (!_done && _kept != null),
+      ask: _askToLeave,
+      onBack: _kept == null ? null : () => setState(_backToKept),
       child: TrailPage(
         title: id == null ? 'New batch' : 'Edit batch',
         padding: EdgeInsets.zero,

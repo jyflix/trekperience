@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/asks_first.dart';
+import '../common/open_route.dart';
 import '../core/motion/pages.dart';
 import '../data/live/live_trek.dart';
 import '../data/store/guard.dart';
@@ -110,7 +112,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(roleProvider, (_, _) {
       final tab = router.routerDelegate.currentConfiguration.uri.path;
       // What was opened on a desk they no longer sit at does not stay either.
-      if (isOld(tab) && !isCovered(tab) && !_openToVisit.contains(tab)) {
+      if (isOld(tab) && !isCovered(tab)) {
         root.currentState?.popUntil((top) => top.settings is Page);
       }
       changed.value++;
@@ -173,7 +175,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (at == Routes.welcome || at == Routes.signIn) return Routes.home;
       // A tab that belongs to another role: some are open to everyone.
       if (isOld(at) && !isCovered(at)) {
-        return _openToVisit.contains(at) ? Routes.visit(at) : Routes.home;
+        return Tabs.openToVisit.contains(at) ? Routes.visit(at) : Routes.home;
       }
       return null;
     },
@@ -215,7 +217,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   routes: [
                     // Under home, so that there is always a way back to it.
                     if (tab == Tabs.home)
-                      for (final path in _openToVisit)
+                      for (final path in Tabs.openToVisit)
                         page(
                           'visit$path',
                           (_) => tabRoot(path),
@@ -329,7 +331,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     // of something they may no longer open, leaves those pages for it.
     if (open.isNotEmpty && open.last is ImperativeRouteMatch) {
       final top = open.last.matchedLocation;
-      if (Tabs.all.any((tab) => tab.path == top)) soon(() => router.go(top));
+      if (Tabs.all.any((tab) => tab.path == top)) {
+        // Not for a page they may not open, though, when something would be lost or
+        // they are calling for help.
+        final before = open.remove(open.last);
+        final stays = AsksFirst.wouldLose || isCallingForHelp(router);
+        soon(() => stays ? router.restore(before) : openTab(router, top));
+      }
     }
   });
   ref.onDispose(router.dispose);
@@ -348,10 +356,6 @@ bool isCallingForHelp(GoRouter router) => router.routerDelegate.currentConfigura
 /// id. Its own key stays part of this one: the same trek can be open twice.
 LocalKey _keyOf(GoRouterState state) =>
     ValueKey((state.pageKey, state.matchedLocation, state.uri.query));
-
-/// Tabs that roles without them can still open, as a page with a way back: a
-/// leader finds a trek, a member repeats a lesson.
-const _openToVisit = [Routes.explore, Routes.learn, Routes.trail, Routes.campfire];
 
 /// Screens that work before anyone signs in. Help is among them on purpose.
 const _openToAll = {

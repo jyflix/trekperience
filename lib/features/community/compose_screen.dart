@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../common/asks_first.dart';
 import '../../common/attempt.dart';
 import '../../common/trek_picker.dart';
 import '../../core/motion/motion.dart';
@@ -354,11 +355,9 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> with TickerProvid
     }
     return ValueListenableBuilder(
       valueListenable: _words,
-      builder: (context, words, page) => PopScope(
-        canPop: _done || (words.text.trim().isEmpty && !_draft.hasPhoto),
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped) _askToLeave();
-        },
+      builder: (context, words, page) => AsksFirst(
+        isUnsaved: !_done && (words.text.trim().isNotEmpty || _draft.hasPhoto),
+        ask: _askToLeave,
         child: page!,
       ),
       child: SendOff(

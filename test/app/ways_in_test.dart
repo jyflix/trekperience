@@ -1,8 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/app/routes.dart';
+import 'package:trekperience/common/open_route.dart';
 import 'package:trekperience/data/reminders/reminder_board.dart';
+import 'package:trekperience/data/reminders/reminders.dart';
 import 'package:trekperience/data/store/bookings.dart';
+import 'package:trekperience/data/store/notices.dart';
 import 'package:trekperience/domain/role.dart';
 
 import '../support/launcher.dart';
@@ -104,4 +107,23 @@ void main() {
     await letSettle(tester, 1);
     expect(app.at, Routes.pass(trip.booking.id));
   });
+
+  for (final role in Role.values) {
+    testWidgets('${role.label}: everything they are told leads somewhere', (tester) async {
+      final app = await WholeApp.start(tester, as: accountOf(role));
+      await app.go(Routes.home, 2);
+      await app.remind();
+      final told = {
+        for (final reminder in app.container.read(remindersProvider)) reminder.route,
+        for (final notice in app.container.read(myNoticesProvider)) ?notice.route,
+      };
+      for (final route in told.difference({Routes.home})) {
+        openPath(app.router, role, route);
+        await letSettle(tester, 1);
+        expect(tester.takeException(), isNull, reason: route);
+        expect(app.at, isNot(Routes.home), reason: '$route is a page they cannot open');
+        await app.go(Routes.home);
+      }
+    });
+  }
 }

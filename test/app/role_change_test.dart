@@ -1,5 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
 import 'package:trekperience/data/seed/people.dart';
 import 'package:trekperience/data/store/approvals.dart';
@@ -92,6 +92,66 @@ void main() {
     expect(hand.app.at, page);
     await hand.sees('Salma Khan');
     await hand.putDown();
+  });
+
+  group('a member becomes a leader, whose tabs are others.', () {
+    Future<Hand> promoted(WidgetTester tester, Future<void> Function(Hand hand) before) async {
+      final hand = await Hand.open(tester, as: DemoAccounts.member, overrides: [withOthers]);
+      await before(hand);
+      final users = hand.read(usersProvider.notifier);
+      asOther(
+        hand.app.container,
+        DemoAccounts.admin,
+        () => users.setRole(DemoAccounts.member, Role.leader),
+      );
+      await letSettle(tester, 4);
+      await hand.tap('Start');
+      return hand;
+    }
+
+    testWidgets('Explore, from the page of a trek, has a way back to the trek', (tester) async {
+      final hand = await promoted(tester, (hand) async {
+        await hand.tap('Explore');
+        await hand.tap('Brahmatal, Garhwal');
+      });
+      expect(hand.app.at, Routes.trek('brahmatal'));
+      await hand.tap('Compare with another trek');
+      await hand.tap('Explore');
+      await letSettle(tester, 1);
+      expect(tester.takeException(), isNull);
+      expect(hand.app.at, Routes.visit(Routes.explore));
+      await hand.systemBack();
+      expect(hand.app.at, Routes.trek('brahmatal'));
+      await hand.putDown();
+    });
+
+    testWidgets('a shortcut to the trail leaves their page where it is', (tester) async {
+      final launcher = Launcher.install();
+      final hand = await promoted(tester, (hand) async {
+        await hand.tap('Trail');
+        hand.app.router.push(Routes.trek('brahmatal')).ignore();
+        await letSettle(tester, 2);
+      });
+      launcher.tap(Routes.trail);
+      await letSettle(tester, 2);
+      expect(tester.takeException(), isNull);
+      expect(hand.app.at, Routes.visit(Routes.trail));
+      await hand.systemBack();
+      expect(hand.app.at, Routes.trek('brahmatal'));
+      await hand.putDown();
+    });
+
+    testWidgets('a sheet that was open on a tab does not wait over home', (tester) async {
+      final hand = await promoted(tester, (hand) async {
+        await hand.tap('Explore');
+        await hand.tap('Filters');
+        expect(find.byType(BottomSheet).hitTestable(), findsOneWidget);
+      });
+      await hand.systemBack();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BottomSheet).hitTestable(), findsNothing);
+      await hand.putDown();
+    });
   });
 
   for (final (who, name, way) in <(String, String, List<Pattern>)>[

@@ -16,6 +16,7 @@ import '../../core/ui/controls.dart';
 import '../../data/live/position_source.dart';
 import '../../data/store/bookings.dart';
 import '../../data/store/clock.dart';
+import '../../domain/domain.dart';
 import 'code_pad.dart';
 import 'leader_batches.dart';
 import 'leave.dart';
@@ -77,8 +78,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final now = ref.read(clockProvider)();
     _inView.removeWhere((_, seenAt) => now.difference(seenAt) >= _goneAfter);
     final isStillThere = _inView.containsKey(raw);
+    // One that comes up while a code is typed counts as soon as the keys are gone.
+    if (_typing && !isStillThere) return;
     _inView[raw] = now;
-    if (isStillThere || _typing || !mounted) return;
+    if (isStillThere || !mounted) return;
     _take(attempt(context, () => ref.read(scanDeskProvider).read(raw)));
   }
 
@@ -88,11 +91,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     _typing = true;
     final code = await askForCode(dark);
     _typing = false;
-    // What the camera saw meanwhile did not count. A pass that is still there
-    // has to count now, and not only once it has been gone for a moment.
-    if (code == null) _inView.clear();
     if (code == null || !mounted) return;
-    _take(attempt(context, () => ref.read(scanDeskProvider).type(code)));
+    final outcome = attempt(context, () => ref.read(scanDeskProvider).type(code));
+    // Their pass may be before the camera all the same, and has just counted.
+    if (outcome case ScanOutcome(:final booking?, :final batch?)) {
+      _inView[BoardingPass.of(booking, batch).encode()] = ref.read(clockProvider)();
+    }
+    _take(outcome);
   }
 
   void _take(ScanOutcome? outcome) {

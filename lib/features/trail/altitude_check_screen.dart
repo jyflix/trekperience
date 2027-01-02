@@ -90,7 +90,8 @@ class _AltitudeCheckScreenState extends ConsumerState<AltitudeCheckScreen>
     if (_question < Question.values.length - 1) {
       _to(_Step.questions, question: _question + 1);
       _hasGoneOn = true;
-      _pause.forward(from: 0);
+      // A quarter of a second: nobody can aim at the new answers any sooner.
+      _pause.forward(from: .6);
       return;
     }
     final score = scoreOf(_answers);

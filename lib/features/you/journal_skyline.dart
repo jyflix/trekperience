@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +39,9 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
   /// On the way to the last camp by themselves. A finger that only scrolls the
   /// page would stop the walker there, and the totals with them.
   bool _walks = false;
+
+  /// The finger that slides the hills while the walker is still on the way.
+  Drag? _slide;
 
   static const _height = 236.0;
 
@@ -208,6 +212,13 @@ class _JournalSkylineState extends ConsumerState<JournalSkyline> {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapUp: (tap) => _tap(tap, box.maxWidth),
+                      // One that slides them has them at once. At rest the scroll
+                      // view below is quicker, and these are never asked.
+                      onHorizontalDragStart: (start) =>
+                          _slide = _scroll.position.drag(start, () => _slide = null),
+                      onHorizontalDragUpdate: (by) => _slide?.update(by),
+                      onHorizontalDragEnd: (end) => _slide?.end(end),
+                      onHorizontalDragCancel: () => _slide?.cancel(),
                       child: IgnorePointer(
                         ignoring: _walks,
                         child: SingleChildScrollView(

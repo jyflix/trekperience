@@ -4,6 +4,8 @@ import 'package:trekperience/core/motion/confirm.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/core/theme/theme.dart';
 
+import '../support/moments.dart';
+
 // Holding the ring sends an SOS, so it has to go off when somebody means it and
 // at no other time.
 
@@ -162,6 +164,35 @@ void main() {
     await finger.up();
     await wait(tester, 5000);
     expect(calls, isEmpty);
+  });
+
+  testWidgets('two fingers on a trackpad take the slide to the top', (tester) async {
+    var yes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TrailTheme.day,
+        home: Scaffold(
+          body: Center(
+            child: SlideToConfirm(
+              label: 'Slide to pay',
+              onConfirmed: () async {
+                yes++;
+                return true;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final track = tester.getRect(find.byType(SlideToConfirm));
+    final start = track.centerLeft + const Offset(32, 0), top = Offset(track.width - 64, 0);
+    await push(tester, start, top * .6);
+    await wait(tester, 1000);
+    expect(yes, 0, reason: 'It slides back from there');
+    await push(tester, start, top);
+    await wait(tester, 1000);
+    expect(yes, 1);
+    await wait(tester, 2000);
   });
 
   testWidgets('a slide that is no longer possible lets go of the thumb', (tester) async {

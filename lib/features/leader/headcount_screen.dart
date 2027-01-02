@@ -8,6 +8,7 @@ import '../../core/motion/glide.dart';
 import '../../core/motion/grow.dart';
 import '../../core/motion/hold_still.dart';
 import '../../core/motion/motion.dart';
+import '../../core/motion/pressable.dart';
 import '../../core/phone/screen_light.dart';
 import '../../core/theme/space.dart';
 import '../../core/theme/type.dart';
@@ -238,12 +239,11 @@ class _CountingState extends ConsumerState<_Counting> {
                         ),
                 ),
                 const SizedBox(height: 12),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  onTap: byTaps ? _tap : null,
+                _CountsTaps(
+                  key: ValueKey(byTaps),
+                  label: byTaps ? 'Count one more. $_taps of ${people.length}' : null,
+                  onTap: _tap,
                   child: HeadRing(
-                    key: ValueKey(byTaps),
                     people: people,
                     seen: seen,
                     // What is left over under the title and the switch.
@@ -253,12 +253,7 @@ class _CountingState extends ConsumerState<_Counting> {
                     closed: closed,
                     onTap: counting && !byTaps ? _toggle : null,
                     middle: (room) => byTaps
-                        ? TapMiddle(
-                            taps: _taps,
-                            total: people.length,
-                            width: room.shortestSide,
-                            onTap: _tap,
-                          )
+                        ? TapMiddle(taps: _taps, total: people.length, width: room.shortestSide)
                         : NameMiddle(
                             seen: seen.length,
                             total: people.length,
@@ -433,6 +428,28 @@ class _CountingState extends ConsumerState<_Counting> {
     // Once this count is noted, the older one must not read like its result.
     return _noted == null ? 'Last count $ago, $result' : 'The count before, $ago: $result';
   }
+}
+
+/// Makes one button of the whole ring, for two thumbs in turn. They overlap.
+class _CountsTaps extends StatelessWidget {
+  const _CountsTaps({required this.label, required this.onTap, required this.child, super.key});
+
+  /// Null while the stones are to be tapped one by one.
+  final String? label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => label == null
+      ? child
+      : Pressable(
+          onTap: onTap,
+          everyFinger: true,
+          depth: .02,
+          label: label,
+          name: 'Count one more',
+          child: child,
+        );
 }
 
 class _Top extends StatelessWidget {

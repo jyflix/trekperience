@@ -231,12 +231,7 @@ void main() {
   group('two fingers:', () {
     testWidgets('one holds "Hold to finish", and another comes and goes', (tester) async {
       final hand = await Hand.open(tester, as: accountOf(Role.member));
-      await hand.tap('Trail');
-      await hand.tap('Another trek');
-      await hand.type('Name, town or state', 'Harihar');
-      await hand.tap('Harihar Fort');
-      await hand.tap('Walk it here');
-      await letSettle(tester, 3);
+      await walkToHarihar(hand);
       await hand.tap('Pause');
       await letSettle(tester, 1);
       final plate = tester.getCenter(find.byType(HoldToFinish));
@@ -250,25 +245,56 @@ void main() {
       await hand.putDown();
     });
 
-    testWidgets('six people are counted with two thumbs in turn', (tester) async {
-      final hand = await Hand.open(tester, as: 'u-stanzin');
-      await hand.app.go(Routes.headcount(_out), 2);
-      await hand.tap('Just count');
-      await letSettle(tester, 1);
-      final middle = tester.getCenter(find.byType(TapMiddle));
-      for (var i = 0; i < 3; i++) {
-        // The second comes down just before the first has gone up.
-        final left = await tester.startGesture(middle - const Offset(36, 0));
-        await frames(tester, 96);
-        final right = await tester.startGesture(middle + const Offset(36, 0));
-        await frames(tester, 32);
-        await left.up();
-        await frames(tester, 96);
-        await right.up();
-        await frames(tester, 160);
-      }
-      await letSettle(tester, 1);
-      expect(tester.widget<TapMiddle>(find.byType(TapMiddle)).taps, 6);
+    // In the middle of the ring, or as far apart as on the grips of a bicycle. In
+    // gloves they wander about while they are down.
+    for (final (how, apart, wanders) in [
+      ('close together', 36.0, Offset.zero),
+      ('far apart', 110.0, Offset.zero),
+      ('in gloves', 45.0, const Offset(5, 12)),
+    ]) {
+      testWidgets('six people are counted with two thumbs in turn, $how', (tester) async {
+        final hand = await Hand.open(tester, as: 'u-stanzin');
+        await hand.app.go(Routes.headcount(_out), 2);
+        await hand.tap('Just count');
+        await letSettle(tester, 1);
+        final middle = tester.getCenter(find.byType(TapMiddle));
+        Future<TestGesture> comesDown(Offset at) async {
+          final thumb = await tester.startGesture(at);
+          await frames(tester, 48);
+          await thumb.moveTo(at + wanders * .6);
+          await frames(tester, 48);
+          return thumb;
+        }
+
+        Future<void> goesUp(TestGesture thumb, Offset at) async {
+          await thumb.moveTo(at + wanders);
+          await frames(tester, 32);
+          await thumb.up();
+          await frames(tester, 32);
+        }
+
+        for (var i = 0; i < 3; i++) {
+          // The next one comes down just before the last has gone up.
+          final left = middle - Offset(apart, 0), right = middle + Offset(apart, 0);
+          final first = await comesDown(left), second = await comesDown(right);
+          await goesUp(first, left);
+          await goesUp(second, right);
+        }
+        await letSettle(tester, 1);
+        expect(tester.widget<TapMiddle>(find.byType(TapMiddle)).taps, 6);
+        await hand.putDown();
+      });
+    }
+
+    testWidgets('on a trackpad push a paper off the desk', (tester) async {
+      final hand = await Hand.open(tester, as: accountOf(Role.admin));
+      await hand.app.go(Routes.approvals, 2);
+      final paper = await lookFor(hand, ApprovalKind.trekListing);
+      final desk = tester.getCenter(find.byType(PaperStack<Approval>));
+      await push(tester, desk - const Offset(80, 60), const Offset(210, 0));
+      await letSettle(tester, 4);
+      final now = hand.read(approvalsProvider).firstWhere((one) => one.id == paper.id);
+      expect(now.decision, Decision.approved);
       await hand.putDown();
     });
   });

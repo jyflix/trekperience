@@ -107,9 +107,10 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
   bool _busy = false;
   bool _armed = false;
 
-  /// The finger was lifted. One that is taken away, by a call or when they go
-  /// back, ends the drag as well, and has not decided anything.
-  bool _isLetGo = false;
+  /// The finger was taken away, by a call or when they go back. That ends the drag
+  /// as well, and has not decided anything. (Two fingers on a trackpad are never
+  /// lifted, as far as Flutter tells.)
+  bool _isTaken = false;
 
   /// The paper that is being decided. The store lets go of it before it has
   /// left the desk.
@@ -162,7 +163,7 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
     final v = d.primaryVelocity ?? 0;
     final thrown = v.abs() > 900 && v.sign == _x.value.sign && _x.value.abs() > 40;
     _armed = false;
-    if (_isLetGo && (_x.value.abs() >= _mark || thrown)) {
+    if (!_isTaken && (_x.value.abs() >= _mark || thrown)) {
       _decide(yes: _x.value > 0);
     } else {
       _settle(v);
@@ -307,8 +308,9 @@ class _PaperStackState<T extends Object> extends State<PaperStack<T>>
       builder: (context, box) {
         _width = box.maxWidth;
         return Listener(
-          onPointerDown: (_) => _isLetGo = false,
-          onPointerUp: (_) => _isLetGo = true,
+          onPointerDown: (_) => _isTaken = false,
+          onPointerPanZoomStart: (_) => _isTaken = false,
+          onPointerCancel: (_) => _isTaken = true,
           child: GestureDetector(
             onHorizontalDragUpdate: _drag,
             onHorizontalDragEnd: _drop,

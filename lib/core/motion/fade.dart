@@ -33,8 +33,8 @@ class AnswersWhileHere extends StatelessWidget {
   /// Runs forward while [child] comes, and back while it goes.
   final Animation<double> here;
 
-  /// Whether it does not answer on its way in either, as a question should that
-  /// nobody may answer unread.
+  /// Whether it does not answer on its way in either until it can be read, as a
+  /// question should that nobody may answer unread.
   final bool onceThere;
   final Widget child;
 
@@ -42,7 +42,7 @@ class AnswersWhileHere extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: here,
     builder: (_, child) => IgnorePointer(
-      ignoring: here.status == AnimationStatus.reverse || (onceThere && !here.isCompleted),
+      ignoring: here.status == AnimationStatus.reverse || (onceThere && here.value < .5),
       child: child,
     ),
     child: child,

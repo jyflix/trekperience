@@ -146,17 +146,65 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
       excludeFromSemantics: true,
       gestures: {
         if (on)
-          MultiTapGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<MultiTapGestureRecognizer>(
-                MultiTapGestureRecognizer.new,
-                (each) => each
-                  ..onTapDown = ((_, _) => _to(1))
-                  ..onTapUp = ((_, _) => _to(0))
-                  ..onTapCancel = ((_) => _to(0))
-                  ..onTap = ((_) => _tap()),
-              ),
+          _EachFinger: GestureRecognizerFactoryWithHandlers<_EachFinger>(
+            _EachFinger.new,
+            (each) => each
+              ..onDown = (() => _to(1))
+              ..onLift = (() => _to(0))
+              ..onTap = _tap,
+          ),
       },
       child: face,
     );
   }
+}
+
+/// Hears every finger for itself. One alone may still begin to scroll the page.
+/// Two at once are two thumbs in turn, and a page that scrolls may not have them:
+/// it adds up how far both of them wander and takes that for a pull.
+class _EachFinger extends OneSequenceGestureRecognizer {
+  VoidCallback? onDown, onLift, onTap;
+
+  /// Where each of them came down.
+  final _from = <int, Offset>{};
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    _from[event.pointer] = event.position;
+    onDown?.call();
+    if (_from.length < 2) return;
+    for (final finger in [..._from.keys]) {
+      resolvePointer(finger, GestureDisposition.accepted);
+    }
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    final from = _from[event.pointer];
+    if (from == null) return stopTrackingPointer(event.pointer);
+    if (event is PointerCancelEvent || (event.position - from).distance > kTouchSlop) {
+      resolvePointer(event.pointer, GestureDisposition.rejected);
+      _drop(event.pointer);
+    } else if (event is PointerUpEvent) {
+      resolvePointer(event.pointer, GestureDisposition.accepted);
+      _drop(event.pointer);
+      onTap?.call();
+    }
+  }
+
+  void _drop(int finger) {
+    if (_from.remove(finger) == null) return;
+    stopTrackingPointer(finger);
+    if (_from.isEmpty) onLift?.call();
+  }
+
+  @override
+  void rejectGesture(int pointer) => _drop(pointer);
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'each finger';
 }

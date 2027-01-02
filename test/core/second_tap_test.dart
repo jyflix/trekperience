@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/core/motion/confirm.dart';
+import 'package:trekperience/core/motion/hold_still.dart';
 import 'package:trekperience/core/motion/motion.dart';
 import 'package:trekperience/core/motion/second_tap.dart';
 import 'package:trekperience/core/theme/theme.dart';
 import 'package:trekperience/core/ui/controls.dart';
+
+import '../support/moments.dart';
 
 // Two quick taps are meant for one thing. When it is gone by the second, that
 // one is nobody's wish.
@@ -92,6 +95,17 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('whoever taps on and on is heard in the end', (tester) async {
+    await open(tester);
+    final at = on(tester, 'Throw it away');
+    for (var i = 0; i < 7; i++) {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+    expect(pressed, ['start', 'sure']);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('whatever is still there counts every tap', (tester) async {
     await open(tester);
     final at = on(tester, 'One more');
@@ -126,6 +140,97 @@ void main() {
     expect(pressed, ['start']);
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('a thumb that scrolls on from there does scroll', (tester) async {
+    final list = ScrollController();
+    addTearDown(list.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TrailTheme.day,
+        builder: (_, child) => SecondTap(child: child!),
+        home: StatefulBuilder(
+          builder: (_, setState) => ListView(
+            controller: list,
+            children: [
+              const SizedBox(height: 300),
+              SunButton(label: page, onPressed: () => setState(() => page = 'picked')),
+              const SizedBox(height: 900),
+            ],
+          ),
+        ),
+      ),
+    );
+    final at = on(tester, 'start');
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.dragFrom(at, const Offset(0, -160));
+    expect(list.offset, greaterThan(120), reason: 'Only the tap is lost, and not the finger');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  for (final apart in [90, 160, 250]) {
+    testWidgets('a page is turned to the end, with a second tap $apart ms later', (tester) async {
+      final pages = PageController();
+      addTearDown(pages.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TrailTheme.day,
+          builder: (_, child) => SecondTap(child: child!),
+          home: PageView(
+            controller: pages,
+            children: [
+              for (final page in ['One', 'Two', 'Three'])
+                Center(
+                  child: SunButton(
+                    label: page,
+                    onPressed: () => pages.nextPage(
+                      duration: const Duration(milliseconds: 560),
+                      curve: Curves.easeInOut,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await pressTwice(tester, on(tester, 'One'), pause: apart);
+      await frames(tester, 1600);
+      expect(pages.page, 1);
+    });
+  }
+
+  for (final again in [200, 300, 400]) {
+    testWidgets('a tap on something asleep is no first one: again after $again ms', (tester) async {
+      var moved = 0;
+      late StateSetter set;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TrailTheme.day,
+          builder: (_, child) => SecondTap(child: child!),
+          home: Center(
+            child: StatefulBuilder(
+              builder: (_, setState) {
+                set = setState;
+                return HoldStill(
+                  of: moved,
+                  child: SunButton(label: 'Found', onPressed: () => pressed.add('found')),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      final at = on(tester, 'Found');
+      set(() => moved++);
+      await frames(tester, 300);
+      await press(tester, at);
+      expect(pressed, isEmpty, reason: 'It has only just moved');
+      await frames(tester, again);
+      await press(tester, at);
+      await frames(tester, 1000);
+      expect(pressed, ['found'], reason: 'It stands still, and they have waited');
+    });
+  }
 
   testWidgets('a screen reader is never held back', (tester) async {
     final semantics = tester.ensureSemantics();

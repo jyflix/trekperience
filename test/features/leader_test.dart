@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -332,6 +333,23 @@ void main() {
       expect(find.text('All 7 are here'), findsOneWidget);
       await _tap(tester, find.bySemanticsLabel(RegExp('^Aditya .*, seen')));
       expect(find.text('Finish with 1 missing'), findsOneWidget);
+    });
+
+    testWidgets('a screen reader counts on, and says how many', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await count(tester);
+      await _tap(tester, find.text('Just count'));
+      for (var i = 0; i < 3; i++) {
+        final more = find.semantics.byPredicate(
+          (node) =>
+              node.label.startsWith('Count one more') &&
+              node.getSemanticsData().hasAction(SemanticsAction.tap),
+        );
+        expect([for (final node in more.evaluate()) node.label], ['Count one more. $i of 7']);
+        tester.semantics.tap(more);
+        await letSettle(tester, 1);
+      }
+      semantics.dispose();
     });
 
     testWidgets('by taps the number has to match', (tester) async {

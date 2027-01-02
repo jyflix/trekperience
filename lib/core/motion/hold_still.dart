@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'second_tap.dart';
+
 /// Takes no taps for a moment after [of] has changed, and with [fromTheStart]
 /// also when it has only just appeared.
 ///
@@ -53,5 +55,5 @@ class _HoldStillState extends State<HoldStill> {
 
   @override
   Widget build(BuildContext context) =>
-      AbsorbPointer(absorbing: _wait != null, child: widget.child);
+      SecondTap.asleep(isAsleep: _wait != null, child: widget.child);
 }

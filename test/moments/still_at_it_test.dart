@@ -27,12 +27,7 @@ void main() {
 
     Future<Hand> atTheFlag(WidgetTester tester) async {
       final hand = await Hand.open(tester, as: accountOf(Role.member));
-      await hand.tap('Trail');
-      await hand.tap('Another trek');
-      await hand.type('Name, town or state', 'Harihar');
-      await hand.tap('Harihar Fort');
-      await hand.tap('Walk it here');
-      await letSettle(tester, 3);
+      await walkToHarihar(hand);
       await hand.tap('Simulated pace');
       await hand.tap('Simulated pace');
       await letSettle(tester, 15);
@@ -151,17 +146,24 @@ void main() {
     }
   });
 
-  testWidgets('the quiz goes on by itself, just as they reach for "Next"', (tester) async {
-    final hand = await Hand.open(tester, as: accountOf(Role.member));
-    hand.app.router.push(Routes.match).ignore();
-    await letSettle(tester, 2);
-    await press(tester, at(tester, 'A weekend'));
-    await frames(tester, 640);
-    await press(tester, tester.getCenter(find.text('Next').last));
-    await letSettle(tester, 2);
-    expect(find.text('When would you go?'), findsOneWidget, reason: 'The second question');
-    await hand.putDown();
-  });
+  for (final (still, after) in [(false, 640), (true, 400)]) {
+    final phone = still ? ' without animations' : '';
+    testWidgets('the quiz goes on by itself, just as they reach for "Next"$phone', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(
+        disableAnimations: still,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final hand = await Hand.open(tester, as: accountOf(Role.member));
+      hand.app.router.push(Routes.match).ignore();
+      await letSettle(tester, 2);
+      await press(tester, at(tester, 'A weekend'));
+      await frames(tester, after);
+      await press(tester, tester.getCenter(find.text('Next').last));
+      await letSettle(tester, 2);
+      expect(find.text('When would you go?'), findsOneWidget, reason: 'The second question');
+      await hand.putDown();
+    });
+  }
 
   group('the altitude check goes on by itself after an answer:', () {
     Future<Hand> open(WidgetTester tester) async {
@@ -171,6 +173,24 @@ void main() {
       await hand.tap('None of these');
       await hand.tap('6 hours or more');
       return hand;
+    }
+
+    for (final every in [900, 1300]) {
+      testWidgets('a leader who knows the questions answers one every $every ms', (tester) async {
+        final hand = await open(tester);
+        await letSettle(tester, 1);
+        for (final question in Question.values) {
+          QuestionStep step() => tester.widget<QuestionStep>(find.byType(QuestionStep).last);
+          expect(step().question, question);
+          await press(tester, at(tester, question.answers.first));
+          await tester.pump();
+          expect(step().picked, 0, reason: 'The answer to "${question.name}" was lost');
+          await frames(tester, every - 48);
+        }
+        await letSettle(tester, 2);
+        expect(hand.read(symptomChecksProvider).first.score.total, 0);
+        await hand.putDown();
+      });
     }
 
     testWidgets('the last one is put right at once', (tester) async {

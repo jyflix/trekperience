@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/motion/motion.dart';
-import '../../core/motion/pressable.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -66,55 +65,39 @@ class NameMiddle extends StatelessWidget {
   }
 }
 
-/// A button as large as the ring leaves room for. The whole ring counts too.
+/// How far the thumbs have come. The whole ring around it is the button.
 class TapMiddle extends StatelessWidget {
-  const TapMiddle({
-    required this.taps,
-    required this.total,
-    required this.width,
-    required this.onTap,
-    super.key,
-  });
+  const TapMiddle({required this.taps, required this.total, required this.width, super.key});
 
   final int taps, total;
   final double width;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.palette;
     final over = taps > total;
-    return Pressable(
-      onTap: onTap,
-      // Two thumbs in turn overlap.
-      everyFinger: true,
-      depth: .06,
-      label: 'Count one more. $taps of $total',
-      name: 'Count one more',
-      focusRadius: BorderRadius.circular(width),
-      child: Container(
-        width: width,
-        height: width,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: over ? c.dangerWash : c.sunken, shape: BoxShape.circle),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: MediaQuery.withNoTextScaling(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RollingNumber(
-                  taps,
-                  style: Type.figure(84).copyWith(color: over ? c.danger : c.ink),
-                  duration: Motion.base,
-                ),
-                Text(
-                  over ? 'But only $total\nchecked in' : 'of $total',
-                  textAlign: TextAlign.center,
-                  style: Type.heading.copyWith(color: over ? c.danger : c.inkSoft),
-                ),
-              ],
-            ),
+    return Container(
+      width: width,
+      height: width,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: over ? c.dangerWash : c.sunken, shape: BoxShape.circle),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: MediaQuery.withNoTextScaling(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RollingNumber(
+                taps,
+                style: Type.figure(84).copyWith(color: over ? c.danger : c.ink),
+                duration: Motion.base,
+              ),
+              Text(
+                over ? 'But only $total\nchecked in' : 'of $total',
+                textAlign: TextAlign.center,
+                style: Type.heading.copyWith(color: over ? c.danger : c.inkSoft),
+              ),
+            ],
           ),
         ),
       ),

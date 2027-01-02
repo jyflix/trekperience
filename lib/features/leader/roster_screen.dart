@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,18 +43,41 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
   _Show _show = _Show.everyone;
   bool _searching = false;
 
-  /// Just checked in while looking at who is missing. They stay until the paint
-  /// on their stone is dry, and then leave the list.
+  /// Just checked in while looking at who is missing. They stay for as long as
+  /// somebody works down the list, for it would close up under every next tick,
+  /// and then leave it together.
   final _leaving = <String>{};
+  Timer? _pause;
 
-  /// How many have begun to do so. The others move up then, and a thumb that is
-  /// on its way would tick the wrong one.
+  /// They are on their way out, and how often that has happened. The others move
+  /// up then, and a thumb that is about to come down would tick the wrong one.
+  bool _folding = false;
   int _folds = 0;
 
   @override
   void dispose() {
+    _pause?.cancel();
     _query.dispose();
     super.dispose();
+  }
+
+  void _leaveLater({required bool isLast}) {
+    _pause?.cancel();
+    // With nobody left to tick there is nothing to wait for.
+    _pause = Timer(Duration(milliseconds: isLast ? 1500 : 6000), () {
+      if (_leaving.isEmpty) return;
+      setState(() {
+        _folding = true;
+        _folds++;
+      });
+      _pause = Timer(RosterRow.folds, () => setState(_stay));
+    });
+  }
+
+  void _stay() {
+    _pause?.cancel();
+    _leaving.clear();
+    _folding = false;
   }
 
   void _toggle(RosterEntry entry) {
@@ -65,7 +90,11 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
       return;
     }
     Haptics.land();
-    if (!wasHere && _show == _Show.away) setState(() => _leaving.add(id));
+    if (_show == _Show.away) {
+      setState(() => wasHere ? _leaving.remove(id) : _leaving.add(id));
+      final roster = ref.read(rosterProvider(entry.booking.batchId));
+      _leaveLater(isLast: roster.every((entry) => entry.checkedIn));
+    }
     showToast(
       context,
       wasHere ? '$first is not checked in any more' : '$first is here',
@@ -84,7 +113,7 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
     _show = _Show.everyone;
     _searching = false;
     _query.clear();
-    _leaving.clear();
+    _stay();
   });
 
   List<RosterEntry> _matching(List<RosterEntry> roster, _Show show) {
@@ -199,27 +228,30 @@ class _RosterScreenState extends ConsumerState<RosterScreen> {
             value: _show,
             onChanged: (show) => setState(() {
               _show = show;
-              _leaving.clear();
+              _stay();
             }),
           ),
           const SizedBox(height: 8),
         ],
-        for (final entry in shown)
-          HoldStill(
-            key: ValueKey(entry.participant.id),
-            of: _folds,
-            moment: const Duration(milliseconds: 650),
-            child: RosterRow(
-              entry: entry,
-              now: now,
-              showsHealth: !batch.isOver,
-              leaving: _leaving.contains(entry.participant.id),
-              onFold: () => setState(() => _folds++),
-              onGone: () => setState(() => _leaving.remove(entry.participant.id)),
-              onTick: canTick ? () => _toggle(entry) : null,
-              onOpen: () => showPerson(context, batch.id, entry.participant.id),
-            ),
+        HoldStill(
+          of: _folds,
+          moment: const Duration(milliseconds: 650),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final entry in shown)
+                RosterRow(
+                  key: ValueKey(entry.participant.id),
+                  entry: entry,
+                  now: now,
+                  showsHealth: !batch.isOver,
+                  leaving: _folding && _leaving.contains(entry.participant.id),
+                  onTick: canTick ? () => _toggle(entry) : null,
+                  onOpen: () => showPerson(context, batch.id, entry.participant.id),
+                ),
+            ],
           ),
+        ),
         if (shown.isEmpty) _nothing(roster, show),
         if (batch.offlineSeats > 0 && show != _Show.watch && !_searching)
           _Notice(

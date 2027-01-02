@@ -139,6 +139,8 @@ class _Month extends StatelessWidget {
               : shut
               ? 'stay away'
               : 'not marked'}',
+      // A second tap says something else than the first, on the same month.
+      name: Format.month(month),
       child: TweenAnimationBuilder<double>(
         // The light comes up from the sill, and the shutter comes down.
         tween: Tween(end: good ? 1 : (shut ? -1 : 0)),

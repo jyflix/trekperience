@@ -237,6 +237,8 @@ class _Drink extends ConsumerWidget {
         depth: .05,
         label:
             '${thirsty ? 'Time to drink. ' : ''}Note a quarter litre of water. $litres litres so far',
+        // Two taps are half a litre.
+        name: 'Note a quarter litre of water',
         focusRadius: BorderRadius.circular(15),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

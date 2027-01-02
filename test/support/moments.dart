@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trekperience/core/motion/confirm.dart';
@@ -47,6 +48,23 @@ Future<TestGesture> carry(WidgetTester tester, Offset from, Offset by, {int ms =
 Future<void> stroke(WidgetTester tester, Offset from, Offset by) async =>
     (await carry(tester, from, by)).up(timeStamp: const Duration(milliseconds: 170));
 
+/// Two fingers on a trackpad that push what lies under the pointer at [at] by [by],
+/// rest there for a moment and go up again.
+Future<void> push(WidgetTester tester, Offset at, Offset by) async {
+  final pad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+  await pad.panZoomStart(at);
+  for (var i = 1; i <= 20; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+    await pad.panZoomUpdate(
+      at,
+      pan: by * (i / 20),
+      timeStamp: Duration(milliseconds: 16 * i),
+    );
+  }
+  await frames(tester, 200);
+  await pad.panZoomEnd(timeStamp: const Duration(milliseconds: 540));
+}
+
 /// Takes the thumb of the slide on screen to the top and rests there.
 Future<TestGesture> holdSlideAtTop(WidgetTester tester) async {
   final box = tester.getRect(find.byType(SlideToConfirm).hitTestable());
@@ -70,6 +88,22 @@ Future<Offset> scrollTo(WidgetTester tester, String words) async {
 Finder button(String name) => find
     .byWidgetPredicate((widget) => widget is Pressable && (widget.label ?? '').startsWith(name))
     .hitTestable();
+
+/// Where the first of [those] is that lies well inside the screen.
+Offset inReach(WidgetTester tester, Finder those) => [
+  for (final element in those.evaluate())
+    tester.getCenter(find.byElementPredicate((other) => other == element)),
+].firstWhere((at) => at.dy > 320 && at.dy < 640);
+
+/// Begins a walk to a fort in Maharashtra, from the tab of the trail.
+Future<void> walkToHarihar(Hand hand) async {
+  await hand.tap('Trail');
+  await hand.tap('Another trek');
+  await hand.type('Name, town or state', 'Harihar');
+  await hand.tap('Harihar Fort');
+  await hand.tap('Walk it here');
+  await letSettle(hand.tester, 3);
+}
 
 /// At the desk of an admin: puts papers under the pile until one of [kind] lies on
 /// top.

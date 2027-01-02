@@ -42,9 +42,10 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
   bool _busy = false, _done = false;
   int _lastTick = 0;
 
-  /// Whether the finger was lifted. One that is taken away, because the sheet is
-  /// closed or a call comes in, ends the drag as well, and has not said yes.
-  bool _isLetGo = false;
+  /// The finger was taken away, because the sheet is closed or a call comes in.
+  /// That ends the drag as well, and has not said yes. (Two fingers on a trackpad
+  /// are never lifted, as far as Flutter tells.)
+  bool _isTaken = false;
 
   @override
   void didChangeDependencies() {
@@ -141,7 +142,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
               onHorizontalDragEnd: !widget.enabled || _busy || _done
                   ? null
                   : (d) {
-                      if (!_isLetGo) return _fall(0);
+                      if (_isTaken) return _fall(0);
                       final v = (d.primaryVelocity ?? 0) / run;
                       _pull.value > .82 || (_pull.value > .5 && v > 2.4) ? _commit() : _fall(v);
                     },
@@ -193,8 +194,9 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
             );
             return SecondTap.held(
               child: Listener(
-                onPointerDown: (_) => _isLetGo = false,
-                onPointerUp: (_) => _isLetGo = true,
+                onPointerDown: (_) => _isTaken = false,
+                onPointerPanZoomStart: (_) => _isTaken = false,
+                onPointerCancel: (_) => _isTaken = true,
                 child: track,
               ),
             );

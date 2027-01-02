@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trekperience/app/routes.dart';
@@ -89,13 +90,7 @@ void main() {
     testWidgets('"Yes, throw it away", and the flag that goes up', (tester) async {
       final hand = await Hand.open(tester, as: accountOf(Role.member));
       LiveTrek walk() => hand.read(liveTrekProvider);
-      for (final words in ['Trail', 'Another trek']) {
-        await hand.tap(words);
-      }
-      await hand.type('Name, town or state', 'Harihar');
-      await hand.tap('Harihar Fort');
-      await hand.tap('Walk it here');
-      await letSettle(tester, 3);
+      await walkToHarihar(hand);
 
       await pressTwice(tester, at(tester, 'Pause'));
       await letSettle(tester, 2);
@@ -311,6 +306,64 @@ void main() {
       await hand.putDown();
     });
   }
+
+  group('two taps are what they mean:', () {
+    for (final pause in [100, 250, 420]) {
+      testWidgets('a month to stay away in, $pause ms', (tester) async {
+        final hand = await Hand.open(tester, as: accountOf(Role.organiser));
+        hand
+            .read(studioDraftProvider.notifier)
+            .put(wholeTrek.copyWith(step: StudioStep.months, best: {4, 5}));
+        hand.app.router.push(Routes.studio).ignore();
+        await letSettle(tester, 2);
+        await hand.sees(RegExp('Tap a month once if it is good, twice'));
+        await tester.ensureVisible(find.text('Jul'));
+        await letSettle(tester, 1);
+        await pressTwice(tester, at(tester, 'Jul'), pause: pause);
+        await letSettle(tester, 1);
+        expect(hand.read(studioDraftProvider).avoid, {7});
+        await hand.putDown();
+      });
+    }
+
+    for (final pause in [100, 200, 300]) {
+      testWidgets('half a litre of water, $pause ms', (tester) async {
+        final hand = await Hand.open(tester, as: accountOf(Role.member));
+        await walkToHarihar(hand);
+        await pressTwice(tester, at(tester, 'Drink'), pause: pause);
+        await letSettle(tester, 1);
+        expect(hand.read(liveTrekProvider).waterMl, 500);
+        await hand.putDown();
+      });
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      // In the lower half of the line the handle of the cursor comes up under the
+      // finger with the first tap.
+      for (final (pause, low) in [(90, 0.0), (160, 8.0), (240, 0.0)]) {
+        testWidgets('a word they have written, ${platform.name}, $pause ms', (tester) async {
+          debugDefaultTargetPlatformOverride = platform;
+          final hand = await Hand.open(tester, as: accountOf(Role.member));
+          hand.app.router.push(Routes.compose).ignore();
+          await letSettle(tester, 2);
+          final field = find.byType(EditableText).hitTestable().first;
+          await tester.enterText(field, 'Snow above the camp today');
+          // They have put the keyboard away.
+          tester.testTextInput.hide();
+          await letSettle(tester, 1);
+          final text = tester.state<EditableTextState>(field);
+          final line = text.renderEditable;
+          final word = line.getLocalRectForCaret(const TextPosition(offset: 7)).center;
+          await pressTwice(tester, line.localToGlobal(word + Offset(0, low)), pause: pause);
+          await letSettle(tester, 1);
+          final TextEditingValue(:selection, text: story) = text.textEditingValue;
+          debugDefaultTargetPlatformOverride = null;
+          expect(selection.textInside(story).trim(), 'above');
+          await hand.putDown();
+        });
+      }
+    }
+  });
 
   group('a picture that moves is asked once:', () {
     testWidgets('the map of India, for a stone that stands for many', (tester) async {

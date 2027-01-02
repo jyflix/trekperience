@@ -26,27 +26,46 @@ import '../support/whole_app.dart';
 void main() {
   setUpAll(loadFonts);
 
-  for (final after in [500, 1000, 2000]) {
-    testWidgets('a scroll that begins on the hills of the journal after $after ms', (tester) async {
+  group('the hills of the journal come up:', () {
+    const whole = '7,879 m climbed 97 km on foot 4 treks done';
+
+    Future<(Hand, double)> open(WidgetTester tester, int after) async {
       final hand = await Hand.open(tester, as: accountOf(Role.member));
       await hand.app.go(Routes.you, 2);
       hand.app.router.push(Routes.journal).ignore();
       await frames(tester, after);
-      final hills = tester.getRect(find.byType(JournalSkyline));
-      await stroke(tester, Offset(300, hills.bottom - 90), const Offset(0, -200));
-      await letSettle(tester, 4);
-      await stroke(tester, const Offset(195, 300), const Offset(0, 300));
-      await letSettle(tester, 2);
-      final said = [
-        for (final text in tester.widgetList<Text>(
-          find.descendant(of: find.byType(JournalSkyline), matching: find.byType(Text)),
-        ))
-          text.data ?? text.textSpan!.toPlainText(),
-      ].join(' ');
-      expect(said, '7,879 m climbed 97 km on foot 4 treks done', reason: 'All of it adds up');
-      await hand.putDown();
-    });
-  }
+      return (hand, tester.getRect(find.byType(JournalSkyline)).bottom - 90);
+    }
+
+    String said(WidgetTester tester) => [
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byType(JournalSkyline), matching: find.byType(Text)),
+      ))
+        text.data ?? text.textSpan!.toPlainText(),
+    ].join(' ');
+
+    for (final after in [500, 1000, 2000]) {
+      testWidgets('a scroll that begins on them after $after ms', (tester) async {
+        final (hand, low) = await open(tester, after);
+        await stroke(tester, Offset(300, low), const Offset(0, -200));
+        await letSettle(tester, 4);
+        await stroke(tester, const Offset(195, 300), const Offset(0, 300));
+        await letSettle(tester, 2);
+        expect(said(tester), whole, reason: 'All of it adds up');
+        await hand.putDown();
+      });
+    }
+
+    for (final after in [700, 1200]) {
+      testWidgets('a finger that slides the walker back after $after ms', (tester) async {
+        final (hand, low) = await open(tester, after);
+        await stroke(tester, Offset(120, low), const Offset(220, 0));
+        await letSettle(tester, 4);
+        expect(said(tester), isNot(whole), reason: 'They have gone back in time');
+        await hand.putDown();
+      });
+    }
+  });
 
   group('the passport opens by itself:', () {
     Future<Hand> open(WidgetTester tester) async {

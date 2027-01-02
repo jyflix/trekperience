@@ -7,6 +7,7 @@ import '../../common/units.dart';
 import '../../core/motion/ascend.dart';
 import '../../core/motion/fade.dart';
 import '../../core/motion/motion.dart';
+import '../../core/motion/second_tap.dart';
 import '../../core/scenery/scene_spec.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/space.dart';
@@ -69,6 +70,7 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
   late final _breath = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 620),
+    animationBehavior: AnimationBehavior.preserve,
   );
 
   late final int _thisMonth = ref.read(clockProvider)().month;
@@ -225,8 +227,8 @@ class _MatchQuizScreenState extends ConsumerState<MatchQuizScreen>
       onPopInvokedWithResult: (left, _) {
         if (!left) _back();
       },
-      child: AbsorbPointer(
-        absorbing: _wentOn,
+      child: SecondTap.asleep(
+        isAsleep: _wentOn,
         child: Scaffold(
           bottomNavigationBar: BottomDock(child: matches == null ? _onward() : _open(matches)),
           body: Stack(

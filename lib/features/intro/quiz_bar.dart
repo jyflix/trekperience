@@ -6,6 +6,7 @@ import '../../core/theme/space.dart';
 import '../../core/theme/theme.dart';
 import '../../core/theme/type.dart';
 import '../../core/ui/controls.dart';
+import '../../core/ui/snug_text.dart';
 
 /// The way back. It floats on the scene, and once the scene has scrolled away
 /// it gets a bar of its own so that nothing runs underneath it.
@@ -66,22 +67,19 @@ class QuizBar extends StatelessWidget {
                   child: ExcludeSemantics(
                     child: Opacity(
                       opacity: named,
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Type.heading.ink(context),
-                      ),
+                      child: SnugText(title, style: Type.heading.ink(context)),
                     ),
                   ),
                 ),
-                if (!leaves)
+                if (!leaves) ...[
+                  const SizedBox(width: 10),
                   RoundAction(
                     icon: Icons.close_rounded,
                     label: 'Close',
                     onPressed: onLeave,
                     onScene: t < .5,
                   ),
+                ],
               ],
             ),
           ),

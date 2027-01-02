@@ -16,7 +16,7 @@ lib/
               tracking, reminders
   features/   one folder per area; screens and their private widgets
 test/
-  app/        navigation, and every page for every role
+  app/        navigation, and every page and every field for every role
   data/ domain/ core/ features/
   moments/    two things at once: a second tap, a call that comes in, a finger
               on something that moves

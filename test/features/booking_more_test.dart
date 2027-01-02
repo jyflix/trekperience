@@ -364,6 +364,9 @@ void main() {
       // The batch is six days off, so the steps would give nothing.
       expect(find.textContaining('That is all you paid, because $company'), findsOneWidget);
       await _slide(tester);
+      // The row that asked for it is gone by now.
+      expect(find.text('Cancel this trip'), findsNothing);
+      expect(find.textContaining('Cancelled. ${Format.inr(paid)} goes back by'), findsOneWidget);
       final after = container.read(bookingByIdProvider(_trip))!;
       expect(after.returnedInr, paid);
       await _see(tester, find.text('${Format.inr(paid)} came back'));
@@ -436,6 +439,7 @@ void main() {
       await _tap(tester, 'Give up this seat');
       expect(find.textContaining('comes back'), findsWidgets);
       await _slide(tester);
+      expect(find.textContaining('The seat is given up.'), findsOneWidget);
       final after = container.read(bookingByIdProvider(_trip))!;
       expect(after.people.single.name, 'Ananya Deshmukh');
       expect(after.former.single.refundInr, due);

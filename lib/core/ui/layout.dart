@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -772,46 +773,101 @@ Future<T?> showTrailSheet<T>(
   required WidgetBuilder builder,
   String? title,
   bool tall = false,
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  sheetAnimationStyle: const AnimationStyle(
-    duration: Duration(milliseconds: 420),
-    reverseDuration: Duration(milliseconds: 240),
-    curve: Motion.ascend,
-  ),
-  builder: (_) => _AsWideAsTheSheet(
-    builder: (context) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .88,
-          minHeight: tall ? MediaQuery.sizeOf(context).height * .7 : 0,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title != null) ...[
-                Semantics(
-                  header: true,
-                  child: SnugText(title, lines: null, style: Type.title.ink(context)),
-                ),
-                const SizedBox(height: 16),
-              ],
-              builder(context),
-            ],
+}) async {
+  Object? answer;
+  final given = await showModalBottomSheet<T>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Duration(milliseconds: 420),
+      reverseDuration: Duration(milliseconds: 240),
+      curve: Motion.ascend,
+    ),
+    builder: (_) => _Sheet(
+      onAnswer: (last) => answer = last,
+      child: _AsWideAsTheSheet(
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .88,
+              minHeight: tall ? MediaQuery.sizeOf(context).height * .7 : 0,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (title != null) ...[
+                    Semantics(
+                      header: true,
+                      child: SnugText(title, lines: null, style: Type.title.ink(context)),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  builder(context),
+                ],
+              ),
+            ),
           ),
         ),
       ),
     ),
-  ),
-);
+  );
+  return given ?? answer as T?;
+}
+
+/// Closes the sheet that [context] lies in once there was time to read the last
+/// words on it. [answer] is what [showTrailSheet] returns, even to somebody who
+/// is faster and closes it by hand.
+void closeSheetSoon(BuildContext context, [Object? answer]) =>
+    context.findAncestorStateOfType<_SheetState>()!._closeSoon(answer);
+
+class _Sheet extends StatefulWidget {
+  const _Sheet({required this.onAnswer, required this.child});
+
+  final ValueChanged<Object?> onAnswer;
+  final Widget child;
+
+  @override
+  State<_Sheet> createState() => _SheetState();
+}
+
+class _SheetState extends State<_Sheet> {
+  Timer? _closing;
+
+  void _closeSoon(Object? answer) {
+    widget.onAnswer(answer);
+    setState(() => _closing ??= Timer(Motion.settle + Motion.base, _close));
+  }
+
+  void _close() {
+    final sheet = ModalRoute.of(context)!, navigator = Navigator.of(context);
+    if (sheet.isCurrent) {
+      navigator.pop();
+    } else if (sheet.isActive) {
+      // Something else has come up over it, a call for help perhaps.
+      navigator.removeRoute(sheet);
+    }
+    // Or they were faster. While it sinks it is still here, and closing it twice
+    // would take the page below it as well.
+  }
+
+  @override
+  void dispose() {
+    _closing?.cancel();
+    super.dispose();
+  }
+
+  // It is decided: "Keep the trip" comes too late now.
+  @override
+  Widget build(BuildContext context) =>
+      AbsorbPointer(absorbing: _closing != null, child: widget.child);
+}
 
 /// On a tablet a sheet is narrower than the screen. What lies in it should
 /// measure itself by the sheet.

@@ -17,7 +17,7 @@ void openRoute(BuildContext context, String path) {
 /// A way to open things that outlives the page [context] belongs to. A toast
 /// stays up when somebody goes back, and its button still has to work.
 BuildContext aboveThePages(BuildContext context) =>
-    GoRouter.of(context).routerDelegate.navigatorKey.currentContext!;
+    Navigator.of(context, rootNavigator: true).context;
 
 /// Leaves the page on top for the booking of the trek with [trekId]. Whoever was
 /// sent away by the booking itself is back on it then, and does not get a second

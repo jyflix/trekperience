@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/attempt.dart';
+import '../../common/open_route.dart';
 import '../../core/motion/confirm.dart';
-import '../../core/motion/motion.dart';
 import '../../core/motion/rolling_number.dart';
 import '../../core/theme/palette.dart';
 import '../../core/theme/type.dart';
@@ -25,14 +25,16 @@ bool canCancel(Trip trip) =>
 /// Shows exactly what comes back today and, after a slide, cancels. Returns the
 /// refund, or null when the trip was kept.
 Future<int?> showCancelTrip(BuildContext context, Trip trip) async {
+  // The row that was tapped is gone with the trip, before the sheet is.
+  final above = aboveThePages(context);
   final refund = await showTrailSheet<int>(
     context,
     title: 'Cancel ${trip.trek.name}?',
     builder: (_) => _CancelSheet(trip),
   );
-  if (refund != null && context.mounted) {
+  if (refund != null && above.mounted) {
     showToast(
-      context,
+      above,
       refund == 0
           ? 'Cancelled. It was too close to the start for a refund.'
           : 'Cancelled. ${Format.inr(refund)} goes back by ${payWayWords(trip.booking.paidWith)}, in this demo.',
@@ -63,9 +65,7 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
       setState(() => _refusal = refusal);
       return false;
     }
-    // Long enough to see the slide finish.
-    await Future<void>.delayed(Motion.settle);
-    if (mounted) Navigator.of(context).pop(refund);
+    closeSheetSoon(context, refund);
     return true;
   }
 

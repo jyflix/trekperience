@@ -92,10 +92,7 @@ class _QuestionsState extends ConsumerState<_Questions> {
 
   Future<bool> _promise() async {
     if (!_save()) return false;
-    // Long enough to read "Promised" before the sheet goes.
-    Future.delayed(Motion.settle + Motion.base, () {
-      if (mounted) Navigator.of(context).pop(true);
-    });
+    closeSheetSoon(context, true);
     return true;
   }
 

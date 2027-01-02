@@ -196,9 +196,7 @@ class _GiveUpSheetState extends ConsumerState<_GiveUpSheet> {
       setState(() => _refusal = refusal);
       return false;
     }
-    // Long enough to see the slide finish.
-    await Future<void>.delayed(Motion.settle);
-    if (mounted) Navigator.of(context).pop(refund);
+    closeSheetSoon(context, refund);
     return true;
   }
 

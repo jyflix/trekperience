@@ -280,7 +280,16 @@ void main() {
       expect(find.text('Did you walk?'), findsOneWidget);
       await _tap(tester, find.text('Close the trek'));
       await tester.drag(find.byType(SlideToConfirm), const Offset(400, 0));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('The trek is closed'), findsOneWidget);
+      // A tap beside the sheet just before it goes by itself. Home is the last
+      // page there is: without it nothing would be left.
+      await tester.tapAt(const Offset(195, 60));
       await letSettle(tester, 2);
+      expect(find.byType(SlideToConfirm), findsNothing);
+      expect(find.byType(LeaderTodayScreen), findsOneWidget);
       expect(read.read(batchByIdProvider(id))!.status, BatchStatus.completed);
       expect(
         {for (final booking in read.read(batchBookingsProvider(id))) booking.status},

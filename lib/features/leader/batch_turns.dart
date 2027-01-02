@@ -78,9 +78,7 @@ Future<bool> _ask(
               );
               if (went) {
                 Haptics.strike();
-                // Long enough to read that it is done.
-                await Future<void>.delayed(const Duration(milliseconds: 700));
-                if (context.mounted) Navigator.of(context).pop(true);
+                closeSheetSoon(context, true);
               }
               return went;
             },

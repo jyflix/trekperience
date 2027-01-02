@@ -94,10 +94,11 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
   Widget build(BuildContext context) {
     final c = context.palette;
     return Semantics(
-      button: true,
-      enabled: widget.enabled,
-      label: widget.label.replaceFirst('Slide to', 'Double tap to'),
-      onTap: widget.enabled ? _commit : null,
+      button: !_done,
+      enabled: _done ? null : widget.enabled,
+      liveRegion: _done,
+      label: _done ? widget.doneLabel : widget.label.replaceFirst('Slide to', 'Double tap to'),
+      onTap: widget.enabled && !_done ? _commit : null,
       excludeSemantics: true,
       child: Opacity(
         opacity: widget.enabled ? 1 : .45,

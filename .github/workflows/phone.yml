@@ -54,11 +54,15 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: ./.github/actions/flutter
-      # Gradle would stay, and keep the memory that the emulator needs.
+      # Twice if need be: it fetches hundreds of files, and sometimes one does not
+      # come. Afterwards Gradle would stay, with the memory that the emulator needs.
       - name: Build it
         run: |
-          flutter build apk --${{ matrix.mode }} --target-platform android-x64 \
-            -t integration_test/${{ matrix.target }}
+          build() {
+            flutter build apk --${{ matrix.mode }} --target-platform android-x64 \
+              -t integration_test/${{ matrix.target }}
+          }
+          build || build
           cd android && ./gradlew --stop
       # Without this the emulator has to work everything out by itself.
       - name: Let the emulator use the processor

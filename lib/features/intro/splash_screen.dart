@@ -66,6 +66,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   void _leave() {
     if (_left || !mounted) return;
     _left = true;
+    // A shortcut or a reminder may have led them on already. This page is still
+    // there while it fades, and must not send them home from SOS.
+    if (GoRouter.of(context).state.uri.path != Routes.splash) return;
     final session = ref.read(sessionProvider);
     context.go(
       session.isSignedIn

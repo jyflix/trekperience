@@ -54,6 +54,24 @@ void main() {
       expect(app.at, Routes.home);
     });
 
+    for (final still in [false, true]) {
+      testWidgets('opens SOS however late the phone says so, still: $still', (tester) async {
+        for (var late = 100; late <= 2100; late += 200) {
+          launcher
+            ..startedWith = Routes.sos
+            ..takes = Duration(milliseconds: late);
+          final app = await WholeApp.start(tester, as: accountOf(Role.member), still: still);
+          await letSettle(tester, 4);
+          expect(app.at, Routes.sos, reason: 'after $late ms');
+          app.router.pop();
+          await letSettle(tester, 1);
+          expect(app.at, Routes.home, reason: 'underneath, after $late ms');
+          await tester.pumpWidget(const SizedBox());
+          await letSettle(tester, 1);
+        }
+      });
+    }
+
     testWidgets('opens a tab as a tab, and never the same page twice', (tester) async {
       final app = await WholeApp.start(tester, as: accountOf(Role.member));
       await app.go(Routes.home);
@@ -95,8 +113,10 @@ void main() {
 class _Launcher extends QuickActionsPlatform {
   List<ShortcutItem> items = const [];
 
-  /// The shortcut that started the app, if one did.
+  /// The shortcut that started the app, if one did, and how long the phone
+  /// takes to say so.
   String? startedWith;
+  Duration takes = Duration.zero;
   ValueChanged<String>? _onTap;
 
   void tap(String type) => _onTap!(type);
@@ -104,7 +124,12 @@ class _Launcher extends QuickActionsPlatform {
   @override
   Future<void> initialize(QuickActionHandler handler) async {
     _onTap = handler;
-    if (startedWith case final type?) handler(type);
+    if (startedWith case final type?) {
+      await Future<void>.delayed(takes);
+      // Android's plugin tells it twice.
+      handler(type);
+      handler(type);
+    }
   }
 
   @override

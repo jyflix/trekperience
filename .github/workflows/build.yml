@@ -49,7 +49,8 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: debug-keystore
-      - run: flutter build apk --release
+      # Twice if need be: it fetches hundreds of files, and sometimes one does not come.
+      - run: flutter build apk --release || flutter build apk --release
       - uses: actions/upload-artifact@v6
         with:
           name: trekperience-android

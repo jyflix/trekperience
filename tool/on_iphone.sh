@@ -28,19 +28,27 @@ within() { # seconds, and a command; 124 when it had to be given up
   local end=$((SECONDS + $1)) it
   "${@:2}" & it=$!
   while kill -0 $it 2> /dev/null; do
-    if ((SECONDS > end)); then kill $it; return 124; fi
+    if ((SECONDS > end)); then
+      kill $it
+      echo "Gave up after $1 s: ${*:2:3}"
+      return 124
+    fi
     sleep .2
   done
   wait $it
 }
 
+# Gives the app to a phone that has just been switched on.
 start() {
-  xcrun simctl boot "$phone" || true
-  xcrun simctl bootstatus "$phone" -b
-  xcrun simctl install "$phone" "$build"
-  for what in location camera photos motion; do xcrun simctl privacy "$phone" grant $what $app; done
+  within 60 xcrun simctl boot "$phone"
+  within 600 xcrun simctl bootstatus "$phone" -b || return 124
+  within 120 xcrun simctl install "$phone" "$build" || return 124
+  for what in location camera photos motion; do
+    within 30 xcrun simctl privacy "$phone" grant $what $app || return 124
+  done
   # Somebody walks up towards Triund with it.
-  xcrun simctl location "$phone" start --speed=2.5 --interval=1 32.2457,76.3327 32.2907,76.3327
+  within 30 xcrun simctl location "$phone" start --speed=2.5 --interval=1 \
+    32.2457,76.3327 32.2907,76.3327
 }
 
 # Opens the app and waits until it answers. `flutter drive` would look for it in
@@ -53,7 +61,7 @@ comes_up() {
     --vm-service-port=$door --disable-service-auth-codes --enable-dart-profiling \
     --enable-checked-mode --verify-entry-points || return 124
   until curl --silent --output /dev/null --max-time 2 "http://127.0.0.1:$door/"; do
-    if ((SECONDS > end)); then return 124; fi
+    if ((SECONDS > end)); then echo 'It is open, but does not answer'; return 124; fi
     sleep .2
   done
 }
@@ -68,6 +76,7 @@ looks_like() {
 
 pages() {
   local since took='' listener result=0
+  start || return 124
   xcrun simctl spawn "$phone" log stream --style compact \
     --predicate 'processImagePath ENDSWITH "/Runner" AND senderImagePath ENDSWITH "/Flutter"' \
     > "$said" 2>&1 < /dev/null & listener=$!
@@ -87,13 +96,11 @@ pages() {
 }
 
 result=0
-start
 pages 2>&1 | tee "$log" || result=$?
 if ((result == 124)); then
   tell warning 'It stopped answering' < "$log"
   within 120 xcrun simctl shutdown "$phone" || true
   result=0
-  start
   pages 2>&1 | tee "$log" || result=$?
 fi
 if ((result)); then tell error 'The end of the log' < "$log"; fi

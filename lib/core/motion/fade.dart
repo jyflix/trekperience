@@ -18,5 +18,33 @@ extension Fading on Canvas {
 /// The fade it uses by default is keyed by its child, so going there and back
 /// before the first child has gone puts the same key on screen twice, which is
 /// an error.
-Widget plainFade(Widget child, Animation<double> opacity) =>
-    FadeTransition(opacity: opacity, child: child);
+Widget plainFade(Widget child, Animation<double> opacity) => FadeTransition(
+  opacity: opacity,
+  child: AnswersWhileHere(opacity, child: child),
+);
+
+/// Answers a finger only until it begins to go. Whatever fades out is out of sight
+/// long before it is gone, and a second tap would still find it.
+///
+/// Fades that are not plain need this around what they fade.
+class AnswersWhileHere extends StatelessWidget {
+  const AnswersWhileHere(this.here, {required this.child, this.onceThere = false, super.key});
+
+  /// Runs forward while [child] comes, and back while it goes.
+  final Animation<double> here;
+
+  /// Whether it does not answer on its way in either, as a question should that
+  /// nobody may answer unread.
+  final bool onceThere;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: here,
+    builder: (_, child) => IgnorePointer(
+      ignoring: here.status == AnimationStatus.reverse || (onceThere && !here.isCompleted),
+      child: child,
+    ),
+    child: child,
+  );
+}

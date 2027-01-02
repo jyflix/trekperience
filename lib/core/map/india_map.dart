@@ -202,6 +202,7 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
   /// double tap.
   Timer? _first;
   Offset _firstAt = Offset.zero;
+  bool _firstHitStone = false;
   static const _maxZoom = 9.0;
 
   /// Keeps the land while nobody moves it.
@@ -298,6 +299,9 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
   void _scaleStart(ScaleStartDetails d) {
     _isHeld = !widget.inPage || d.pointerCount > 1 || d.kind == PointerDeviceKind.mouse;
     if (!_isHeld) return;
+    // The tap before this waits to see whether a second one follows. This did, and
+    // the map must not fly off from under the hand.
+    _first?.cancel();
     _fly.stop();
     _grabbed = _toMap(d.localFocalPoint);
     _grabbedZoom = _camera.value.$2;
@@ -348,6 +352,8 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
   void _tap(Offset at) {
     final isSecond = (_first?.isActive ?? false) && (at - _firstAt).distance < kDoubleTapSlop * .6;
     _first?.cancel();
+    // Whoever taps a stone twice means that stone, and by now the map has moved.
+    if (isSecond && _firstHitStone) return;
     _Cluster? best;
     var reach = 30.0;
     for (final g in widget.onPin == null ? const <_Cluster>[] : _clusters()) {
@@ -358,7 +364,10 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
         reach = d;
       }
     }
+    _firstAt = at;
+    _firstHitStone = best != null;
     if (best != null) {
+      _first = Timer(kDoubleTapTimeout + kPressTimeout, () {});
       Haptics.tap();
       if (best.pins.length == 1) {
         widget.onPin?.call(best.pins.single);
@@ -381,7 +390,6 @@ class _IndiaMapState extends State<IndiaMap> with TickerProviderStateMixin {
     }
 
     if (!widget.interactive) return tellState();
-    _firstAt = at;
     _first = Timer(kDoubleTapTimeout + kPressTimeout, tellState);
   }
 

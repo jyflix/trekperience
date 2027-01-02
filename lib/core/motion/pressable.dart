@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
+import 'second_tap.dart';
 
 /// Anything that can be pressed. It sinks under the finger and springs back.
 class Pressable extends StatefulWidget {
@@ -12,6 +14,8 @@ class Pressable extends StatefulWidget {
     this.depth = .035,
     this.label,
     this.selected,
+    this.name,
+    this.everyFinger = false,
     this.focusRadius = const BorderRadius.all(Radius.circular(18)),
     super.key,
   });
@@ -28,6 +32,15 @@ class Pressable extends StatefulWidget {
   /// Read out instead of the child's own text.
   final String? label;
   final bool? selected;
+
+  /// What it is, when quick taps are meant one by one although [label] changes
+  /// with each of them: a counter says how far it has come. Otherwise another
+  /// label or [selected] makes it another button. See [SecondTap].
+  final String? name;
+
+  /// Whether each finger taps for itself. Otherwise the first has to be lifted
+  /// before the next one counts.
+  final bool everyFinger;
   final BorderRadius focusRadius;
 
   @override
@@ -36,10 +49,18 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> with SingleTickerProviderStateMixin {
   late final _press = AnimationController.unbounded(vsync: this, value: 0);
-  bool _focused = false;
+  bool _focused = false, _still = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = Motion.reduced(context);
+  }
 
   void _to(double target) {
-    if (Motion.reduced(context)) {
+    // Kept from before: a button that goes away under a finger lets go of it
+    // when there is nobody left to ask.
+    if (_still) {
       _press.value = 0;
       return;
     }
@@ -82,31 +103,60 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
             },
           ),
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTapDown: on ? (_) => _to(1) : null,
-          onTapUp: on ? (_) => _to(0) : null,
-          onTapCancel: on ? () => _to(0) : null,
-          onTap: on ? _tap : null,
-          onLongPress: widget.onLongPress,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: widget.focusRadius,
-              border: _focused
-                  ? Border.all(color: Theme.of(context).colorScheme.secondary, width: 2.5)
-                  : null,
-            ),
-            child: AnimatedBuilder(
-              animation: _press,
-              builder: (_, child) =>
-                  Transform.scale(scale: 1 - widget.depth * _press.value, child: child),
-              child: widget.child,
+        child: _felt(
+          SecondTap.named(
+            (widget.name ?? widget.label, widget.selected),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: widget.focusRadius,
+                border: _focused
+                    ? Border.all(color: Theme.of(context).colorScheme.secondary, width: 2.5)
+                    : null,
+              ),
+              child: AnimatedBuilder(
+                animation: _press,
+                builder: (_, child) =>
+                    Transform.scale(scale: 1 - widget.depth * _press.value, child: child),
+                child: widget.child,
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _felt(Widget face) {
+    final on = widget.onTap != null;
+    if (!widget.everyFinger) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTapDown: on ? (_) => _to(1) : null,
+        onTapUp: on ? (_) => _to(0) : null,
+        onTapCancel: on ? () => _to(0) : null,
+        onTap: on ? _tap : null,
+        onLongPress: widget.onLongPress,
+        child: face,
+      );
+    }
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      gestures: {
+        if (on)
+          MultiTapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<MultiTapGestureRecognizer>(
+                MultiTapGestureRecognizer.new,
+                (each) => each
+                  ..onTapDown = ((_, _) => _to(1))
+                  ..onTapUp = ((_, _) => _to(0))
+                  ..onTapCancel = ((_) => _to(0))
+                  ..onTap = ((_) => _tap()),
+              ),
+      },
+      child: face,
     );
   }
 }

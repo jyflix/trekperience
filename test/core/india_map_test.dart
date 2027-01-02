@@ -9,6 +9,7 @@ import 'package:trekperience/data/catalog/treks_data.dart';
 
 import '../support/app.dart';
 import '../support/kit.dart';
+import '../support/moments.dart';
 
 void main() {
   test('a place on the map is the same place on the globe', () {
@@ -43,7 +44,7 @@ void main() {
     final places = <({double lat, double lng})>[];
     MapFocus? focus;
 
-    Future<Rect> open(WidgetTester tester) async {
+    Future<Rect> open(WidgetTester tester, {MapFocus Function(String state)? onState}) async {
       places.clear();
       focus = null;
       await tester.pumpWidget(
@@ -60,6 +61,9 @@ void main() {
                     focus: focus,
                     onLook: (at) => setState(() => focus = at),
                     onPlace: places.add,
+                    onState: onState == null
+                        ? null
+                        : (state) => setState(() => focus = onState(state)),
                   ),
                 ),
                 const SizedBox(height: 2000),
@@ -130,6 +134,23 @@ void main() {
       await tester.tapAt(map.center);
       await letSettle(tester, 1);
       expect(places, hasLength(2));
+    });
+
+    testWidgets('a drag right after a tap moves the map from where it is', (tester) async {
+      final map = await open(tester, onState: (_) => (lat: 11, lng: 77, zoom: 4));
+      await pinch(tester, map.center);
+      final before = focus!;
+      await press(tester, map.center);
+      await frames(tester, 160);
+      final finger = await carry(tester, map.center, const Offset(0, 90), ms: 240);
+      // The tap still waits for a second one. It must not go off under the hand and
+      // take the map to the far south.
+      await frames(tester, 600);
+      await finger.up();
+      await letSettle(tester, 2);
+      expect(focus!.zoom, closeTo(before.zoom, 1e-9));
+      expect(focus!.lat, greaterThan(before.lat));
+      expect(focus!.lng, closeTo(before.lng, .01));
     });
 
     testWidgets('the sea is not a place', (tester) async {

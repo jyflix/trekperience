@@ -48,42 +48,36 @@ class TrailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Column(
-      children: [
-        Expanded(
-          child: CustomScrollView(
-            controller: controller,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              TrailBar(title: title, actions: actions, onBack: onBack),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: Space.pageOf(context).copyWith(top: 4, bottom: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: SnugText(title, lines: null, style: Type.display.ink(context)),
-                      ),
-                      if (lede != null) ...[
-                        const SizedBox(height: 8),
-                        Text(lede!, style: Type.body.soft(context)),
-                      ],
-                    ],
-                  ),
+    bottomNavigationBar: bottom == null ? null : BottomDock(child: bottom!),
+    body: CustomScrollView(
+      controller: controller,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        TrailBar(title: title, actions: actions, onBack: onBack),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: Space.pageOf(context).copyWith(top: 4, bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: SnugText(title, lines: null, style: Type.display.ink(context)),
                 ),
-              ),
-              SliverPadding(
-                padding: (padding ?? Space.pageOf(context)).copyWith(
-                  bottom: 32 + (bottom == null ? MediaQuery.paddingOf(context).bottom : 0),
-                ),
-                sliver: _Blocks(children, spacing: spacing),
-              ),
-            ],
+                if (lede != null) ...[
+                  const SizedBox(height: 8),
+                  Text(lede!, style: Type.body.soft(context)),
+                ],
+              ],
+            ),
           ),
         ),
-        if (bottom != null) BottomDock(child: bottom!),
+        SliverPadding(
+          padding: (padding ?? Space.pageOf(context)).copyWith(
+            bottom: 32 + (bottom == null ? MediaQuery.paddingOf(context).bottom : 0),
+          ),
+          sliver: _Blocks(children, spacing: spacing),
+        ),
       ],
     ),
   );
@@ -429,7 +423,17 @@ class BottomDock extends StatelessWidget {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 12),
-        child: Padding(padding: Space.pageOf(context).copyWith(top: 12, bottom: 4), child: child),
+        child: Padding(
+          padding: Space.pageOf(context)
+              // A page does not lift what stands at its bottom over the keyboard.
+              .copyWith(top: 12, bottom: 4 + MediaQuery.viewInsetsOf(context).bottom),
+          // It is as high as what stands in it, however much room a page offers.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [child],
+          ),
+        ),
       ),
     );
   }
@@ -897,9 +901,14 @@ void showToast(
 }) {
   final c = context.palette;
   ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
+    // Not only the one on show: while that goes, another may wait its turn.
+    ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
+        // Left to itself, Flutter keeps a message with an action up for good, and
+        // it lies over the button at the bottom of every page that comes after.
+        persist: action != null && MediaQuery.accessibleNavigationOf(context),
+        duration: Duration(seconds: action == null ? 4 : 8),
         content: Row(
           children: [
             if (icon != null) ...[Icon(icon, color: c.sun, size: 21), const SizedBox(width: 11)],
@@ -910,3 +919,9 @@ void showToast(
       ),
     );
 }
+
+/// Takes every message away at once: what it offers to undo is over and done
+/// with.
+void dropToasts(ScaffoldMessengerState messages) => messages
+  ..clearSnackBars()
+  ..removeCurrentSnackBar();

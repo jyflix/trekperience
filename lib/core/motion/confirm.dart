@@ -8,6 +8,7 @@ import '../theme/palette.dart';
 import '../theme/type.dart';
 import 'fade.dart';
 import 'motion.dart';
+import 'second_tap.dart';
 
 /// Slide up the ridge to commit. For things that cost money or cannot be
 /// undone by a stray tap. Screen readers get a plain button.
@@ -41,6 +42,10 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
   bool _busy = false, _done = false;
   int _lastTick = 0;
 
+  /// Whether the finger was lifted. One that is taken away, because the sheet is
+  /// closed or a call comes in, ends the drag as well, and has not said yes.
+  bool _isLetGo = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -52,6 +57,13 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
     _pull.dispose();
     _hint.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(SlideToConfirm old) {
+    super.didUpdateWidget(old);
+    // No longer possible, and the thumb is on its way: nobody will let go of it.
+    if (old.enabled && !widget.enabled && !_busy && !_done && _pull.value > 0) _fall(0);
   }
 
   Future<void> _commit() async {
@@ -115,7 +127,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                 ? EdgeInsets.only(left: _done ? edge : clear, right: _done ? clear : edge)
                 : const EdgeInsets.symmetric(horizontal: clear);
             final tall = _measure(context, words, box.maxWidth - beside.horizontal).height;
-            return GestureDetector(
+            final track = GestureDetector(
               onHorizontalDragUpdate: !widget.enabled || _busy || _done
                   ? null
                   : (d) {
@@ -129,6 +141,7 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
               onHorizontalDragEnd: !widget.enabled || _busy || _done
                   ? null
                   : (d) {
+                      if (!_isLetGo) return _fall(0);
                       final v = (d.primaryVelocity ?? 0) / run;
                       _pull.value > .82 || (_pull.value > .5 && v > 2.4) ? _commit() : _fall(v);
                     },
@@ -176,6 +189,13 @@ class _SlideToConfirmState extends State<SlideToConfirm> with TickerProviderStat
                     );
                   },
                 ),
+              ),
+            );
+            return SecondTap.held(
+              child: Listener(
+                onPointerDown: (_) => _isLetGo = false,
+                onPointerUp: (_) => _isLetGo = true,
+                child: track,
               ),
             );
           },
@@ -364,6 +384,8 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
   }
 
   void _lift(PointerEvent finger) {
+    // The page may have gone from under it.
+    if (!mounted) return;
     if (!_fingers.remove(finger.pointer) || _fingers.isNotEmpty || !_isHeld) return;
     setState(() => _isHeld = false);
     _fill.reverse();
@@ -416,34 +438,36 @@ class _HoldToConfirmState extends State<HoldToConfirm> with TickerProviderStateM
       label: widget.semanticsLabel,
       onTap: widget.onAsked,
       excludeSemantics: true,
-      child: Listener(
-        onPointerDown: _touch,
-        onPointerMove: _slide,
-        onPointerUp: _lift,
-        onPointerCancel: _lift,
-        // Takes the finger at once, so that the page below cannot scroll.
-        child: RawGestureDetector(
-          gestures: {
-            EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
-              EagerGestureRecognizer.new,
-              (_) {},
-            ),
-          },
-          child: SizedBox.square(
-            dimension: widget.size,
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_fill, _pulse]),
-              builder: (context, _) => CustomPaint(
-                painter: _HoldRing(
-                  fill: _fill.value,
-                  pulse: _pulse.value,
-                  color: Palette.sos,
-                  track: c.dangerWash,
-                  rim: c.night ? c.danger : null,
-                ),
-                child: Transform.scale(
-                  scale: 1 - .05 * _fill.value,
-                  child: Center(child: widget.builder(context, _isHeld ? _fill.value : null)),
+      child: SecondTap.held(
+        child: Listener(
+          onPointerDown: _touch,
+          onPointerMove: _slide,
+          onPointerUp: _lift,
+          onPointerCancel: _lift,
+          // Takes the finger at once, so that the page below cannot scroll.
+          child: RawGestureDetector(
+            gestures: {
+              EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+                EagerGestureRecognizer.new,
+                (_) {},
+              ),
+            },
+            child: SizedBox.square(
+              dimension: widget.size,
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_fill, _pulse]),
+                builder: (context, _) => CustomPaint(
+                  painter: _HoldRing(
+                    fill: _fill.value,
+                    pulse: _pulse.value,
+                    color: Palette.sos,
+                    track: c.dangerWash,
+                    rim: c.night ? c.danger : null,
+                  ),
+                  child: Transform.scale(
+                    scale: 1 - .05 * _fill.value,
+                    child: Center(child: widget.builder(context, _isHeld ? _fill.value : null)),
+                  ),
                 ),
               ),
             ),

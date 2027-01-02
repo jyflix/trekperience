@@ -42,7 +42,12 @@ class _LandingState extends State<Landing> with SingleTickerProviderStateMixin {
   }
 
   void _onRoute(AnimationStatus status) {
-    if (!widget.enabled || Motion.reduced(context)) return;
+    if (!widget.enabled) return;
+    // Less motion may also be asked for while the page is on its way.
+    if (Motion.reduced(context)) {
+      if (status.isCompleted) _c.value = 1;
+      return;
+    }
     switch (status) {
       // To measure where a hero will land, the page is first laid out unseen
       // and claims to have arrived. This is the real departure. A back gesture

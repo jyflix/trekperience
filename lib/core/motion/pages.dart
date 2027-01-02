@@ -136,7 +136,12 @@ class _TrailRoute<T> extends PageRoute<T> {
 
   static bool _swipes(BuildContext context) => Theme.of(context).platform == TargetPlatform.iOS;
 
+  /// While a finger holds the page it lies in other layers than before. Without
+  /// this the gesture would be built anew there, and be over as it begins.
+  final _gesture = GlobalKey();
+
   Widget _withBackGesture(BuildContext context, Widget child) => _BackGesture(
+    key: _gesture,
     edgeSwipe: _swipes(context),
     route: this,
     enabled: () => popGestureEnabled,
@@ -156,7 +161,11 @@ class _SwipeBack {
   final ValueGetter<bool> isCurrent;
   final ValueGetter<bool> isActive;
 
-  void move(double share) => controller.value -= share;
+  /// Once something else has taken the page away, it goes its own way. The finger
+  /// would only stop it half-way, and there it would stay.
+  void move(double share) {
+    if (isCurrent()) controller.value -= share;
+  }
 
   void end(double velocity) {
     final stay = !isCurrent()
@@ -193,6 +202,7 @@ class _BackGesture extends StatefulWidget {
     required this.enabled,
     required this.begin,
     required this.child,
+    super.key,
   });
 
   final bool edgeSwipe;

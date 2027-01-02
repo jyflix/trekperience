@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoSliverRefreshControl, RefreshIndicatorMode;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
@@ -103,19 +104,52 @@ class SunRefresh extends StatelessWidget {
   static const physics = BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
   @override
-  Widget build(BuildContext context) => CupertinoSliverRefreshControl(
-    refreshTriggerPullDistance: 120,
-    refreshIndicatorExtent: 84,
-    onRefresh: () async {
-      Haptics.land();
-      await onRefresh();
-    },
-    builder: (context, mode, pulled, trigger, _) => _SunriseStrip(
-      t: mode == RefreshIndicatorMode.drag ? clamp01(pulled / trigger) : clamp01(pulled / 84),
-      spinning: mode == RefreshIndicatorMode.refresh || mode == RefreshIndicatorMode.armed,
-      inset: inset,
+  Widget build(BuildContext context) => _AsFarAsItFits(
+    child: CupertinoSliverRefreshControl(
+      refreshTriggerPullDistance: 120,
+      refreshIndicatorExtent: 84,
+      onRefresh: () async {
+        Haptics.land();
+        await onRefresh();
+      },
+      builder: (context, mode, pulled, trigger, _) => _SunriseStrip(
+        t: mode == RefreshIndicatorMode.drag ? clamp01(pulled / trigger) : clamp01(pulled / 84),
+        spinning: mode == RefreshIndicatorMode.refresh || mode == RefreshIndicatorMode.armed,
+        inset: inset,
+      ),
     ),
   );
+}
+
+/// On a small phone with large letters the picture above the sun can leave it less
+/// room than it takes. Then it only counts as far as it is on the screen, which is
+/// the rule for everything in a list.
+class _AsFarAsItFits extends SingleChildRenderObjectWidget {
+  const _AsFarAsItFits({super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAsFarAsItFits();
+}
+
+class _RenderAsFarAsItFits extends RenderProxySliver {
+  @override
+  void performLayout() {
+    final room = constraints.remainingPaintExtent;
+    child!.layout(constraints.copyWith(remainingPaintExtent: room + 1000), parentUsesSize: true);
+    final whole = child!.geometry!;
+    // A hair less than there is, because fractions do not add up exactly.
+    final seen = math.min(whole.paintExtent, math.max(0.0, room - whole.paintOrigin - .01));
+    geometry = seen == whole.paintExtent
+        ? whole
+        : SliverGeometry(
+            scrollExtent: whole.scrollExtent,
+            paintOrigin: whole.paintOrigin,
+            paintExtent: seen,
+            layoutExtent: math.min(whole.layoutExtent, seen),
+            maxPaintExtent: whole.maxPaintExtent,
+            hasVisualOverflow: true,
+          );
+  }
 }
 
 class _SunriseStrip extends StatefulWidget {

@@ -152,4 +152,105 @@ void main() {
     expect(calls, hasLength(1), reason: 'three seconds from the first finger');
     await finger.up();
   });
+
+  testWidgets('the page may go from under a finger', (tester) async {
+    final calls = await ring(tester);
+    final finger = await tester.startGesture(tester.getCenter(find.text('SOS')));
+    await wait(tester, 1000);
+    await tester.pumpWidget(const SizedBox());
+    await finger.moveBy(const Offset(3, 0));
+    await finger.up();
+    await wait(tester, 5000);
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('a slide that is no longer possible lets go of the thumb', (tester) async {
+    var yes = 0;
+    Future<void> show({required bool enabled}) => tester.pumpWidget(
+      MaterialApp(
+        theme: TrailTheme.day,
+        home: Scaffold(
+          body: Center(
+            child: SlideToConfirm(
+              label: 'Slide to pay',
+              enabled: enabled,
+              onConfirmed: () async {
+                yes++;
+                return true;
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await show(enabled: true);
+    final track = tester.getRect(find.byType(SlideToConfirm));
+    final thumb = await tester.startGesture(track.centerLeft + const Offset(32, 0));
+    for (var i = 0; i < 11; i++) {
+      await thumb.moveBy(Offset(track.width / 11, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // The last seat has gone to somebody else.
+    await show(enabled: false);
+    await wait(tester, 1000);
+    await thumb.up();
+    await wait(tester, 1000);
+    expect(yes, 0);
+    // And it is back at the start when there is a seat again.
+    await show(enabled: true);
+    await tester.tapAt(track.centerRight - const Offset(32, 0));
+    await wait(tester, 1000);
+    expect(yes, 0);
+  });
+
+  testWidgets('a slide that lets go because its sheet closes is no yes', (tester) async {
+    var yes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TrailTheme.day,
+        home: Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                builder: (_) => SlideToConfirm(
+                  label: 'Slide to change role',
+                  onConfirmed: () async {
+                    yes++;
+                    return true;
+                  },
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<TestGesture> slide() async {
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await wait(tester, 600);
+      final track = tester.getRect(find.byType(SlideToConfirm));
+      final thumb = await tester.startGesture(track.centerLeft + const Offset(30, 0));
+      for (var i = 0; i < 11; i++) {
+        await thumb.moveBy(Offset(track.width / 11, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      return thumb;
+    }
+
+    final thumb = await slide();
+    // Another finger beside the sheet.
+    await tester.tapAt(const Offset(20, 20), pointer: 7);
+    await wait(tester, 1000);
+    await thumb.up();
+    await wait(tester, 1000);
+    expect(find.byType(SlideToConfirm), findsNothing);
+    expect(yes, 0);
+
+    await (await slide()).up();
+    await wait(tester, 1000);
+    expect(yes, 1);
+  });
 }
